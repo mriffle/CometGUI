@@ -44,6 +44,7 @@ import org.cometgui.tools.api.ToolRunner;
 import org.cometgui.tools.comet.CometOutputException;
 import org.cometgui.tools.comet.CometPinValidator;
 import org.cometgui.tools.comet.PinDecoyConfiguration;
+import org.cometgui.tools.comet.PinMergeRecord;
 import org.cometgui.tools.comet.PinSummary;
 import org.cometgui.tools.process.ProcessService;
 import org.cometgui.tools.testing.RealCometSearch;
@@ -244,7 +245,9 @@ class PercolatorCommandRealBinaryTest {
     /*
      * WHAT EVERY RUN ON THIS PIN WRITES, measured on 2026-10-07 with 3.07.1 and 3.09 alike and
      * taken again on 2026-11-13 over the committed fixture FASTA's cut: every
-     * target row of the PIN in the PSM table (3520 = 1942 + 1578) and every decoy row in the decoy
+     * target row of the PIN in the PSM table (3519 = 1942 + 1578 - 1: since specification revision
+     * 22 the merge leaves out Comet's one repeated row on this cut, the target row
+     * k562_3_11483_2_3, taken again on 2026-11-26) and every decoy row in the decoy
      * PSM table (2929 = 1601 + 1328) -- the tables are counted against the PIN, an independent
      * count, not against a number read back from the same file; 2461 target and 2217 decoy
      * peptides; and a weights file of three comment lines and three cross-validation splits of
@@ -261,7 +264,7 @@ class PercolatorCommandRealBinaryTest {
                 () -> assertEquals(TABLE_HEADER, peptides.get(0)),
                 () -> assertEquals(TABLE_HEADER, decoyPsms.get(0)),
                 () -> assertEquals(TABLE_HEADER, decoyPeptides.get(0)),
-                () -> assertEquals(1942 + 1578, psms.size() - 1),
+                () -> assertEquals(1942 + 1578 - 1, psms.size() - 1),
                 () -> assertEquals(1601 + 1328, decoyPsms.size() - 1),
                 () -> assertEquals(2461, peptides.size() - 1),
                 () -> assertEquals(2217, decoyPeptides.size() - 1),
@@ -313,9 +316,15 @@ class PercolatorCommandRealBinaryTest {
                 () -> assertEquals(23, summary.featureColumns().size()),
                 () -> assertEquals("ExpMass", summary.featureColumns().get(0)),
                 () -> assertEquals("absdM", summary.featureColumns().get(22)),
-                () -> assertEquals(1942 + 1578, summary.targets()),
+                () -> assertEquals(1942 + 1578 - 1, summary.targets(), "less the repeat"),
                 () -> assertEquals(1601 + 1328, summary.decoys()),
-                () -> assertEquals(6449, search.merge().totalRows()));
+                () -> assertEquals(6449 - 1, search.merge().totalRows(), "less the repeat"),
+                () ->
+                        assertEquals(
+                                List.of("k562_3_11483_2_3"),
+                                search.merge().dropped().stream()
+                                        .map(PinMergeRecord.Dropped::psmId)
+                                        .toList()));
     }
 
     @Test
@@ -359,7 +368,7 @@ class PercolatorCommandRealBinaryTest {
                 () -> assertTheTables(out),
                 () -> assertEquals("http://per-colator.com/percolator_out/15", pout.namespace()),
                 () -> assertEquals("percolator_output", pout.rootElement()),
-                () -> assertEquals(3520, pout.psmCount()),
+                () -> assertEquals(3519, pout.psmCount(), "the PIN's targets less the repeat"),
                 () -> assertEquals(psmRows, pout.psmCount(), "one psm per PSM-table row"),
                 () -> assertEquals(2461, pout.peptideCount()),
                 () -> assertEquals(peptideRows, pout.peptideCount()),

@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.FilterOutputStream;
@@ -169,6 +170,7 @@ class PinMergerTest {
                         List.of(
                                 new PinMergeRecord.Input(first, 3),
                                 new PinMergeRecord.Input(second, 2)),
+                        List.of(),
                         5,
                         run.mergedPinFile(),
                         TestHashes.of(written)),
@@ -538,18 +540,18 @@ class PinMergerTest {
                 List.of(
                         new PinMergeRecord.Input(TestPaths.absolute("a.pin"), 3),
                         new PinMergeRecord.Input(TestPaths.absolute("b.pin"), 4));
-        assertEquals(7, new PinMergeRecord(inputs, 7, out, some).totalRows());
+        assertEquals(7, new PinMergeRecord(inputs, List.of(), 7, out, some).totalRows());
         assertEquals(
                 "a merge of 7 input rows cannot hold 8",
                 assertThrows(
                                 IllegalArgumentException.class,
-                                () -> new PinMergeRecord(inputs, 8, out, some))
+                                () -> new PinMergeRecord(inputs, List.of(), 8, out, some))
                         .getMessage());
         assertEquals(
                 "a merge has at least one input",
                 assertThrows(
                                 IllegalArgumentException.class,
-                                () -> new PinMergeRecord(List.of(), 0, out, some))
+                                () -> new PinMergeRecord(List.of(), List.of(), 0, out, some))
                         .getMessage());
         assertEquals(
                 "a row count cannot be negative: -1",
@@ -558,5 +560,292 @@ class PinMergerTest {
                                 () -> new PinMergeRecord.Input(TestPaths.absolute("a.pin"), -1))
                         .getMessage());
         assertEquals(0, new PinMergeRecord.Input(TestPaths.absolute("a.pin"), 0).rows());
+    }
+
+    // ------------------------------------------------- repeated rows (revision 22, R-CMT-06) --
+
+    /** A target row of one spectrum and peptide: SpecId {@code k562_3_<scan>_<charge>_<rank>}. */
+    private static String psm(int scan, int charge, int rank, String label, String peptide) {
+        return PinText.row(
+                "k562_3_" + scan + "_" + charge + "_" + rank,
+                label,
+                Integer.toString(scan),
+                peptide,
+                "sp|P38159|RBMX_HUMAN");
+    }
+
+    private static final String OXIDISED_4 = "R.GGHM[15.9949]DDGGYSMNFNMSSSR.G";
+
+    private static final String OXIDISED_11 = "R.GGHMDDGGYSM[15.9949]NFNMSSSR.G";
+
+    @Test
+    @DisplayName(
+            "a row repeating an earlier row's file, scan, charge and modified peptide is left out,"
+                    + " the first kept, and recorded with the row it repeats")
+    void aRepeatIsLeftOut() throws IOException {
+        String first = psm(11483, 2, 1, "1", OXIDISED_4);
+        String elsewhere = psm(11483, 2, 2, "1", OXIDISED_11);
+        String repeat = psm(11483, 2, 3, "1", OXIDISED_4);
+        Path pin = pin("k562_3.pin", lines(HEADER, first, elsewhere, repeat, target(7)));
+        PinMergeRecord record = PinMerger.merge(run, List.of(pin), hashes);
+        assertEquals(
+                lines(HEADER, first, elsewhere, target(7)),
+                Files.readString(run.mergedPinFile(), StandardCharsets.ISO_8859_1));
+        assertEquals(
+                List.of(
+                        new PinMergeRecord.Dropped(
+                                pin,
+                                4,
+                                "k562_3_11483_2_3",
+                                false,
+                                11483,
+                                2,
+                                3,
+                                OXIDISED_4,
+                                "k562_3_11483_2_1",
+                                1)),
+                record.dropped());
+        assertEquals(List.of(new PinMergeRecord.Input(pin, 4)), record.inputs());
+        assertEquals(3, record.totalRows());
+        assertEquals("GGHM[15.9949]DDGGYSMNFNMSSSR", record.dropped().get(0).modifiedPeptide());
+    }
+
+    @Test
+    @DisplayName(
+            "the flanking residues are not compared: the same modified peptide between other"
+                    + " flanks is a repeat")
+    void flanksAreIgnored() throws IOException {
+        String first = psm(10245, 3, 1, "1", "-.MM[15.9949]ASFQRSNSHDK.V");
+        String repeat = psm(10245, 3, 2, "1", "K.MM[15.9949]ASFQRSNSHDK.-");
+        Path pin = pin("k562_4.pin", lines(HEADER, first, repeat));
+        PinMergeRecord record = PinMerger.merge(run, List.of(pin), hashes);
+        assertEquals(1, record.totalRows());
+        assertEquals("k562_3_10245_3_2", record.dropped().get(0).psmId());
+        assertEquals("k562_3_10245_3_1", record.dropped().get(0).keptPsmId());
+    }
+
+    @Test
+    @DisplayName(
+            "kept: the modification elsewhere, another charge, another scan, another file, and a"
+                    + " decoy row of the same spectrum; nothing is recorded as left out")
+    void notRepeatsAreKept() throws IOException {
+        String first = psm(11483, 2, 1, "1", OXIDISED_4);
+        List<String> kept =
+                List.of(
+                        psm(11483, 2, 2, "1", OXIDISED_11),
+                        psm(11483, 3, 1, "1", OXIDISED_4),
+                        psm(11484, 2, 1, "1", OXIDISED_4),
+                        psm(11483, 2, 4, "-1", "R.SSSRNFNMSYGGDDMHGG[15.9949].G"),
+                        psm(11483, 2, 5, "1", "R.GGHMDDGGYSMNFNMSSSR.G"));
+        List<String> rows = new ArrayList<>();
+        rows.add(HEADER);
+        rows.add(first);
+        rows.addAll(kept);
+        Path one = pin("a.pin", lines(rows.toArray(String[]::new)));
+        Path other = pin("b.pin", lines(HEADER, first));
+        PinMergeRecord record = PinMerger.merge(run, List.of(one, other), hashes);
+        assertEquals(List.of(), record.dropped());
+        assertEquals(7, record.totalRows());
+        List<String> expected = new ArrayList<>(rows);
+        expected.add(first);
+        assertEquals(
+                lines(expected.toArray(String[]::new)),
+                Files.readString(run.mergedPinFile(), StandardCharsets.ISO_8859_1));
+    }
+
+    @Test
+    @DisplayName("a decoy row repeating a decoy row is left out like any other, labelled a decoy")
+    void aDecoyRepeat() throws IOException {
+        String peptide = "K.KMGPLSM[15.9949]AMHLTKIADAIEGMR.I";
+        Path pin =
+                pin(
+                        "k562_4.pin",
+                        lines(
+                                HEADER,
+                                psm(10165, 4, 1, "-1", peptide),
+                                psm(10165, 4, 2, "-1", peptide)));
+        PinMergeRecord.Dropped dropped =
+                PinMerger.merge(run, List.of(pin), hashes).dropped().get(0);
+        assertTrue(dropped.decoy());
+        assertEquals(2, dropped.rank());
+    }
+
+    @Test
+    @DisplayName(
+            "a row lost on the way to the disk after a repeat was left out: the message counts"
+                    + " what was read, what was left out and what should have been written")
+    void aRowLostBesideARepeat() throws IOException {
+        Path pin =
+                pin(
+                        "k562_3.pin",
+                        lines(
+                                HEADER,
+                                psm(11483, 2, 1, "1", OXIDISED_4),
+                                psm(11483, 2, 3, "1", OXIDISED_4),
+                                target(7)));
+        PinMergeRowCountException lost =
+                assertThrows(
+                        PinMergeRowCountException.class,
+                        () ->
+                                PinMerger.merge(
+                                        run,
+                                        List.of(pin),
+                                        hashes,
+                                        file ->
+                                                new OneLineChanged(
+                                                        Files.newOutputStream(file), 1, 0)));
+        assertEquals(
+                "the merged PIN file "
+                        + run.mergedPinFile()
+                        + " was not written completely: 3 data rows were read from the 1 per-file"
+                        + " PIN and 1 was left out as a repeat of an earlier row, so 2 should have"
+                        + " been written, but the file that was written holds 1. The merged file"
+                        + " was discarded, so Percolator is not run on an incomplete PIN",
+                lost.getMessage());
+        assertEquals(1, lost.rowsDropped());
+        assertEquals(List.of(), pinDirectoryListing());
+    }
+
+    @Test
+    @DisplayName("the plural of rows left out, and a repeat written to the disk all the same")
+    void twoLeftOutOneWrittenTwice() throws IOException {
+        Path pin =
+                pin(
+                        "k562_3.pin",
+                        lines(
+                                HEADER,
+                                psm(11483, 2, 1, "1", OXIDISED_4),
+                                psm(11483, 2, 2, "1", OXIDISED_4),
+                                psm(11483, 2, 3, "1", OXIDISED_4)));
+        PinMergeRowCountException doubled =
+                assertThrows(
+                        PinMergeRowCountException.class,
+                        () ->
+                                PinMerger.merge(
+                                        run,
+                                        List.of(pin),
+                                        hashes,
+                                        file ->
+                                                new OneLineChanged(
+                                                        Files.newOutputStream(file), 1, 2)));
+        assertEquals(2, doubled.rowsDropped());
+        assertEquals(2, doubled.rowsWritten());
+        assertTrue(
+                doubled.getMessage()
+                        .contains(
+                                " and 2 were left out as a repeat of an earlier row, so 1 should"),
+                doubled.getMessage());
+    }
+
+    @Test
+    @DisplayName(
+            "a SpecId that does not end in _<scan>_<charge>_<rank> is refused, naming the line")
+    void anUnreadableSpecId() throws IOException {
+        Path pin =
+                pin(
+                        "a.pin",
+                        lines(
+                                HEADER,
+                                target(1),
+                                PinText.row("k562_3_11483_x", "1", "11483", OXIDISED_4, "p")));
+        CometOutputException refused =
+                assertThrows(
+                        CometOutputException.class,
+                        () -> PinMerger.merge(run, List.of(pin), hashes));
+        assertEquals(
+                "the PIN file "
+                        + pin
+                        + " line 3 has the SpecId \"k562_3_11483_x\", which does not end in"
+                        + " _<scan>_<charge>_<rank> as Comet writes it, so the merge cannot tell"
+                        + " the row's charge and rank, nor whether it repeats an earlier row",
+                refused.getMessage());
+        assertFalse(Files.exists(run.mergedPinFile()));
+        assertEquals(List.of(), pinDirectoryListing());
+    }
+
+    @Test
+    @DisplayName("the charge and rank of a SpecId, and the peptide without its flanks")
+    void theParts() {
+        assertArrayEquals(new int[] {2, 3}, PinMerger.chargeAndRank("k562_3_11483_2_3"));
+        assertArrayEquals(new int[] {12, 10}, PinMerger.chargeAndRank("/a/b_c_1_12_10"));
+        assertEquals(0, PinMerger.chargeAndRank("k562_3_11483_2_0").length);
+        assertEquals(0, PinMerger.chargeAndRank("11483_2_3").length);
+        assertEquals(0, PinMerger.chargeAndRank("x_1_2_3_").length);
+        assertEquals("PEPTIDE", PinMerger.withoutFlanks("K.PEPTIDE.R"));
+        assertEquals("PEP", PinMerger.withoutFlanks("-.PEP.-"));
+        assertEquals("P", PinMerger.withoutFlanks("K.P.R"));
+        assertEquals("K.R", PinMerger.withoutFlanks("K.R"));
+        assertEquals("PEPTIDE", PinMerger.withoutFlanks("PEPTIDE"));
+        assertEquals("KXPEP.R", PinMerger.withoutFlanks("KXPEP.R"));
+        assertEquals("K.PEPRX", PinMerger.withoutFlanks("K.PEPRX"));
+    }
+
+    @Test
+    @DisplayName("a dropped row's record: its numbers checked, its file one of the inputs")
+    void droppedArithmetic() {
+        FileHashes some = TestHashes.of(new byte[0]);
+        Path out = TestPaths.absolute("m.pin");
+        Path a = TestPaths.absolute("a.pin");
+        PinMergeRecord.Dropped row =
+                new PinMergeRecord.Dropped(a, 4, "x_1_2_3", false, 1, 2, 3, "K.P.R", "x_1_2_1", 1);
+        List<PinMergeRecord.Input> inputs = List.of(new PinMergeRecord.Input(a, 3));
+        assertEquals(2, new PinMergeRecord(inputs, List.of(row), 2, out, some).totalRows());
+        assertEquals(
+                "a merge of 3 input rows less 1 dropped cannot hold 3",
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> new PinMergeRecord(inputs, List.of(row), 3, out, some))
+                        .getMessage());
+        assertEquals(
+                "a dropped row of " + a + ", which is not one of the merged files",
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () ->
+                                        new PinMergeRecord(
+                                                List.of(
+                                                        new PinMergeRecord.Input(
+                                                                TestPaths.absolute("b.pin"), 3)),
+                                                List.of(row),
+                                                2,
+                                                out,
+                                                some))
+                        .getMessage());
+        for (long[] bad :
+                new long[][] {
+                    {1, 1, 2, 3, 1},
+                    {4, -1, 2, 3, 1},
+                    {4, 1, -1, 3, 1},
+                    {4, 1, 2, 0, 1},
+                    {4, 1, 2, 3, 0}
+                }) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () ->
+                            new PinMergeRecord.Dropped(
+                                    a,
+                                    bad[0],
+                                    "x_1_2_3",
+                                    false,
+                                    bad[1],
+                                    (int) bad[2],
+                                    (int) bad[3],
+                                    "K.P.R",
+                                    "x_1_2_1",
+                                    (int) bad[4]));
+        }
+        assertEquals(
+                "a dropped row is a data row (line 2 on) with a scan and charge of at least 0 and"
+                        + " a rank of at least 1, repeating another row of its spectrum: line 4,"
+                        + " scan 1, charge 2, rank 3 (x_1_2_3) repeating rank 3 (x_1_2_3)",
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () ->
+                                        new PinMergeRecord.Dropped(
+                                                a, 4, "x_1_2_3", false, 1, 2, 3, "K.P.R", "x_1_2_3",
+                                                3))
+                        .getMessage());
+        assertEquals(
+                new PinMergeRecord.Dropped(a, 2, "x_0_0_1", true, 0, 0, 1, "K.P.R", "y", 1).line(),
+                2);
     }
 }

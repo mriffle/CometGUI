@@ -25,10 +25,15 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.cometgui.domain.ports.FileHashes;
 import org.cometgui.domain.ports.HashService;
 import org.cometgui.domain.run.RunLayout;
@@ -38,9 +43,22 @@ import org.cometgui.domain.run.RunLayout;
  *
  * <ul>
  *   <li><strong>One header</strong>: the first file's.
- *   <li><strong>Every data row of every input, in input order, byte for byte</strong>: rows are
- *       copied as the text {@link PinReader} read, never split and re-joined, so the extra
- *       tab-separated protein fields of a peptide matching several proteins survive exactly.
+ *   <li><strong>Every data row of every input, in input order, byte for byte, except a
+ *       repeat</strong>: rows are copied as the text {@link PinReader} read, never split and
+ *       re-joined, so the extra tab-separated protein fields of a peptide matching several proteins
+ *       survive exactly.
+ *   <li><strong>A repeated row is left out</strong> (specification revision 22): a row whose file,
+ *       {@code ScanNr}, charge and modified peptide are those of an earlier row is dropped, and the
+ *       first is kept. The charge is the one the {@code SpecId} names ({@code
+ *       <base>_<scan>_<charge>_<rank>}, as Comet writes it; a {@code SpecId} that does not end so
+ *       is refused, since the row's charge cannot be told). The modified peptide is the {@code
+ *       Peptide} column without its flanking residues -- {@code GGHM[15.9949]DDGGYSMNFNMSSSR} of
+ *       {@code R.GGHM[15.9949]DDGGYSMNFNMSSSR.G} -- so the same residues with a modification on
+ *       another residue, another charge, another scan or another file are not repeats, and are
+ *       kept. Comet lists a spectrum's candidates in rank order, so the row kept is the
+ *       higher-ranked one. Each dropped row, and the row it repeats, is in the record ({@link
+ *       PinMergeRecord#dropped()}). Comet can list one candidate twice for a spectrum, with two
+ *       different scores; Percolator would score both and the Limelight converter refuses the pair.
  *   <li><strong>The same features in the same order</strong> in every input, compared with the
  *       first file's as each file is reached. A difference fails with both files and the first
  *       differing feature column named, and nothing is written.
@@ -54,9 +72,9 @@ import org.cometgui.domain.run.RunLayout;
  *   <li><strong>Counted after it is written.</strong> When every input has been copied and the
  *       temporary file closed, the file is read back from the disk through {@link PinReader} and
  *       its data rows counted. That count -- what was written -- must equal the number of rows read
- *       from the inputs; if it does not, the merge fails with a {@link PinMergeRowCountException}
- *       stating both counts, and no merged file is left. The record's {@link
- *       PinMergeRecord#totalRows()} is the count of the written file, not of what was read.
+ *       from the inputs less the rows dropped; if it does not, the merge fails with a {@link
+ *       PinMergeRowCountException} stating the counts, and no merged file is left. The record's
+ *       {@link PinMergeRecord#totalRows()} is the count of the written file, not of what was read.
  *   <li><strong>Hashed once, by the one hash service</strong>, after the file is closed and moved,
  *       so the record's checksums are those of the bytes Percolator will read.
  * </ul>
@@ -89,6 +107,10 @@ public final class PinMerger {
     /** The file system's own stream: what every merge outside a test writes through. */
     public static final Output TO_THE_FILE_SYSTEM = file -> Files.newOutputStream(file);
 
+    /** The end of a Comet {@code SpecId}: {@code _<scan>_<charge>_<rank>}. */
+    private static final Pattern SPEC_ID_ENDING =
+            Pattern.compile("_([0-9]{1,18})_([0-9]{1,9})_([0-9]{1,9})$");
+
     private PinMerger() {}
 
     /**
@@ -99,10 +121,11 @@ public final class PinMerger {
      * @param hashes the hash service
      * @return the merge record
      * @throws FileAlreadyExistsException if the merged file already exists
-     * @throws CometOutputException if an input is missing, malformed or truncated, or the inputs'
-     *     feature columns differ, naming the file or files
+     * @throws CometOutputException if an input is missing, malformed or truncated, a row's {@code
+     *     SpecId} does not name its charge and rank, or the inputs' feature columns differ, naming
+     *     the file or files
      * @throws PinMergeRowCountException if the file that was written does not hold exactly the rows
-     *     that were read, stating both counts; no merged file is left
+     *     that were kept, stating the counts; no merged file is left
      * @throws IOException if the merged file cannot be written or hashed
      * @throws IllegalArgumentException if there is no input, or one file is given twice
      */
@@ -148,6 +171,7 @@ public final class PinMerger {
         refuseExisting(target);
         Path temporary = Files.createTempFile(run.pinInputsDirectory(), "merged.pin.", ".part");
         List<PinMergeRecord.Input> merged = new ArrayList<>(inputs.size());
+        List<PinMergeRecord.Dropped> dropped = new ArrayList<>();
         long read = 0;
         long written;
         try {
@@ -162,9 +186,17 @@ public final class PinMerger {
                         } else {
                             requireSameFeatures(first, reference, input, reader.header());
                         }
+                        int peptide = reference.columns().size() - PinHeader.TRAILING.size();
+                        Map<String, Kept> seen = new HashMap<>();
                         String row = reader.nextRow();
                         while (row != null) {
-                            writeLine(out, row);
+                            Optional<PinMergeRecord.Dropped> repeat =
+                                    repeatOf(input, reader.line(), row, peptide, seen);
+                            if (repeat.isPresent()) {
+                                dropped.add(repeat.get());
+                            } else {
+                                writeLine(out, row);
+                            }
                             row = reader.nextRow();
                         }
                         merged.add(new PinMergeRecord.Input(input, reader.rows()));
@@ -173,15 +205,103 @@ public final class PinMerger {
                 }
             }
             written = rowsOf(temporary);
-            if (written != read) {
-                throw new PinMergeRowCountException(target, inputs.size(), read, written);
+            if (written != read - dropped.size()) {
+                throw new PinMergeRowCountException(
+                        target, inputs.size(), read, dropped.size(), written);
             }
             Files.move(temporary, target);
         } finally {
             Files.deleteIfExists(temporary);
         }
         FileHashes checksums = hashes.hash(target);
-        return new PinMergeRecord(merged, written, target, checksums);
+        return new PinMergeRecord(merged, dropped, written, target, checksums);
+    }
+
+    /** The first row of one spectrum and modified peptide in a file: the row a repeat repeats. */
+    private record Kept(String psmId, int rank) {}
+
+    /**
+     * Whether a row repeats an earlier row of its file, remembering it if it does not.
+     *
+     * @param file the per-file PIN
+     * @param line the row's line
+     * @param row the row's text, already checked by {@link PinReader}
+     * @param peptide the index of the {@code Peptide} column
+     * @param first the first row of each scan, charge and modified peptide seen so far in the file
+     * @return the dropped row, or empty when the row is the first of its kind and is kept
+     * @throws CometOutputException if the row's {@code SpecId} does not name its charge and rank
+     */
+    private static Optional<PinMergeRecord.Dropped> repeatOf(
+            Path file, long line, String row, int peptide, Map<String, Kept> first)
+            throws CometOutputException {
+        String[] fields = row.split("\t", -1);
+        String psmId = fields[0];
+        int[] chargeAndRank = chargeAndRank(psmId);
+        if (chargeAndRank.length == 0) {
+            throw new CometOutputException(
+                    file,
+                    "the PIN file "
+                            + file
+                            + " line "
+                            + line
+                            + " has the SpecId \""
+                            + psmId
+                            + "\", which does not end in _<scan>_<charge>_<rank> as Comet writes"
+                            + " it, so the merge cannot tell the row's charge and rank, nor"
+                            + " whether it repeats an earlier row",
+                    null);
+        }
+        String key = fields[2] + "\t" + chargeAndRank[0] + "\t" + withoutFlanks(fields[peptide]);
+        Kept earlier = first.putIfAbsent(key, new Kept(psmId, chargeAndRank[1]));
+        if (earlier == null) {
+            return Optional.empty();
+        }
+        return Optional.of(
+                new PinMergeRecord.Dropped(
+                        file,
+                        line,
+                        psmId,
+                        PinReader.DECOY.equals(fields[1]),
+                        Long.parseLong(fields[2]),
+                        chargeAndRank[0],
+                        chargeAndRank[1],
+                        fields[peptide],
+                        earlier.psmId(),
+                        earlier.rank()));
+    }
+
+    /**
+     * The charge and rank a Comet {@code SpecId} names: its last two {@code _}-separated fields,
+     * after a scan number.
+     *
+     * @param psmId the {@code SpecId}, {@code <base>_<scan>_<charge>_<rank>}
+     * @return the charge and the rank (at least 1), or an empty array when it does not end so
+     */
+    static int[] chargeAndRank(String psmId) {
+        Matcher ending = SPEC_ID_ENDING.matcher(psmId);
+        if (!ending.find()) {
+            return new int[0];
+        }
+        int charge = Integer.parseInt(ending.group(2));
+        int rank = Integer.parseInt(ending.group(3));
+        return rank < 1 ? new int[0] : new int[] {charge, rank};
+    }
+
+    /**
+     * A {@code Peptide} without its flanking residues: Comet writes {@code R.PEPTIDE.G}, with
+     * {@code -} for a protein terminus, and the residues and modifications between the two dots are
+     * what identifies the candidate.
+     *
+     * @param peptide the column's text
+     * @return the text between the first two and the last two characters when they are a residue
+     *     and a dot each; otherwise the whole text, which compares more strictly
+     */
+    static String withoutFlanks(String peptide) {
+        int length = peptide.length();
+        if (length >= 5 && peptide.charAt(1) == '.' && peptide.charAt(length - 2) == '.') {
+            return peptide.substring(2, length - 2);
+        }
+        return peptide;
     }
 
     /**

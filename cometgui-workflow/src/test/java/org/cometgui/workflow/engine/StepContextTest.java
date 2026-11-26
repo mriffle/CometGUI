@@ -82,7 +82,9 @@ class StepContextTest {
                     synchronized (events) {
                         events.add(type.wireName() + " " + new TreeMap<>(payload));
                     }
-                });
+                },
+                fixture.sink(),
+                clock);
     }
 
     private static List<Path> logs(EngineFixture fixture) throws IOException {

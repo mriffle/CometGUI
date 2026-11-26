@@ -377,7 +377,10 @@ class CometAdapterRealBinaryTest {
     }
 
     @Test
-    @DisplayName("gate 3: the merged real PIN has one header and 3543 + 2906 = 6449 rows")
+    @DisplayName(
+            "gate 3: the merged real PIN has one header and 3543 + 2906 - 1 = 6448 rows: Comet's"
+                    + " one repeat on this cut, the rank-3 row of K562_3's scan 11483, is left out"
+                    + " and recorded (revision 22), found again here")
     void merged() throws IOException {
         TestHashes hashes = new TestHashes();
         PinMergeRecord record =
@@ -386,34 +389,52 @@ class CometAdapterRealBinaryTest {
         long headers = lines.stream().filter(line -> line.startsWith("SpecId\t")).count();
         assertEquals(1, headers);
         assertEquals(PinText.HEADER, lines.get(0));
-        // Hand-checked arithmetic: each file's own data rows, then their sum.
+        // Hand-checked arithmetic: each file's own data rows, their sum, less the repeat.
         long first = Files.readAllLines(run.pinFile("k562_3")).size() - 1;
         long second = Files.readAllLines(run.pinFile("k562_4")).size() - 1;
         assertEquals(3543, first);
         assertEquals(2906, second);
         assertEquals(6449, first + second);
-        assertEquals(6449, lines.size() - 1);
+        List<String> repeats =
+                RepeatedPinRows.in(List.of(run.pinFile("k562_3"), run.pinFile("k562_4")));
+        assertEquals(List.of("k562_3_11483_2_3 repeats k562_3_11483_2_1"), repeats);
+        assertEquals(
+                List.of(),
+                RepeatedPinRows.atTwoCharges(List.of(run.pinFile("k562_3"), run.pinFile("k562_4"))),
+                "one peptide at two charges for one scan: outside the ruling, STOP and report");
+        assertEquals(
+                repeats,
+                record.dropped().stream()
+                        .map(row -> row.psmId() + " repeats " + row.keptPsmId())
+                        .toList(),
+                "the merge's record against the repeats found here");
+        assertEquals(6448, lines.size() - 1);
         assertEquals(
                 List.of(
                         new PinMergeRecord.Input(run.pinFile("k562_3"), 3543),
                         new PinMergeRecord.Input(run.pinFile("k562_4"), 2906)),
                 record.inputs());
-        assertEquals(6449, record.totalRows());
+        assertEquals(6448, record.totalRows());
 
         byte[] three = Files.readAllBytes(run.pinFile("k562_3"));
         byte[] four = Files.readAllBytes(run.pinFile("k562_4"));
         int fourHeaderEnd = indexOf(four, (byte) '\n') + 1;
+        String threeText = new String(three, StandardCharsets.ISO_8859_1);
+        int repeat = threeText.indexOf("\nk562_3_11483_2_3\t") + 1;
+        int repeatEnd = threeText.indexOf('\n', repeat) + 1;
         ByteArrayOutputStream expected = new ByteArrayOutputStream();
-        expected.write(three);
+        expected.write(three, 0, repeat);
+        expected.write(three, repeatEnd, three.length - repeatEnd);
         expected.write(four, fourHeaderEnd, four.length - fourHeaderEnd);
         byte[] written = Files.readAllBytes(run.mergedPinFile());
-        assertArrayEquals(expected.toByteArray(), written, "every row byte for byte, in order");
+        assertArrayEquals(
+                expected.toByteArray(), written, "every other row byte for byte, in order");
         assertEquals(-1, indexOf(written, (byte) '\r'));
         assertEquals(TestHashes.of(written), record.hashes());
         assertEquals(run.mergedPinFile(), record.output());
 
         PinSummary mergedSummary = CometPinValidator.validate(run.mergedPinFile(), CONCATENATED);
-        assertEquals(1942 + 1578, mergedSummary.targets());
+        assertEquals(1942 + 1578 - 1, mergedSummary.targets(), "the repeat is a target row");
         assertEquals(1601 + 1328, mergedSummary.decoys());
     }
 

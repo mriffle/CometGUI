@@ -69,6 +69,7 @@ import org.cometgui.tools.limelight.PercolatorXmlPsms;
 import org.cometgui.tools.percolator.PercolatorOption;
 import org.cometgui.tools.process.RunMessageSink;
 import org.cometgui.workflow.steps.PercolatorProvenance;
+import org.cometgui.workflow.steps.RepeatedRows;
 import org.cometgui.workflow.steps.RunResultFiles;
 import org.cometgui.workflow.storage.LimelightSettings;
 import org.cometgui.workflow.storage.LimelightSettingsStore;
@@ -101,6 +102,14 @@ import org.cometgui.workflow.storage.LimelightSettingsStore;
  *       those of a run made before Phase 16 unit 3b do, as a verified copy with the pepXML
  *       directory removed from them (proposed design decision P12-18, {@code PoutForConverter}).
  *   <li>Every pepXML the converter will read is proved the run's own ({@link PepXmlSet}, P12-8).
+ *       When the search's PIN merge left out repeated rows ({@code R-CMT-06}, specification
+ *       revision 22), the converter reads the merge's copies of Comet's pepXML without them, in the
+ *       searched run's {@code inputs/pepxml/} ({@link RepeatedRows}): each copy must be the one the
+ *       merge recorded, present and unchanged, or the conversion is refused naming it -- Comet's
+ *       own file, which still lists the rows left out, is never given instead. Both are recorded,
+ *       Comet's as {@value #ROLE_PEPXML} and the copy as {@value #ROLE_PEPXML_FOR_CONVERTER}. A
+ *       merge that left out nothing, or a run made before the merge recorded what it left out,
+ *       gives the converter Comet's own directory, as before.
  *   <li>The installed converter is started with {@code --version} through the process service and
  *       must report the version the Tool Manager offered it as; its JAR is hashed with the one
  *       hasher.
@@ -133,13 +142,13 @@ import org.cometgui.workflow.storage.LimelightSettingsStore;
  * #INPUT_COUNT} and, for each file the converter reads, {@code input.<n>.role}, {@code .path},
  * {@code .md5} and {@code .sha256}, the roles {@value #ROLE_COMET_PARAMS}, {@value
  * #ROLE_PERCOLATOR_XML}, {@value #ROLE_PERCOLATOR_XML_FOR_CONVERTER} (the copy, when there is one),
- * {@value #ROLE_PEPXML} for each pepXML and {@value #ROLE_FASTA}; and {@value #OUTPUT_PATH}. A
- * {@value #CONVERTED} event adds {@value #OUTPUT_SIZE}, {@value #OUTPUT_MD5}, {@value
- * #OUTPUT_SHA256}, {@value #OUTPUT_PSMS}, {@value #OUTPUT_REPORTED_PEPTIDES}, {@value
- * #OUTPUT_Q_CUTOFF} (read back from the file), {@value #EXIT_CODE} and the log's {@value
- * #LOG_PATH}, {@value #LOG_MD5}, {@value #LOG_SHA256}; a {@value #FAILED} event adds {@value
- * #FAILURE}, {@value #MESSAGE} and the log's three keys when there is a log. Every value also
- * passes through the event log's own redaction.
+ * {@value #ROLE_PEPXML} for each pepXML, {@value #ROLE_PEPXML_FOR_CONVERTER} for each copy of one
+ * the converter is given instead, and {@value #ROLE_FASTA}; and {@value #OUTPUT_PATH}. A {@value
+ * #CONVERTED} event adds {@value #OUTPUT_SIZE}, {@value #OUTPUT_MD5}, {@value #OUTPUT_SHA256},
+ * {@value #OUTPUT_PSMS}, {@value #OUTPUT_REPORTED_PEPTIDES}, {@value #OUTPUT_Q_CUTOFF} (read back
+ * from the file), {@value #EXIT_CODE} and the log's {@value #LOG_PATH}, {@value #LOG_MD5}, {@value
+ * #LOG_SHA256}; a {@value #FAILED} event adds {@value #FAILURE}, {@value #MESSAGE} and the log's
+ * three keys when there is a log. Every value also passes through the event log's own redaction.
  *
  * <h2>A run that is executing</h2>
  *
@@ -219,6 +228,13 @@ public final class LimelightConversions {
 
     /** An input's role: one Comet pepXML. */
     public static final String ROLE_PEPXML = "pepxml";
+
+    /**
+     * An input's role: the copy of one Comet pepXML the converter was given, without the hits of
+     * the rows the merge left out as repeats ({@code R-CMT-06}, revision 22); the Comet pepXML it
+     * was made from is recorded beside it as {@value #ROLE_PEPXML}.
+     */
+    public static final String ROLE_PEPXML_FOR_CONVERTER = "pepxml-for-converter";
 
     /** An input's role: the FASTA. */
     public static final String ROLE_FASTA = "fasta";
@@ -497,7 +513,7 @@ public final class LimelightConversions {
             Files.deleteIfExists(file);
             copy = Optional.of(file);
             try {
-                given = PoutForConverter.write(psms, readiness.pepXmlDirectory(), file);
+                given = PoutForConverter.write(psms, assessed.cometDirectory(), file);
             } catch (IOException | IllegalArgumentException notCopied) {
                 throw refused(
                         LimelightPrerequisite.PERCOLATOR_XML, psms.file(), notCopied.getMessage());
@@ -524,10 +540,17 @@ public final class LimelightConversions {
         LimelightReadiness readiness = assessed.readiness();
         LimelightConverterInstallation converter = readiness.converter().orElseThrow();
         PepXmlSet pepXmls;
+        Map<String, String> converterRecorded = new TreeMap<>(assessed.recordedPepXml());
+        if (assessed.withoutRepeats().isPresent()) {
+            converterRecorded.clear();
+            for (Map.Entry<String, FileHashes> withoutRepeat :
+                    assessed.withoutRepeats().get().files().entrySet()) {
+                converterRecorded.put(withoutRepeat.getKey(), withoutRepeat.getValue().sha256());
+            }
+        }
         try {
             pepXmls =
-                    PepXmlSet.verify(
-                            given, readiness.pepXmlDirectory(), assessed.recordedPepXml(), hashes);
+                    PepXmlSet.verify(given, readiness.pepXmlDirectory(), converterRecorded, hashes);
         } catch (LimelightConversionException notTheRunsOwn) {
             throw refused(
                     LimelightPrerequisite.COMET_PEPXML,
@@ -579,11 +602,21 @@ public final class LimelightConversions {
                             hashes.hash(copy.get())));
         }
         for (Map.Entry<String, FileHashes> pepXml : pepXmls.files().entrySet()) {
-            inputs.add(
-                    new Input(
-                            ROLE_PEPXML,
-                            readiness.pepXmlDirectory().resolve(pepXml.getKey()),
-                            pepXml.getValue()));
+            if (assessed.withoutRepeats().isPresent()) {
+                Path comet = assessed.cometDirectory().resolve(pepXml.getKey());
+                inputs.add(new Input(ROLE_PEPXML, comet, hashes.hash(comet)));
+                inputs.add(
+                        new Input(
+                                ROLE_PEPXML_FOR_CONVERTER,
+                                readiness.pepXmlDirectory().resolve(pepXml.getKey()),
+                                pepXml.getValue()));
+            } else {
+                inputs.add(
+                        new Input(
+                                ROLE_PEPXML,
+                                readiness.pepXmlDirectory().resolve(pepXml.getKey()),
+                                pepXml.getValue()));
+            }
         }
         inputs.add(new Input(ROLE_FASTA, readiness.fasta(), assessed.fasta()));
         recorded.put(INPUT_COUNT, Integer.toString(inputs.size()));
@@ -723,7 +756,8 @@ public final class LimelightConversions {
         RunLayout searched = searchedRun(run, identity);
         Path params = run.cometParamsFile();
         Path pout = RunResultFiles.percolatorXml(run);
-        Path pepXmlDirectory = searched.cometOutputDirectory();
+        Path cometDirectory = searched.cometOutputDirectory();
+        Path pepXmlDirectory = cometDirectory;
         Path fasta = identity.fasta().path();
         String name = "run " + identity.runId().value();
         List<LimelightRefusal> refusals = new ArrayList<>();
@@ -747,6 +781,8 @@ public final class LimelightConversions {
                             stillExecuting(identity, name)),
                     Optional.empty(),
                     Map.of(),
+                    cometDirectory,
+                    Optional.empty(),
                     null,
                     null,
                     null);
@@ -793,10 +829,15 @@ public final class LimelightConversions {
         }
         Map<String, String> recordedPepXml = new TreeMap<>();
         if (searchManifest.isPresent()) {
-            recordedPepXml = pepXmls(refusals, searchedName, searchManifest.get(), pepXmlDirectory);
+            recordedPepXml = pepXmls(refusals, searchedName, searchManifest.get(), cometDirectory);
             if (psms.isPresent() && !recordedPepXml.isEmpty()) {
-                derivedNames(refusals, psms.get(), pepXmlDirectory, recordedPepXml, searchedName);
+                derivedNames(refusals, psms.get(), cometDirectory, recordedPepXml, searchedName);
             }
+        }
+        Optional<RepeatedRows.ForConverter> withoutRepeats =
+                withoutRepeats(refusals, searched, searchedName, recordedPepXml);
+        if (withoutRepeats.isPresent()) {
+            pepXmlDirectory = withoutRepeats.get().directory();
         }
 
         LimelightConverterStatus status = provisioning.status();
@@ -841,9 +882,69 @@ public final class LimelightConversions {
                         poutCheck.compatibility()),
                 psms,
                 recordedPepXml,
+                cometDirectory,
+                withoutRepeats,
                 paramsHashes,
                 poutHashes,
                 fastaHashes);
+    }
+
+    /**
+     * The copy of the searched run's pepXML without the rows its merge left out, when it left out
+     * any ({@code R-CMT-06}, revision 22): recorded by the merge, every copy present and unchanged
+     * since, and a copy of every Comet pepXML the search recorded. A copy that is missing or
+     * changed is refused, naming it -- never replaced by Comet's own file, whose scores for the
+     * repeated spectra are the ones the merge left out.
+     */
+    private Optional<RepeatedRows.ForConverter> withoutRepeats(
+            List<LimelightRefusal> refusals,
+            RunLayout searched,
+            String name,
+            Map<String, String> recordedPepXml)
+            throws IOException {
+        Optional<RepeatedRows.ForConverter> copies;
+        try {
+            copies = RepeatedRows.forConverter(searched, redactor);
+        } catch (IllegalStateException | IllegalArgumentException unusable) {
+            refusals.add(
+                    LimelightRefusal.of(
+                            LimelightPrerequisite.COMET_PEPXML,
+                            searched.eventLogFile(),
+                            name
+                                    + "'s record of the rows its merge left out cannot be used, so"
+                                    + " the pepXML the converter would read is not known: "
+                                    + unusable.getMessage()));
+            return Optional.empty();
+        }
+        if (copies.isEmpty()) {
+            return copies;
+        }
+        Path directory = copies.get().directory();
+        for (String comet : recordedPepXml.keySet()) {
+            if (!copies.get().files().containsKey(comet)) {
+                refusals.add(
+                        LimelightRefusal.of(
+                                LimelightPrerequisite.COMET_PEPXML,
+                                directory.resolve(comet),
+                                name
+                                        + "'s merge left out "
+                                        + copies.get().droppedRows()
+                                        + " repeated rows and records no copy of its Comet pepXML "
+                                        + comet
+                                        + " without them in "
+                                        + directory));
+            }
+        }
+        for (Map.Entry<String, FileHashes> copy : copies.get().files().entrySet()) {
+            recorded(
+                    refusals,
+                    LimelightPrerequisite.COMET_PEPXML,
+                    name,
+                    "copy of the Comet pepXML without the rows the merge left out,",
+                    directory.resolve(copy.getKey()),
+                    copy.getValue().sha256());
+        }
+        return copies;
     }
 
     /** A file the run recorded: present and unchanged, or a refusal saying which changed. */
@@ -1400,6 +1501,8 @@ public final class LimelightConversions {
             LimelightReadiness readiness,
             Optional<PercolatorXmlPsms> psms,
             Map<String, String> recordedPepXml,
+            Path cometDirectory,
+            Optional<RepeatedRows.ForConverter> withoutRepeats,
             FileHashes cometParams,
             FileHashes percolatorXml,
             FileHashes fasta) {}

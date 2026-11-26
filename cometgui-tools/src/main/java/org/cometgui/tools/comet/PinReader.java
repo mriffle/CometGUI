@@ -225,6 +225,15 @@ final class PinReader implements Closeable {
     }
 
     /**
+     * The line the last row returned was read from.
+     *
+     * @return the line number, counting the header as line 1
+     */
+    long line() {
+        return lineNumber;
+    }
+
+    /**
      * The data rows read so far.
      *
      * @return {@code targets() + decoys()}

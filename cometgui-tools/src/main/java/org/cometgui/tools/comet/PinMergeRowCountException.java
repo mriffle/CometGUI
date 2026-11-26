@@ -21,13 +21,14 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 /**
- * A PIN merge wrote a file that does not hold exactly the rows it read ({@code R-CMT-06}): rows
+ * A PIN merge wrote a file that does not hold exactly the rows it kept ({@code R-CMT-06}): rows
  * were lost, or gained, between the per-file PINs and the merged one.
  *
  * <p>{@link PinMerger} counts the data rows of the file it wrote by reading that file back from the
- * disk, and compares the count with the number of rows it read from the inputs. A difference is
- * this exception, and the merged file is not left behind: Percolator trained on a PIN that is
- * missing rows gives results that look complete and are not.
+ * disk, and compares the count with the number of rows it read from the inputs less the rows it
+ * left out because they repeat an earlier row (specification revision 22). A difference is this
+ * exception, and the merged file is not left behind: Percolator trained on a PIN that is missing
+ * rows gives results that look complete and are not.
  */
 public final class PinMergeRowCountException extends IOException {
 
@@ -38,17 +39,21 @@ public final class PinMergeRowCountException extends IOException {
 
     private final long rowsRead;
 
+    private final long rowsDropped;
+
     private final long rowsWritten;
 
     /**
-     * A merge whose written rows are not its read rows.
+     * A merge whose written rows are not its kept rows.
      *
      * @param output the merged file the rows were being written for
      * @param inputs how many per-file PINs were merged
      * @param rowsRead the data rows read from the inputs
+     * @param rowsDropped the rows left out because they repeat an earlier row
      * @param rowsWritten the data rows counted in the file that was written
      */
-    PinMergeRowCountException(Path output, int inputs, long rowsRead, long rowsWritten) {
+    PinMergeRowCountException(
+            Path output, int inputs, long rowsRead, long rowsDropped, long rowsWritten) {
         super(
                 "the merged PIN file "
                         + Objects.requireNonNull(output, "output")
@@ -58,12 +63,21 @@ public final class PinMergeRowCountException extends IOException {
                         + " read from the "
                         + inputs
                         + (inputs == 1 ? " per-file PIN" : " per-file PINs")
+                        + (rowsDropped == 0
+                                ? ""
+                                : " and "
+                                        + rowsDropped
+                                        + (rowsDropped == 1 ? " was" : " were")
+                                        + " left out as a repeat of an earlier row, so "
+                                        + (rowsRead - rowsDropped)
+                                        + " should have been written")
                         + ", but the file that was written holds "
                         + rowsWritten
                         + ". The merged file was discarded, so Percolator is not run on an"
                         + " incomplete PIN");
         this.output = output;
         this.rowsRead = rowsRead;
+        this.rowsDropped = rowsDropped;
         this.rowsWritten = rowsWritten;
     }
 
@@ -83,6 +97,15 @@ public final class PinMergeRowCountException extends IOException {
      */
     public long rowsRead() {
         return rowsRead;
+    }
+
+    /**
+     * The rows left out because they repeat an earlier row of their file.
+     *
+     * @return the count; the file should have held {@code rowsRead() - rowsDropped()}
+     */
+    public long rowsDropped() {
+        return rowsDropped;
     }
 
     /**

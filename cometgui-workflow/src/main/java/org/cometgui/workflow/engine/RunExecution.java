@@ -226,7 +226,9 @@ final class RunExecution implements EventRecorder {
                                 services.hashes(),
                                 services.availableCores(),
                                 services.invocationCap(),
-                                this);
+                                this,
+                                services.sink(),
+                                services.clock());
                 inFlight.put(step, context);
                 transition(
                         step,

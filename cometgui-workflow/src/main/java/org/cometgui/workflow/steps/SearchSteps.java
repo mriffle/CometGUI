@@ -306,10 +306,15 @@ final class SearchSteps {
      * hash -- in the step's {@code stage.finished} event ({@code R-CMT-06}, P8-12). A merged file
      * left by an earlier attempt is this step's own output and is replaced.
      *
-     * <p>The merge counts the rows of the file it wrote and compares them with the rows it read; a
-     * merged file that lost or gained a row fails this step with both counts ({@link
-     * PinMergeRowCountException}), so Percolator is never trained on an incomplete PIN, and {@code
-     * merge.total-rows} is the count of the file as written.
+     * <p>The merge counts the rows of the file it wrote and compares them with the rows it read
+     * less the rows it left out; a merged file that lost or gained a row fails this step with the
+     * counts ({@link PinMergeRowCountException}), so Percolator is never trained on an incomplete
+     * PIN, and {@code merge.total-rows} is the count of the file as written.
+     *
+     * <p>A row that repeats an earlier row of its file -- Comet listing one candidate twice for a
+     * spectrum -- is left out (specification revision 22), recorded in this event, said in plain
+     * words, and kept from the Limelight converter by a copy of Comet's pepXML without it ({@link
+     * RepeatedRows}).
      */
     static final class MergePin implements StepAction {
 
@@ -350,6 +355,7 @@ final class SearchSteps {
                 pins.add(layout.pinFile(output.base()));
             }
             Files.deleteIfExists(layout.mergedPinFile());
+            RepeatedRows.clear(layout);
             PinMergeRecord record;
             try {
                 record = PinMerger.merge(layout, pins, run.hashes(), mergedFile);
@@ -368,6 +374,7 @@ final class SearchSteps {
             context.addDetail("merge.output", record.output().toString());
             context.addDetail("merge.sha256", record.hashes().sha256());
             context.addDetail("merge.md5", record.hashes().md5());
+            RepeatedRows.record(context, run, record);
         }
     }
 

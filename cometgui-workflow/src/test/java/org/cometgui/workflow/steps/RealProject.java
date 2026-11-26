@@ -330,6 +330,13 @@ final class RealProject implements AutoCloseable {
             }
         }
 
+        /** Every line received so far, in order. */
+        List<LogMessage> messages() {
+            synchronized (lock) {
+                return List.copyOf(messages);
+            }
+        }
+
         /** A future completed by the first line, already received or not, matching a predicate. */
         CompletableFuture<String> when(Predicate<String> wanted) {
             CompletableFuture<String> seen = new CompletableFuture<>();

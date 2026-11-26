@@ -18,6 +18,7 @@ package org.cometgui.workflow.engine;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -33,6 +34,8 @@ import java.util.TreeSet;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.regex.Pattern;
+import org.cometgui.domain.log.LogMessage;
+import org.cometgui.domain.log.MessageSeverity;
 import org.cometgui.domain.ports.FileHashes;
 import org.cometgui.domain.run.RunLayout;
 import org.cometgui.provenance.events.ProvenanceEvent;
@@ -42,6 +45,7 @@ import org.cometgui.provenance.manifest.ExecutionRecord;
 import org.cometgui.provenance.manifest.LogRecord;
 import org.cometgui.provenance.manifest.ProvenanceStatus;
 import org.cometgui.provenance.manifest.ToolRecord;
+import org.cometgui.tools.process.RunMessageSink;
 import org.cometgui.tools.process.RunningStage;
 import org.cometgui.tools.process.StageOutcome;
 import org.cometgui.tools.process.StageRunner;
@@ -105,6 +109,10 @@ public final class StepContext {
 
     private final EventRecorder events;
 
+    private final RunMessageSink sink;
+
+    private final Clock clock;
+
     private final Object lock = new Object();
 
     /** Guarded by {@link #lock}. */
@@ -127,7 +135,9 @@ public final class StepContext {
             CachingHashService hashes,
             int cores,
             int cap,
-            EventRecorder events) {
+            EventRecorder events,
+            RunMessageSink sink,
+            Clock clock) {
         this.step = Objects.requireNonNull(step, "step");
         this.declaration = Objects.requireNonNull(declaration, "declaration");
         this.layout = Objects.requireNonNull(layout, "layout");
@@ -136,6 +146,8 @@ public final class StepContext {
         this.cores = cores;
         this.cap = cap;
         this.events = Objects.requireNonNull(events, "events");
+        this.sink = Objects.requireNonNull(sink, "sink");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     /**
@@ -297,6 +309,32 @@ public final class StepContext {
         synchronized (lock) {
             details.put(key, value);
         }
+    }
+
+    /**
+     * Tells the scientist something the step did that they must know about, in plain words: a
+     * {@code warning.raised} event in the run's event log -- which the Provenance section lists
+     * among the run's warnings -- carrying the step's identifier and the text, and the same text on
+     * the console, as a warning of this step.
+     *
+     * @param text the sentence, whole
+     * @throws IllegalArgumentException if the text is blank
+     */
+    public void warn(String text) {
+        Objects.requireNonNull(text, "text");
+        if (text.isBlank()) {
+            throw new IllegalArgumentException("a warning says something");
+        }
+        Map<String, String> payload = new LinkedHashMap<>();
+        payload.put(ProvenanceEvent.STAGE_KEY, step.id());
+        payload.put(ProvenanceEvent.MESSAGE_KEY, text);
+        events.record(ProvenanceEventType.WARNING_RAISED, payload);
+        sink.append(
+                LogMessage.recordedBy(
+                        clock,
+                        new InvocationTag(step.id(), step.displayName()),
+                        MessageSeverity.WARNING,
+                        text));
     }
 
     /** Asks every running invocation to stop and refuses to start any more. */
