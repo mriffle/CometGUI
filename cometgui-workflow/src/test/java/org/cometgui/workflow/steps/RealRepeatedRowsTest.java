@@ -120,12 +120,12 @@ class RealRepeatedRowsTest {
             PreparedRun prepared,
             RunResult result,
             Map<Path, String> cometRecorded,
-            Path limelight,
+            Conversion limelight,
             List<String> refusedWithoutCopy,
             List<String> refusedAlteredCopy,
             RunResult rerun,
             RunLayout rerunLayout,
-            Path rerunLimelight,
+            Conversion rerunLimelight,
             long seconds) {}
 
     @BeforeAll
@@ -196,21 +196,18 @@ class RealRepeatedRowsTest {
             // Before anything is converted: the copy gone, then altered, each refused by name.
             Path copy = RepeatedRows.directory(layout).resolve("k562_3.pep.xml");
             Path aside = root.resolve("aside-" + release + ".pep.xml");
-            Files.move(copy, aside);
-            List<String> withoutCopy = refusals(conversions, layout, identity);
-            Files.copy(aside, copy);
-            Files.writeString(copy, " ", StandardCharsets.ISO_8859_1, StandardOpenOption.APPEND);
-            List<String> alteredCopy = refusals(conversions, layout, identity);
-            Files.move(aside, copy, StandardCopyOption.REPLACE_EXISTING);
-            Path converted =
-                    conversions
-                            .convert(
-                                    layout,
-                                    identity,
-                                    LimelightSettingsStore.read(layout),
-                                    Optional.empty())
-                            .output()
-                            .file();
+            List<String> withoutCopy = List.of();
+            List<String> alteredCopy = List.of();
+            if (Files.isRegularFile(copy)) {
+                Files.move(copy, aside);
+                withoutCopy = refusals(conversions, layout, identity);
+                Files.copy(aside, copy);
+                Files.writeString(
+                        copy, " ", StandardCharsets.ISO_8859_1, StandardOpenOption.APPEND);
+                alteredCopy = refusals(conversions, layout, identity);
+                Files.move(aside, copy, StandardCopyOption.REPLACE_EXISTING);
+            }
+            Conversion converted = convert(conversions, layout, identity);
             // A Percolator rerun of the run, with another seed: it reuses the merge, and so the
             // merge's copy.
             PercolatorRerun rerun = new PercolatorRerun(project.hashes());
@@ -230,15 +227,7 @@ class RealRepeatedRowsTest {
                             .await(RealProject.RUN_BOUND)
                             .orElseThrow();
             RunIdentity derivedIdentity = project.store().read(derived.layout()).identity();
-            Path rerunConverted =
-                    conversions
-                            .convert(
-                                    derived.layout(),
-                                    derivedIdentity,
-                                    LimelightSettingsStore.read(derived.layout()),
-                                    Optional.empty())
-                            .output()
-                            .file();
+            Conversion rerunConverted = convert(conversions, derived.layout(), derivedIdentity);
             OUTCOMES.put(
                     release,
                     new Outcome(
@@ -260,6 +249,33 @@ class RealRepeatedRowsTest {
     static void cleanUp() throws IOException {
         for (RealProject project : PROJECTS) {
             project.close();
+        }
+    }
+
+    /** A conversion's file, or why it was not made: kept, so each test says what it needs. */
+    private record Conversion(Optional<Path> file, String failure) {
+
+        Path required() {
+            return file.orElseThrow(() -> new AssertionError("the conversion failed: " + failure));
+        }
+    }
+
+    private static Conversion convert(
+            LimelightConversions conversions, RunLayout layout, RunIdentity identity) {
+        try {
+            return new Conversion(
+                    Optional.of(
+                            conversions
+                                    .convert(
+                                            layout,
+                                            identity,
+                                            LimelightSettingsStore.read(layout),
+                                            Optional.empty())
+                                    .output()
+                                    .file()),
+                    "");
+        } catch (IOException | RuntimeException failed) {
+            return new Conversion(Optional.empty(), String.valueOf(failed));
         }
     }
 
@@ -496,7 +512,7 @@ class RealRepeatedRowsTest {
         Outcome outcome = outcome(release);
         RunLayout layout = outcome.prepared().layout();
         Path directory = layout.root().resolve("inputs/pepxml");
-        assertScores(outcome.limelight());
+        assertScores(outcome.limelight().required());
         ProvenanceEvent converting = converting(layout);
         List<String> argv = RealLimelightConversionTest.argv(converting);
         assertTrue(
@@ -549,7 +565,7 @@ class RealRepeatedRowsTest {
                         RealLimelightConversionTest.argv(converting(outcome.rerunLayout())),
                         "-d",
                         directory.toString()));
-        assertScores(outcome.rerunLimelight());
+        assertScores(outcome.rerunLimelight().required());
         System.out.println(
                 "RealRepeatedRowsTest: Comet " + release + " took " + outcome.seconds() + " s");
     }
