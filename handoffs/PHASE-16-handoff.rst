@@ -24,14 +24,15 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-26 18:10, the third orchestrator.** The owner
+   **True now -- 2026-11-26 23:55, the third orchestrator.** The owner
    resumed the phase on 2026-11-26 after tier 1's rulings on E5 and on 5a's
-   cut. Accepted: 1, 2, 3, 3b, 4, 4c. 5a PARTIAL. **In progress: unit 4d**
-   (drop repeated PSM rows at the PIN merge, ``R-CMT-06`` revision 22),
-   brief ``scratch/p16/orch/briefs/u4d.txt``. Next: the rest of 5a, then 4e
-   (P16-11), 5b to 5e, 6 to 16. A fresh session first checks ``git status``,
-   every ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, ``git log`` for
-   ``PHASE-16 unit 4d`` and ``_build/p16u4d/report-draft.txt``, then reads
+   cut. Accepted: 1, 2, 3, 3b, 4, 4c and **4d** (``ba19ddf``: the PIN merge
+   drops a row Comet repeats, ``R-CMT-06`` revision 22). 5a PARTIAL; **in
+   progress: the second half of 5a**, brief
+   ``scratch/p16/orch/briefs/u5a2.txt``. Next: 4e (P16-11), 5b to 5e, 6 to
+   16. A fresh session first checks ``git status``, every
+   ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, ``git log`` for
+   ``PHASE-16 unit 5a`` and ``_build/p16u5a2/report-draft.txt``, then reads
    the work log's *Current state*. The rest of this page is the pause record
    of 2026-11-14 and is replaced at the phase's end.
 

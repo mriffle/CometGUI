@@ -206,23 +206,38 @@ green. Checks: red on the old code, the reactor through ``dev-verify.sh
 percolator, limelight, results, pdv, provenanceui, e2e, shell, paramui,
 hardening, traceability, docs, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-26 18:10)
+**How the second half of 5a is briefed** (``scratch/p16/orch/briefs/u5a2.txt``,
+2026-11-26): the original 5a brief's rulings, scope and checks for the half
+that remains (everything behind ``RealComet.subset`` and
+``RealSearch.subset``, the workflow's ``IndexHeaders``,
+``RealComet.decoySubset``'s line-start split, and the harness lists of
+``percolator``, ``provenanceui`` and ``workflow``), with 5a's unapplied patch
+as a starting point only; tier 1's conditions on the cut; five results per
+spectrum in every test that converts, on a cut holding ``P38159`` and
+``Q96E39``; the workflow's cut served by 4d's ``IdentifiedOnlyCut``; every
+moved merge-count check kept in 4d's strict form; every rate-like assertion
+listed with the rule it falls under; the page's warning replaced by tier 1's
+ruling. Checks: the reactor through ``dev-verify.sh --verify``, ``--only``
+workflow, percolator, provenanceui, limelight, pdv, results, shell, paramui,
+e2e, hardening (alone), docs, traceability, flakiness, quality; the
+``git grep`` census of what still names the proteome, by owning part.
+
+Current state -- a checkpoint kept true (last written 2026-11-26 23:55)
 =======================================================================
 
 **The phase is RUNNING** under the third orchestrator, resumed by the owner
 on 2026-11-26.
 
-**Accepted:** units 1, 2, 3, 3b, 4, 4c. **Unit 5a: PARTIAL** -- the tools
-and params-comet half is signed off (*Unit 5a* below); the workflow and
-application half waits for unit 4d.
+**Accepted:** units 1, 2, 3, 3b, 4, 4c, **4d** (``ba19ddf``). **Unit 5a:
+PARTIAL** -- the tools and params-comet half is signed off; the workflow and
+application half is next.
 
-**In progress:** unit **4d** (drop repeated PSM rows at the PIN merge; the
-owner's ruling on E5), being briefed at this commit. Brief:
-``scratch/p16/orch/briefs/u4d.txt``; the agent's scratch
-``scratch/p16/u4d/``, logs ``_build/p16u4d/``.
+**In progress:** the second half of **5a**, briefed at this commit (brief
+``scratch/p16/orch/briefs/u5a2.txt``; scratch ``scratch/p16/u5a2/``, logs
+``_build/p16u5a2/``).
 
-**Next, in order:** the second half of 5a; **4e** (the Limelight XML's
-absolute paths, P16-11); 5b, 5c, 5d, 5e; 6; 7; 8 to 16.
+**Next, in order:** **4e** (the Limelight XML's absolute paths, P16-11);
+5b, 5c, 5d, 5e; 6; 7; 8 to 16.
 
 **Pushed by this phase:** one branch, ``phase16/raw-trial-1``, by the first
 orchestrator. Nothing since. No runner run is in flight.
@@ -231,9 +246,10 @@ orchestrator. Nothing since. No runner run is in flight.
 ``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` and
 ``_build/p16u*/INJECTION-IN-PROGRESS.txt`` first (an injection left in a
 tracked file is restored from ``git`` before anything else); ``git log``
-for ``PHASE-16 unit 4d`` commits and ``_build/p16u4d/report-draft.txt`` for
-how far 4d got. A unit in progress when a session ended is not accepted:
-finish it with one fresh agent told what exists, and sign it off yourself.
+for ``PHASE-16 unit 5a`` commits after this one and
+``_build/p16u5a2/report-draft.txt`` for how far the second half got. A unit
+in progress when a session ended is not accepted: finish it with one fresh
+agent told what exists, and sign it off yourself.
 
 How the remaining units are briefed (what the briefs hold beyond the rows)
 --------------------------------------------------------------------------
@@ -323,7 +339,13 @@ of the mapping, and ``testing.rst``'s "Limelight enabled".
 ``KeyboardOnlyNavigationUiTest`` was a prediction, not what happens; the
 Limelight XML's ``conversion_program arguments`` carries absolute paths; the
 specification has no ``R-INS`` rule though documents cite one; the
-determinism grader's tie key was repaired (P16-10, ``0b18c18``).
+determinism grader's tie key was repaired (P16-10, ``0b18c18``). **From
+unit 4d:** the label is part of the repeat key, which ``R-CMT-06``'s words
+do not name; a non-Comet ``SpecId`` is never a repeat; the determinism data
+gained the artefact ``comet-pepxml-for-converter`` (``244a984``,
+``ba19ddf``); the pepXML copies are recorded in ``events.log`` and not in
+``provenance.json``'s file list; the over-filtering margin is now 91 PSMs
+(was 93), no floor moved.
 
 Design decisions (orchestrator's, recorded before dispatch)
 ===========================================================
@@ -617,7 +639,8 @@ Work units
        modified peptide at two charges for one scan is not handled; met,
        it stops the unit.
      - ``R-CMT-06`` (rev. 22), ``R-CMT-08``; ``D-017``; P16-12
-     - in progress (dispatched 2026-11-26)
+     - **Accepted 2026-11-26** at ``ba19ddf``. See *Unit 4d* below; two
+       choices for tier 1 (the label in the key; a non-Comet ``SpecId``).
    * - 4e
      - **The Limelight XML's** ``conversion_program arguments`` **hold
        absolute paths** (found at unit 3, in no residue list; placed here
@@ -1411,6 +1434,213 @@ cause was not, or not only, this.
 * A row that gains its installed path still moves the rows below it by 18
   px in one frame; a press in that frame could still miss. Recorded, not
   fixed.
+
+Unit 4d -- drop repeated PSM rows at the PIN merge (accepted 2026-11-26)
+------------------------------------------------------------------------
+
+One fresh agent, one round. Commits ``3026035`` .. ``ba19ddf`` (eleven);
+brief ``scratch/p16/orch/briefs/u4d.txt``; the agent's report kept at
+``_build/p16u4d/REPORT.txt``. 43 files, +4,300 lines, most of them tests.
+The goldens' commit ``5aacc37`` was made with a directory pathspec; it holds
+exactly the eight golden files and was not rewritten.
+
+**What was built** (production diff read in full).
+
+* ``PinMerger`` (``cometgui-tools``) leaves out a row that repeats an
+  earlier row **of the same per-file PIN** in ``Label``, ``ScanNr``, the
+  charge its ``SpecId`` names and the ``Peptide`` between the flanking
+  residues; the first is kept. ``PinMergeRecord.dropped()`` lists each with
+  the row it repeats. The read-back now holds the written file to the rows
+  kept, and kept plus dropped to the rows read. No second merge.
+* ``SearchSteps.MergePin`` calls the new ``RepeatedRows``
+  (``cometgui-workflow``): the ``merge-pin`` ``stage.finished`` event
+  carries ``merge.dropped-rows`` (``0`` when none) and, per row, file,
+  spectrum file, scan, charge, peptide, ``SpecId``, rank, label and the kept
+  row; one ``warning.raised`` event and one console warning per row (the new
+  ``StepContext.warn``), in the words: *"Comet listed the same peptide,
+  GGHM[15.9949]DDGGYSMNFNMSSSR, twice for one spectrum -- scan 11483 at
+  charge 2 in k562_3.mzML -- with two different scores. CometGUI kept the
+  first listing (rank 1) and left the second (rank 3) out before
+  Percolator, so the spectrum is scored once for that peptide. Comet's own
+  files are unchanged."*
+* **The derived pepXML.** Only when a row is left out: ``<run>/inputs/pepxml/``
+  holds a copy of every Comet pepXML (decoy files too with ``decoy_search =
+  2``), each without the ``search_hit`` lines of its left-out rows
+  (``PepXmlHitRemoval``). A PIN row of rank *r* is the *r*-th hit in
+  document order of the query with its scan and charge, **not** the hit
+  whose ``hit_rank`` is *r* (Comet's ranks tie 1, 1, 2 at scan 11483); the
+  agent measured the join on every row of two real runs. Each removed hit is
+  checked against its row and each copy read back before it is kept; Comet's
+  source is re-hashed before and after. Directory, files and hashes are in
+  the merge event.
+* ``LimelightConversions`` gives the converter ``inputs/pepxml`` when the
+  merge recorded drops, each copy verified against its recorded hash; a
+  missing or altered copy, or an unusable record, is refused by name and
+  Comet's file is never given instead. No drops, or a run made before
+  revision 22, gives ``outputs/comet`` as before. The compatible rerun reads
+  the searched run's record and copy. The conversion records Comet's file as
+  ``pepxml`` and the copy as ``pepxml-for-converter``.
+
+**Two choices not in the ruling's words, which I accept and put to tier 1.**
+
+#. **The label is part of the key.** ``R-CMT-06`` names file, scan, charge and
+   modified peptide. With ``decoy_search = 2`` one spectrum's target and
+   decoy rows can share ``SpecId`` and residues (``K562_3`` scan 11442,
+   ``IEIEIK``, on 5a's cut with 2026.03.0); the letter of the rule would drop
+   that decoy. They are two candidates from two databases, not one listed
+   twice, and tier 1's condition 2 lists "a decoy row" among the rows kept.
+   A decoy that repeats a decoy is dropped. With concatenated decoys
+   (``decoy_search = 1``, the product's fixture runs) nothing measured
+   changes. **Tier 1 may want ``R-CMT-06``'s wording to name the label.**
+#. **A** ``SpecId`` **that does not end** ``_<scan>_<charge>_<rank>`` **is never
+   a repeat.** Only PINs Comet did not write (the stand-in tools' synthetic
+   PIN) lack it; the real-binary tests go red if Comet ever stops writing it.
+
+**What else moved, and how it stays strict** (P16-12). Every check that held
+the merged PIN to the summed rows now requires the summed rows less the
+repeats, **found again by its own code** (``RepeatedPinRows`` in two test
+trees, the app's ``PinRepeats``, ``fixture_acceptance.py``'s ``pin_repeats``),
+**and** that set equal to the run's record: ``VersionMatrixPairs``, Tier A and
+B step 19, ``RealAwkwardPathRunTest``, ``RealMergeRowLossTest``,
+``RealCometRunTest`` gate 3, ``RealRunUiTest``, ``CometAdapterRealBinaryTest``,
+``RealIdentifiersTest``, ``RealPercolatorRunTest`` gate 5 and the acceptance
+check, which gained six grading cases (32 to 38). Each also asserts no
+peptide at two charges for one scan (condition 10; none seen anywhere). No
+floor of ``fixture-acceptance.json`` moved; its ``top1`` text now says E5 is
+history and the configuration stays. The determinism data gained one
+artefact, ``comet-pepxml-for-converter`` (the copies), compared as text with
+the three fields ``comet-pepxml`` already tolerates under names of their own
+-- an addition that makes the suite compare more, nothing tolerated more;
+tier 1 should read it (``244a984``, ``ba19ddf``). The end-to-end scenario is
+back on Comet's default of five results.
+
+**Pinned values retaken** (old, new, why; each with an independent count):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 30 36
+
+   * - Where
+     - Old to new
+     - Rows left out
+   * - ``CometAdapterRealBinaryTest`` (5a's cut)
+     - merged 6,449 to 6,448
+     - ``K562_3`` 11483 charge 2 rank 3
+   * - ``PercolatorCommandRealBinaryTest``
+     - PSMs 3,520 to 3,519
+     - the same
+   * - ``RealIdentifiersTest`` (2026.02.2, proteome's first 1,000)
+     - merged 6,472 to 6,469
+     - three decoy repeats
+   * - ``RealPercolatorRunTest`` gate 5 (2026.02.2, fragment index) and
+       ``verify-percolator-gates.sh`` control 5's expected words
+     - target rows 198 to 197
+     - one target repeat
+   * - pair goldens, Comet 2026.02.2 (both Percolators)
+     - PIN 6,670 to 6,667 (targets 3,886 to 3,884, decoys 2,784 to 2,783)
+     - 11483, 10245, and decoy 10165 of ``K562_4``
+   * - pair goldens, Comet 2026.03.0 (both Percolators)
+     - PIN 6,670 to 6,668 (targets 3,886 to 3,884)
+     - 11483 and 10245
+   * - pair golden, 2026.03.0 with Percolator 3.07.1, also
+     - PSMs at 1% 1,053 to 1,054; peptides at 1% 598 to 599; both selected
+       digests
+     - Percolator retrained on two fewer rows; the three PSMs and three
+       peptides that cross the line are named in the review record
+
+Each golden's ``REVIEW.json`` names its rows and the reproduction: the
+pinned Percolator, with the product's arguments, on a merged PIN written
+before the change gives the old golden exactly, and on that PIN with exactly
+those rows deleted gives every new value exactly. The Percolator-only
+goldens are unchanged.
+
+**What I ran and saw**, at ``ba19ddf``.
+
+* The production diff, and the tests that carry conditions 2, 4 and 5.
+* **My injections**, each into production code with
+  ``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` written first, the anchor
+  gone and ``sha256sum -c`` FAILED while in, restored and OK:
+
+  .. list-table::
+     :header-rows: 1
+     :widths: 8 50 42
+
+     * - #
+       - Injection
+       - Red
+     * - J1
+       - ``PinMerger``: the charge taken out of the repeat key
+       - ``PinMergerTest`` 27 run, 1 failed (``notRepeatsAreKept``: the
+         charge-3 row dropped)
+     * - J2
+       - ``PinMerger.withoutFlanks`` also strips every modification
+       - ``PinMergerTest`` and ``CometAdapterRealBinaryTest``, 39 run, 3
+         failed; the real-binary one: "the merge's record against the repeats
+         found here ==> expected: <[k562_3_11483_2_3 repeats
+         k562_3_11483_2_1]> but was: <[k562_3_11189_2_4 ..."
+     * - J3
+       - ``RepeatedRows``: the copy removes the **kept** row's hit (its rank)
+         instead of the dropped row's -- the same peptide, so the hit check
+         passes
+       - ``RealRepeatedRowsTest`` and ``RepeatedRowsTest``, 17 run, 6 failed,
+         on both releases: the Limelight XML's scores for scan 11483 are not
+         "XCorr 0.2480, Hit Rank 1"
+     * - J4
+       - ``fixture_acceptance.py``: the recorded drop list never compared
+         with the one it finds
+       - ``check-fixture.sh --self-test-grading`` exit 7, 2 controls FAILED
+         (a merged PIN keeping the repeat recorded as none; a recorded list
+         that differs)
+
+  J3 shows a limit worth knowing: the product's own check of a removed hit
+  compares residues and modification positions, so removing the wrong one of
+  two identical candidates is caught by the tests' score assertion, not by
+  the product.
+* ``bash scripts/dev-verify.sh --since c19132e --verify --mutation`` (the
+  whole reactor): BUILD SUCCESS; domain 1239, provenance 709, process 286,
+  results 1312, tools 1173, install 1090, params-comet 2123,
+  params-percolator 68, workflow 1071, ui 849, app 601 (91 opt-in skipped),
+  archtests 40; 0 failures. PIT over the changed classes of
+  ``org.cometgui.tools.comet``: 217 of 218 detected (211 killed, 6 timed
+  out), 99.5%; the one survivor is the pre-existing
+  ``PepXmlSearchHitReader$Walk`` line 728 boundary. The agent's JaCoCo
+  figures, workflow 97.34% lines and 94.51% branches (``D-017``'s 90/85),
+  were not re-measured.
+* ``bash scripts/verify-all-gates.sh --only
+  workflow,percolator,limelight,results,pdv,provenanceui,e2e,shell,paramui,traceability,docs,flakiness,quality``,
+  beside that verify: **13 passed, 0 failed, 3027 s** -- workflow 110,
+  percolator 109, limelight 130, results 100, pdv 107, provenanceui 96, e2e
+  50 (now at five results), shell 30, paramui 87, traceability 8 (the
+  goldens' review records among them), docs 1, flakiness 44, quality 42,
+  each at its floor; the four shared directories unchanged.
+* ``--only hardening`` alone on a quiet tree: **35 of 35, 600 s**.
+* The version matrix over the present fixture: RUN-PASSED 11, RUN-FAILED 0,
+  UNAVAILABLE 14, UNVERIFIED 36, GREEN against the retaken goldens. The
+  determinism suite (``--part determinism``), run after the field rename:
+  GREEN, ``comet-pepxml-for-converter`` compared.
+* ``check-fixture.sh`` on my own copy of the K562 pair and the committed
+  FASTA (``--offline --require-committed``): exit 0, ``ok 60 RED 0``,
+  GREEN; every five-result run left out the same 2 rows (6,631 to 6,629),
+  found by the check and recorded by the run. ``--self-test``: exit 0, the
+  identified proteins alone RED on ``psms-above-1pct [matrix]`` (2,579
+  against 2,691). **For tier 1:** the committed file's smallest
+  ``psms-above-1pct`` is now 2,782 (2,792, 2,793, 2,782, 2,786), so the
+  margin tier 1 asked to be watched is **91**, down from 93; no floor moved.
+
+**Cost.** ``RealRepeatedRowsTest`` about 38 s, ``RealSeparateDecoyRepeatsTest``
+about 5 s, ``PepXmlHitRemovalTest`` about 3 s, the rest under 2 s; the
+opt-in end-to-end tiers now search at five results.
+
+**Carried, and where.**
+
+* The two choices above, and the determinism artefact: for tier 1.
+* The copies are recorded in ``events.log`` only, not in ``provenance.json``'s
+  file list (the engine's declarations are fixed before a step runs), so the
+  Provenance section's disk check does not re-verify them; the conversion
+  does. For tier 1, as a limit; no requirement is broken.
+* ``e2e_harness.rst``'s "Numbers from the Tier A run" are labelled as the
+  one-result history and not retaken: unit 5d, which moves that fixture.
+* The user pages' statement: unit 12.
 
 Unit 5a -- the seams, first half (PARTIAL, 2026-11-14)
 ------------------------------------------------------
