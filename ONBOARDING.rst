@@ -40,7 +40,7 @@ Three things make this harder than "shell out to a binary":
    checksum is recorded, and the test suite must independently prove the
    application's claims rather than assert that nothing threw.
 
-The full requirements live in ``specification.rst`` (revision 21). It is the
+The full requirements live in ``specification.rst`` (revision 22). It is the
 authority on *what* to build. This document is the authority on *how the work
 is run*.
 

@@ -3,15 +3,18 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-11-14
-:Updated by: Main orchestrator, session 12 (**``D-016``, ``D-017`` and
+:Updated: 2026-11-26
+:Updated by: Main orchestrator, session 13 (2026-11-26, phase still
+   paused: **the owner ruled on E5** -- CometGUI drops a repeated PSM row at
+   the PIN merge, keeping the first; specification revision 22,
+   ``R-CMT-06``; unit 4d added to the Phase 16 brief. Before that, session 12 (**``D-016``, ``D-017`` and
    ``D-006``'s CI fixture decided; a trimmed-FASTA step added to Phase 16;
    ``D-018`` decided; Thermo RAW files found and ``D-019`` decided; **Phase
    16 dispatched, paused by the owner after its second unit, and resumed
    the same day; ``D-020`` raised and decided, option A**; 2026-11-13: a
    second pause ordered, to take effect after unit 5a, and a server restart
    expected; 2026-11-14: **Phase 16 PAUSED after unit 5a, which is
-   PARTIAL** -- a fresh session starts at :ref:`status-p16-pickup`)
+   PARTIAL** -- a fresh session starts at :ref:`status-p16-pickup`))
 :Current phase: **Phase 16 (documentation and release qualification), IN
    PROGRESS and PAUSED by the owner since 2026-11-14, after unit 5a**
    (2026-11-13: *"When 5a finishes, I want a pause."*). **No agent is
@@ -21,8 +24,10 @@ Project Status
    tools and Comet-parameter modules now search a cut of the committed
    FASTA and that half is signed off by tier 2; the workflow and application
    half was not started, because on that cut the Limelight converter refuses
-   the run (Phase 14's open finding E5) and the way through is tier 1's to
-   rule on, and perhaps the owner's. 5b to 5e and 6 to 16 have not started.
+   the run (Phase 14's finding E5). **E5 is settled by the owner
+   (2026-11-26)**: the product drops the repeated row before Percolator, as
+   the new unit 4d, which goes first when the phase resumes
+   (:ref:`p16b-e5-ruling`). 5b to 5e and 6 to 16 have not started.
    No exit-gate item is met and the phase is not signed off; tier 1 has
    checked none of this session's units itself. **No ``D-`` item is open**
    (``D-020`` decided, option A, 2026-11-12). ``main`` is pushed with all of
@@ -118,11 +123,23 @@ injection marker existed, and the only phase branch on the remote was
 What tier 1 owes before the phase can go on
 -------------------------------------------
 
-The orchestrator put these to tier 1 with the pause. None is settled. Settle
-the first two before dispatching, and write the rulings into the brief; the
-second half of 5a waits on the first.
+The orchestrator put these to tier 1 with the pause. **Item 1 is settled
+(2026-11-26); the rest are not.** Settle item 2 before dispatching, and
+write the ruling into the brief.
 
-1. **How the tests that convert to Limelight XML stand on the committed
+1. **SETTLED 2026-11-26 by the owner** -- *"Have CometGUI only take the
+   first instance of the exact same peptide and mods"*, *"Before
+   Percolator"*; no issue is to be filed upstream. Tier 1 found first that
+   the duplicate is in **Comet's own pepXML** (scan 11483 of ``K562_3``: the
+   same peptide, oxidation at the same position, XCorr 0.248 and 0.239), not
+   the converter's or Percolator's making, and that the converter accepts
+   one peptide with the modification at different positions. Written as
+   specification revision 22 (``R-CMT-06``) and as unit 4d, first on
+   resuming, in ``handoffs/PHASE-16-BRIEF.rst`` (:ref:`p16b-e5-ruling`). The
+   tests that convert stay at five results per spectrum. What follows is
+   the question as it stood:
+
+   **How the tests that convert to Limelight XML stand on the committed
    FASTA.** With Comet's default of five results per spectrum, any FASTA
    that holds ``P38159`` or ``Q96E39`` (records 1,313 and 2,548 of the
    committed file) makes Comet report one peptide twice at scan 11483 of
@@ -194,8 +211,8 @@ How to resume when the owner says so
 
 Dispatch **one** fresh phase orchestrator, as a background general-purpose
 agent, with a short message that points at ``handoffs/PHASE-16-BRIEF.rst``
-and tells it that the sections *Resume* and *For any later orchestrator*
-are addressed to it. The brief is the whole of its instructions. The
+and tells it that the sections *Resume*, *For any later orchestrator* and
+*Tier 1's rulings -- 2026-11-26* are addressed to it. The brief is the whole of its instructions. The
 message repeats only what has gone wrong before:
 
 * the build economy, passed verbatim to every unit agent;
@@ -209,8 +226,10 @@ message repeats only what has gone wrong before:
   names no copyright holder, fabricates no UX finding, weakens no gate;
 * explicit pathspecs, and the commit trailer the session requires;
 * what you found in the tree, exactly;
-* your rulings on the two questions above, which you have also written
-  into the brief. Its first job is the second half of unit 5a.
+* your ruling on item 2 above, which you have also written into the brief
+  (item 1, E5, is already there). Its first job is **unit 4d**, the
+  repeated-row repair (:ref:`p16b-e5-ruling`); then the second half of
+  unit 5a.
 
 Then record the resume here and in the change log, run the documentation
 build, commit, and push ``main``.
@@ -549,7 +568,8 @@ Phase board
        **2026-11-14: PAUSED after unit 5a**, at ``df568b0``. 5a is PARTIAL
        (tools and Comet-parameter tests moved to a cut of the committed
        FASTA; workflow and application tests not, pending tier 1's ruling
-       on Phase 14's E5); 5b to 5e and 6 to 16 not started; no gate item
+       on Phase 14's E5 -- **E5 ruled by the owner 2026-11-26**, unit 4d
+       added, :ref:`p16b-e5-ruling`); 5b to 5e and 6 to 16 not started; no gate item
        met (:ref:`status-p16-pickup`).
 
 Status values are ``NOT STARTED``, ``IN PROGRESS``, ``PARTIAL`` (with the
@@ -3930,7 +3950,9 @@ not provable on this host.
   - E1: Run does not install missing tools; the Tool Manager does.
   - E2: there is no project chooser; the product uses its default project.
   - E5: Comet's default of five results per spectrum is refused by the
-    Limelight converter.
+    Limelight converter. *Ruled by the owner 2026-11-26: the product drops
+    the repeated row, which is Comet's, before Percolator (specification
+    revision 22,* ``R-CMT-06``; :ref:`status-p16-pickup`, *item 1).*
 
 * **Smaller product defects:**
 
@@ -5070,6 +5092,20 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-26
+     - 16
+     - **The owner ruled on E5; the phase stays paused.** Tier 1 showed the
+       owner that the repeated row is Comet's: its own pepXML lists one
+       candidate twice for scan 11483 of ``K562_3``, the oxidation at the
+       same position, at XCorr 0.248 and 0.239 (and scan 10245 of
+       ``K562_4`` likewise), each matching 1 of 36 fragment ions; the
+       converter's source (v2.8.1) refuses only such an exact repeat, not
+       another modification position. Owner: *"Have CometGUI only take the
+       first instance of the exact same peptide and mods"*, *"Before
+       Percolator"*, and no issue filed upstream. Specification revision 22
+       amends ``R-CMT-06``; unit 4d is added to the brief, first on
+       resuming (:ref:`p16b-e5-ruling`). Records only: no agent dispatched,
+       no build.
    * - 2026-11-14
      - 16
      - **Paused by the owner after unit 5a; 5a is PARTIAL.** The second

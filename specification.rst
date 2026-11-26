@@ -5,9 +5,9 @@ CometGUI: Comet + Percolator Desktop Workflow -- Implementation Specification
 ##############################################################################
 
 :Status: Implementation-ready design specification
-:Revision: 21
-:Revision date: 2026-10-30
-:Supersedes: Revision 20, 2026-10-17
+:Revision: 22
+:Revision date: 2026-11-26
+:Supersedes: Revision 21, 2026-10-30
 :Target application: Cross-platform Java desktop application
 :Primary source base: Noble-Lab CasanovoGUI (GPL-3.0). Derivation approved 2026-08-29 (``D-001``)
 :Licence: **GPL-3.0** -- decided 2026-08-29 (``D-001``, ``D-008``)
@@ -33,6 +33,16 @@ Revision History
    * - Rev
      - Date
      - Summary
+   * - 22
+     - 2026-11-26
+     - The PIN merge (``R-CMT-06``) drops a row that repeats an earlier row's
+       spectrum, charge and modified peptide exactly, keeping the first, and
+       records what it dropped; Comet's own files are left as written, and a
+       converter that reads Comet's pepXML is given a copy with the same
+       entries removed. Comet can list one candidate twice for a spectrum
+       with two different scores, and Limelight converter v2.8.1 refuses the
+       whole run when it meets the pair. The owner's ruling on ``E5``, found
+       by Phase 14.
    * - 21
      - 2026-10-30
      - A run whose provenance cannot be finalised is never ``SUCCEEDED``
@@ -2021,6 +2031,30 @@ Spectrum-file batches
     the same feature columns in the same order, and recording the merge (inputs,
     row counts, output hash) as a provenance event. A feature-column mismatch
     shall fail the stage with a message naming the differing files.
+
+    The merge shall drop every row that repeats an earlier row exactly in its
+    spectrum file, scan number, charge and modified peptide (the residue
+    sequence with every modification and its position; the flanking residues
+    are not part of the comparison), keeping the first such row in Comet's
+    order, which is the higher-ranked one. Rows that differ in any of these --
+    the same sequence with a modification on another residue, or another
+    charge -- are not duplicates and are all kept. The provenance event shall
+    record the number of rows dropped and, for each, its spectrum file, scan,
+    charge and peptide; the run's log shall say the same in plain words.
+    Comet's per-file PIN and pepXML files are left exactly as Comet wrote
+    them. Where a downstream stage reads Comet's pepXML for the same PSMs --
+    the Limelight conversion does -- it shall be given a derived copy, inside
+    the run directory, from which the same entries were removed, so that the
+    Comet scores it reports for a PSM are those of the row Percolator scored.
+
+    *Why:* Comet can list one candidate twice for a spectrum with two
+    different scores (the ``D-006`` fixture: scan 11483 of ``K562_3`` and
+    scan 10245 of ``K562_4``, each a methionine-oxidised peptide with more
+    than one methionine, matching 1 of 36 fragment ions). Percolator passes
+    both rows through, and the Limelight converter v2.8.1 refuses the whole
+    run: "Got more than one entry ... for the same scan to the same reported
+    peptide". The owner ruled on 2026-11-26 that CometGUI keeps the first
+    instance (Phase 14's finding ``E5``).
 
 Index modes
 -----------

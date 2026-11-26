@@ -69,7 +69,7 @@ Read them properly, not by grep.
 #. ``phases/PHASE-16-release.rst`` -- your scope, the launcher warning at its
    head, *The CI fixture*, *The Thermo RAW fixture*, and the **nine** exit-gate
    items. That gate is the standard; you may not weaken any part.
-#. ``specification.rst`` (revision 21) -- every ``R-DOC`` rule, ``R-SEC-01``,
+#. ``specification.rst`` (revision 22) -- every ``R-DOC`` rule, ``R-SEC-01``,
    ``R-TEST-02``, ``R-TEST-07``, the Definition of Done, the platform tiers,
    and ``AC-DOC-01``, ``AC-DOC-02``, ``AC-REL-01``..``03``,
    ``AC-UX-01``..``06``, ``AC-TST-02``, ``AC-TST-07``, ``AC-TST-10``,
@@ -416,3 +416,117 @@ detour it describes no longer applies, and the order is the work log's.
 
 #. **If tier 1 relays a pause**: finish the unit in progress, sign it off,
    commit, write the pause handoff, push nothing more, and report.
+
+.. _p16b-e5-ruling:
+
+Tier 1's rulings -- 2026-11-26
+==============================
+
+This section is addressed to whichever orchestrator resumes the phase. It
+answers the first of the questions your predecessor put to tier 1 with the
+pause (``STATUS.rst``, :ref:`status-p16-pickup`, item 1). The others are
+answered in a later section, or still open, as that list says.
+
+E5 is settled by the owner
+--------------------------
+
+**The owner's ruling, 2026-11-26:** *"Have CometGUI only take the first
+instance of the exact same peptide and mods"*, and, asked where:
+*"Before Percolator"*. The specification is amended to match (revision 22,
+``R-CMT-06``). Read that requirement; it is the acceptance condition, and
+what follows explains it.
+
+**What tier 1 established before putting it to the owner** (from the
+measurement runs unit 5a left under ``scratch/p16/u5a/measure/``):
+
+* The duplicate is **Comet's**, not Percolator's or the converter's. Comet's
+  own pepXML for scan 11483 of ``K562_3`` (2026.03.0, first 2,500 records)
+  lists ``GGHM[147]DDGGYSMNFNMSSSR`` with the oxidation at position 4 twice,
+  at XCorr 0.2480 (rank 1) and 0.2390 (rank 2), with the same calculated mass
+  and mass difference; the position-11 form is also at rank 1. The peptide's
+  third methionine (position 15) never appears oxidised. Both Comet releases
+  do it, and so does scan 10245 of ``K562_4`` (``MM[15.9949]ASFQRSNSHDK``,
+  charge 3). Each is a junk match: 1 of 36 fragment ions.
+* In the whole committed FASTA's merged PIN, these are the only two such rows
+  in 6,631, and **no** spectrum holds one modified peptide at two charges.
+* The converter (v2.8.1 source) groups Percolator's PSMs by Percolator's
+  peptide identifier, which carries the modification positions, and refuses
+  a second PSM for one scan within one peptide
+  (``PercolatorResultsReader.java``, line 131). Different positions are
+  different peptides and are accepted. Its pepXML reader keys hits by
+  reported peptide and scan and **silently keeps the last**
+  (``CometPepXMLResultsParser.java``, line 124) -- which is why revision 22
+  gives the conversion a derived pepXML copy: without it, the kept PSM would
+  carry Percolator's scores of the first row and Comet's scores of the
+  dropped one.
+* The owner chose not to report this upstream. Do not file issues with Comet,
+  Percolator or the converter.
+
+Unit 4d -- drop repeated PSM rows at the PIN merge (new; do it first)
+---------------------------------------------------------------------
+
+Add **unit 4d** to the work log. It is a product repair and it comes
+**before the rest of 5a**, because 5a's workflow and application half needs
+it. Its acceptance conditions:
+
+#. The PIN merge in the workflow module implements revision 22's
+   ``R-CMT-06``: a row is dropped when an earlier row has the same spectrum
+   file, scan, charge and modified peptide (sequence with every modification
+   and its position; flanking residues ignored); the first is kept. Find the
+   merge code yourself; do not add a second merge.
+#. **Kept, and shown kept by tests:** the same sequence with the
+   modification elsewhere; the same modified peptide at another charge; the
+   same modified peptide at another scan or in another file; a decoy row.
+#. The merge's provenance event records the count dropped and, for each, the
+   file, scan, charge and peptide; the run's log says it in plain words. A
+   run that drops nothing records zero.
+#. Comet's per-file PIN and pepXML files are byte-identical before and after
+   the stage (a test compares hashes). The derived pepXML copy lives inside
+   the run directory (``R-CMT-08``), its location is recorded in provenance,
+   and the Limelight conversion is given it. A test shows that the Limelight
+   XML's Comet scores for scan 11483 of ``K562_3`` are the kept row's
+   (XCorr 0.248), not the dropped row's (0.239).
+#. A real-binary test searches 5a's cut (``c12a0261...088e``; it holds
+   ``P38159`` and ``Q96E39``) with Comet's default of five results, converts
+   for Limelight, succeeds, and asserts exactly which rows were dropped. On
+   that cut tier 1 found exactly one, from both Comet releases: ``K562_3``
+   scan 11483, charge 2, the rank-3 row ``GGHM[15.9949]DDGGYSMNFNMSSSR``
+   (``scratch/p16/u5a/measure/merged-IN500-*.pin``). The ``K562_4`` scan-10245
+   duplicate needs a protein the cut does not hold, and does not occur. That is the "test that holds the
+   defect in view": if Comet stops producing the duplicate, the test says so
+   and is updated with a recorded reason.
+#. Removing the drop -- an injection, recorded as the brief says -- turns
+   these tests red, including the real-binary conversion. Show it.
+#. **The workaround goes.** ``docs/developer/e2e_harness.rst`` step 10 sets
+   ``num_output_lines = 1`` because of E5; the end-to-end scenario returns
+   to Comet's default and the ``e2e`` control is run once on it (about 20
+   minutes). ``docs/developer/test_fixtures.rst``'s "Second finding" and its
+   ``top1`` paragraph are corrected: the cause is Comet, and the product
+   now drops the row. The user documentation (unit 12) says, plainly, that
+   CometGUI drops such repeated rows, why, and where the run records them.
+#. A pinned count that changes because two rows are gone is retaken, with
+   the old value, the new one and the reason in the work log. No count is
+   loosened and no assertion becomes a range.
+#. ``D-017`` applies: the workflow module is held to 90/85.
+#. Out of the ruling, and not to be decided by you: the same modified
+   peptide at two charges for one scan, which the converter would also
+   refuse. It does not occur in the fixture. Do not handle it; if a unit meets
+   it, stop and escalate.
+
+No CometGUI release exists, so no project made before this change needs
+migrating.
+
+What this changes in 5a's second half
+-------------------------------------
+
+The workflow and application tests that convert to Limelight stay on
+**five results per spectrum**. Do not switch them to one result, and do not
+choose a cut that leaves ``P38159`` or ``Q96E39`` out; with 4d in place
+neither is needed. Whether 5a's identified-only cut may stand at all
+(item 2 of tier 1's list) is a separate ruling and is still tier 1's to give
+before you are dispatched.
+
+Build economy, repeated because the owner has had to say it three times:
+**no** ``scripts/build.sh`` **and no full** ``scripts/verify-all-gates.sh``
+**in this unit**. Use ``scripts/dev-verify.sh``, one module's ``verify`` and
+``verify-all-gates.sh --only NAME``.
