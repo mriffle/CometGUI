@@ -7,7 +7,9 @@ Project Status
 :Updated by: Main orchestrator, session 13 (2026-11-26, phase still
    paused: **the owner ruled on E5** -- CometGUI drops a repeated PSM row at
    the PIN merge, keeping the first; specification revision 22,
-   ``R-CMT-06``; unit 4d added to the Phase 16 brief. Before that, session 12 (**``D-016``, ``D-017`` and
+   ``R-CMT-06``; unit 4d added to the Phase 16 brief; tier 1 ruled that
+   5a's cut stands on conditions; **the owner resumed Phase 16** and a third
+   phase orchestrator was dispatched. Before that, session 12 (**``D-016``, ``D-017`` and
    ``D-006``'s CI fixture decided; a trimmed-FASTA step added to Phase 16;
    ``D-018`` decided; Thermo RAW files found and ``D-019`` decided; **Phase
    16 dispatched, paused by the owner after its second unit, and resumed
@@ -16,10 +18,12 @@ Project Status
    expected; 2026-11-14: **Phase 16 PAUSED after unit 5a, which is
    PARTIAL** -- a fresh session starts at :ref:`status-p16-pickup`))
 :Current phase: **Phase 16 (documentation and release qualification), IN
-   PROGRESS and PAUSED by the owner since 2026-11-14, after unit 5a**
-   (2026-11-13: *"When 5a finishes, I want a pause."*). **No agent is
-   running. Do not resume the phase until the owner says so; start at**
-   :ref:`status-p16-pickup`. Units 1, 2, 3, 3b, 4 and 4c are accepted by the
+   PROGRESS. RESUMED by the owner 2026-11-26** (*"Rule on the cut, then
+   resume Phase 16"*) after a pause from 2026-11-14, after unit 5a. **A
+   third phase orchestrator is running**, from the brief's *Tier 1's rulings
+   -- 2026-11-26*; its first job is unit 4d, then the second half of 5a. A
+   fresh session that finds no agent running starts at
+   :ref:`status-p16-pickup`, which tells it how to pick the phase up. Units 1, 2, 3, 3b, 4 and 4c are accepted by the
    phase orchestrators. **Unit 5a is PARTIAL**: the real-binary tests of the
    tools and Comet-parameter modules now search a cut of the committed
    FASTA and that half is signed off by tier 2; the workflow and application
@@ -27,7 +31,9 @@ Project Status
    the run (Phase 14's finding E5). **E5 is settled by the owner
    (2026-11-26)**: the product drops the repeated row before Percolator, as
    the new unit 4d, which goes first when the phase resumes
-   (:ref:`p16b-e5-ruling`). 5b to 5e and 6 to 16 have not started.
+   (:ref:`p16b-e5-ruling`). Tier 1 ruled the same day that 5a's
+   identified-only cut stands, for tests that pin counts and never for a
+   rate. 5b to 5e and 6 to 16 have not started.
    No exit-gate item is met and the phase is not signed off; tier 1 has
    checked none of this session's units itself. **No ``D-`` item is open**
    (``D-020`` decided, option A, 2026-11-12). ``main`` is pushed with all of
@@ -83,6 +89,14 @@ procedure is ``ONBOARDING.rst``, *If a phase is already in progress when
 your session starts*; the owner's standing instructions are its *Working
 with the owner*. This section holds what is particular to now.
 
+**2026-11-26: the owner resumed the phase** and a third orchestrator was
+dispatched (change log, 2026-11-26). If you are a fresh session and no agent
+is running, the phase is not paused: follow ``ONBOARDING.rst``, *If a phase
+is already in progress when your session starts*, check the tree as below,
+and resume with one fresh orchestrator from the brief's *For any later
+orchestrator* and *Tier 1's rulings -- 2026-11-26*, telling the owner what
+you found. What follows was written for the pause and is kept as its record.
+
 What was true when this was written
 -----------------------------------
 
@@ -123,9 +137,9 @@ injection marker existed, and the only phase branch on the remote was
 What tier 1 owes before the phase can go on
 -------------------------------------------
 
-The orchestrator put these to tier 1 with the pause. **Item 1 is settled
-(2026-11-26); the rest are not.** Settle item 2 before dispatching, and
-write the ruling into the brief.
+The orchestrator put these to tier 1 with the pause. **Items 1 and 2 are
+settled (2026-11-26) and written into the brief; the rest are for tier 1 at
+the phase's sign-off, or placed in units, as each says.**
 
 1. **SETTLED 2026-11-26 by the owner** -- *"Have CometGUI only take the
    first instance of the exact same peptide and mods"*, *"Before
@@ -158,7 +172,12 @@ write the ruling into the brief.
    Comet's defaults and converts for Limelight will meet this refusal. A
    cut chosen to avoid the two proteins hides the defect again; if it is
    used, a test must hold the refusal in view.
-2. **Whether 5a's cut may stand.** It holds identified proteins only, which
+2. **SETTLED 2026-11-26 by tier 1: the cut stands, for tests that prove
+   files, records and pinned counts, and never for a claim about a rate**,
+   which needs the whole committed FASTA; the helper says so, the page's
+   warning is replaced by the ruling in the unit that finishes 5a
+   (``handoffs/PHASE-16-BRIEF.rst``, *5a's cut stands, on conditions*). The
+   question as it stood: it holds identified proteins only, which
    is the over-filtering the fixture's acceptance check exists to catch.
    Tier 2 accepted it for adapter tests, which pin counts and claim nothing
    about error rates. Rule on it, and on what the page
@@ -565,7 +584,9 @@ Phase board
        orchestrator. No gate item met yet. ``D-020`` decided (A) the same
        day; nothing is held back. **2026-11-13:** units 1, 2, 3, 3b, 4 and
        4c accepted by tier 2; a pause ordered to take effect after 5a.
-       **2026-11-14: PAUSED after unit 5a**, at ``df568b0``. 5a is PARTIAL
+       **2026-11-26: RESUMED by the owner**; a third orchestrator
+       dispatched, first job unit 4d. **2026-11-14: PAUSED after unit 5a**,
+       at ``df568b0``. 5a is PARTIAL
        (tools and Comet-parameter tests moved to a cut of the committed
        FASTA; workflow and application tests not, pending tier 1's ruling
        on Phase 14's E5 -- **E5 ruled by the owner 2026-11-26**, unit 4d
@@ -5092,6 +5113,18 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-26
+     - 16
+     - **Resumed by the owner** (*"Rule on the cut, then resume Phase 16"*).
+       Tier 1 ruled that 5a's cut -- the committed FASTA's first 500
+       ``identified`` records -- stands for tests that prove files, records
+       and pinned counts, and never for a claim about a rate, which needs the
+       whole committed FASTA (the brief, *5a's cut stands, on conditions*).
+       Tree clean at dispatch, nothing running, no injection marker, the
+       only phase branch ``phase16/raw-trial-1``; 5a's unapplied patch still
+       at ``scratch/p16/u5a/patches/``. One third phase orchestrator
+       dispatched in the background; first job unit 4d, then 5a's second
+       half.
    * - 2026-11-26
      - 16
      - **The owner ruled on E5; the phase stays paused.** Tier 1 showed the

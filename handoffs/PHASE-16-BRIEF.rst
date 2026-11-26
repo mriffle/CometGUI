@@ -423,9 +423,21 @@ Tier 1's rulings -- 2026-11-26
 ==============================
 
 This section is addressed to whichever orchestrator resumes the phase. It
-answers the first of the questions your predecessor put to tier 1 with the
-pause (``STATUS.rst``, :ref:`status-p16-pickup`, item 1). The others are
-answered in a later section, or still open, as that list says.
+answers the first two of the questions your predecessor put to tier 1 with
+the pause (``STATUS.rst``, :ref:`status-p16-pickup`, items 1 and 2). The
+rest are tier 1's at the phase's sign-off, or already placed in units, as
+that list says; items 5 to 7 are yours to place or keep placed.
+Of those, three are yours, to place in units and record where:
+
+* the Limelight XML's ``conversion_program arguments`` attribute still
+  carries absolute paths (in no residue list) -- with unit 4d, which
+  touches the conversion, or a unit you name;
+* nobody has shown the ``tests`` control red when its sandbox lacks the
+  ``fixtures/`` copy -- with the unit that wires the fixture (7) unless
+  you record a reason;
+* after 4c's fix the keyboard focus rests on a Tool Manager row's state
+  label, which shows no focus ring -- for the person at unit 15, never
+  judged by an agent.
 
 E5 is settled by the owner
 --------------------------
@@ -522,9 +534,47 @@ What this changes in 5a's second half
 The workflow and application tests that convert to Limelight stay on
 **five results per spectrum**. Do not switch them to one result, and do not
 choose a cut that leaves ``P38159`` or ``Q96E39`` out; with 4d in place
-neither is needed. Whether 5a's identified-only cut may stand at all
-(item 2 of tier 1's list) is a separate ruling and is still tier 1's to give
-before you are dispatched.
+neither is needed.
+
+5a's cut stands, on conditions (tier 1, 2026-11-26)
+---------------------------------------------------
+
+Your predecessor asked whether 5a's cut may stand: the first 500 records of
+the committed FASTA that ``accessions.tsv`` marks ``identified``
+(``c12a0261...088e``). It holds only proteins these spectra identify, which
+is the over-filtered search the fixture's acceptance check exists to refuse.
+**Tier 1's ruling: it stands, for what it was chosen for, and only for
+that.** The measurements behind the choice are in
+``docs/developer/test_fixtures.rst`` (section *What has been moved, and what moving it found*), and
+no simpler cut met the bound, the time and Percolator's stability together.
+
+#. **What it may be used for:** tests that prove files, records, parsing,
+   command lines, parameters, and counts pinned as regression values. The
+   tests 5a moved are of this kind, and tier 2 accepted them as such.
+#. **What it must never be used for:** any claim about a rate -- the number
+   of identifications at an FDR as a measure of quality, the calibration of
+   q-values, a comparison with the acceptance check's floors, or a golden
+   whose figure a user or the scientific-path report reads. The proteins
+   were chosen because these spectra identify them, so a count at 1% on
+   this cut describes the choice, not the search (796 to 832 PSMs at 1%,
+   against 162 for the committed file's first 500 records in order). A test
+   that needs a rate searches the whole committed FASTA, which passed the
+   acceptance check, and its time is measured and recorded.
+#. **The workflow and application half of 5a may use the same cut on the
+   same terms.** On it, scan 11483 of ``K562_3`` exercises unit 4d, which is
+   welcome. Where one of those tests asserts a rate, rule 2 applies to it.
+#. **The reader of a test must be able to see it.** The helper that serves
+   the cut (``FixtureFasta`` and whatever 5a's second half adds) says in its
+   name or its documentation comment that the cut is identified-only and not
+   for rates.
+#. **No figure from the cut is cited as how well CometGUI identifies**, in
+   the user documentation (unit 12) or anywhere else.
+#. **The page.** In the unit that finishes 5a, replace the warning under
+   the page's *What has been moved, and what moving it found* -- which says tier 1 has not confirmed the
+   cut -- with this ruling: what the cut is, rules 1 and 2 and why, and that
+   tier 1 confirmed it on 2026-11-26. The cut is derived from the committed
+   FASTA and pinned by digest; it changes neither the fixture nor its
+   acceptance check.
 
 Build economy, repeated because the owner has had to say it three times:
 **no** ``scripts/build.sh`` **and no full** ``scripts/verify-all-gates.sh``
