@@ -1493,11 +1493,11 @@ red -- and this section to state the data's N.
      - ``text``
      - Comet's pepXML of the same run, line for line, without the search_hit elements of the PIN rows the merge left out as repeats (specification revision 22, R-CMT-06); the merge's list is deterministic (the first of each repeated row in Comet's order, which is deterministic as comet-pepxml says), so the copy is as deterministic as Comet's file and carries the same date, directory and parameters (source: CometGUI PinMerger, RepeatedRows, PepXmlHitRemoval; and as comet-pepxml: Comet v2026.03.0 CometSearch/CometSearch.cpp:1214-1218, :5222, :5224-5284, :5643-5697; CometPostAnalysis.cpp:400, :1200-1229, :1567-1640; search/Pipeline.cpp:198; search/SearchUtils.h:57-62; CometDecoys.h:25).
 
-       *msms_pipeline_analysis date*: Comet writes the local time of the search (source: Comet v2026.03.0 CometSearch/CometWritePepXML.cpp:68-69, :144).
+       *msms_pipeline_analysis date, in the copy*: Comet writes the local time of the search (source: Comet v2026.03.0 CometSearch/CometWritePepXML.cpp:68-69, :144).
 
-       *summary_xml and search_summary base_name: the run's own directory*: the run's own directory: every run is a new run in a new directory (the product never reuses one), and the path is written into the content (source: Comet v2026.03.0 CometSearch/CometWritePepXML.cpp:148, :190 (the -N base, resolved)).
+       *summary_xml and search_summary base_name, in the copy: the run's own directory*: the run's own directory: every run is a new run in a new directory (the product never reuses one), and the path is written into the content (source: Comet v2026.03.0 CometSearch/CometWritePepXML.cpp:148, :190 (the -N base, resolved)).
 
-       *parameter num_threads*, only when Comet's thread count is varied: Comet writes every parameter as configured, num_threads among them (source: Comet v2026.03.0 CometSearch/CometWritePepXML.cpp:300-304; Comet.cpp:283-287).
+       *parameter num_threads, in the copy*, only when Comet's thread count is varied: Comet writes every parameter as configured, num_threads among them (source: Comet v2026.03.0 CometSearch/CometWritePepXML.cpp:300-304; Comet.cpp:283-287).
    * - ``fixture:comet-pin``
        (``outputs/comet/*.pin``)
      - Comet
