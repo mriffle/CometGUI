@@ -597,7 +597,10 @@ def judge_run(pair: str, configuration: str, measured: dict, floors: dict, fixtu
     add("percolator-wrote-results",
         bool(wrote.get("passed")) and not disagreements and not empty and not measured.get("problems"),
         f"PIN {counted.get('pin.rows')} rows ({counted.get('pin.targetRows')} target / "
-        f"{counted.get('pin.decoyRows')} decoy); tables {', '.join(str(counted.get(t + '.rows')) for t in TABLES)} rows",
+        f"{counted.get('pin.decoyRows')} decoy); tables {', '.join(str(counted.get(t + '.rows')) for t in TABLES)} rows"
+        + (f"; {len(counted['pin.repeatsLeftOut'])} repeated row(s) left out of the merged PIN, found here and "
+           f"recorded by the run: {', '.join(counted['pin.repeatsLeftOut'])}"
+           if counted.get("pin.repeatsLeftOut") else ""),
         "every table holds rows; the product's counts equal this check's",
         "; ".join(([wrote.get("detail", "the product could not read them")] if not wrote.get("passed") else [])
                   + disagreements + [f"{name} holds no row" for name in empty] + measured.get("problems", [])))
