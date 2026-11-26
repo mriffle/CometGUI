@@ -491,12 +491,21 @@ product's run port -- twice:
 ``top1``
    the same with ``num_output_lines = 1``, followed by the product's own
    Limelight conversion (``RunWiring.limelight``, the port the Limelight
-   section uses). One result per spectrum is what the end-to-end scenario sets
-   before it converts: with five, Comet can report one spectrum twice with the
-   same modified peptide and converter v2.8.1 refuses the run whatever the
-   FASTA (``handoffs/PHASE-14-worklog.rst``, E5). This unit saw that again:
-   against the whole proteome all four pairs' five-result runs were refused,
-   at scan 11483.
+   section uses). It was added because, with five results, Comet can list one
+   candidate twice for a spectrum, with two different scores, and converter
+   v2.8.1 refused the whole run (``handoffs/PHASE-14-worklog.rst``, E5); unit
+   2 saw that again against the whole proteome, all four pairs refused at
+   scan 11483. **The cause is Comet**, and since specification revision 22
+   (``R-CMT-06``, the owner's ruling of 2026-11-26) the product leaves such a
+   repeated row out of the merged PIN, records it, and gives the converter a
+   copy of Comet's pepXML without it, so a five-result run converts. The
+   configuration and its floors are unchanged; its reason is now history.
+
+   Both configurations' runs are checked against the rule: the merged PIN
+   must hold the per-file PINs' rows less exactly the rows that repeat an
+   earlier row of their own file (the same label, scan, charge and peptide
+   between the flanking residues), which ``fixture_acceptance.py`` finds
+   itself, and the run must have recorded exactly those rows as left out.
 
 Each run has its own fresh project under the report directory and is left
 there. The JUnit class asserts only what is exact and applies no floor. The
@@ -711,10 +720,14 @@ What its red looks like
 -----------------------
 
 ``bash scripts/fixtures/check-fixture.sh --self-test _build/fixture --offline``
-proves the check can fail. It first runs 44 cases that search nothing
-(``--self-test-grading`` runs these alone, in a second): 32 graded over
+proves the check can fail. It first runs 50 cases that search nothing
+(``--self-test-grading`` runs these alone, in a second): 38 graded over
 constructed measurements -- each floor one below, a failed attempt, a missing
-run, a count the product reads differently; 4 refusals of a fixture; and 8 of
+run, a count the product reads differently, and six of the merge over
+constructed run directories (a merged PIN missing a row that is not a
+repeat, one that keeps a repeat whether or not the run recorded it, a
+recorded list that differs from the one the check finds, a run that records
+no count, and the right merge, green); 4 refusals of a fixture; and 8 of
 the committed FASTA's identity, over copies of the committed file and list
 under ``_build/`` -- a candidate that differs from the pin, a checkout whose
 file differs from its pin, that file or the list missing, each refused under
@@ -943,22 +956,67 @@ APOBEC-3H`` (``Q6NTF7``), which that split turned into two records, one with
 no sequence. The three copies of the helper now split where a line begins
 with ``>``. On the old input both give the same bytes.
 
-**Second finding: the Limelight converter refuses a five-result run of any
-FASTA that holds** ``P38159`` **or** ``Q96E39``. They are records 1,313 and
-2,548 of the committed file. At scan 11483 of ``K562_3`` Comet reports
-``R.GGHM[15.9949]DDGGYSMNFNMSSSR.G`` twice, and converter v2.8.1 stops with
-"Got more than one entry ... for the same scan to the same reported peptide".
-This is the refusal described under :ref:`dev-test-fixtures-check`. Three
-workflow tests -- ``RealLimelightConversionTest``,
-``RealLimelightCompatibleRerunTest`` and
-``RealIdentifiersTest.theEarlierRunIsStillConverted`` -- convert five-result
-runs, and they pass today only because the whole proteome's first 1,000
-records hold neither protein. On the chosen cut all three were refused. The
-unit did not change those tests to one result per spectrum and did not pick
-a cut that leaves the two proteins out; it stopped, left the workflow and the
-application as they were, and put the question to the phase orchestrator.
-The application's Limelight tests search the same input and were not run on
-the cut.
+**Second finding: Comet lists one candidate twice for a spectrum, and converter
+v2.8.1 refused the run.** With five results per spectrum and any FASTA that
+holds ``P38159`` or ``Q96E39`` (records 1,313 and 2,548 of the committed
+file), Comet 2026.02.2 and 2026.03.0 both list
+``R.GGHM[15.9949]DDGGYSMNFNMSSSR.G`` twice for scan 11483 of ``K562_3`` at
+charge 2: PIN ranks 1 and 3, XCorr 0.248 and 0.239, with the oxidation on
+residue 11 at rank 2 between them (the pepXML's ``hit_rank`` reads 1, 1 and
+2, because Comet's ranks tie). Both rows reached Percolator's XML, and the
+converter stopped with "Got more than one entry ... for the same scan to the
+same reported peptide". The cause is Comet, not the product and not the
+FASTA. At the time three workflow tests that convert five-result runs passed
+only because the whole proteome's first 1,000 records hold neither protein,
+and on the cut all three were refused; the unit stopped and put the question
+up.
+
+**What became of it.** The owner ruled on 2026-11-26 that CometGUI keeps the
+first instance, before Percolator (specification revision 22, ``R-CMT-06``;
+Phase 16 unit 4d). The merge now leaves out a row that repeats an earlier row
+of its own per-file PIN in label, scan, charge and modified peptide, records
+each row it leaves out in its provenance event and as a warning in plain
+words, leaves Comet's own files exactly as written, and gives the converter a
+copy of Comet's pepXML from which the same hits are removed, kept in the run's
+``inputs/pepxml/``. On this cut that is exactly one row, from both releases;
+measured on the committed file and on the whole proteome as well:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 18 52
+
+   * - What is searched
+     - Comet
+     - Rows left out
+   * - this cut
+     - both
+     - ``K562_3`` scan 11483, charge 2, rank 3
+   * - committed file, whole
+     - both
+     - that row, and ``K562_4`` scan 10245, charge 3, rank 2
+       (``MM[15.9949]ASFQRSNSHDK``)
+   * - whole proteome
+     - 2026.03.0
+     - the same two
+   * - whole proteome
+     - 2026.02.2
+     - those two, and the decoy ``K562_4`` scan 10165, charge 4, rank 2
+   * - whole proteome's first 1,000
+     - 2026.03.0
+     - none
+   * - whole proteome's first 1,000
+     - 2026.02.2
+     - three decoy rows (``K562_3`` scan 11705; ``K562_4`` scans 10165 and
+       10513)
+
+No search measured holds one modified peptide at two charges for one scan,
+which the ruling does not cover. With ``decoy_search = 2`` one spectrum's
+target and decoy rows can share their ``SpecId`` and their residues (scan
+11442 of ``K562_3``, ``IEIEIK``); a target and a decoy are two candidates from
+two databases, never a repeat of each other, and both are kept. The workflow's
+real-binary test of the rule, ``RealRepeatedRowsTest``, searches this cut at
+five results with both releases, converts, and names the one row; the tools
+module's merge of the cut holds 3,543 + 2,906 - 1 = 6,448 rows (3,519 target).
 
 On the cut, the workflow classes that needed no change of a pinned value ran
 in 111.2 s against 107.8 s before (one run each), so "does not grow" is shown

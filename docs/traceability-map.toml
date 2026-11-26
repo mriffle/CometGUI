@@ -356,6 +356,12 @@ note = "Phase 08. The merged real PIN has one header and 3554 + 2918 = 6472 data
 
 [[ac."AC-WF-01".evidence]]
 kind = "test"
+class = "org.cometgui.workflow.steps.RealRepeatedRowsTest"
+method = "exactlyTheRepeatIsLeftOut"
+note = "Phase 16 unit 4d, R-CMT-06 revision 22. Both Comet releases on the committed FASTA's identified-only cut at five results: the merge leaves out exactly the rank-3 row of K562_3 scan 11483 (found again by the test's own code from the per-file PINs) and records it; the other methods prove Comet's files unchanged, the converter given the copy without it (XCorr 0.2480, not 0.2390), the plain-words warning and the rerun. Linux only (@EnabledOnOs(LINUX))."
+
+[[ac."AC-WF-01".evidence]]
+kind = "test"
 class = "org.cometgui.workflow.steps.RealMergeMismatchTest"
 method = "gate3FeatureColumnMismatchFailsTheStage"
 note = "Phase 08. A feature-column mismatch between real PINs fails merge-pin with a message naming both files. Real Comet 2026.03.0, Linux only (@EnabledOnOs(LINUX))."
@@ -1261,7 +1267,7 @@ note = "Still open: the GUI tests have not been audited item by item against the
 [[ac."AC-TST-06".evidence]]
 kind = "test"
 class = "org.cometgui.app.e2e.tiera.TierACanonicalScenarioTest"
-note = "Phase 14 units 2, 2b, 3 (R-TEST-03, R-TEST-05): the canonical scenario, steps 1-30, in-process from an empty tool cache through provenance recomputation and relaunch, two real spectrum files with per-file -N and PIN merge, entered only through the UI's controls. Opt-in (-Dcometgui.e2e=true), Linux, D-006 local fixture, network to the tools' GitHub release URLs. Departures recorded in docs/developer/e2e_harness.rst (E1, E2, E5)."
+note = "Phase 14 units 2, 2b, 3 (R-TEST-03, R-TEST-05): the canonical scenario, steps 1-30, in-process from an empty tool cache through provenance recomputation and relaunch, two real spectrum files with per-file -N and PIN merge, entered only through the UI's controls. Opt-in (-Dcometgui.e2e=true), Linux, D-006 local fixture, network to the tools' GitHub release URLs. Departures recorded in docs/developer/e2e_harness.rst (E1, E2; E5 settled by specification revision 22, the scenario at Comet's default of five results)."
 
 [[ac."AC-TST-06".evidence]]
 kind = "check"

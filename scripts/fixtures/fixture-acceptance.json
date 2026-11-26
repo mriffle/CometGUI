@@ -24,7 +24,7 @@
       "converts": false
     },
     "top1": {
-      "what": "the same with num_output_lines = 1, then the product's Limelight conversion. One result per spectrum is what the end-to-end scenario sets before it converts: with the top five, Comet can report one spectrum twice with the same modified peptide and the pinned converter (v2.8.1) refuses the run, whatever the FASTA (handoffs/PHASE-14-worklog.rst, E5; measured again here against the whole proteome, 2026-11-12, all four pairs refused at scan 11483).",
+      "what": "the same with num_output_lines = 1, then the product's Limelight conversion. It was added because, with the top five, Comet can list one candidate twice for a spectrum with two scores and the pinned converter (v2.8.1) refused the run (handoffs/PHASE-14-worklog.rst, E5; measured again against the whole proteome, 2026-11-12, all four pairs refused at scan 11483). The cause is Comet; since specification revision 22 (R-CMT-06, 2026-11-26) the product leaves the repeated row out of the merged PIN and gives the converter a copy of Comet's pepXML without it, so a five-result run converts. The configuration and its floors are kept as they were.",
       "cometEdits": {
         "num_output_lines": "1"
       },

@@ -303,7 +303,8 @@ class RealCometRunTest {
     @Test
     @DisplayName(
             "gate 3: the merged real PIN has exactly one header and 3554 + 2918 = 6472 data rows,"
-                    + " and the merge is recorded in its stage.finished event")
+                    + " none of them a repeat, and the merge is recorded in its stage.finished"
+                    + " event")
     void gate3MergedPinHasOneHeaderAndTheSummedRows() throws IOException {
         Path merged = layout().mergedPinFile();
         assertEquals(1, RunEvidence.headerLines(merged));
@@ -323,6 +324,13 @@ class RealCometRunTest {
                 merge, "merge.input-02.file", layout().pinFile("k562_4").toString());
         RunEvidence.assertDetail(merge, "merge.input-02.rows", "2918");
         RunEvidence.assertDetail(merge, "merge.total-rows", "6472");
+        // Revision 22: this input holds no repeated row, found here, and the merge records zero.
+        assertEquals(
+                List.of(),
+                RepeatedPinRows.in(
+                        List.of(layout().pinFile("k562_3"), layout().pinFile("k562_4"))));
+        assertEquals(List.of(), RunEvidence.recordedRepeats(layout()));
+        RunEvidence.assertDetail(merge, RepeatedRows.DROPPED_ROWS, "0");
         RunEvidence.assertDetail(merge, "merge.output", merged.toString());
         RunEvidence.assertDetail(merge, "merge.sha256", RealComet.sha256(merged));
     }

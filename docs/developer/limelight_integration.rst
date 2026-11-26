@@ -305,6 +305,53 @@ the time, a relative Comet ``-N``, is what Phase 16 unit 3b then did, for
 another reason -- the identifiers carried the user's run directory into every
 table and export -- and, as foreseen, existing runs still need the copy.
 
+The pepXML copy without repeated rows (revision 22)
+---------------------------------------------------
+
+Comet can list one candidate twice for a spectrum with two different scores
+(scan 11483 of the fixture's ``K562_3``: ``GGHM[15.9949]DDGGYSMNFNMSSSR`` at
+PIN ranks 1 and 3, XCorr 0.248 and 0.239). Since specification revision 22
+(``R-CMT-06``) the PIN merge leaves the second row out, so Percolator scores
+the spectrum once for that peptide. Comet's own pepXML still lists both hits,
+and converter v2.8.1 keys Comet's hits by reported peptide and scan and keeps
+the **last** it reads; given Comet's file it would report the scores of the
+row Percolator never scored. So the converter is given a copy.
+
+* **Made by the merge, once.** When ``merge-pin`` leaves out at least one row
+  it writes ``<run>/inputs/pepxml/``, beside the merged PIN: a copy of
+  **every** pepXML Comet wrote for the run (the converter is given a
+  directory), each without the lines of the ``search_hit`` of each row left
+  out of it, every other byte as Comet wrote it (``PepXmlHitRemoval``). The
+  hits are found from the merge's own list -- one list, recorded once. A PIN
+  row ``<base>_<scan>_<charge>_<rank>`` is the ``rank``-th ``search_hit``, in
+  document order, of the query with that ``start_scan`` and
+  ``assumed_charge`` (not the hit whose ``hit_rank`` is ``rank``: Comet's
+  ranks tie, and scan 11483 reads 1, 1 and 2); measured on both releases'
+  files, every row so matched has the hit's residues and XCorr. Each hit
+  removed is checked against its row (residues, and variable modifications at
+  the same residues) and the copy is read back as the source less those hits,
+  or no copy is made and the step fails. With ``decoy_search = 2`` a decoy
+  row's hit is cut from the decoy pepXML.
+* **Recorded.** The merge's ``stage.finished`` event names the directory and
+  each copy with its source, the source's SHA-256, its own MD5 and SHA-256
+  and the hits it leaves out (``RepeatedRows``). The conversion records each
+  copy it is given as ``pepxml-for-converter`` beside Comet's own file as
+  ``pepxml``.
+* **Never silently replaced.** The conversion re-hashes every copy against
+  the merge's record; a copy missing or changed, or a merge record that names
+  no copy of one of the search's pepXML, is a refusal naming the file -- the
+  converter is never handed Comet's directory instead. The copy is not
+  remade.
+* **A merge that left out nothing** writes no copy, and the converter is given
+  Comet's ``outputs/comet`` as before: nothing there is a repeat. A run made
+  before revision 22 records no count of what its merge left out, and is
+  converted as before.
+* **A Percolator rerun** copies the merged PIN, not the merge, so its
+  conversion reads the searched run's record and that run's copy
+  (``RealRepeatedRowsTest``).
+* PDV reads Comet's own pepXML, by the same rank join; the rows it is asked
+  for are rows Percolator scored, which keep their positions in Comet's file.
+
 Compatibility and the offered action
 ====================================
 

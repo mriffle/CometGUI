@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 import javafx.scene.input.KeyCode;
 import org.cometgui.app.config.RunWiring;
+import org.cometgui.app.e2e.oracle.PinRepeats;
 import org.cometgui.app.testing.IndependentCounts;
 import org.cometgui.app.testing.InstalledComet;
 import org.cometgui.app.testing.RealPercolators;
@@ -257,6 +258,12 @@ class RealRunUiTest {
                 merged.stream().filter(line -> line.startsWith("SpecId\t")).count(),
                 "one header");
         assertTrue(merged.get(0).startsWith("SpecId\t"), "the header first");
+        List<Path> perFile =
+                List.of(
+                        run.resolve("outputs/comet/k562_3.pin"),
+                        run.resolve("outputs/comet/k562_4.pin"));
+        assertEquals(List.of(), PinRepeats.in(perFile), "no repeated row on this input");
+        assertEquals(List.of(), PinRepeats.recorded(run), "and the merge records none left out");
         assertEquals(6472, merged.size() - 1, "3554 + 2918 data rows");
         assertPercolatorRescored(run, merged);
 

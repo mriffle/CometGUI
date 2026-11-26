@@ -317,8 +317,15 @@ in the work log:
 * **The project is the default project** (P14-6, E2). The product has no
   project chooser; step 5 uses ``projects/default``, created by the first run,
   and "reopen" is the relaunched application reopening it.
-* **Step 10 sets** ``num_output_lines = 1`` (E5). With Comet's default of 5,
-  the pinned converter refuses this fixture's run.
+* **Step 10 leaves** ``num_output_lines`` **at Comet's default of 5**, and
+  asserts it is untouched. Until Phase 16 unit 4d it set 1 (E5): with five
+  results Comet lists one candidate twice for two spectra of this fixture and
+  the pinned converter refused the run. Since specification revision 22 the
+  product leaves such a repeated row out of the merged PIN and gives the
+  converter a copy of Comet's pepXML without it (``R-CMT-06``), so the
+  scenario runs and converts at the default. Step 19 holds the merged PIN to
+  its sources' rows less the repeats it finds itself (``PinRepeats``) and
+  requires the run to have recorded exactly those.
 * **An added boundary step**, ``inclusiveCutoff``. The specification's own
   cutoffs (0.01, 0.005, 0.02) hit no q-value in this run exactly, so ``<=``
   turned into ``<`` passes them; the step filters at a cutoff equal to a
@@ -326,10 +333,11 @@ in the work log:
 * **Tier B splits step 25** into "PDV launched" and "PDV drew". On this host
   only the first is proved (E6).
 
-Numbers from the Tier A run with top-1 output (unit 3): merged PIN rows equal
-the summed rows of its sources; 1201 target PSMs, 1053 at q <= 0.01;
-Limelight XML about 3.5 MB, schema-valid, 1201 PSMs; 28 declared files
-recomputed; the submit key absent from 269 files in 15 encodings.
+Numbers from the Tier A run with top-1 output (Phase 14 unit 3, before unit
+4d returned the scenario to Comet's default): merged PIN rows equal the
+summed rows of its sources; 1201 target PSMs, 1053 at q <= 0.01; Limelight
+XML about 3.5 MB, schema-valid, 1201 PSMs; 28 declared files recomputed; the
+submit key absent from 269 files in 15 encodings.
 
 The no-XML scenario
 -------------------
@@ -800,10 +808,11 @@ below was changed in the product by Phase 14 except E3 and E4.
      - The converter could not be installed under a non-ASCII home (its probe
        ran with an empty environment). **Repaired**.
    * - E5
-     - With Comet's default top 5 the pinned converter refuses this fixture's
-       run (one spectrum reported twice with the same peptide). The scenario
-       sets top 1. Whether the product should restrict or deduplicate is an
-       open question. Escalated.
+     - With Comet's default top 5 the pinned converter refused this fixture's
+       run (Comet lists one candidate twice for a spectrum). **Settled** by
+       the owner on 2026-11-26: the merge keeps the first and leaves the
+       repeat out (specification revision 22, ``R-CMT-06``; Phase 16 unit
+       4d). The scenario runs at Comet's default again.
    * - E6
      - PDV drawing is **not proved in Tier B on this host**: the packaged
        application has no seam through which PDV can be given the project's
