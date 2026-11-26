@@ -199,6 +199,26 @@ class RealIdentifiersTest {
         return lines;
     }
 
+    /**
+     * As {@link #assertNoIdentifierHoldsADirectory(Ran, List)}, holding the merged PIN to the
+     * per-file rows less exactly {@code repeats} (revision 22), found again here and recorded by
+     * the run.
+     */
+    private static void assertNoIdentifierHoldsADirectory(Ran ran, List<String> repeats)
+            throws IOException {
+        RunLayout layout = ran.layout();
+        List<Path> pins = List.of(layout.pinFile("k562_3"), layout.pinFile("k562_4"));
+        assertAll(
+                () -> assertEquals(repeats, RepeatedPinRows.in(pins), "the repeats, found here"),
+                () -> assertEquals(repeats, RunEvidence.recordedRepeats(layout), "recorded"),
+                () ->
+                        assertEquals(
+                                3554 + 2918 - repeats.size(),
+                                RunIdentifiers.assertIds(layout.mergedPinFile(), BASES),
+                                "the merged PIN: the per-file rows less the repeats"));
+        assertNoIdentifierHoldsADirectory(ran);
+    }
+
     private static void assertNoIdentifierHoldsADirectory(Ran ran) throws IOException {
         assertEquals(
                 AttemptOutcome.SUCCEEDED,
@@ -218,7 +238,6 @@ class RealIdentifiersTest {
                                 2918,
                                 RunIdentifiers.assertIds(
                                         layout.pinFile("k562_4"), List.of("k562_4"))),
-                () -> assertEquals(6472, RunIdentifiers.assertIds(layout.mergedPinFile(), BASES)),
                 () -> assertTrue(RunIdentifiers.assertIds(ran.percolator("psms.tsv"), BASES) > 0),
                 () ->
                         assertTrue(
@@ -254,14 +273,22 @@ class RealIdentifiersTest {
                     + " every PSMId of the four tables and every psm_id of pout.xml is"
                     + " <base>_<scan>_<charge>_<rank> -- no path separator, no run directory")
     void noIdentifierHoldsADirectoryWithTheNewerComet() throws IOException {
-        assertNoIdentifierHoldsADirectory(newer);
+        assertNoIdentifierHoldsADirectory(newer, List.of());
     }
 
     @Test
     @DisplayName(
             "Comet 2026.02.2 and Percolator 3.07.1: the same, with the other pinned Comet release")
     void noIdentifierHoldsADirectoryWithTheOlderComet() throws IOException {
-        assertNoIdentifierHoldsADirectory(older);
+        // Comet 2026.02.2 lists three decoy candidates twice on this input (measured 2026-11-26,
+        // both by this test's own count and by scratch/p16/u4d/dups.py on unit 5a's merged PIN);
+        // the merge leaves out the second of each (revision 22).
+        assertNoIdentifierHoldsADirectory(
+                older,
+                List.of(
+                        "k562_3_11705_3_2 repeats k562_3_11705_3_1",
+                        "k562_4_10165_4_2 repeats k562_4_10165_4_1",
+                        "k562_4_10513_3_2 repeats k562_4_10513_3_1"));
     }
 
     @Test

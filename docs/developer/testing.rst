@@ -3747,8 +3747,10 @@ and takes its shape from ``workflow``; the differences are these.
      - 5
      - Recorded (unit 5): the pre-launch PIN check bypassed.
      - The real zero-decoy PIN: ``expected: <Percolator was not started: the
-       PIN file .../merged.pin holds 198 target rows and no decoy row ...> but
-       was: <invocation percolator exited with code 1 ...``.
+       PIN file .../merged.pin holds 197 target rows and no decoy row ...> but
+       was: <invocation percolator exited with code 1 ...``. (198 until Phase
+       16 unit 4d: the merge now leaves out the one row Comet repeats in this
+       search, so the diagnostic counts 197; the control is unchanged.)
    * - 6a
      - 6
      - New: the derived run's plan no longer provides ``run-comet``.

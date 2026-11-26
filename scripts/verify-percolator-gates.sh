@@ -1185,7 +1185,7 @@ control_5() {
     begin_control "5" "item 5 [recorded, unit 5]: the pre-launch PIN check bypassed"
     # The check is still compiled in, behind a condition that is never true.
     inject_and_run "the merged PIN not checked before launch" "${STEPS}" "${WORKFLOW}" "${SEL_RUN}" regex \
-        'expected: <Percolator was not started: the PIN file [^>]*/merged\.pin holds 198 target rows and no decoy row [^>]*> but was: <invocation percolator exited with code [1-9]' \
+        'expected: <Percolator was not started: the PIN file [^>]*/merged\.pin holds 197 target rows and no decoy row [^>]*> but was: <invocation percolator exited with code [1-9]' \
         '                pin = PercolatorPinCheck.check(run.layout().mergedPinFile(), run.decoys());' \
         '                pin =
                         run.decoys() == null

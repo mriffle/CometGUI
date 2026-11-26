@@ -982,12 +982,22 @@ class RealPercolatorRunTest {
         assertEquals(StepState.SUCCEEDED, refused.states().get(EngineStep.MERGE_PIN));
         assertEquals(StepState.FAILED, refused.states().get(EngineStep.RUN_PERCOLATOR));
         Path merged = past.layout().mergedPinFile();
+        List<Path> pins = List.of(past.layout().pinFile("k562_3"), past.layout().pinFile("k562_4"));
+        List<String> repeats = RepeatedPinRows.in(pins);
+        assertEquals(
+                198,
+                pinRows(pins.get(0), "1") + pinRows(pins.get(1), "1"),
+                "the per-file PINs' target rows");
+        // Revision 22: Comet 2026.02.2 lists one target candidate twice in this search; the
+        // merge leaves the second out and records it, found again here.
+        assertEquals(1, repeats.size(), () -> "the repeats, found here: " + repeats);
+        assertEquals(repeats, RunEvidence.recordedRepeats(past.layout()));
         assertEquals(0, pinRows(merged, "-1"));
-        assertEquals(198, pinRows(merged, "1"));
+        assertEquals(197, pinRows(merged, "1"));
         assertEquals(
                 "Percolator was not started: the PIN file "
                         + merged
-                        + " holds 198 target rows and no decoy row (Label -1), so Percolator"
+                        + " holds 197 target rows and no decoy row (Label -1), so Percolator"
                         + " would have no negative examples; the decoy configuration was"
                         + " decoy_search = 1 (Comet's internal decoys, concatenated),"
                         + " decoy_prefix = \"DECOY_\"",

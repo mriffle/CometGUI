@@ -476,7 +476,8 @@ Which tests prove the exit gate
    * - 5
      - A zero-decoy PIN fails before Percolator is launched
      - ``RealPercolatorRunTest.gate5TheRealZeroDecoyPin`` (the real Comet
-       2026.02.2 fragment-index PIN: 198 targets, 0 decoys; launches counted
+       2026.02.2 fragment-index PIN: 198 targets in the per-file PINs, of which
+       the merge leaves out one Comet repeats (revision 22), 0 decoys; launches counted
        around the real process service);
        ``PercolatorCommandRealBinaryTest.theRealZeroDecoyPinIsRefused``;
        *unit*: ``PercolatorPinCheckTest.zeroDecoys``,
