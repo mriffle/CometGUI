@@ -44,6 +44,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.cometgui.domain.run.RunLayout;
+import org.cometgui.domain.secrets.SecretRedactor;
 import org.cometgui.domain.tools.ToolInstallState;
 import org.cometgui.provenance.events.ProvenanceEvent;
 import org.cometgui.provenance.events.ProvenanceEventType;
@@ -59,6 +60,7 @@ import org.cometgui.workflow.limelight.LimelightFixtures.FinishedRun;
 import org.cometgui.workflow.limelight.LimelightFixtures.Psm;
 import org.cometgui.workflow.limelight.LimelightFixtures.ScriptedConverter;
 import org.cometgui.workflow.limelight.LimelightFixtures.Writes;
+import org.cometgui.workflow.steps.RepeatedRows;
 import org.cometgui.workflow.steps.RunResultFiles;
 import org.cometgui.workflow.storage.LimelightSettings;
 import org.cometgui.workflow.storage.LimelightSettingsStore;
@@ -790,6 +792,130 @@ class LimelightConversionsTest {
                                         + recorded,
                                 missing.message()));
         nothingStarted(world);
+    }
+
+    /**
+     * Records a merge-pin event that left out {@code dropped} rows, with a copy in {@code
+     * inputs/pepxml} of each named pepXML, written here.
+     */
+    private static void mergeLeftOut(RunLayout layout, int dropped, List<String> copied)
+            throws IOException {
+        Path directory = RepeatedRows.directory(layout);
+        Files.createDirectories(directory);
+        Map<String, String> payload = new java.util.LinkedHashMap<>();
+        payload.put("stage", "merge-pin");
+        payload.put("state", "succeeded");
+        payload.put("attempt", "1");
+        payload.put(RepeatedRows.DROPPED_ROWS, Integer.toString(dropped));
+        payload.put(RepeatedRows.COPY_DIRECTORY, directory.toString());
+        payload.put(RepeatedRows.COPIES, Integer.toString(copied.size()));
+        for (int index = 0; index < copied.size(); index++) {
+            Path copy =
+                    Files.writeString(
+                            directory.resolve(copied.get(index) + ".pep.xml"),
+                            "<msms_pipeline_analysis>copy " + index + "</msms_pipeline_analysis>");
+            String prefix = RepeatedRows.COPY_PREFIX + "0" + (index + 1) + ".";
+            payload.put(prefix + RepeatedRows.COPY_FILE, copy.toString());
+            payload.put(prefix + RepeatedRows.COPY_MD5, md5(copy));
+            payload.put(prefix + RepeatedRows.COPY_SHA256, sha256(copy));
+        }
+        try (org.cometgui.provenance.events.ProvenanceEventLog log =
+                org.cometgui.provenance.events.ProvenanceEventLog.openAppend(
+                        layout.eventLogFile(), SecretRedactor.patternsOnly())) {
+            log.append(ProvenanceEventType.STAGE_FINISHED, payload);
+        }
+    }
+
+    @Test
+    @DisplayName(
+            "a search whose merge left out repeated rows: the converter is given the merge's"
+                    + " copies in inputs/pepxml, and both they and Comet's own pepXML are recorded")
+    void theMergesCopiesAreGiven() throws IOException {
+        World world = world();
+        RunLayout layout = world.run().layout();
+        mergeLeftOut(layout, 1, List.of("k562_3", "k562_4"));
+        Path directory = RepeatedRows.directory(layout);
+
+        assertEquals(directory, world.check(LimelightSettings.DEFAULTS).pepXmlDirectory());
+        world.convert(LimelightSettings.DEFAULTS);
+
+        ProvenanceEvent started =
+                world.run().events(ProvenanceEventType.LIMELIGHT_CONVERTING).get(0);
+        List<String> argv = LimelightFixtures.argv(started);
+        assertEquals(directory.toString(), ScriptedConverter.after(argv, "-d"));
+        Map<String, String> inputs = LimelightFixtures.inputs(started);
+        Map<String, String> pepXml = new TreeMap<>();
+        for (Map.Entry<String, String> input : inputs.entrySet()) {
+            if (input.getValue().startsWith("pepxml")) {
+                pepXml.put(input.getKey(), input.getValue());
+            }
+        }
+        Map<String, String> expected = new TreeMap<>();
+        for (String base : List.of("k562_3", "k562_4")) {
+            Path comet = layout.pepXmlFile(base);
+            Path copy = directory.resolve(base + ".pep.xml");
+            expected.put(comet.toString(), "pepxml " + md5(comet) + " " + sha256(comet));
+            expected.put(copy.toString(), "pepxml-for-converter " + md5(copy) + " " + sha256(copy));
+        }
+        assertEquals(expected, pepXml);
+    }
+
+    @Test
+    @DisplayName(
+            "the merge's copies are never replaced by Comet's pepXML: a copy missing, changed,"
+                    + " not recorded for one of the search's pepXML, or a record that cannot be"
+                    + " used is refused by name")
+    void theMergesCopiesAreRequired() throws IOException {
+        World world = world();
+        RunLayout layout = world.run().layout();
+        Path directory = RepeatedRows.directory(layout);
+        mergeLeftOut(layout, 1, List.of("k562_3", "k562_4"));
+        Path copy = directory.resolve("k562_4.pep.xml");
+        Files.writeString(copy, "<changed/>");
+        LimelightRefusal changed =
+                only(world.refused(LimelightSettings.DEFAULTS), LimelightPrerequisite.COMET_PEPXML);
+        Files.delete(copy);
+        LimelightRefusal missing =
+                only(world.refused(LimelightSettings.DEFAULTS), LimelightPrerequisite.COMET_PEPXML);
+        mergeLeftOut(layout, 1, List.of("k562_3"));
+        LimelightRefusal unrecorded =
+                only(world.refused(LimelightSettings.DEFAULTS), LimelightPrerequisite.COMET_PEPXML);
+        mergeLeftOut(layout, 2, List.of());
+        Map<String, String> noCopies = new java.util.LinkedHashMap<>();
+        noCopies.put("stage", "merge-pin");
+        noCopies.put("state", "succeeded");
+        noCopies.put(RepeatedRows.DROPPED_ROWS, "2");
+        try (org.cometgui.provenance.events.ProvenanceEventLog log =
+                org.cometgui.provenance.events.ProvenanceEventLog.openAppend(
+                        layout.eventLogFile(), SecretRedactor.patternsOnly())) {
+            log.append(ProvenanceEventType.STAGE_FINISHED, noCopies);
+        }
+        LimelightRefusal unusable =
+                only(world.refused(LimelightSettings.DEFAULTS), LimelightPrerequisite.COMET_PEPXML);
+        assertAll(
+                () -> assertEquals(Optional.of(copy), changed.file()),
+                () -> assertTrue(changed.message().contains("has changed"), changed::message),
+                () -> assertEquals(Optional.of(copy), missing.file()),
+                () -> assertTrue(missing.message().contains("does not exist"), missing::message),
+                () -> assertEquals(Optional.of(copy), unrecorded.file()),
+                () ->
+                        assertTrue(
+                                unrecorded
+                                        .message()
+                                        .endsWith(
+                                                "'s merge left out 1 repeated rows and records no"
+                                                        + " copy of its Comet pepXML k562_4.pep.xml"
+                                                        + " without them in "
+                                                        + directory),
+                                unrecorded::message),
+                () -> assertEquals(Optional.of(layout.eventLogFile()), unusable.file()),
+                () -> assertTrue(unusable.message().contains("cannot be used"), unusable::message),
+                () -> assertEquals(List.of(), world.converter().starts(), "nothing started"),
+                () ->
+                        assertEquals(
+                                List.of(),
+                                world.run().events(ProvenanceEventType.LIMELIGHT_CONVERTING),
+                                "no conversion recorded"));
     }
 
     @Test

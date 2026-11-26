@@ -47,6 +47,7 @@ import org.cometgui.app.e2e.oracle.CometParamsFile;
 import org.cometgui.app.e2e.oracle.DirectorySnapshot;
 import org.cometgui.app.e2e.oracle.PercolatorWeights;
 import org.cometgui.app.e2e.oracle.PinFile;
+import org.cometgui.app.e2e.oracle.PinRepeats;
 import org.cometgui.app.e2e.oracle.QValueCounts;
 import org.cometgui.app.e2e.scenario.ShippedManifest.Artefact;
 import org.cometgui.app.e2e.scenario.ShippedManifest.Claim;
@@ -105,10 +106,11 @@ import org.cometgui.app.uidriver.RemotableUiDriver;
  *       unit 2 found that they did not -- defect E3, a listener held only weakly -- and worked
  *       around it with a relaunch; unit 2b repaired the product and removed the relaunch, and
  *       {@code InstallReachesTheSectionsUiTest} is the defect's own test.)
- *   <li><strong>Step 10</strong> (unit 3, escalated as E5): besides the precursor window the
- *       scenario sets Comet's results per spectrum to {@value #RESULTS_PER_SPECTRUM} in the
- *       Advanced level, because with Comet's default top 5 the pinned converter refuses this
- *       fixture's run (see {@link #RESULTS_PER_SPECTRUM}).
+ *   <li><strong>Step 10</strong> leaves Comet's results per spectrum at its default, {@value
+ *       #RESULTS_PER_SPECTRUM}, and asserts it is untouched. Phase 14 unit 3 set it to 1 as the
+ *       workaround for E5; since specification revision 22 the product leaves Comet's repeated row
+ *       out of the merged PIN and gives the converter a copy of Comet's pepXML without it, so the
+ *       scenario runs and converts at Comet's default (see {@link #RESULTS_PER_SPECTRUM}).
  *   <li><strong>Step 30</strong>: nothing diverges. The product keeps a run's q filters in the
  *       run's {@code results/view-state.json}, so the relaunched Results section shows 0.005 and
  *       0.02 again, and the counts under them; the scenario asserts the file and the screen.
@@ -175,20 +177,19 @@ public final class CanonicalScenario {
     public static final String EDITED_VARIABLE_MOD = "15.9949 M 0 2 -1 0 0 0.0";
 
     /**
-     * How many results per spectrum the scenario has Comet report (step 10), in place of Comet's
-     * default 5, set in the Advanced level.
+     * How many results per spectrum Comet reports in the scenario: Comet's default, which step 10
+     * leaves as it is.
      *
-     * <p><strong>A workaround, escalated (Phase 14 unit 3, E5).</strong> With Comet's default top 5
-     * on the {@code D-006} fixture and the whole proteome, Comet 2026.03.0 reports two hits of one
-     * spectrum with the same modified peptide ({@code k562_3} scan 11483, charge 2, {@code
-     * R.GGHM[15.9949]DDGGYSMNFNMSSSR.G}, ranks 1 and 3; {@code k562_4} scan 10245, charge 3), both
-     * reach Percolator's XML, and the pinned converter v2.8.1 refuses the run ("Got more than one
-     * entry for k562_3.pep.xml for the same scan to the same reported peptide"). The product runs
-     * the converter faithfully and reports that refusal; it cannot convert such a run. Reporting
-     * only the top hit removes the duplicate, so step 26 can prove the conversion; whether the
-     * product should do this itself is the escalation's question.
+     * <p><strong>The workaround that was here (Phase 14 unit 3, E5) is gone.</strong> With five
+     * results on the {@code D-006} fixture and the whole proteome, Comet lists one candidate twice
+     * for a spectrum with two scores ({@code k562_3} scan 11483, charge 2, {@code
+     * R.GGHM[15.9949]DDGGYSMNFNMSSSR.G}, ranks 1 and 3; {@code k562_4} scan 10245, charge 3), and
+     * converter v2.8.1 refused the run, so the scenario set one result per spectrum. The owner
+     * ruled on 2026-11-26 that the product keeps the first instance (specification revision 22,
+     * {@code R-CMT-06}): the merge leaves the repeats out and records them, which step 19 checks
+     * against its own count, and step 26 converts the five-result run.
      */
-    public static final String RESULTS_PER_SPECTRUM = "1";
+    public static final String RESULTS_PER_SPECTRUM = "5";
 
     /** The decoy source chosen: the FASTA holds no decoys, so Comet makes them (step 10). */
     public static final String CONCATENATED_DECOYS =
@@ -595,8 +596,10 @@ public final class CanonicalScenario {
         if (!screen.ui().isSelected("adv-category-output-toggle")) {
             screen.ui().clickOn("adv-category-output-toggle");
         }
-        assertEquals("5", screen.ui().textOf("adv-num_output_lines"), "Comet's default top 5");
-        screen.enter("adv-num_output_lines", RESULTS_PER_SPECTRUM);
+        assertEquals(
+                RESULTS_PER_SPECTRUM,
+                screen.ui().textOf("adv-num_output_lines"),
+                "Comet's default top 5, left as it is");
         String perSpectrumOrigin = screen.ui().textOf("adv-num_output_lines-origin");
         screen.ui().clickOn("param-mode-essentials");
 
@@ -618,7 +621,10 @@ public final class CanonicalScenario {
                         assertEquals(
                                 "Serialised: variable_mod01 = " + EDITED_VARIABLE_MOD,
                                 screen.ui().textOf("ess-variable_mod01-serialised")),
-                () -> assertEquals("Value from: Set by you", perSpectrumOrigin),
+                () ->
+                        assertTrue(
+                                !"Value from: Set by you".equals(perSpectrumOrigin),
+                                "results per spectrum is not changed: " + perSpectrumOrigin),
                 () ->
                         assertEquals(
                                 "Validation: No errors or warnings.",
@@ -637,8 +643,6 @@ public final class CanonicalScenario {
                                 + " Listed by the filters",
                         "Variable modification 1 (variable_mod01) -- Listed by the filters",
                         "Write Percolator input (PIN) (output_percolatorfile) -- Listed by the"
-                                + " filters",
-                        "Results reported per spectrum (num_output_lines) -- Listed by the"
                                 + " filters"),
                 modified,
                 "step 12: the parameter summary lists exactly the changed parameters");
@@ -1126,7 +1130,10 @@ public final class CanonicalScenario {
 
     /**
      * Step 19: the merged PIN Percolator read has one header, the sources' header, and exactly the
-     * sources' rows -- each source's count, and their sum.
+     * sources' rows less the rows that repeat an earlier row of their source (specification
+     * revision 22, {@code R-CMT-06}) -- each source's count, and their sum. The repeats are found
+     * here from the sources by the test's own code ({@link PinRepeats}) and must be exactly the
+     * rows the run recorded it left out.
      *
      * @throws IOException if a file cannot be read
      */
@@ -1135,22 +1142,45 @@ public final class CanonicalScenario {
         Map<String, Long> bySource = new TreeMap<>();
         long sum = 0;
         List<String> header = null;
+        List<Path> sources = new ArrayList<>();
         for (Path spectrum : layout.spectra()) {
-            PinFile source = PinFile.read(run.resolve("outputs/comet/" + stem(spectrum) + ".pin"));
-            bySource.put(stem(spectrum), source.rows());
+            Path file = run.resolve("outputs/comet/" + stem(spectrum) + ".pin");
+            sources.add(file);
+            List<PinRepeats.Repeat> repeats = PinRepeats.in(List.of(file));
+            PinFile source = PinFile.read(file);
+            bySource.put(stem(spectrum), source.rows() - repeats.size());
             sum += source.rows();
             header = source.header();
         }
-        long total = sum;
+        List<String> repeats = PinRepeats.named(PinRepeats.in(sources));
+        long total = sum - repeats.size();
         List<String> sourceHeader = header;
+        List<String> recorded = PinRepeats.recorded(run);
+        List<String> atTwoCharges = PinRepeats.atTwoCharges(sources);
         assertAll(
                 "step 19: the merged PIN",
                 () -> assertEquals(1, merged.headerLines(), "one header"),
                 () -> assertEquals(sourceHeader, merged.header(), "the sources' header"),
-                () -> assertEquals(total, merged.rows(), "the summed row count of its sources"),
+                () ->
+                        assertEquals(
+                                List.of(),
+                                atTwoCharges,
+                                "one peptide at two charges for one scan: outside the ruling of"
+                                        + " 2026-11-26, to be reported"),
+                () ->
+                        assertEquals(
+                                repeats,
+                                recorded,
+                                "the rows the run recorded it left out, against those found here"),
+                () ->
+                        assertEquals(
+                                total,
+                                merged.rows(),
+                                "the summed row count of its sources, less the repeats"),
                 () -> assertEquals(bySource, new TreeMap<>(merged.rowsBySource()), "row by source"),
                 () -> assertEquals(List.of(), merged.malformed()));
-        observations.add("merged PIN: " + merged.rows() + " rows = " + bySource);
+        observations.add(
+                "merged PIN: " + merged.rows() + " rows = " + bySource + "; left out " + repeats);
     }
 
     // ==================================================================== step 20 ====

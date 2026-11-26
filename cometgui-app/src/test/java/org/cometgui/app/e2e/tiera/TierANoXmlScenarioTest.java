@@ -60,9 +60,9 @@ import org.junit.jupiter.api.io.TempDir;
  *       managed Percolator as unpublished for the platform and sees the registration action, "no
  *       managed build exists for this platform", no rerun anywhere in the section, and the
  *       Percolator section's registration started by the press.
- *   <li><strong>E5</strong>: as in the canonical scenario, step 10 sets Comet's results per
- *       spectrum to 1 in the Advanced level, because with Comet's default top 5 the pinned
- *       converter refuses this fixture's run ({@link CanonicalScenario#RESULTS_PER_SPECTRUM}).
+ *   <li><strong>E5, settled</strong>: as in the canonical scenario, step 10 leaves Comet's results
+ *       per spectrum at its default of 5; the product leaves Comet's repeated rows out of the
+ *       merged PIN (specification revision 22, {@link CanonicalScenario#RESULTS_PER_SPECTRUM}).
  *   <li><strong>No upload, no PDV, no relaunch</strong>: the specification's second scenario does
  *       not ask for them; the canonical scenario proves them.
  * </ul>
@@ -188,7 +188,8 @@ class TierANoXmlScenarioTest {
 
     @Test
     @Order(5)
-    @DisplayName("step 2: the parameters changed (E5's top 1 among them); both q filters 0.01")
+    @DisplayName(
+            "step 2: the parameters changed (results per spectrum left at 5); both q filters 0.01")
     void parameters() throws IOException, InterruptedException, TimeoutException {
         step(
                 "2 parameters",

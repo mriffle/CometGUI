@@ -29,8 +29,8 @@ import java.util.Map;
  * The PIN rows a merge must leave out, found here from the per-file PINs by this test's own code --
  * not the product's merge -- so that a test can hold the merge's record to it ({@code R-CMT-06},
  * specification revision 22): a row whose file, {@code ScanNr}, charge (from its {@code SpecId},
- * {@code <base>_<scan>_<charge>_<rank>}) and peptide between the flanking residues' dots repeat an
- * earlier row's. Each is named {@code <SpecId> repeats <SpecId>}.
+ * {@code <base>_<scan>_<charge>_<rank>}), label and peptide between the flanking residues' dots
+ * repeat an earlier row's. Each is named {@code <SpecId> repeats <SpecId>}.
  */
 final class RepeatedPinRows {
 
@@ -52,7 +52,14 @@ final class RepeatedPinRows {
             for (String line : lines.subList(1, lines.size())) {
                 String[] fields = line.split("\t", -1);
                 String[] id = fields[0].split("_");
-                String key = fields[2] + " " + id[id.length - 2] + " " + middle(fields[peptide]);
+                String key =
+                        fields[1]
+                                + " "
+                                + fields[2]
+                                + " "
+                                + id[id.length - 2]
+                                + " "
+                                + middle(fields[peptide]);
                 String earlier = first.putIfAbsent(key, fields[0]);
                 if (earlier != null) {
                     repeats.add(fields[0] + " repeats " + earlier);
@@ -79,7 +86,7 @@ final class RepeatedPinRows {
             for (String line : lines.subList(1, lines.size())) {
                 String[] fields = line.split("\t", -1);
                 String[] id = fields[0].split("_");
-                String key = fields[2] + " " + middle(fields[peptide]);
+                String key = fields[1] + " " + fields[2] + " " + middle(fields[peptide]);
                 String charge = id[id.length - 2];
                 String earlier = charges.putIfAbsent(key, charge);
                 if (earlier != null && !earlier.equals(charge)) {

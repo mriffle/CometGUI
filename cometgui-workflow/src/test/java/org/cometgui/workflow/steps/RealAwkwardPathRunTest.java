@@ -220,6 +220,11 @@ class RealAwkwardPathRunTest {
                                 "Comet wrote each file's outputs under its own natural base"));
         long first = dataRows(out.resolve(bases.get(0) + ".pin"));
         long second = dataRows(out.resolve(bases.get(1) + ".pin"));
+        List<String> repeats =
+                RepeatedPinRows.in(
+                        List.of(
+                                out.resolve(bases.get(0) + ".pin"),
+                                out.resolve(bases.get(1) + ".pin")));
         Path psms = ran.prepared().percolatorOutputDirectory().orElseThrow().resolve("psms.tsv");
         Path percolator = ran.prepared().percolatorOutputDirectory().orElseThrow();
         assertAll(
@@ -243,9 +248,16 @@ class RealAwkwardPathRunTest {
                 () -> assertTrue(first > 0 && second > 0, "both PINs hold rows"),
                 () ->
                         assertEquals(
-                                first + second,
+                                repeats,
+                                RunEvidence.recordedRepeats(ran.prepared().layout()),
+                                "the rows the merge recorded as left out, against those found"
+                                        + " here"),
+                () ->
+                        assertEquals(
+                                first + second - repeats.size(),
                                 dataRows(merged),
-                                "the merged PIN holds the summed data rows of its sources"),
+                                "the merged PIN holds the summed data rows of its sources, less"
+                                        + " the repeats (revision 22)"),
                 () ->
                         assertEquals(
                                 targetRows(merged),

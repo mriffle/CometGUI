@@ -64,9 +64,9 @@ public record PinMergeRecord(
     }
 
     /**
-     * One row the merge left out: it repeats an earlier row of the same per-file PIN in its scan,
-     * charge and modified peptide ({@link #modifiedPeptide()}), so it is the same candidate listed
-     * a second time for one spectrum. The earlier row, the one kept, is named too.
+     * One row the merge left out: it repeats an earlier row of the same per-file PIN and label in
+     * its scan, charge and modified peptide ({@link #modifiedPeptide()}), so it is the same
+     * candidate listed a second time for one spectrum. The earlier row, the one kept, is named too.
      *
      * @param file the per-file PIN the row is in
      * @param line the row's line in that file, the header being line 1

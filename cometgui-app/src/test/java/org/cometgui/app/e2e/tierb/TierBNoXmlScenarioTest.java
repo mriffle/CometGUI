@@ -56,8 +56,8 @@ import org.junit.jupiter.api.io.TempDir;
  * reaped).
  *
  * <p>Where the scenario diverges from the specification's wording -- 3.09 has no managed Linux
- * build, E5's top-1 setting, no upload, PDV or relaunch -- is said in {@code
- * TierANoXmlScenarioTest} and holds here unchanged.
+ * build, no upload, PDV or relaunch -- is said in {@code TierANoXmlScenarioTest} and holds here
+ * unchanged.
  *
  * <h2>Files read outside this module</h2>
  *
@@ -181,7 +181,8 @@ class TierBNoXmlScenarioTest {
 
     @Test
     @Order(5)
-    @DisplayName("step 2: the parameters changed (E5's top 1 among them); both q filters 0.01")
+    @DisplayName(
+            "step 2: the parameters changed (results per spectrum left at 5); both q filters 0.01")
     void parameters() throws IOException, InterruptedException, TimeoutException {
         step(
                 "2 parameters",

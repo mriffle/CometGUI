@@ -292,7 +292,9 @@ class TierACanonicalScenarioTest {
 
     @Test
     @Order(12)
-    @DisplayName("step 19: the merged PIN has one header and the summed rows of its sources")
+    @DisplayName(
+            "step 19: the merged PIN has one header and the summed rows of its sources, less the"
+                    + " repeats it recorded and this test finds")
     void mergedPin() throws IOException, InterruptedException, TimeoutException {
         step("19", scenario::mergedPinHasOneHeaderAndEveryRow);
     }

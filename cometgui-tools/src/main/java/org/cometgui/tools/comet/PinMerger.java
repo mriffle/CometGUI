@@ -48,17 +48,22 @@ import org.cometgui.domain.run.RunLayout;
  *       re-joined, so the extra tab-separated protein fields of a peptide matching several proteins
  *       survive exactly.
  *   <li><strong>A repeated row is left out</strong> (specification revision 22): a row whose file,
- *       {@code ScanNr}, charge and modified peptide are those of an earlier row is dropped, and the
- *       first is kept. The charge is the one the {@code SpecId} names ({@code
- *       <base>_<scan>_<charge>_<rank>}, as Comet writes it; a {@code SpecId} that does not end so
- *       is refused, since the row's charge cannot be told). The modified peptide is the {@code
- *       Peptide} column without its flanking residues -- {@code GGHM[15.9949]DDGGYSMNFNMSSSR} of
- *       {@code R.GGHM[15.9949]DDGGYSMNFNMSSSR.G} -- so the same residues with a modification on
- *       another residue, another charge, another scan or another file are not repeats, and are
- *       kept. Comet lists a spectrum's candidates in rank order, so the row kept is the
- *       higher-ranked one. Each dropped row, and the row it repeats, is in the record ({@link
- *       PinMergeRecord#dropped()}). Comet can list one candidate twice for a spectrum, with two
- *       different scores; Percolator would score both and the Limelight converter refuses the pair.
+ *       {@code ScanNr}, charge and modified peptide are those of an earlier row with the same
+ *       {@code Label} is dropped, and the first is kept. A target row and a decoy row are never
+ *       repeats of each other: they are candidates from two databases, and with {@code decoy_search
+ *       = 2} Comet searches them apart, so one spectrum's target and decoy can share their residues
+ *       and even their {@code SpecId}. The charge is the one the {@code SpecId} names ({@code
+ *       <base>_<scan>_<charge>_<rank>}, as Comet writes it). A row whose {@code SpecId} does not
+ *       end so -- a PIN Comet did not write, such as the synthetic one the Percolator probe and the
+ *       stand-in tools use -- cannot be told a charge or a rank, is never called a repeat, and is
+ *       kept. The modified peptide is the {@code Peptide} column without its flanking residues --
+ *       {@code GGHM[15.9949]DDGGYSMNFNMSSSR} of {@code R.GGHM[15.9949]DDGGYSMNFNMSSSR.G} -- so the
+ *       same residues with a modification on another residue, another charge, another scan or
+ *       another file are not repeats, and are kept. Comet lists a spectrum's candidates in rank
+ *       order, so the row kept is the higher-ranked one. Each dropped row, and the row it repeats,
+ *       is in the record ({@link PinMergeRecord#dropped()}). Comet can list one candidate twice for
+ *       a spectrum, with two different scores; Percolator would score both and the Limelight
+ *       converter refuses the pair.
  *   <li><strong>The same features in the same order</strong> in every input, compared with the
  *       first file's as each file is reached. A difference fails with both files and the first
  *       differing feature column named, and nothing is written.
@@ -121,9 +126,8 @@ public final class PinMerger {
      * @param hashes the hash service
      * @return the merge record
      * @throws FileAlreadyExistsException if the merged file already exists
-     * @throws CometOutputException if an input is missing, malformed or truncated, a row's {@code
-     *     SpecId} does not name its charge and rank, or the inputs' feature columns differ, naming
-     *     the file or files
+     * @throws CometOutputException if an input is missing, malformed or truncated, or the inputs'
+     *     feature columns differ, naming the file or files
      * @throws PinMergeRowCountException if the file that was written does not hold exactly the rows
      *     that were kept, stating the counts; no merged file is left
      * @throws IOException if the merged file cannot be written or hashed
@@ -228,30 +232,30 @@ public final class PinMerger {
      * @param row the row's text, already checked by {@link PinReader}
      * @param peptide the index of the {@code Peptide} column
      * @param first the first row of each scan, charge and modified peptide seen so far in the file
-     * @return the dropped row, or empty when the row is the first of its kind and is kept
-     * @throws CometOutputException if the row's {@code SpecId} does not name its charge and rank
+     * @return the dropped row, or empty when the row is the first of its kind, or its {@code
+     *     SpecId} does not name its charge and rank, and it is kept
      */
     private static Optional<PinMergeRecord.Dropped> repeatOf(
-            Path file, long line, String row, int peptide, Map<String, Kept> first)
-            throws CometOutputException {
+            Path file, long line, String row, int peptide, Map<String, Kept> first) {
         String[] fields = row.split("\t", -1);
         String psmId = fields[0];
         int[] chargeAndRank = chargeAndRank(psmId);
         if (chargeAndRank.length == 0) {
-            throw new CometOutputException(
-                    file,
-                    "the PIN file "
-                            + file
-                            + " line "
-                            + line
-                            + " has the SpecId \""
-                            + psmId
-                            + "\", which does not end in _<scan>_<charge>_<rank> as Comet writes"
-                            + " it, so the merge cannot tell the row's charge and rank, nor"
-                            + " whether it repeats an earlier row",
-                    null);
+            // Not Comet's identifier: its charge cannot be told, so it is never called a repeat.
+            return Optional.empty();
         }
-        String key = fields[2] + "\t" + chargeAndRank[0] + "\t" + withoutFlanks(fields[peptide]);
+        // The label is part of the key: a target and a decoy are two candidates even where their
+        // residues coincide. With decoy_search = 2 Comet searches the decoys apart, and one
+        // spectrum's target and decoy rows can share SpecId and peptide (measured: K562_3 scan
+        // 11442, IEIEIK); neither is the other listed twice.
+        String key =
+                fields[1]
+                        + "\t"
+                        + fields[2]
+                        + "\t"
+                        + chargeAndRank[0]
+                        + "\t"
+                        + withoutFlanks(fields[peptide]);
         Kept earlier = first.putIfAbsent(key, new Kept(psmId, chargeAndRank[1]));
         if (earlier == null) {
             return Optional.empty();

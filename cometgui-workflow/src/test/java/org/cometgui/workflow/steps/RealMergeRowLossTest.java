@@ -50,8 +50,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * {@code R-CMT-06}, the row counts: a merged PIN that does not hold every row of the per-file PINs
- * FAILS THE MERGE STAGE in a real run, with a message stating how many rows were read and how many
- * the written file holds.
+ * the merge kept -- every row but those repeating an earlier row (revision 22), found here
+ * independently -- FAILS THE MERGE STAGE in a real run, with a message stating how many rows were
+ * read, how many were left out and how many the written file holds.
  *
  * <p>The search is Comet 2026.03.0's own over the two K562 files. The row is <em>really</em> lost:
  * the merge step writes through a stream that drops one line on its way to the disk, so the file
@@ -162,16 +163,28 @@ class RealMergeRowLossTest {
                             .orElseThrow();
 
             long read = dataRows(first) + dataRows(second);
-            assertTrue(read > LOST_LINE, "the real search wrote rows to lose one of: " + read);
-            assertEquals(List.of(read - 1), rowsOnDisk, "the rows that reached the disk");
+            // Revision 22: the merge keeps the rows that do not repeat an earlier row, found here
+            // independently of the product's merge.
+            List<String> repeats = RepeatedPinRows.in(List.of(first, second));
+            long kept = read - repeats.size();
+            assertTrue(kept > LOST_LINE, "the real search wrote rows to lose one of: " + kept);
+            assertEquals(List.of(kept - 1), rowsOnDisk, "the rows that reached the disk");
             String expected =
                     "the merged PIN file "
                             + prepared.layout().mergedPinFile()
                             + " was not written completely: "
                             + read
-                            + " data rows were read from the 2 per-file PINs, but the file that"
-                            + " was written holds "
-                            + (read - 1)
+                            + " data rows were read from the 2 per-file PINs"
+                            + (repeats.isEmpty()
+                                    ? ""
+                                    : " and "
+                                            + repeats.size()
+                                            + (repeats.size() == 1 ? " was" : " were")
+                                            + " left out as a repeat of an earlier row, so "
+                                            + kept
+                                            + " should have been written")
+                            + ", but the file that was written holds "
+                            + (kept - 1)
                             + ". The merged file was discarded, so Percolator is not run on an"
                             + " incomplete PIN";
             assertEquals(AttemptOutcome.FAILED, result.outcome());

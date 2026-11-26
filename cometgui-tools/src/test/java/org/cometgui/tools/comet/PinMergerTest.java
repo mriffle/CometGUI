@@ -654,6 +654,22 @@ class PinMergerTest {
     }
 
     @Test
+    @DisplayName(
+            "a target and a decoy are never repeats of each other: with separate decoys one"
+                    + " spectrum's target and decoy rows can share SpecId and peptide, and both"
+                    + " are kept")
+    void aTargetAndADecoyOfOneSpectrum() throws IOException {
+        String target = psm(11442, 2, 1, "1", "K.IEIEIK.I");
+        String decoy = psm(11442, 2, 1, "-1", "K.IEIEIK.I");
+        Path pin = pin("k562_3.pin", lines(HEADER, target, decoy));
+        PinMergeRecord record = PinMerger.merge(run, List.of(pin), hashes);
+        assertEquals(List.of(), record.dropped());
+        assertEquals(
+                lines(HEADER, target, decoy),
+                Files.readString(run.mergedPinFile(), StandardCharsets.ISO_8859_1));
+    }
+
+    @Test
     @DisplayName("a decoy row repeating a decoy row is left out like any other, labelled a decoy")
     void aDecoyRepeat() throws IOException {
         String peptide = "K.KMGPLSM[15.9949]AMHLTKIADAIEGMR.I";
@@ -739,28 +755,17 @@ class PinMergerTest {
 
     @Test
     @DisplayName(
-            "a SpecId that does not end in _<scan>_<charge>_<rank> is refused, naming the line")
-    void anUnreadableSpecId() throws IOException {
-        Path pin =
-                pin(
-                        "a.pin",
-                        lines(
-                                HEADER,
-                                target(1),
-                                PinText.row("k562_3_11483_x", "1", "11483", OXIDISED_4, "p")));
-        CometOutputException refused =
-                assertThrows(
-                        CometOutputException.class,
-                        () -> PinMerger.merge(run, List.of(pin), hashes));
+            "a row whose SpecId does not end in _<scan>_<charge>_<rank> cannot be told a charge:"
+                    + " it is never called a repeat, and is kept")
+    void notCometsIdentifier() throws IOException {
+        String row = PinText.row("psm7", "1", "11483", OXIDISED_4, "p");
+        Path pin = pin("a.pin", lines(HEADER, row, row, psm(11483, 2, 1, "1", OXIDISED_4)));
+        PinMergeRecord record = PinMerger.merge(run, List.of(pin), hashes);
+        assertEquals(List.of(), record.dropped());
+        assertEquals(3, record.totalRows());
         assertEquals(
-                "the PIN file "
-                        + pin
-                        + " line 3 has the SpecId \"k562_3_11483_x\", which does not end in"
-                        + " _<scan>_<charge>_<rank> as Comet writes it, so the merge cannot tell"
-                        + " the row's charge and rank, nor whether it repeats an earlier row",
-                refused.getMessage());
-        assertFalse(Files.exists(run.mergedPinFile()));
-        assertEquals(List.of(), pinDirectoryListing());
+                lines(HEADER, row, row, psm(11483, 2, 1, "1", OXIDISED_4)),
+                Files.readString(run.mergedPinFile(), StandardCharsets.ISO_8859_1));
     }
 
     @Test

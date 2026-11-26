@@ -80,6 +80,7 @@ import org.cometgui.workflow.limelight.LimelightConversions;
 import org.cometgui.workflow.limelight.LimelightConverted;
 import org.cometgui.workflow.limelight.LimelightProvisioning;
 import org.cometgui.workflow.limelight.LimelightReadiness;
+import org.cometgui.workflow.state.EngineStep;
 import org.cometgui.workflow.storage.LimelightSettings;
 import org.cometgui.workflow.storage.LimelightSettingsStore;
 import org.junit.jupiter.api.AfterAll;
@@ -454,6 +455,25 @@ class RealLimelightConversionTest {
                                         "-d",
                                         layout.root().resolve("outputs/comet").toString()),
                                 argv::toString),
+                () ->
+                        assertEquals(
+                                List.of(),
+                                RepeatedPinRows.in(
+                                        List.of(
+                                                layout.pinFile("k562_3"),
+                                                layout.pinFile("k562_4"))),
+                                "this input holds no repeated row, found here"),
+                () ->
+                        assertEquals(
+                                "0",
+                                RunEvidence.finished(layout, EngineStep.MERGE_PIN)
+                                        .get(RepeatedRows.DROPPED_ROWS),
+                                "a merge that leaves out nothing records zero (revision 22)"),
+                () ->
+                        assertFalse(
+                                Files.exists(RepeatedRows.directory(layout)),
+                                "and writes no copy of Comet's pepXML: the converter is given"
+                                        + " Comet's own directory"),
                 () -> assertEquals("2.8.1", payload.get("tool.version")),
                 () -> assertEquals(CONVERTER_SHA256, payload.get("converter.jar.sha256")),
                 () -> assertEquals(digest(jar, "MD5"), payload.get("converter.jar.md5")),

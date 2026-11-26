@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
@@ -181,5 +182,21 @@ final class RunEvidence {
             }
         }
         return tree;
+    }
+
+    /** The rows merge-pin recorded as left out, as {@code "<SpecId> repeats <SpecId>"}. */
+    static List<String> recordedRepeats(RunLayout layout) throws IOException {
+        Map<String, String> merge = RunEvidence.finished(layout, EngineStep.MERGE_PIN);
+        List<String> recorded = new ArrayList<>();
+        int count = Integer.parseInt(merge.get(RepeatedRows.DROPPED_ROWS));
+        for (int index = 1; index <= count; index++) {
+            String prefix =
+                    RepeatedRows.DROPPED_PREFIX + String.format(Locale.ROOT, "%03d", index) + ".";
+            recorded.add(
+                    merge.get(prefix + RepeatedRows.PSM_ID)
+                            + " repeats "
+                            + merge.get(prefix + RepeatedRows.KEPT_PSM_ID));
+        }
+        return recorded;
     }
 }

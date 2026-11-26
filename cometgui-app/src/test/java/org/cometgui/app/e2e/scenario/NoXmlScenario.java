@@ -72,9 +72,10 @@ import org.cometgui.app.uidriver.RemotableUiDriver;
  *       section names 3.09.0 a registered local binary, and the selection is it. {@link
  *       #installCometAndRegisterPercolator()}.
  *   <li><strong>Run Comet and Percolator 3.09; standard viewing.</strong> The canonical steps 5 to
- *       19 (E5's top-1 setting included, see {@link CanonicalScenario#RESULTS_PER_SPECTRUM}), then
- *       {@link #percolatorRanWithoutXml()} -- one execution, the wrapper, no XML option, no XML on
- *       disk -- and the canonical counts at 0.01 and learned weights against the raw files.
+ *       19 (at Comet's default results per spectrum, see {@link
+ *       CanonicalScenario#RESULTS_PER_SPECTRUM}), then {@link #percolatorRanWithoutXml()} -- one
+ *       execution, the wrapper, no XML option, no XML on disk -- and the canonical counts at 0.01
+ *       and learned weights against the raw files.
  *   <li><strong>The explanation before any conversion</strong>: {@link
  *       #limelightExplainsBeforeAnyConversion()} -- the text on screen, Convert and its settings
  *       disabled, the action labelled with the version the scenario resolves itself, and nothing
@@ -245,7 +246,7 @@ public final class NoXmlScenario {
         canonical.defaultCometIsSelected();
     }
 
-    /** Canonical steps 10 to 12, E5's top-1 setting among them. */
+    /** Canonical steps 10 to 12, Comet's results per spectrum left at its default. */
     public void changeParameters() {
         canonical.changeParameters();
     }

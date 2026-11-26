@@ -50,6 +50,7 @@ import org.cometgui.app.config.ProjectSession;
 import org.cometgui.app.config.RunWiring;
 import org.cometgui.app.config.SessionEngine;
 import org.cometgui.app.config.SystemEnvironmentReader;
+import org.cometgui.app.e2e.oracle.PinRepeats;
 import org.cometgui.app.matrix.MatrixSupport.Row;
 import org.cometgui.domain.build.BuildIdentity;
 import org.cometgui.domain.log.BoundedMessageLog;
@@ -120,7 +121,8 @@ import org.junit.jupiter.api.io.TempDir;
  * file and one Percolator invocation, each recorded with the installed executable's path and
  * SHA-256 and exit 0; {@code -X} recorded exactly when the build's probe observed {@code
  * XML_OUTPUT} (Limelight is enabled, so a stage needs XML); every output present; every recorded
- * file digest equal to this test's own; the merged PIN holding exactly the per-file PIN rows; and
+ * file digest equal to this test's own; the merged PIN holding exactly the per-file PIN rows less
+ * the repeats the run recorded, which this test finds again ({@code R-CMT-06}, revision 22); and
  * the product's default filters agreeing with this test's own count. The golden values -- counts at
  * the default cut-off, decoy counts, the weights split count and a digest of the sorted selected
  * PSM identifiers -- are recorded in {@code metrics} and compared with the reviewed goldens by the
@@ -426,7 +428,8 @@ class VersionMatrixPairs {
                             "one pepXML per spectrum file");
                 });
         row.check(
-                "the merged PIN holds exactly the rows of the per-file PINs",
+                "the merged PIN holds exactly the rows of the per-file PINs less the repeats the"
+                        + " run recorded, found again here (revision 22)",
                 () -> {
                     Path merged = find(run, "merged.pin");
                     List<Path> perFile =
@@ -444,11 +447,27 @@ class VersionMatrixPairs {
                             summed[index] += counted[index];
                         }
                     }
+                    List<PinRepeats.Repeat> repeats = PinRepeats.in(perFile);
+                    assertEquals(
+                            List.of(),
+                            PinRepeats.atTwoCharges(perFile),
+                            "one peptide at two charges for one scan: outside the ruling of"
+                                    + " 2026-11-26, to be reported");
+                    assertEquals(
+                            PinRepeats.named(repeats),
+                            PinRepeats.recorded(run),
+                            "the rows the run recorded it left out, against those found here");
+                    long decoyRepeats = repeats.stream().filter(PinRepeats.Repeat::decoy).count();
                     long[] mergedRows = pinRows(merged);
                     assertEquals(
-                            summed[0], mergedRows[0], "merged PIN rows against the per-file PINs");
-                    assertEquals(summed[1], mergedRows[1], "merged PIN target rows");
-                    assertEquals(summed[2], mergedRows[2], "merged PIN decoy rows");
+                            summed[0] - repeats.size(),
+                            mergedRows[0],
+                            "merged PIN rows against the per-file PINs, less the repeats");
+                    assertEquals(
+                            summed[1] - (repeats.size() - decoyRepeats),
+                            mergedRows[1],
+                            "merged PIN target rows");
+                    assertEquals(summed[2] - decoyRepeats, mergedRows[2], "merged PIN decoy rows");
                     metrics.put("pin.rows", mergedRows[0]);
                     metrics.put("pin.targetRows", mergedRows[1]);
                     metrics.put("pin.decoyRows", mergedRows[2]);

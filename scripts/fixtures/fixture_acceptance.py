@@ -38,9 +38,12 @@ configurations, serially:
     the performance suite are taken from this run.
 ``top1``
     the same with ``num_output_lines = 1``, then the product's own Limelight
-    conversion. One result per spectrum is what the end-to-end scenario sets
-    before it converts: with the top five the pinned converter refuses the run
-    whatever the FASTA (Phase 14, E5).
+    conversion. It was added because, with the top five, Comet can list one
+    candidate twice for a spectrum with two scores and the pinned converter
+    refused the run (Phase 14, E5). Since specification revision 22 the
+    product leaves such a repeated row out of the merged PIN and gives the
+    converter a copy of Comet's pepXML without it, so a five-result run
+    converts; the configuration and its floors stay as they were.
 
 Every run's directory stays under the report directory, and every figure is
 counted here again from its files -- the PIN's labels, the q-values of
@@ -146,6 +149,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -351,6 +355,84 @@ def pin_rows(pin: Path) -> tuple:
     return rows, targets, decoys
 
 
+def pin_repeats(pins: list) -> list:
+    """The rows a merge must leave out (R-CMT-06, revision 22), found here from the per-file PINs.
+
+    A row repeats an earlier row of its own PIN when its Label, ScanNr, charge (the
+    second-last field of its SpecId, ``<base>_<scan>_<charge>_<rank>``) and its
+    peptide between the dots of the flanking residues are the earlier row's. Each
+    is ``(SpecId, the SpecId it repeats, label)``. No code of the product's merge
+    is shared.
+    """
+    repeats = []
+    for pin in pins:
+        with open(pin, encoding="latin-1") as stream:
+            header = next(stream).rstrip("\n").split("\t")
+            peptide = header.index("Peptide")
+            first = {}
+            for line in stream:
+                if not line.strip():
+                    continue
+                fields = line.rstrip("\n").split("\t")
+                text = fields[peptide]
+                middle = text[text.index(".") + 1:text.rindex(".")]
+                key = (fields[1], fields[2], fields[0].split("_")[-2], middle)
+                if key in first:
+                    repeats.append((fields[0], first[key], fields[1]))
+                else:
+                    first[key] = fields[0]
+    return repeats
+
+
+def recorded_repeats(run: Path):
+    """What the run's last successful merge-pin recorded it left out, or None if it records no count."""
+    log = run / "provenance" / "events.log"
+    merge = None
+    if log.is_file():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            event = json.loads(line)
+            payload = event.get("payload", {})
+            if (event.get("type") == "stage.finished" and payload.get("stage") == "merge-pin"
+                    and payload.get("state") == "succeeded"):
+                merge = payload
+    if merge is None or "merge.dropped-rows" not in merge:
+        return None
+    return [(merge.get(f"merge.dropped-{n:03d}.psm-id"), merge.get(f"merge.dropped-{n:03d}.kept-psm-id"))
+            for n in range(1, int(merge["merge.dropped-rows"]) + 1)]
+
+
+def merge_counts(run: Path) -> tuple:
+    """The per-file PINs' rows less the repeats found here, and every way the merge disagrees.
+
+    Returns ``((rows, targets, decoys) the merged PIN must hold, the repeats, problems)``:
+    the merged PIN must hold exactly the per-file rows less the repeats, by label, and
+    the run must have recorded exactly those repeats as left out.
+    """
+    pins = sorted((run / "outputs" / "comet").glob("*.pin"))
+    totals = [0, 0, 0]
+    for pin in pins:
+        for index, value in enumerate(pin_rows(pin)):
+            totals[index] += value
+    repeats = pin_repeats(pins)
+    decoys = sum(1 for _, _, label in repeats if label == "-1")
+    kept = (totals[0] - len(repeats), totals[1] - (len(repeats) - decoys), totals[2] - decoys)
+    problems = []
+    merged = pin_rows(run / "inputs" / "pin" / "merged.pin")
+    if tuple(merged) != kept:
+        problems.append(f"the merged PIN holds {tuple(merged)} rows/targets/decoys and the per-file PINs "
+                        f"{tuple(totals)} less the {len(repeats)} repeated rows found here, {kept}")
+    recorded = recorded_repeats(run)
+    found = [(row, kept_row) for row, kept_row, _ in repeats]
+    if recorded is None:
+        problems.append("the run records no count of the rows its merge left out (merge.dropped-rows)")
+    elif recorded != found:
+        problems.append(f"the run recorded {recorded} as left out of the merged PIN and this check finds "
+                        f"{found} repeated in the per-file PINs")
+    return kept, repeats, len(pins), problems
+
+
 def table_counts(table: Path, q_value: decimal.Decimal) -> tuple:
     """Rows of a Percolator table, and those whose q-value is at or below the cut-off."""
     lines = table.read_text(encoding="utf-8").splitlines()
@@ -401,17 +483,11 @@ def measure(report: Path, row: dict, q_value: decimal.Decimal) -> dict:
     run = Path(report) / directory
     counted = measured["counted"]
     try:
-        pins = sorted((run / "outputs" / "comet").glob("*.pin"))
-        totals = [0, 0, 0]
-        for pin in pins:
-            for index, value in enumerate(pin_rows(pin)):
-                totals[index] += value
+        kept, repeats, files, problems = merge_counts(run)
         counted["pin.files"], counted["pin.rows"], counted["pin.targetRows"], counted["pin.decoyRows"] = (
-            len(pins), *totals)
-        merged = pin_rows(run / "inputs" / "pin" / "merged.pin")
-        if list(merged) != totals:
-            measured["problems"].append(f"the merged PIN holds {merged} rows/targets/decoys and the "
-                                        f"per-file PINs {tuple(totals)}")
+            files, *kept)
+        counted["pin.repeatsLeftOut"] = [row for row, _, _ in repeats]
+        measured["problems"].extend(problems)
         for name in TABLES:
             rows, passing = table_counts(run / "outputs" / "percolator" / name, q_value)
             counted[name + ".rows"], counted[name + ".passingDefaultCutoff"] = rows, passing
@@ -861,6 +937,55 @@ def self_test_grading() -> int:
         raw.append(("comet", "9.1", census["host"]))
     case("a manifest build for this host the product does not offer -> red, naming it", EXIT_RED,
          "comet 9.1", None, unoffered)
+
+    # The merge's rows (R-CMT-06, revision 22): a constructed run directory each, counted by
+    # merge_counts exactly as a real run's is, its problems put on one run of the grading.
+    def merged_run(name, merged_ids, recorded):
+        run = Path(tempfile.mkdtemp(prefix="fixture-acceptance-merge-")) / name
+        (run / "outputs" / "comet").mkdir(parents=True)
+        (run / "inputs" / "pin").mkdir(parents=True)
+        (run / "provenance").mkdir(parents=True)
+        header = "SpecId\tLabel\tScanNr\tXcorr\tPeptide\tProteins"
+        rows = {"k_11483_2_1": "1\t11483\t0.248\tR.GGHM[15.9949]DDGGYSMNFNMSSSR.G\tp",
+                "k_11483_2_2": "1\t11483\t0.248\tR.GGHMDDGGYSM[15.9949]NFNMSSSR.G\tp",
+                "k_11483_2_3": "1\t11483\t0.239\tR.GGHM[15.9949]DDGGYSMNFNMSSSR.G\tp",
+                "k_11483_3_1": "1\t11483\t0.200\tR.GGHM[15.9949]DDGGYSMNFNMSSSR.G\tp",
+                "k_11483_2_4": "-1\t11483\t0.100\tK.SSSRNFNMSY.G\tDECOY_p"}
+        (run / "outputs" / "comet" / "k.pin").write_text(
+            header + "\n" + "".join(f"{i}\t{r}\n" for i, r in rows.items()), encoding="latin-1")
+        (run / "inputs" / "pin" / "merged.pin").write_text(
+            header + "\n" + "".join(f"{i}\t{rows[i]}\n" for i in merged_ids), encoding="latin-1")
+        payload = {"stage": "merge-pin", "state": "succeeded"}
+        if recorded is not None:
+            payload["merge.dropped-rows"] = str(len(recorded))
+            for n, (row, kept_row) in enumerate(recorded, 1):
+                payload[f"merge.dropped-{n:03d}.psm-id"] = row
+                payload[f"merge.dropped-{n:03d}.kept-psm-id"] = kept_row
+        (run / "provenance" / "events.log").write_text(
+            json.dumps({"seq": 1, "type": "stage.finished", "payload": payload}) + "\n", encoding="utf-8")
+        problems = merge_counts(run)[3]
+        shutil.rmtree(run.parent)
+        return problems
+
+    every = ["k_11483_2_1", "k_11483_2_2", "k_11483_2_3", "k_11483_3_1", "k_11483_2_4"]
+    repeat = [("k_11483_2_3", "k_11483_2_1")]
+    kept_ids = [i for i in every if i != "k_11483_2_3"]
+    for name, merged_ids, recorded, expect, needle in (
+            ("the merge left out exactly the repeat and recorded it -> green", kept_ids, repeat,
+             EXIT_GREEN, "VERDICT  GREEN"),
+            ("a merged PIN missing a row that is NOT a repeat -> red", [i for i in kept_ids if i != "k_11483_3_1"],
+             repeat, EXIT_RED, "less the 1 repeated rows found here"),
+            ("a merged PIN that keeps the repeat, recorded as left out -> red", every, repeat, EXIT_RED,
+             "less the 1 repeated rows found here"),
+            ("a merged PIN that keeps the repeat, recorded as nothing left out -> red", every, [], EXIT_RED,
+             "this check finds [('k_11483_2_3', 'k_11483_2_1')]"),
+            ("a recorded list that differs from the one found here -> red", kept_ids,
+             [("k_11483_2_2", "k_11483_2_1")], EXIT_RED, "the run recorded [('k_11483_2_2'"),
+            ("a run that records no count of the rows left out -> red", kept_ids, None, EXIT_RED,
+             "records no count of the rows its merge left out")):
+        def merge_problems(measured, merged_ids=merged_ids, recorded=recorded):
+            each("matrix")(measured)["problems"].extend(merged_run("run", merged_ids, recorded))
+        case(name, expect, needle, merge_problems)
 
     def extra(measured):
         row_id = "acceptance:matrix:comet-8.0:percolator-1.0:linux-x86-64"
