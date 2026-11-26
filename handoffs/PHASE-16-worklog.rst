@@ -16,6 +16,11 @@ PHASE-16 work log -- Documentation and Release Qualification
 :Paused again: 2026-11-14, by the owner, after unit 5a (*"When 5a finishes,
    I want a pause."*, relayed by tier 1 on 2026-11-13). Units 1, 2, 3, 3b, 4
    and 4c are accepted; 5a is partial; nothing after it has started.
+:Resumed again: 2026-11-26, by the owner (*"Rule on the cut, then resume
+   Phase 16"*), with a third phase orchestrator dispatched by tier 1 at
+   ``06f7f69``, after tier 1's rulings on E5 and on 5a's cut (the brief,
+   *Tier 1's rulings -- 2026-11-26*). From unit 4d on this log is the third
+   orchestrator's; see *Resume -- the third orchestrator* below.
 
 Maintained by the phase orchestrator as the phase runs. One row per work unit.
 A unit is not done until it carries a sign-off entry naming what was run and
@@ -99,34 +104,136 @@ before any of it is dispatched; the split is recorded here first.
 verbatim between two rules, and the standing rules -- and its own brief,
 ``scratch/p16/orch/briefs/u<N>.txt``. Both are kept on disk for tier 1.
 
-Current state -- a checkpoint kept true (last written 2026-11-14 03:05)
+Resume -- the third orchestrator (2026-11-26)
+=============================================
+
+**What I found**, checked myself before anything else: ``git status``
+clean at ``06f7f69`` on ``main``, equal to ``origin/main``, nothing ahead;
+no Maven, Java, ``build.sh``, ``verify-all`` or ``dev-verify`` process; no
+``INJECTION-IN-PROGRESS.txt`` under ``_build/``; load average 0.4 on 64
+cores. Unit 5a's unapplied edits for the workflow and application half are
+on disk only, ``scratch/p16/u5a/patches/workflow-app-seams-identified500.patch``
+(``RealSearch``, the workflow's ``IndexHeaders`` and ``RealComet``) with its
+log; its measurement runs are under ``scratch/p16/u5a/measure/``.
+
+**What I read**, in full: the brief with all three addressed sections,
+``ONBOARDING.rst`` (*Roles*, *Sign-off*, *Working with the owner* and the
+phase-orchestrator sections), this log, the head of the handoff,
+``specification.rst`` revision 22's ``R-CMT-06`` and ``R-CMT-08``, and of
+``docs/developer/test_fixtures.rst`` the acceptance check and *What has been
+moved, and what moving it found*; the rest of that page by section as each
+unit needs it.
+
+**Tier 1's rulings of 2026-11-26** (the brief, *Tier 1's rulings*):
+
+* **E5 is settled by the owner:** *"Have CometGUI only take the first
+  instance of the exact same peptide and mods"*, *"Before Percolator"*;
+  specification revision 22, ``R-CMT-06``. It becomes **unit 4d**, done
+  first, before the rest of 5a. Its ten acceptance conditions are tier 1's
+  and are copied into its row below without change.
+* **5a's cut stands, on conditions:** for tests that prove files, records,
+  parsing, command lines, parameters and counts pinned as regression values;
+  **never** for a rate (identifications at an FDR as a measure of quality,
+  q-value calibration, a comparison with the acceptance floors, a golden a
+  user or the scientific-path report reads), which searches the whole
+  committed FASTA with its time recorded. The helpers that serve the cut say
+  in their name or documentation comment that it is identified-only and not
+  for rates. No figure from the cut is cited as how well CometGUI
+  identifies. The unit that finishes 5a replaces the page's warning with the
+  ruling. The workflow and application tests that convert stay on **five
+  results per spectrum** and on a cut that holds ``P38159`` and ``Q96E39``.
+* **Out of the ruling:** the same modified peptide at two charges for one
+  scan. It does not occur in the fixture; a unit that meets it stops and it
+  goes to tier 1.
+* **The owner said not to report E5 upstream.** No issue is filed with
+  Comet, Percolator or the converter.
+
+**Where the three items tier 1 gave me are placed:**
+
+* the Limelight XML's ``conversion_program arguments`` attribute carries
+  absolute paths -- **unit 4e**, a unit of its own (decision P16-11);
+* nobody has shown the ``tests`` control red when its sandbox lacks the
+  ``fixtures/`` copy -- **unit 7**, which wires the fixture, as tier 1
+  proposed;
+* the keyboard focus resting on a Tool Manager row's state label with no
+  focus ring -- **unit 15**, for the person, never judged by an agent (it
+  was already in unit 15's notes).
+
+P16-11 -- the Limelight XML's absolute paths are unit 4e, not part of 4d
+   Unit 4d's ten conditions are tier 1's and already cross the merge, the
+   conversion, the end-to-end scenario, the acceptance check and the matrix;
+   one agent's context is the limit. What the converter should record for a
+   file outside the run directory (the FASTA) is a design question with no
+   rule behind it yet, and it must not be decided inside a unit whose
+   acceptance is fixed. So it is **unit 4e**, briefed after 4d is accepted
+   and after the second half of 5a, with its own sign-off (``limelight``,
+   ``e2e``). It costs one more ``e2e`` run (about 20 minutes).
+
+P16-12 -- a golden or pinned count moved by 4d's drop is retaken in 4d
+   Revision 22 changes what the product gives Percolator wherever Comet
+   repeats a row, and the present local fixture (the whole proteome) is such
+   a search. The brief's condition 8 says a count that changes because rows
+   are gone is retaken, with the old value, the new one and the reason. That
+   includes the pair goldens if the matrix over the present fixture moves:
+   they are regenerated by their recorded procedure with a review record
+   explaining every difference by the rows dropped (``R-TEST-07``), and **only
+   if every difference is so explained**; otherwise the unit stops. Unit 5d
+   regenerates them again on the new fixture; leaving the matrix red until
+   then is not allowed. Every check that held the merged PIN to the summed
+   rows of its sources (``VersionMatrixPairs``, the Tier A and Tier B step
+   19, ``fixture_acceptance.py``, ``RealAwkwardPathRunTest``, the workflow
+   harness's control 3 where it holds that) is brought to revision 22 **strictly**: the merged
+   rows equal the summed rows less the rows the run recorded as dropped,
+   and the dropped set is found again independently from the per-file PINs
+   and must equal the recorded one. No floor of the acceptance check moves.
+
+**How 4d is briefed, beyond its row and P16-12** (``scratch/p16/orch/briefs/u4d.txt``):
+the PIN's ranks and the pepXML's ``hit_rank`` differ (the dropped row is
+PIN rank 3, the pepXML's 1 and 2 tie), so the row-to-hit correspondence is
+established from the files and recorded. The derived pepXML copy: the drop
+list it applies is the merge's recorded one; it is kept in the run
+directory with its hashes in provenance; it holds what the converter needs
+for every input file (the converter takes a directory); a run that dropped
+nothing may give Comet's own directory, as now; a run made before the
+change converts as before; the compatible rerun reuses it; a missing or
+altered copy is never silently replaced by Comet's pepXML. The real-binary
+test lives in ``cometgui-workflow``; a helper for 5a's cut there says it is
+identified-only and not for rates; 5a's other workflow tests are not
+moved by 4d. The matrix over the present fixture and the determinism suite
+are run once after the change; ``check-fixture.sh`` and its two self-tests
+green. Checks: red on the old code, the reactor through ``dev-verify.sh
+--verify``, PIT over ``org.cometgui.tools.comet``, and ``--only`` workflow,
+percolator, limelight, results, pdv, provenanceui, e2e, shell, paramui,
+hardening, traceability, docs, flakiness, quality.
+
+Current state -- a checkpoint kept true (last written 2026-11-26 18:10)
 =======================================================================
 
-**The phase is PAUSED by the owner after unit 5a** (*"When 5a finishes, I
-want a pause."*, relayed by tier 1 on 2026-11-13).
-``handoffs/PHASE-16-handoff.rst`` is the pause handoff, written at this
-commit.
+**The phase is RUNNING** under the third orchestrator, resumed by the owner
+on 2026-11-26.
 
-**Accepted:** units 1, 2, 3, 3b, 4, 4c. **Unit 5a: PARTIAL** -- the half
-that landed is signed off (*Unit 5a* below); the workflow and application
-half is not dispatched and waits on tier 1's ruling on its second finding.
+**Accepted:** units 1, 2, 3, 3b, 4, 4c. **Unit 5a: PARTIAL** -- the tools
+and params-comet half is signed off (*Unit 5a* below); the workflow and
+application half waits for unit 4d.
 
-**Not started:** the rest of 5a, 5b, 5c, 5d, 5e, 6 to 16.
+**In progress:** unit **4d** (drop repeated PSM rows at the PIN merge; the
+owner's ruling on E5), being briefed at this commit. Brief:
+``scratch/p16/orch/briefs/u4d.txt``; the agent's scratch
+``scratch/p16/u4d/``, logs ``_build/p16u4d/``.
 
-**Nothing is running, nothing is uncommitted, no injection is in place**
-(``git status`` empty; no ``INJECTION-IN-PROGRESS.txt`` under ``_build/``).
+**Next, in order:** the second half of 5a; **4e** (the Limelight XML's
+absolute paths, P16-11); 5b, 5c, 5d, 5e; 6; 7; 8 to 16.
+
 **Pushed by this phase:** one branch, ``phase16/raw-trial-1``, by the first
-orchestrator. I pushed nothing. No runner run is in flight.
+orchestrator. Nothing since. No runner run is in flight.
 
 **If you are a fresh session:** check ``git status`` and
 ``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` and
 ``_build/p16u*/INJECTION-IN-PROGRESS.txt`` first (an injection left in a
-tracked file is restored from ``git`` before anything else). Start nothing
-until tier 1 relays a resume. Then: with tier 1's ruling on 5a's finding 2,
-dispatch one fresh agent for the rest of 5a; sign it off with the reactor
-``verify``, ``e2e`` and every section harness (``hardening`` on a quiet
-tree, never beside a ``verify``); go on with 5b, 5c, 5d, 5e, 6, 7, then 8
-to 16.
+tracked file is restored from ``git`` before anything else); ``git log``
+for ``PHASE-16 unit 4d`` commits and ``_build/p16u4d/report-draft.txt`` for
+how far 4d got. A unit in progress when a session ended is not accepted:
+finish it with one fresh agent told what exists, and sign it off yourself.
 
 How the remaining units are briefed (what the briefs hold beyond the rows)
 --------------------------------------------------------------------------
@@ -475,6 +582,53 @@ Work units
        the class green 30 times running and 15 times on two cores.
      - Gate 7; the flakiness policy; ``R-TOOL-04``
      - **Accepted 2026-11-13** at ``60970a1``. See *Unit 4c* below.
+   * - 4d
+     - **Drop repeated PSM rows at the PIN merge** (added 2026-11-26 by
+       tier 1; the owner's ruling on E5). Tier 1's conditions, copied:
+       (1) the existing PIN merge implements revision 22's ``R-CMT-06``: a
+       row is dropped when an earlier row has the same spectrum file, scan,
+       charge and modified peptide (sequence with every modification and
+       its position; flanking residues ignored); the first is kept; no
+       second merge. (2) Kept, and shown kept by tests: the same sequence
+       with the modification elsewhere; the same modified peptide at
+       another charge, at another scan or in another file; a decoy row.
+       (3) The merge's provenance event records the count dropped and, for
+       each, the file, scan, charge and peptide; the run's log says it in
+       plain words; a run that drops nothing records zero. (4) Comet's
+       per-file PIN and pepXML files byte-identical before and after the
+       stage (a test compares hashes); the derived pepXML copy inside the
+       run directory (``R-CMT-08``), its location in provenance, given to
+       the Limelight conversion; a test shows the Limelight XML's Comet
+       scores for scan 11483 of ``K562_3`` are the kept row's (XCorr 0.248),
+       not the dropped row's (0.239). (5) A real-binary test searches 5a's
+       cut (``c12a0261...088e``) with Comet's default of five results,
+       converts, succeeds, and asserts exactly which rows were dropped: on
+       that cut, from both Comet releases, ``K562_3`` scan 11483, charge 2,
+       the rank-3 row ``GGHM[15.9949]DDGGYSMNFNMSSSR``. (6) Removing the
+       drop -- an injection -- turns these tests red, the real-binary
+       conversion included. (7) The workaround goes: the end-to-end scenario
+       returns to Comet's default and ``e2e`` is run once on it;
+       ``test_fixtures.rst``'s "Second finding" and its ``top1`` paragraph
+       corrected (the cause is Comet; the product now drops the row); the
+       user documentation's statement is unit 12's. (8) A pinned count that
+       changes because rows are gone is retaken, old and new value and
+       reason recorded; nothing loosened, no assertion made a range.
+       (9) ``D-017``: the workflow module held to 90/85. (10) The same
+       modified peptide at two charges for one scan is not handled; met,
+       it stops the unit.
+     - ``R-CMT-06`` (rev. 22), ``R-CMT-08``; ``D-017``; P16-12
+     - in progress (dispatched 2026-11-26)
+   * - 4e
+     - **The Limelight XML's** ``conversion_program arguments`` **hold
+       absolute paths** (found at unit 3, in no residue list; placed here
+       by P16-11). What the converter records for each file it is given,
+       for a new run; what a run directory's absolute path in it exposes;
+       fixed for the files inside the run directory, and for the FASTA as
+       the unit's measured options allow, with a test that reads the XML;
+       a run made before still converts. Signed off with ``limelight`` and
+       ``e2e``.
+     - Tier 1's ruling of 2026-11-26 (placement)
+     - not started; after the second half of 5a
    * - 4
      - **Residue B, install and tools.** The probe's message for a non-zero
        exit carries the status; a failed install's reason survives a restart;
@@ -500,8 +654,11 @@ Work units
      - **Split into 5a to 5e** (P16-8, *The split of unit 5*). **5a:
        PARTIAL, 2026-11-14** -- the tools and params-comet half landed and
        is signed off at ``581a659``; the workflow and application half is
-       not dispatched (*Unit 5a* below). 5b to 5e not started. **Paused by
-       the owner here.**
+       not dispatched (*Unit 5a* below). 5b to 5e not started. Paused by
+       the owner here; resumed 2026-11-26. **The second half of 5a** runs
+       after 4d, on 5a's cut and at five results per spectrum, under tier
+       1's conditions (*Resume -- the third orchestrator*), and replaces the
+       page's warning on the cut with tier 1's ruling.
    * - 6
      - ``D-016`` **option B and** ``D-017`` **option A.** The added PIT wall
        clock measured before adoption (stop above about fifteen minutes);
@@ -515,7 +672,8 @@ Work units
        spectra by checksum on the runner and run against the reviewed
        goldens; serial at four cores or fewer; no job fetches the whole
        proteome; stale ``D-006`` wording corrected. Run on a hosted runner
-       from a pushed branch.
+       from a pushed branch. **Placed here 2026-11-26:** the ``tests``
+       control shown red when its sandbox lacks the ``fixtures/`` copy.
      - Gate 8; step 8; ``AC-TST-10``
      - not started (paused after unit 2)
    * - 8
@@ -550,6 +708,9 @@ Work units
      - **The user documentation tree**, complete, with platform support and
        troubleshooting stating per platform which Percolator versions are
        managed, which write XML, and where Limelight works out of the box.
+       **From 4d (tier 1):** it says plainly that CometGUI drops a PSM row
+       Comet repeats, why, and where the run records it; no figure from 5a's
+       cut is cited as how well CometGUI identifies.
      - ``R-DOC-06``; gate 1
      - not started (paused after unit 2)
    * - 13
