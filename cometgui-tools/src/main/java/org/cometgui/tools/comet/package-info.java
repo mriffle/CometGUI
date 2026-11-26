@@ -41,5 +41,10 @@
  * the file's text and refusing, by file, line, query and hit, anything it cannot represent exactly;
  * and {@code PepXmlHitIndex}, the join Percolator's {@code PSMId} needs: scan, charge and the hit's
  * 1-based position, which is not its {@code hit_rank} (P11-13).
+ *
+ * <p><strong>Phase 16 unit 4d, specification revision 22</strong>: {@code PinMerger} leaves out a
+ * row that repeats an earlier row of its file -- Comet listing one candidate twice for a spectrum
+ * -- and lists it in {@code PinMergeRecord#dropped()}; {@code PepXmlHitRemoval} writes the copy of
+ * a Comet pepXML without those rows' hits that the Limelight converter is given.
  */
 package org.cometgui.tools.comet;

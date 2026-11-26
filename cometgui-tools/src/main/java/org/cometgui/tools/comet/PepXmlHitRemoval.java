@@ -30,8 +30,9 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -157,7 +158,7 @@ public final class PepXmlHitRemoval {
     public static Copy write(Path source, Path copy, List<Removal> removals) throws IOException {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(copy, "copy");
-        Map<PepXmlHitKey, Removal> removing = new HashMap<>();
+        Map<PepXmlHitKey, Removal> removing = new LinkedHashMap<>();
         for (Removal removal : List.copyOf(removals)) {
             if (removing.put(removal.key(), removal) != null) {
                 throw new IllegalArgumentException(
@@ -176,38 +177,55 @@ public final class PepXmlHitRemoval {
                 Files.createTempFile(parent, String.valueOf(copy.getFileName()) + ".", ".part");
         try {
             filter(source, temporary, removing);
-            Proof kept = new Proof(source, removing);
-            PepXmlSearchHitReader.read(source, kept);
-            kept.requireEveryRemovalFound();
-            Proof written = new Proof(temporary, Map.of());
-            PepXmlSearchHitReader.read(temporary, written);
-            if (!kept.digest().equals(written.digest()) || kept.kept != written.kept) {
-                throw new CometOutputException(
-                        copy,
-                        "the copy of the pepXML "
-                                + source
-                                + " without "
-                                + removing.size()
-                                + (removing.size() == 1 ? " hit" : " hits")
-                                + " does not read back as the source without them: it holds "
-                                + written.kept
-                                + " hits where "
-                                + kept.kept
-                                + " were kept, or a kept hit differs. No copy was kept",
-                        null);
-            }
+            long kept = prove(source, temporary, copy, removing);
             Files.move(temporary, copy);
-            return new Copy(source, copy, kept.kept + removing.size(), removing.size());
+            return new Copy(source, copy, kept + removing.size(), removing.size());
         } finally {
             Files.deleteIfExists(temporary);
         }
     }
 
+    /**
+     * Proves that a written copy reads back as the source without the removed hits: every query and
+     * every other hit, in order, alike on every attribute but the hit's position; every removed hit
+     * found in the source and matching its PIN row.
+     *
+     * @param source Comet's pepXML
+     * @param written the copy as written
+     * @param copy the name it is written for, for a message
+     * @param removing the hits removed
+     * @return how many hits the copy holds
+     * @throws CometOutputException if it does not, naming why
+     */
+    static long prove(Path source, Path written, Path copy, Map<PepXmlHitKey, Removal> removing)
+            throws CometOutputException {
+        Proof kept = new Proof(source, removing);
+        PepXmlSearchHitReader.read(source, kept);
+        kept.requireEveryRemovalFound();
+        Proof read = new Proof(written, Map.of());
+        PepXmlSearchHitReader.read(written, read);
+        if (!kept.digest().equals(read.digest()) || kept.kept != read.kept) {
+            throw new CometOutputException(
+                    copy,
+                    "the copy of the pepXML "
+                            + source
+                            + " without "
+                            + removing.size()
+                            + (removing.size() == 1 ? " hit" : " hits")
+                            + " does not read back as the source without them: it holds "
+                            + read.kept
+                            + " hits where "
+                            + kept.kept
+                            + " were kept, or a kept hit differs. No copy was kept",
+                    null);
+        }
+        return kept.kept;
+    }
+
     /** Copies the source line for line, leaving out the lines of each removed hit. */
     private static void filter(Path source, Path target, Map<PepXmlHitKey, Removal> removing)
             throws IOException {
-        Set<PepXmlHitKey> left = new TreeSet<>(PepXmlHitRemoval::compare);
-        left.addAll(removing.keySet());
+        Set<PepXmlHitKey> left = new LinkedHashSet<>(removing.keySet());
         try (InputStream in = new BufferedInputStream(Files.newInputStream(source), 65536);
                 OutputStream out = new BufferedOutputStream(Files.newOutputStream(target), 65536)) {
             ByteArrayOutputStream line = new ByteArrayOutputStream(512);
@@ -289,15 +307,6 @@ public final class PepXmlHitRemoval {
                             + " names, so its copy cannot leave it out",
                     null);
         }
-    }
-
-    private static int compare(PepXmlHitKey one, PepXmlHitKey other) {
-        int scans = Long.compare(one.startScan(), other.startScan());
-        if (scans != 0) {
-            return scans;
-        }
-        int charges = Integer.compare(one.assumedCharge(), other.assumedCharge());
-        return charges != 0 ? charges : Integer.compare(one.position(), other.position());
     }
 
     /** Reads one line with its terminator; {@code false} at the end of the stream. */
@@ -479,7 +488,6 @@ public final class PepXmlHitRemoval {
                                         hit.modificationInfo())
                                 .toString());
             }
-            update("end of query");
         }
 
         private void requireMatch(Removal removal, PepXmlSearchHit hit)
@@ -527,8 +535,8 @@ public final class PepXmlHitRemoval {
         }
 
         private void update(String text) {
+            // Each text is a record's whole rendering, its own brackets marking where it ends.
             digest.update(text.getBytes(StandardCharsets.UTF_8));
-            digest.update((byte) 0);
         }
 
         String digest() {

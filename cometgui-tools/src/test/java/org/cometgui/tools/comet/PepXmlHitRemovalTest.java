@@ -293,4 +293,155 @@ class PepXmlHitRemovalTest {
                 new PepXmlHitRemoval.PinPeptide("PE", Set.of()),
                 PepXmlHitRemoval.PinPeptide.of("K.PE[1.0.R"));
     }
+
+    @Test
+    @DisplayName(
+            "two hits of two scans removed at once: each cut out, the copy counted, and the"
+                    + " plural in a refusal")
+    void twoScans() throws IOException {
+        Path copy = directory.resolve("k562_3.pep.xml");
+        PepXmlHitKey other = new PepXmlHitKey(11485, 2, 1);
+        PepXmlHitRemoval.Copy made =
+                PepXmlHitRemoval.write(
+                        source,
+                        copy,
+                        List.of(removal(THIRD, OXIDISED_4), removal(other, "R.KPSSEEGK.R")));
+        assertEquals(new PepXmlHitRemoval.Copy(source, copy, 3638, 2), made);
+        String written = Files.readString(copy, StandardCharsets.ISO_8859_1);
+        assertEquals(3636, written.split("<search_hit ", -1).length - 1);
+        assertFalse(written.contains("peptide=\"KPSSEEGK\""));
+        CometOutputException refused =
+                assertThrows(
+                        CometOutputException.class,
+                        () ->
+                                PepXmlHitRemoval.prove(
+                                        source,
+                                        source,
+                                        copy,
+                                        java.util.Map.of(
+                                                THIRD,
+                                                removal(THIRD, OXIDISED_4),
+                                                other,
+                                                removal(other, "R.KPSSEEGK.R"))));
+        assertTrue(
+                refused.getMessage()
+                        .startsWith(
+                                "the copy of the pepXML "
+                                        + source
+                                        + " without 2 hits does not read back as the source"
+                                        + " without them: it holds 3638 hits where 3636 were"
+                                        + " kept"),
+                refused.getMessage());
+    }
+
+    /** The proof of a copy that differs from the source by one replacement in its text. */
+    private String proofOf(String from, String to) throws IOException {
+        assertTrue(text.contains(from), from);
+        Path damaged =
+                Files.writeString(
+                        directory.resolve("damaged.pep.xml"),
+                        text.replaceFirst(java.util.regex.Pattern.quote(from), to),
+                        StandardCharsets.ISO_8859_1);
+        try {
+            PepXmlHitRemoval.prove(source, damaged, damaged, java.util.Map.of());
+            return "proved";
+        } catch (CometOutputException refused) {
+            return refused.getMessage();
+        } finally {
+            Files.delete(damaged);
+        }
+    }
+
+    @Test
+    @DisplayName(
+            "the read-back sees every attribute: the source proves itself, and a copy that"
+                    + " differs in its search summary, a query or a kept hit's score -- with as"
+                    + " many hits -- is refused")
+    void theProofReadsEverything() throws IOException {
+        assertEquals(3638, PepXmlHitRemoval.prove(source, source, source, java.util.Map.of()));
+        assertEquals("proved", proofOf("start_scan=\"11483\"", "start_scan=\"11483\""));
+        int[] first = hitLines(text, 1);
+        String hit = text.substring(first[1], first[2]);
+        String xcorr = hit.substring(hit.indexOf("<search_score name=\"xcorr\""));
+        xcorr = xcorr.substring(0, xcorr.indexOf('>') + 1);
+        for (String[] damage :
+                new String[][] {
+                    {"search_engine_version=\"", "search_engine_version=\"x"},
+                    {
+                        "start_scan=\"11483\" end_scan=\"11483\"",
+                        "start_scan=\"11483\" end_scan=\"11484\""
+                    },
+                    {xcorr, xcorr.replace("0.2480", "0.2481")}
+                }) {
+            assertTrue(
+                    proofOf(damage[0], damage[1]).contains("does not read back as the source"),
+                    damage[1]);
+        }
+        CometOutputException unfound =
+                assertThrows(
+                        CometOutputException.class,
+                        () ->
+                                PepXmlHitRemoval.prove(
+                                        source,
+                                        source,
+                                        source,
+                                        java.util.Map.of(
+                                                new PepXmlHitKey(1, 1, 1),
+                                                removal(new PepXmlHitKey(1, 1, 1), OXIDISED_4))));
+        assertEquals(
+                "the pepXML file "
+                        + source
+                        + " read as pepXML holds 0 of the 1 hits to remove, where its lines held"
+                        + " them all; no copy is made",
+                unfound.getMessage());
+    }
+
+    @Test
+    @DisplayName("a refusal names the line, counted from 1; a query of scan 0 is a query")
+    void lineNumbersAndScanZero() throws IOException {
+        int summary = text.indexOf("<msms_run_summary ");
+        int line = text.indexOf('\n', summary) + 1;
+        long number = text.substring(0, line).chars().filter(c -> c == '\n').count() + 1;
+        String outside =
+                text.substring(0, line) + "<search_hit hit_rank=\"1\">\n" + text.substring(line);
+        assertEquals(
+                "the pepXML file "
+                        + directory.resolve("in.pep.xml")
+                        + " line "
+                        + number
+                        + " opens a search_hit outside a spectrum_query",
+                refusedOn(outside));
+        String zero = text.replace("start_scan=\"11483\"", "start_scan=\"0\"");
+        Path input =
+                Files.writeString(
+                        directory.resolve("zero.pep.xml"), zero, StandardCharsets.ISO_8859_1);
+        PepXmlHitRemoval.Copy made =
+                PepXmlHitRemoval.write(
+                        input,
+                        directory.resolve("zero-copy.pep.xml"),
+                        List.of(removal(new PepXmlHitKey(0, 2, 3), OXIDISED_4)));
+        assertEquals(1, made.removed());
+    }
+
+    @Test
+    @DisplayName(
+            "the edges of a PIN peptide: A and Z, a mark before any residue, a C-terminal mark,"
+                    + " a bracket ending in a letter, a mark after another sign")
+    void pinPeptideEdges() {
+        assertEquals(
+                new PepXmlHitRemoval.PinPeptide("AZ", Set.of(2)),
+                PepXmlHitRemoval.PinPeptide.of("K.AZ[1.0].R"));
+        assertEquals(
+                new PepXmlHitRemoval.PinPeptide("PEP", Set.of()),
+                PepXmlHitRemoval.PinPeptide.of("K.[42.0]PEP.R"));
+        assertEquals(
+                new PepXmlHitRemoval.PinPeptide("PEP", Set.of()),
+                PepXmlHitRemoval.PinPeptide.of("K.PEPc[1.0].R"));
+        assertEquals(
+                new PepXmlHitRemoval.PinPeptide("PEPK", Set.of(2)),
+                PepXmlHitRemoval.PinPeptide.of("K.PE[1.0E]PK.R"));
+        assertEquals(
+                new PepXmlHitRemoval.PinPeptide("PEP", Set.of(2)),
+                PepXmlHitRemoval.PinPeptide.of("K.PE-[1.0]P.R"));
+    }
 }
