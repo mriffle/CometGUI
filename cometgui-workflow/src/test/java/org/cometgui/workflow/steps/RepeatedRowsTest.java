@@ -69,16 +69,16 @@ class RepeatedRowsTest {
         }
     }
 
-    private static Map<String, String> copies(int dropped, int copies) {
+    private Map<String, String> copies(int dropped, int copies) {
         Map<String, String> details = new LinkedHashMap<>();
         details.put(RepeatedRows.DROPPED_ROWS, Integer.toString(dropped));
-        details.put(RepeatedRows.COPY_DIRECTORY, "/runs/r/inputs/pepxml");
+        details.put(RepeatedRows.COPY_DIRECTORY, RepeatedRows.directory(run).toString());
         details.put(RepeatedRows.COPIES, Integer.toString(copies));
         for (int index = 1; index <= copies; index++) {
             String prefix = RepeatedRows.COPY_PREFIX + "0" + index + ".";
             details.put(
                     prefix + RepeatedRows.COPY_FILE,
-                    "/runs/r/inputs/pepxml/k" + index + ".pep.xml");
+                    RepeatedRows.directory(run).resolve("k" + index + ".pep.xml").toString());
             details.put(prefix + RepeatedRows.COPY_MD5, "a".repeat(32));
             details.put(prefix + RepeatedRows.COPY_SHA256, Integer.toString(index).repeat(64));
         }
@@ -111,7 +111,7 @@ class RepeatedRowsTest {
         merge("succeeded", copies(3, 2));
         merge("skipped", Map.of());
         RepeatedRows.ForConverter found = RepeatedRows.forConverter(run, REDACTOR).orElseThrow();
-        assertEquals(Path.of("/runs/r/inputs/pepxml"), found.directory());
+        assertEquals(RepeatedRows.directory(run), found.directory());
         assertEquals(3, found.droppedRows());
         assertEquals(
                 Map.of(
