@@ -42,6 +42,7 @@ import javafx.stage.Stage;
 import org.cometgui.app.bootstrap.CometGuiApplication;
 import org.cometgui.app.config.ApplicationServices;
 import org.cometgui.app.config.RunWiring;
+import org.cometgui.app.testing.RealSearch;
 import org.cometgui.app.testing.ScriptedChooser;
 import org.cometgui.app.uidriver.FxUiDriver;
 import org.cometgui.app.uidriver.RunningApplication;
@@ -310,6 +311,26 @@ final class ParameterEditorApp {
     static void enter(FxUiDriver driver, String id, String text) {
         driver.typeInto(id, text);
         driver.press(KeyCode.ENTER);
+    }
+
+    /**
+     * Enters {@link RealSearch#LASTING} in the Essentials view, as a user would: the precursor
+     * window 3 amu either side and semi-specific digestion. The Essentials view must be showing.
+     * What reaches Comet is held to {@link RealSearch#LASTING} by {@link RealSearch#assertLasting}.
+     *
+     * @param driver the driver
+     */
+    static void enterLasting(FxUiDriver driver) {
+        enter(
+                driver,
+                "ess-peptide_mass_tolerance_lower",
+                RealSearch.LASTING.get("peptide_mass_tolerance_lower"));
+        enter(
+                driver,
+                "ess-peptide_mass_tolerance_upper",
+                RealSearch.LASTING.get("peptide_mass_tolerance_upper"));
+        choose(driver, "ess-peptide_mass_units", "amu (daltons)");
+        choose(driver, "ess-num_enzyme_termini", "Semi-specific: at least one terminus");
     }
 
     /**

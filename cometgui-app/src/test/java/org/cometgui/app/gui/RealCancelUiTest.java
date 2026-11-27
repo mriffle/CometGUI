@@ -56,11 +56,13 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Cancel through the interface ({@code AC-WF-05} in the interface): the real Comet 2026.03.0
- * searching one K562 file against the WHOLE proteome with one thread -- about half a minute, the
- * search unit 6's gate-7 test cancels -- is caught searching (its own {@code Load spectra:} line,
- * never a delay), and Cancel is pressed. Comet and every descendant are dead by pid, the stepper
- * shows Comet cancelled, the outcome says so, and the rerun preview offers a retry from the
- * cancelled step.
+ * searching one K562 file against the whole committed fixture FASTA with one thread and the
+ * settings that make it last ({@link RealSearch#LASTING}, entered in the Essentials view: about 50
+ * s of searching, the search unit 6's gate-7 test cancels) is caught searching (its own {@code Load
+ * spectra:} line, never a delay), and Cancel is pressed. The {@code comet.params} Comet was given
+ * is held to those settings. Comet and every descendant are dead by pid, the stepper shows Comet
+ * cancelled, the outcome says so, and the rerun preview offers a retry from the cancelled step. Had
+ * Comet finished before Cancel reached it, the stepper would not show it cancelled.
  *
  * <p>Files read outside this module: see {@link RealSearch} and {@link RealPercolators} (a run
  * includes Percolator since Phase 09, so the Tool Manager offers the staged, probed 3.07.1; this
@@ -94,7 +96,7 @@ class RealCancelUiTest {
         ToolOffer percolator = RealPercolators.installed3071(root.resolve("bin/percolator"));
         Path inputs = Files.createDirectories(root.resolve("inputs"));
         Path spectrum = RealSearch.spectra(inputs).get(0);
-        Path proteome = RealSearch.proteome(inputs.resolve("proteome.fasta"));
+        Path fasta = RealSearch.committed(inputs.resolve("fixture.fasta"));
         project = root.resolve("project");
         launches = new LaunchRecorder(new ProcessService(Clock.systemUTC()));
         app =
@@ -111,13 +113,14 @@ class RealCancelUiTest {
         ParameterEditorApp.openEditor(driver);
         driver.clickOn("param-mode-essentials");
         driver.clickOn("ess-spectra-add");
-        app.chooser().database(proteome);
+        app.chooser().database(fasta);
         driver.clickOn("ess-database_name-choose");
         ParameterEditorApp.choose(
                 driver,
                 "ess-decoy_search",
                 "Concatenated: targets and decoys compete, one result per spectrum");
         enter(driver, "ess-num_threads", "1");
+        ParameterEditorApp.enterLasting(driver);
         // A new configuration searches without a spectral library (D-012): nothing to clear.
         driver.clickOn("param-mode-advanced");
         ParameterEditorApp.showCategory(driver, "adv-category-ms1_realtime-toggle");
@@ -171,6 +174,7 @@ class RealCancelUiTest {
                     ProcessHandle.of(member.pid()).map(ProcessHandle::isAlive).orElse(false),
                     () -> "pid " + member.pid() + " outlived the cancellation");
         }
+        RealSearch.assertLasting(comets.get(0).argv());
         Path run = onlyRun();
         String id = idOf(run);
         assertAll(

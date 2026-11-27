@@ -37,12 +37,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javafx.application.Platform;
 import org.cometgui.domain.ports.ProcessListener;
 import org.cometgui.domain.ports.ProcessRunner;
 import org.cometgui.domain.ports.ToolCommand;
+import org.cometgui.params.comet.model.CometParameters;
+import org.cometgui.params.comet.model.ValueOrigin;
 import org.cometgui.tools.process.ProcessService;
 import org.cometgui.tools.process.StartedProcess;
 
@@ -54,10 +57,13 @@ import org.cometgui.tools.process.StartedProcess;
  *
  * <p>Files read outside this module: {@code scratch/phase05/artefacts/v2026.03.0__comet.linux.exe}
  * and both K562 mzML under {@code scratch/fixture}; the committed fixture FASTA {@value #FASTA} and
- * the accession list {@value #ACCESSIONS} that pins it ({@link #subset}); and, for the tests that
- * cancel a search and for the end-to-end tiers, the whole UniProt proteome under {@code
- * scratch/fixture} ({@link #proteome}; Phase 16 parts 5b and 5d). A missing or changed input FAILS
- * the test; nothing skips.
+ * the accession list {@value #ACCESSIONS} that pins it ({@link #subset}, {@link #committed}); and,
+ * for the end-to-end tiers alone, the whole UniProt proteome under {@code scratch/fixture} ({@link
+ * #proteome}; Phase 16 part 5d). A missing or changed input FAILS the test; nothing skips.
+ *
+ * <p>The tests that cancel a search search the whole committed FASTA ({@link #committed}) with
+ * {@link #LASTING}: settings that make Comet search long enough to be caught searching, never a
+ * larger database or a delay (Phase 16 part 5b).
  *
  * <p>{@link #subset} is <strong>the identified-only cut -- NOT FOR RATES</strong>: the first
  * {@value #CUT_RECORDS} records of the committed FASTA, in its order and byte for byte, whose
@@ -123,6 +129,22 @@ public final class RealSearch {
     public static final String CUT_SHA256 =
             "c12a0261c8ae410cbaf7d5060e23a53c7d9a6d7f628d28422f102a09d978088e";
 
+    /**
+     * The search settings that make a search of the committed FASTA last long enough to be
+     * cancelled while Comet is searching: semi-specific digestion and a precursor window of 3 amu
+     * either side. With one thread, Comet 2026.03.0 searches one K562 file this way for about 50 s
+     * after it prints {@code Load spectra:} (the window measured in {@code
+     * docs/developer/test_fixtures.rst}, "The tests that cancel a search"), where the release's own
+     * settings take about 6 s. Settings the parameter model accepts and validates, entered in the
+     * GUI tests through the Essentials view; never a sleep, a stand-in binary or a larger database.
+     */
+    public static final Map<String, String> LASTING =
+            Map.of(
+                    "num_enzyme_termini", "1",
+                    "peptide_mass_units", "0",
+                    "peptide_mass_tolerance_lower", "-3.0",
+                    "peptide_mass_tolerance_upper", "3.0");
+
     private RealSearch() {}
 
     /**
@@ -182,7 +204,8 @@ public final class RealSearch {
     }
 
     /**
-     * The whole proteome, copied, held to its hash.
+     * The whole proteome, copied, held to its hash -- for the end-to-end tiers only (Phase 16 part
+     * 5d moves them); nothing that cancels a search reads it.
      *
      * @param destination where it goes
      * @return the copy
@@ -211,35 +234,14 @@ public final class RealSearch {
      * @throws IOException if a file cannot be read or written
      */
     public static Path subset(Path destination) throws IOException {
-        Path root = repositoryRoot();
-        Path list = root.resolve(ACCESSIONS);
-        assertTrue(Files.isRegularFile(list), list + " does not exist; it is a committed file");
-        Map<String, String> pins = new LinkedHashMap<>();
         Set<String> wanted = new HashSet<>();
-        for (String line : Files.readAllLines(list, StandardCharsets.US_ASCII)) {
-            if (line.startsWith("#")) {
-                String[] fields = line.substring(1).strip().split("\t", -1);
-                if (fields.length == 2) {
-                    pins.put(fields[0], fields[1]);
-                }
-            } else {
-                String[] fields = line.split("\t", -1);
-                if (fields.length == 2 && KEPT_AS.equals(fields[1])) {
-                    wanted.add(fields[0]);
-                }
+        for (String line : accessionLines()) {
+            String[] fields = line.split("\t", -1);
+            if (!line.startsWith("#") && fields.length == 2 && KEPT_AS.equals(fields[1])) {
+                wanted.add(fields[0]);
             }
         }
-        Path fasta = root.resolve(FASTA);
-        assertTrue(Files.isRegularFile(fasta), fasta + " does not exist; it is a committed file");
-        byte[] committed = Files.readAllBytes(fasta);
-        assertEquals(
-                pins.get("subset-sha256"),
-                sha256(committed),
-                FASTA + " is not the file " + ACCESSIONS + " pins (subset-sha256)");
-        assertEquals(pins.get("subset-bytes"), Integer.toString(committed.length), "subset-bytes");
-        List<String> records = records(committed);
-        assertEquals(
-                pins.get("subset-records"), Integer.toString(records.size()), "subset-records");
+        List<String> records = records(committedBytes());
         StringBuilder cut = new StringBuilder();
         int taken = 0;
         for (String record : records) {
@@ -258,6 +260,139 @@ public final class RealSearch {
                 "the first " + CUT_RECORDS + " records of " + FASTA + " marked " + KEPT_AS);
         Files.createDirectories(parentOf(destination));
         return Files.write(destination, bytes);
+    }
+
+    /**
+     * The whole committed fixture FASTA, written to a file, held to the digest, the size and the
+     * record count its accession list pins, before and after the copy.
+     *
+     * @param destination where it goes
+     * @return the copy
+     * @throws IOException if a file cannot be read or written
+     */
+    public static Path committed(Path destination) throws IOException {
+        byte[] bytes = committedBytes();
+        Files.createDirectories(parentOf(destination));
+        Path copy = Files.write(destination, bytes);
+        assertEquals(
+                pins().get("subset-sha256"), sha256(copy), "the copy of " + FASTA + " at " + copy);
+        return copy;
+    }
+
+    /**
+     * A model with {@link #LASTING} applied, as the user's own values.
+     *
+     * @param model the model
+     * @return the model, searching semi-specifically within 3 amu
+     */
+    public static CometParameters lasting(CometParameters model) {
+        CometParameters lasting = model;
+        for (Map.Entry<String, String> setting : new TreeMap<>(LASTING).entrySet()) {
+            lasting = lasting.withText(setting.getKey(), setting.getValue(), ValueOrigin.USER);
+        }
+        return lasting;
+    }
+
+    /**
+     * Holds the {@code comet.params} a Comet launch was given -- its {@code -P} argument -- to
+     * {@link #LASTING}, so a search that was meant to last cannot quietly be the short one.
+     *
+     * @param argv the launch's argument array
+     * @throws IOException if the file cannot be read
+     */
+    public static void assertLasting(List<String> argv) throws IOException {
+        assertEquals(
+                new TreeMap<>(LASTING), lastingIn(argv), () -> "the lasting settings: " + argv);
+    }
+
+    /**
+     * Holds a {@code comet.params} -- a run's {@code parameters/comet.params}, which Comet is given
+     * -- to {@link #LASTING}.
+     *
+     * @param cometParams the file
+     * @throws IOException if it cannot be read
+     */
+    public static void assertLastingIn(Path cometParams) throws IOException {
+        assertEquals(
+                new TreeMap<>(LASTING),
+                lastingIn(cometParams),
+                "the lasting settings in " + cometParams);
+    }
+
+    /**
+     * The values the {@code comet.params} of a Comet launch -- its one {@code -P} argument -- gives
+     * the parameters {@link #LASTING} names, by name.
+     *
+     * @param argv the launch's argument array
+     * @return the values written, sorted by name
+     * @throws IOException if the file cannot be read
+     */
+    public static Map<String, String> lastingIn(List<String> argv) throws IOException {
+        List<String> files =
+                argv.stream()
+                        .filter(arg -> arg.startsWith("-P"))
+                        .map(arg -> arg.substring(2))
+                        .toList();
+        assertEquals(1, files.size(), () -> "one -P argument in " + argv);
+        return lastingIn(Path.of(files.get(0)));
+    }
+
+    private static Map<String, String> lastingIn(Path cometParams) throws IOException {
+        Map<String, String> written = new TreeMap<>();
+        for (String line : Files.readAllLines(cometParams, StandardCharsets.UTF_8)) {
+            int equals = line.indexOf('=');
+            if (equals > 0 && !line.startsWith("#")) {
+                String name = line.substring(0, equals).strip();
+                if (LASTING.containsKey(name)) {
+                    String value = line.substring(equals + 1);
+                    int comment = value.indexOf('#');
+                    written.put(name, (comment < 0 ? value : value.substring(0, comment)).strip());
+                }
+            }
+        }
+        return written;
+    }
+
+    /** The accession list's lines. */
+    private static List<String> accessionLines() throws IOException {
+        Path list = repositoryRoot().resolve(ACCESSIONS);
+        assertTrue(Files.isRegularFile(list), list + " does not exist; it is a committed file");
+        return Files.readAllLines(list, StandardCharsets.US_ASCII);
+    }
+
+    /** The values the accession list's header records, by name. */
+    private static Map<String, String> pins() throws IOException {
+        Map<String, String> pins = new LinkedHashMap<>();
+        for (String line : accessionLines()) {
+            if (line.startsWith("#")) {
+                String[] fields = line.substring(1).strip().split("\t", -1);
+                if (fields.length == 2) {
+                    pins.put(fields[0], fields[1]);
+                }
+            }
+        }
+        return pins;
+    }
+
+    /**
+     * The committed FASTA's bytes, held to the digest, the size and the record count the accession
+     * list pins.
+     */
+    private static byte[] committedBytes() throws IOException {
+        Map<String, String> pins = pins();
+        Path fasta = repositoryRoot().resolve(FASTA);
+        assertTrue(Files.isRegularFile(fasta), fasta + " does not exist; it is a committed file");
+        byte[] committed = Files.readAllBytes(fasta);
+        assertEquals(
+                pins.get("subset-sha256"),
+                sha256(committed),
+                FASTA + " is not the file " + ACCESSIONS + " pins (subset-sha256)");
+        assertEquals(pins.get("subset-bytes"), Integer.toString(committed.length), "subset-bytes");
+        assertEquals(
+                pins.get("subset-records"),
+                Integer.toString(records(committed).size()),
+                "subset-records");
+        return committed;
     }
 
     /** A FASTA's records, each from its header line through the line before the next header. */

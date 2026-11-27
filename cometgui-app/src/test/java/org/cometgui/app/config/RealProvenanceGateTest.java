@@ -775,7 +775,7 @@ class RealProvenanceGateTest {
                         ExecutionException,
                         TimeoutException,
                         RunNotStartedException {
-            Path proteome = RealSearch.proteome(world.root().resolve("inputs/proteome.fasta"));
+            Path fasta = RealSearch.committed(world.root().resolve("inputs/fixture.fasta"));
             CompletableFuture<String> searching = world.launches().lineContaining("Load spectra:");
             Consumer<ActiveRun> cancelWhenSearching =
                     active -> {
@@ -790,11 +790,12 @@ class RealProvenanceGateTest {
                     };
             GateWorld.Ended ended =
                     world.run(
-                            GateWorld.searchModel(proteome, "1", ValueOrigin.USER),
+                            RealSearch.lasting(GateWorld.searchModel(fasta, "1", ValueOrigin.USER)),
                             List.of(),
                             List.of(world.spectra().get(0)),
                             Optional.of(cancelWhenSearching));
             assertEquals(AttemptOutcome.CANCELLED, ended.result().outcome());
+            RealSearch.assertLastingIn(ended.directory().resolve("parameters/comet.params"));
             assertOpensAndShows(ended.directory(), "cancelled", "k562_3", null);
         }
 
