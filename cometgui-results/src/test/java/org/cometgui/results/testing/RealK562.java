@@ -23,16 +23,19 @@ import java.util.Map;
 
 /**
  * Phase 00's real Comet + Percolator search of the {@code D-006} K562 fixture (two Crux K562 mzML
- * files against the UniProt human proteome), Percolator 3.07.1 and 3.09 output, in the gitignored
- * {@code scratch/scientific-path/percolator-3.07.1/} and {@code percolator-3.09/}. {@code D-006}:
- * CometGUI does not redistribute spectrum or FASTA data, so this K562-derived output is never
- * committed; the resource {@code org/cometgui/results/real-k562/PROVENANCE.txt} records its
- * provenance, digests and counts, and not the data.
+ * files against the committed FASTA {@code fixtures/human-k562-subset}, searched again on
+ * 2026-11-27; until then against the whole UniProt human proteome), Percolator 3.07.1 and 3.09
+ * output, in the gitignored {@code scratch/scientific-path/percolator-3.07.1/} and {@code
+ * percolator-3.09/}. {@code D-006}: CometGUI does not redistribute spectrum or FASTA data, so this
+ * K562-derived output is never committed; the resource {@code
+ * org/cometgui/results/real-k562/PROVENANCE.txt} records its provenance, digests and counts, and
+ * not the data.
  *
- * <p>Every file is held to its SHA-256 pinned here (measured 2026-10-08) before a path is returned;
- * a missing or different file fails the test, naming how it was made. Nothing skips.
+ * <p>Every file is held to its SHA-256 pinned here (measured 2026-11-27, on the search of the
+ * committed FASTA) before a path is returned; a missing or different file fails the test, naming
+ * how it was made. Nothing skips.
  *
- * <p>The expected counts were taken with {@code mawk 1.3.4} on 2026-10-08, once per file and
+ * <p>The expected counts were taken with {@code mawk 1.3.4} on 2026-11-27, once per file and
  * cutoff, and typed in here -- none comes from Java:
  *
  * <pre>{@code

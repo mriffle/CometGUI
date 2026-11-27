@@ -10,6 +10,24 @@ The scientific path, end to end, with no GUI
 :Parameter record: ``scripts/feasibility/comet.params``
 :Status: Evidence. This document decides nothing.
 
+.. note::
+
+   **2026-11-27 (Phase 16, unit 5c): the script's input changed.** This page
+   is the dated record of the run of 2026-08-29 and is left as it was: every
+   count and command below is that run's. On 2026-11-27 the same script, with
+   the same tool versions, parameters and steps, searched the committed FASTA
+   ``fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta``
+   (3,698 records, SHA-256
+   ``bd252b62568d88881e0d13bcdfaa6b9db96666af0ba08fc51863fcd7bdec1b34``)
+   instead of the whole UniProt human proteome
+   ``scratch/fixture/UP000005640_9606.fasta`` (20,652 records, SHA-256
+   ``2329a517bec9bd7269f9ce3b9252d8b959ae98bc41405a945c2d6134b284d5a0``), and
+   ``scratch/scientific-path/`` now holds that run's outputs. The script now
+   refuses any other FASTA unless given ``--any-fasta``. What changed in the
+   script, the new counts, and the tests that read the outputs are recorded in
+   :doc:`/developer/test_fixtures` ("Phase 00's search outputs") and in
+   ``cometgui-results/src/test/resources/org/cometgui/results/real-k562/PROVENANCE.txt``.
+
 .. contents:: Contents
    :depth: 2
    :local:

@@ -1188,8 +1188,9 @@ public final class CanonicalScenario {
     /**
      * Step 20: Percolator ran once on the merged PIN, asked for XML, exited 0 -- by its execution
      * record -- and its PSM, peptide, weights and XML artefacts parse, the XML holding a psm and a
-     * peptide element for each row of the two target tables (Phase 00's real 3.07.1 output has 3897
-     * and 2985 of each, the tables' row counts).
+     * peptide element for each row of the two target tables (Phase 00's real 3.07.1 output,
+     * searched against the committed FASTA on 2026-11-27, has 3903 and 2891 of each, the tables'
+     * row counts).
      *
      * @throws IOException if a file cannot be read
      */
