@@ -17,20 +17,60 @@
 #   * the 3.07.1 "noxml" build's -X output fed to the Limelight converter;
 #   * the -Z / --import-decoys chain behind R-LL-05, in all four combinations.
 #
-# Everything is written under $RUN_ROOT (default /workspace/scratch/, which is
-# gitignored). Nothing is installed on the host.
+# Everything is written under $RUN_ROOT (default scratch/scientific-path/ in the
+# checkout, which is gitignored). Nothing is installed on the host.
+#
+# CHANGE OF INPUT (Phase 16, unit 5c, 2026-11-27).  Until then the script
+# searched the K562 pair against the whole UniProt human proteome,
+# scratch/fixture/UP000005640_9606.fasta (20,652 records, SHA-256 2329a517...),
+# and its outputs of 2026-08-29 are what many tests read.  It now searches the
+# committed fixture FASTA, read from the checkout:
+#   fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta
+#   3,698 records, SHA-256 bd252b62568d88881e0d13bcdfaa6b9db96666af0ba08fc51863fcd7bdec1b34
+# held to the committed accession list by `scripts/fixtures/fixture-fasta.sh
+# describe --fasta` before anything runs; any other FASTA is refused (exit 2)
+# unless --any-fasta is given.  Nothing else changed: the same tool versions
+# (Comet 2026.02.2, Percolator 3.07.1, its noxml build and 3.09.0, converter
+# v2.8.1), the same parameters (scripts/feasibility/comet.params, of which only
+# database_name is replaced, as before; num_output_lines = 5, decoy_search =
+# 1), the same steps.  Step 1 now fetches only the two spectrum files, and
+# checks them by SHA-256 even with --skip-fetch.  See
+# docs/developer/test_fixtures.rst, "Phase 00's search outputs".
+#
+# R-CMT-06 (rev. 23) has the product drop a PIN row that repeats an earlier
+# row in spectrum file, scan, charge, label and modified peptide; this script
+# is not the product and drops nothing.  On 2026-11-27 its two per-file PINs
+# against the committed FASTA held no such repeat (counted independently), so
+# Percolator and the converter were given Comet's files as before.  If a
+# repeat ever appears, step 6 fails: converter v2.8.1 refuses the run.
+#
+# What these outputs are NOT: the product's workflow.  They are the outputs of
+# this script's own tool invocations.  The main search passes Comet no -N, so
+# Comet names every output, and every PIN SpecId, after the input's base name
+# (20100614_Velos1_TaGe_SA_K562_3_<scan>_<charge>_<rank>).
 #
 # Exit code 0 proves nothing on its own, so every stage is checked for output
 # that exists, is non-empty and has plausible content, and the schema validator
 # is itself proven able to fail before its verdict on the real file is trusted.
 #
 # Usage:
-#   scripts/feasibility/run_scientific_path.sh [--skip-fetch]
+#   scripts/feasibility/run_scientific_path.sh [--skip-fetch] [--any-fasta]
+#
+#   --skip-fetch  use the two spectrum files already in $FIXTURE_DIR (default
+#                 scratch/fixture); they are still checked by SHA-256
+#   --any-fasta   allow $FASTA to be a file other than the committed fixture
+#                 FASTA (the outputs then match no test's pins)
+#
+# Environment: RUN_ROOT, FIXTURE_DIR, FASTA, and the tool paths COMET,
+# PERC_371, PERC_309, PERC_NOXML (defaults: Phase 00's extractions under
+# scratch/; each is checked for its version banner).
 #
 # Exit status:
 #   0  every stage produced the expected output and every assertion held
 #   1  an assertion failed -- the message says which stage and what was wrong
-#   2  a prerequisite is missing (binary, JDK, fixture fetcher)
+#   2  a prerequisite is missing or wrong (binary, JDK, fixture fetcher, the
+#      spectra's checksums), or a FASTA other than the committed one without
+#      --any-fasta
 
 set -u -o pipefail
 
@@ -54,10 +94,21 @@ JAR="${RUN_ROOT}/tool/cometPercolator2LimelightXML.jar"
 
 MZML_1_BASE="20100614_Velos1_TaGe_SA_K562_3"
 MZML_2_BASE="20100614_Velos1_TaGe_SA_K562_4"
-FASTA="${FIXTURE_DIR}/UP000005640_9606.fasta"
+MZML_1_SHA256="cbd0c1b37fb990e6f44528278956306754145ff7318ec7f89fed3b4d3c9b0bc7"
+MZML_2_SHA256="d30aa5af4b15e1c927616fce4dacfd68c6249e6cc2b7461913481c12d8408cfa"
+COMMITTED_FASTA="${PROJECT_ROOT}/fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta"
+COMMITTED_FASTA_RECORDS=3698
+FASTA="${FASTA:-${COMMITTED_FASTA}}"
 
 SKIP_FETCH=0
-[ "${1:-}" = "--skip-fetch" ] && SKIP_FETCH=1
+ANY_FASTA=0
+for arg in "$@"; do
+    case "${arg}" in
+        --skip-fetch) SKIP_FETCH=1 ;;
+        --any-fasta)  ANY_FASTA=1 ;;
+        *) printf 'usage: %s [--skip-fetch] [--any-fasta]\n' "$0" >&2; exit 2 ;;
+    esac
+done
 
 STEP=""
 step()  { STEP="$1"; printf '\n=== %s ===\n' "$1"; }
@@ -115,28 +166,56 @@ step "0. prerequisites"
 # shellcheck disable=SC1090
 . "${ENV_SH}"
 command -v java >/dev/null 2>&1 || absent "java on PATH after sourcing ${ENV_SH}"
-note "comet:      $("${COMET}" 2>&1 | sed -n '2p' | tr -s ' ')"
-note "perc 3.07.1:$("${PERC_371}" --help 2>&1 | head -1)"
-note "perc 3.09:  $("${PERC_309}" --help 2>&1 | head -1)"
-note "perc noxml: $("${PERC_NOXML}" --help 2>&1 | head -1)"
+COMET_BANNER=$("${COMET}" 2>&1 | sed -n '2p' | tr -s ' ')
+PERC_371_BANNER=$("${PERC_371}" --help 2>&1 | head -1)
+PERC_309_BANNER=$("${PERC_309}" --help 2>&1 | head -1)
+PERC_NOXML_BANNER=$("${PERC_NOXML}" --help 2>&1 | head -1)
+note "comet:      ${COMET_BANNER}"
+note "perc 3.07.1:${PERC_371_BANNER}"
+note "perc 3.09:  ${PERC_309_BANNER}"
+note "perc noxml: ${PERC_NOXML_BANNER}"
+# The tools are what they were on 2026-08-29: refuse any other version.
+case "${COMET_BANNER}" in *'Comet version "2026.02 rev. 2 (6edec91)"'*) ;;
+    *) absent "Comet 2026.02.2 at ${COMET} (its banner names another version)" ;; esac
+case "${PERC_371_BANNER}" in 'Percolator version 3.07.1,'*) ;;
+    *) absent "Percolator 3.07.1 at ${PERC_371} (its banner names another version)" ;; esac
+case "${PERC_NOXML_BANNER}" in 'Percolator version 3.07.1,'*) ;;
+    *) absent "Percolator 3.07.1 noxml at ${PERC_NOXML} (its banner names another version)" ;; esac
+case "${PERC_309_BANNER}" in 'Percolator version 3.09.0,'*) ;;
+    *) absent "Percolator 3.09.0 at ${PERC_309} (its banner names another version)" ;; esac
 note "java:       $(java -version 2>&1 | head -1)"
 
 mkdir -p "${RUN_ROOT}/tool" || fail "cannot create ${RUN_ROOT}"
 
 # --- 1. fixture --------------------------------------------------------------
 
-step "1. ephemeral feasibility input (NOT the project fixture -- D-006 is open)"
+step "1. the input: the K562 pair (D-006) and the committed fixture FASTA (D-018)"
 if [ "${SKIP_FETCH}" -eq 0 ]; then
-    python3 "${SCRIPT_DIR}/fetch_ephemeral_input.py" \
+    python3 "${SCRIPT_DIR}/fetch_ephemeral_input.py" --spectra-only --dest "${FIXTURE_DIR}" \
         || fail "fetch_ephemeral_input.py failed"
 else
-    note "--skip-fetch given; using whatever is already in ${FIXTURE_DIR}"
+    note "--skip-fetch given; using the spectrum files already in ${FIXTURE_DIR}"
 fi
 assert_file_nonempty "${FIXTURE_DIR}/${MZML_1_BASE}.mzML" "fixture mzML 1"
 assert_file_nonempty "${FIXTURE_DIR}/${MZML_2_BASE}.mzML" "fixture mzML 2"
+[ "$(sha256sum "${FIXTURE_DIR}/${MZML_1_BASE}.mzML" | cut -d' ' -f1)" = "${MZML_1_SHA256}" ] \
+    || absent "${FIXTURE_DIR}/${MZML_1_BASE}.mzML with SHA-256 ${MZML_1_SHA256} (as served)"
+[ "$(sha256sum "${FIXTURE_DIR}/${MZML_2_BASE}.mzML" | cut -d' ' -f1)" = "${MZML_2_SHA256}" ] \
+    || absent "${FIXTURE_DIR}/${MZML_2_BASE}.mzML with SHA-256 ${MZML_2_SHA256} (as served)"
+note "both spectrum files have their pinned SHA-256 (as served)"
 assert_file_nonempty "${FASTA}"                            "fixture FASTA"
 FASTA_RECORDS=$(grep -c '^>' "${FASTA}")
-assert_eq "${FASTA_RECORDS}" "20652" "FASTA records"
+FASTA_SHA256=$(sha256sum "${FASTA}" | cut -d' ' -f1)
+note "FASTA: ${FASTA} (${FASTA_RECORDS} records, SHA-256 ${FASTA_SHA256})"
+if bash "${PROJECT_ROOT}/scripts/fixtures/fixture-fasta.sh" describe --fasta "${FASTA}"; then
+    assert_eq "${FASTA_RECORDS}" "${COMMITTED_FASTA_RECORDS}" "FASTA records"
+elif [ "${ANY_FASTA}" -eq 1 ]; then
+    note "--any-fasta given: ${FASTA} is NOT the committed fixture FASTA; no test's pins will match"
+else
+    printf '\nREFUSED: %s is not the committed fixture FASTA (%s).\n' "${FASTA}" "${COMMITTED_FASTA}" >&2
+    printf 'The tests pin digests and counts of a search of that file; pass --any-fasta to search another.\n' >&2
+    exit 2
+fi
 
 # --- 2. mzML line-ending repair ---------------------------------------------
 # The two mzML files are served from a git repository with CRLF line endings.
@@ -691,6 +770,8 @@ step "SUMMARY"
 {
     echo "run_scientific_path.sh -- $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "run root                       ${RUN_ROOT}"
+    echo "FASTA                          ${FASTA}"
+    echo "FASTA SHA-256                  ${FASTA_SHA256}"
     echo "FASTA records                  ${FASTA_RECORDS}"
     echo "PIN rows (both files)          ${TOTAL_PIN_ROWS} (target ${TOTAL_T}, decoy ${TOTAL_D})"
     echo "3.07.1 target PSM rows         ${PSM_ROWS}"

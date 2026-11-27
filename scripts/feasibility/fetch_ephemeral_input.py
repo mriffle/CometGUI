@@ -46,6 +46,13 @@ Usage
     python3 scripts/feasibility/fetch_ephemeral_input.py
     python3 scripts/feasibility/fetch_ephemeral_input.py --dest /tmp/elsewhere
     python3 scripts/feasibility/fetch_ephemeral_input.py --force
+    python3 scripts/feasibility/fetch_ephemeral_input.py --spectra-only
+
+``--spectra-only`` fetches and verifies the two mzML files and not the
+proteome: what ``scripts/feasibility/run_scientific_path.sh`` needs since it
+searches the committed fixture FASTA (Phase 16, unit 5c).  UniProt's
+``current_release/`` address serves a later release than the one pinned
+below, so without this flag the proteome's checksum check fails.
 
 Exit status
 -----------
@@ -300,7 +307,13 @@ def main(argv: "list[str]") -> int:
         action="store_true",
         help="re-download even when a verified copy is already present",
     )
+    parser.add_argument(
+        "--spectra-only",
+        action="store_true",
+        help="fetch and verify the two mzML files only, not the UniProt proteome",
+    )
     args = parser.parse_args(argv)
+    artefacts = [a for a in ARTEFACTS if not (args.spectra_only and a.kind == "fasta-gz")]
 
     dest = os.path.abspath(args.dest)
     try:
@@ -325,7 +338,7 @@ def main(argv: "list[str]") -> int:
 
     problems = []
 
-    for artefact in ARTEFACTS:
+    for artefact in artefacts:
         path = os.path.join(dest, artefact.name)
         log(f"[{artefact.name}]")
         log(f"   url:     {artefact.url}")
@@ -394,7 +407,7 @@ def main(argv: "list[str]") -> int:
     # The FASTA Comet is given must be plain text, so decompress it.
     gz_path = os.path.join(dest, "UP000005640_9606.fasta.gz")
     fasta_path = os.path.join(dest, FASTA_NAME)
-    if os.path.exists(gz_path):
+    if os.path.exists(gz_path) and not args.spectra_only:
         log(f"[{FASTA_NAME}]")
         needs_write = args.force or not os.path.exists(fasta_path)
         if not needs_write and sha256_of(fasta_path) != FASTA_SHA256:
@@ -439,7 +452,8 @@ def main(argv: "list[str]") -> int:
     log("Files for the Phase 00 scientific-path proof:")
     log(f"   spectra 1: {os.path.join(dest, ARTEFACTS[0].name)}")
     log(f"   spectra 2: {os.path.join(dest, ARTEFACTS[1].name)}")
-    log(f"   database:  {fasta_path}")
+    if not args.spectra_only:
+        log(f"   database:  {fasta_path}")
     log("")
     log("Comet advice for this data (see fixture-candidates.rst for the whole")
     log("set): trypsin, 2 missed cleavages; precursor 20 ppm with isotope_error")
