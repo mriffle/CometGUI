@@ -1,0 +1,31 @@
+{
+  "key": "comet-2026.03.0_percolator-3.07.1",
+  "platform": "linux-x86-64",
+  "fixtureDigest": "1d530d5bc575bb240eb25c0b1d03622f28295cc8173904467264602908194f26",
+  "fixture": "the test fixture, one for local testing and CI (D-006, decided 2026-11-12; D-018): the directory scripts/fixtures/fetch-fixture.sh makes, scratch/fixture-ci by default -- the two K562 mzML of crux-toolkit test/smoke-tests at commit fc6335cc, fetched by SHA-256 and kept as served (searched as LF copies), and a copy of the committed FASTA fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta (3,698 of the 20,652 records of UniProt UP000005640, release 2026_02). The spectra are never committed. Derived results only: counts, and digests of sorted identifier lists",
+  "comparison": "exact",
+  "why": "exact: measured stable on linux-x86-64 -- two complete matrix runs on 2026-11-06 gave identical values for every key, and three earlier runs that day agreed on every count. Comet with 4 threads writes byte-identical PINs run to run (measured) and Percolator with --seed 1 byte-identical tables, so nothing these values derive from varies on one platform. PSM identifiers are compared without the run directory Comet prefixes them with (the -N path the product passes). Exact equality is per platform: another platform's build could round a score differently, which is why the platform is part of the key and a new platform adds goldens rather than tolerances",
+  "expected": {
+    "pin.rows": 6629,
+    "pin.targetRows": 3885,
+    "pin.decoyRows": 2744,
+    "psms.tsv.rows": 3885,
+    "psms.tsv.passingDefaultCutoff": 1093,
+    "psms.tsv.selectedIdentifiersSha256": "d61b7f33d04e53263f52d5a418e0554a574a4b8bef224780175936b28bad887a",
+    "peptides.tsv.rows": 2862,
+    "peptides.tsv.passingDefaultCutoff": 649,
+    "peptides.tsv.selectedIdentifiersSha256": "f6d4b74d991bf6c38cadffaaf9ee30c389b5b76948fdf1bb2f70a525d6544bfa",
+    "decoy-psms.tsv.rows": 2744,
+    "decoy-psms.tsv.passingDefaultCutoff": 10,
+    "decoy-psms.tsv.selectedIdentifiersSha256": "8917039181f6d7c55b7c5d5162c3a775b345a6f976e3397bb6e50377abf1a0de",
+    "decoy-peptides.tsv.rows": 2238,
+    "decoy-peptides.tsv.passingDefaultCutoff": 5,
+    "decoy-peptides.tsv.selectedIdentifiersSha256": "385b4f82e1ecf2fdfc5b038f032139c92392ad74b1392e543703537009b428db",
+    "weights.splits": 3,
+    "weights.features": 22,
+    "pout.psms": 3885,
+    "pout.decoyPsms": 0,
+    "pout.peptides": 2862
+  },
+  "tolerances": {}
+}
