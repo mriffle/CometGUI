@@ -1394,7 +1394,7 @@ What the change of FASTA touches
 ================================
 
 Measured before anything was changed, at commit ``33c1108``, and left for the
-unit that moves the tests. Nothing below has been edited.
+unit that moves the tests. Nothing below has been edited, except where a part says it was made again (Phase 00's search outputs, 2026-11-27).
 
 How it was searched
 -------------------
@@ -1585,6 +1585,46 @@ under ``scratch/scientific-path/``. They are derived from spectra and are not
 committed. Many tests read them, each file held to a SHA-256, and pin its
 counts: 6,670 PIN rows (3,897 target, 2,773 decoy), 1,026 PSMs and 603 of
 2,985 peptides at 1%.
+
+**Made again, 2026-11-27 (Phase 16, unit 5c): a change of input.** The same
+script, changed only in its input, searched the K562 pair against the
+committed FASTA (3,698 records, SHA-256 ``bd252b62...1b34``, held to the
+accession list by ``fixture-fasta.sh describe --fasta``) with the same tools
+-- Comet 2026.02.2, Percolator 3.07.1, its ``noxml`` build and 3.09.0,
+converter v2.8.1 -- the same ``scripts/feasibility/comet.params`` (five
+results per spectrum, ``decoy_search = 1``) and the same steps. Every step
+exited 0, the Limelight conversion included. The new outputs are in
+``scratch/scientific-path/``; the old ones are kept, untouched, in
+``scratch/scientific-path.whole-proteome/`` until the unit is accepted. New
+counts: 6,638 PIN rows (3,903 target, 2,735 decoy), 1,117 PSMs and 666 of
+2,891 peptides at 1%.
+
+* **No row Comet repeats.** Neither per-file PIN holds a row that repeats an
+  earlier one in spectrum file, scan, charge, label and modified peptide
+  (``R-CMT-06``, revision 23's key), counted independently; nor the same
+  modified peptide at two charges for one scan. The script therefore drops
+  nothing and hands Percolator and the converter Comet's own files.
+* **No too-few-negatives warning** (``D-020``): with five results per
+  spectrum Percolator reads 2,735 decoy PSMs. It prints the mix-max warning
+  it printed in 2026-08 (3,903 targets against 2,735 decoys).
+* **What these files are not.** They are the outputs of the script's own tool
+  invocations, not of CometGUI's workflow. The main search passes Comet no
+  ``-N``, so every file and every PIN ``SpecId`` is named after the input's
+  base name (``20100614_Velos1_TaGe_SA_K562_3_<scan>_<charge>_<rank>``).
+* **What is reproducible.** Run twice, at two output directories: the PINs,
+  Percolator's tables and weights and ``comet/comet.params`` are byte for byte
+  the same; the pepXML differs in its ``date`` and in the absolute paths of
+  the output directory, the Percolator XML in those paths, and the Limelight
+  XML in its ``conversion_date`` and those paths. A remade directory
+  therefore matches the pins of the tables and not of the XML files.
+* **How to make it.** ``bash scripts/feasibility/run_scientific_path.sh``
+  (spectra fetched by checksum, ``--spectra-only``) or ``...
+  --skip-fetch`` with the two files in ``scratch/fixture``. It refuses a FASTA
+  other than the committed one (exit 2) unless given ``--any-fasta``, spectra
+  whose SHA-256 differs, and tools whose version banner differs. The tools
+  are Phase 00's extractions under ``scratch/`` (or the paths in ``COMET``,
+  ``PERC_371``, ``PERC_309`` and ``PERC_NOXML``); a clean clone does not
+  have them.
 
 .. list-table::
    :header-rows: 1
