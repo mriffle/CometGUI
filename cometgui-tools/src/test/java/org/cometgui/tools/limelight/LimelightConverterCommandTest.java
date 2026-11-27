@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -58,6 +59,79 @@ class LimelightConverterCommandTest {
                         "-q",
                         "0.01"),
                 LimelightConverterCommand.arguments(request, staging));
+    }
+
+    @Test
+    @DisplayName(
+            "run in a run's directory: every file under it is named relative to it, the FASTA"
+                    + " outside it absolute, and nothing else changes (Phase 16 unit 4e)")
+    void theCommandInARunsDirectory(@TempDir Path directory) throws IOException {
+        Path root = Files.createDirectories(directory.resolve("run"));
+        SmallRun run = SmallRun.in(root);
+        LimelightConversionRequest inRun =
+                run.request(root.resolve("out.xml"), LimelightQValueCutoff.DEFAULT);
+        Path fasta = directory.resolve("data/db.fasta");
+        LimelightConversionRequest request =
+                new LimelightConversionRequest(
+                        inRun.cometParams(),
+                        inRun.percolatorXml(),
+                        inRun.pepXmls(),
+                        fasta,
+                        inRun.output(),
+                        new LimelightQValueCutoff(0.05),
+                        false,
+                        Optional.of("DECOY_"),
+                        true,
+                        false);
+        Path staging = root.resolve("out.xml.partial");
+
+        assertAll(
+                () ->
+                        assertEquals(
+                                List.of(
+                                        "-c",
+                                        "comet.params",
+                                        "-p",
+                                        "percolator/percolator.pout.xml",
+                                        "-d",
+                                        "comet",
+                                        "-f",
+                                        fasta.toString(),
+                                        "-o",
+                                        "out.xml.partial",
+                                        "-q",
+                                        "0.05",
+                                        "--independent-decoy-prefix=DECOY_",
+                                        "--open-mod"),
+                                LimelightConverterCommand.arguments(
+                                        request,
+                                        staging,
+                                        LimelightWorkingDirectory.ofRun(root, List.of()))),
+                () ->
+                        assertEquals(
+                                "where",
+                                assertThrows(
+                                                NullPointerException.class,
+                                                () ->
+                                                        LimelightConverterCommand.arguments(
+                                                                request,
+                                                                staging,
+                                                                Nulls.of(
+                                                                        LimelightWorkingDirectory
+                                                                                .class)))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "outFile must be an absolute path, but was: o.xml",
+                                assertThrows(
+                                                IllegalArgumentException.class,
+                                                () ->
+                                                        LimelightConverterCommand.arguments(
+                                                                request,
+                                                                Path.of("o.xml"),
+                                                                LimelightWorkingDirectory.ofRun(
+                                                                        root, List.of())))
+                                        .getMessage()));
     }
 
     @Test

@@ -155,6 +155,58 @@ public record JavaRuntime(Path launcher) {
             throw new IOException(
                     "the JAR " + jar + " has no directory to run in, so it cannot be probed");
         }
+        return command(jar, arguments, environment, directory);
+    }
+
+    /**
+     * The command that runs a JAR with the given arguments in a directory the caller names.
+     *
+     * <p>For a tool whose arguments name files relative to where it runs: the Limelight converter,
+     * which writes its own argument array into the file it produces, is run in the run's directory
+     * and given the run's files relative to it (Phase 16 unit 4e). A manifest {@code Class-Path} is
+     * resolved relative to the JAR, not to the working directory, so the JAR still finds what it
+     * carries beside it.
+     *
+     * @param jar the JAR to run, which must be an absolute path
+     * @param arguments what to pass the program itself, after {@code -jar <jar>}
+     * @param environment the environment the child gets, constructed rather than inherited ({@code
+     *     R-PROC-04})
+     * @param workingDirectory where the program runs, which must be an absolute path to a directory
+     * @return the command
+     * @throws IOException if the working directory is not a directory
+     * @throws NullPointerException if any argument is {@code null}
+     * @throws IllegalArgumentException if {@code jar} or {@code workingDirectory} is not absolute
+     */
+    public ToolCommand jarCommand(
+            Path jar,
+            List<String> arguments,
+            Map<String, String> environment,
+            Path workingDirectory)
+            throws IOException {
+        Objects.requireNonNull(jar, "jar");
+        Objects.requireNonNull(arguments, "arguments");
+        Objects.requireNonNull(environment, "environment");
+        Objects.requireNonNull(workingDirectory, "workingDirectory");
+        if (!jar.isAbsolute()) {
+            throw new IllegalArgumentException("jar must be an absolute path, but was: " + jar);
+        }
+        if (!workingDirectory.isAbsolute()) {
+            throw new IllegalArgumentException(
+                    "workingDirectory must be an absolute path, but was: " + workingDirectory);
+        }
+        if (!Files.isDirectory(workingDirectory)) {
+            throw new IOException(
+                    "the JAR "
+                            + jar
+                            + " cannot be run in "
+                            + workingDirectory
+                            + ", which is not a directory");
+        }
+        return command(jar, arguments, environment, workingDirectory);
+    }
+
+    private ToolCommand command(
+            Path jar, List<String> arguments, Map<String, String> environment, Path directory) {
         List<String> argv = new ArrayList<>(arguments.size() + 3);
         argv.add(launcher.toString());
         argv.add("-jar");

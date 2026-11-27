@@ -304,6 +304,128 @@ class LimelightConverterRealTest {
                                         .psmCount()));
     }
 
+    /** The K562 run's files copied into a run's layout under {@code run}, the FASTA left out. */
+    private static LimelightConversionRequest k562InARun(Path run, Path output) throws IOException {
+        Path params = Files.createDirectories(run.resolve("parameters")).resolve("comet.params");
+        Files.copy(
+                LimelightFixtures.real(
+                        LimelightFixtures.COMET_PARAMS, LimelightFixtures.COMET_PARAMS_SHA256),
+                params);
+        Path pout = Files.createDirectories(run.resolve("outputs/percolator")).resolve("pout.xml");
+        Files.copy(
+                LimelightFixtures.real(LimelightFixtures.POUT, LimelightFixtures.POUT_SHA256),
+                pout);
+        Path comet = Files.createDirectories(run.resolve("outputs/comet"));
+        for (String name : List.of(LimelightFixtures.PEPXML_3, LimelightFixtures.PEPXML_4)) {
+            Files.copy(
+                    LimelightFixtures.realDirectory(LimelightFixtures.COMET_DIRECTORY)
+                            .resolve(name),
+                    comet.resolve(name));
+        }
+        PercolatorXmlPsms read = PercolatorXmlPsms.read(pout);
+        return new LimelightConversionRequest(
+                params,
+                read,
+                PepXmlSet.verify(
+                        read,
+                        comet,
+                        Map.of(
+                                LimelightFixtures.PEPXML_3, LimelightFixtures.PEPXML_3_SHA256,
+                                LimelightFixtures.PEPXML_4, LimelightFixtures.PEPXML_4_SHA256),
+                        LimelightFixtures.hashes()),
+                LimelightFixtures.real(LimelightFixtures.FASTA, LimelightFixtures.FASTA_SHA256),
+                output,
+                LimelightQValueCutoff.DEFAULT,
+                false,
+                Optional.empty(),
+                false,
+                false);
+    }
+
+    @Test
+    @DisplayName(
+            "Phase 16 unit 4e: the REAL converter run in the run's directory reads the run's files"
+                    + " by their relative names, records exactly those in conversion_program, and"
+                    + " writes what it writes from absolute paths in every other line")
+    void aRealConversionInTheRunsDirectory(@TempDir Path directory) throws IOException {
+        Path jar = LimelightFixtures.converterJar(directory.resolve("tool"));
+        Path run = Files.createDirectories(directory.resolve("project/runs/r1"));
+        Path relative =
+                Files.createDirectories(run.resolve("outputs/limelight"))
+                        .resolve("limelight-1.xml");
+        Path absolute = relative.resolveSibling("limelight-2.xml");
+        LimelightConversionRequest request = k562InARun(run, relative);
+        LimelightConversionRequest asBefore =
+                new LimelightConversionRequest(
+                        request.cometParams(),
+                        request.percolatorXml(),
+                        request.pepXmls(),
+                        request.fasta(),
+                        absolute,
+                        request.qCutoff(),
+                        false,
+                        Optional.empty(),
+                        false,
+                        false);
+
+        LimelightConversion conversion =
+                converter(jar).convert(request, LimelightWorkingDirectory.ofRun(run, List.of()));
+        converter(jar).convert(asBefore);
+
+        List<String> written = Files.readAllLines(relative, StandardCharsets.UTF_8);
+        List<String> before = Files.readAllLines(absolute, StandardCharsets.UTF_8);
+        List<Integer> differing = new ArrayList<>();
+        for (int line = 0; line < Math.min(written.size(), before.size()); line++) {
+            if (!written.get(line).equals(before.get(line))) {
+                differing.add(line);
+            }
+        }
+        String program =
+                "<conversion_program name=\"cometPercolator2LimelightXML.jar\" version=\"v2.8.1\""
+                        + " conversion_date=\"";
+        String arguments =
+                "\" arguments=\"-c parameters/comet.params -p outputs/percolator/pout.xml -d"
+                        + " outputs/comet -f "
+                        + request.fasta()
+                        + " -o outputs/limelight/limelight-1.xml.partial -q 0.01\""
+                        + " URI=\"https://github.com/yeastrc/limelight-import-comet-percolator\"/>";
+        List<String> programLines = linesContaining(relative, "<conversion_program ");
+        List<Integer> programLineBefore = new ArrayList<>();
+        for (int line = 0; line < before.size(); line++) {
+            if (before.get(line).contains("<conversion_program ")) {
+                programLineBefore.add(line);
+            }
+        }
+        assertAll(
+                () -> assertEquals(3897, conversion.output().psmCount()),
+                () -> assertEquals(1, programLines.size()),
+                () ->
+                        assertTrue(
+                                Pattern.matches(
+                                        Pattern.quote(program)
+                                                + "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z"
+                                                + Pattern.quote(arguments),
+                                        programLines.get(0)),
+                                () -> "the recorded arguments, exactly: " + programLines.get(0)),
+                () ->
+                        assertFalse(
+                                Files.readString(relative, StandardCharsets.UTF_8)
+                                        .contains(run.toString()),
+                                "the run's directory is nowhere in the file"),
+                () ->
+                        assertTrue(
+                                Files.readString(absolute, StandardCharsets.UTF_8)
+                                        .contains(run.toString()),
+                                "as it is in the file written from absolute paths"),
+                () -> assertEquals(before.size(), written.size(), "as many lines as before"),
+                () ->
+                        assertEquals(
+                                programLineBefore,
+                                differing,
+                                "only the conversion_program line differs from the file written"
+                                        + " from absolute paths"));
+    }
+
     @Test
     @DisplayName(
             "P12-6: -q 0.05 REACHES THE FILE -- the PSM q-value filter default reads 0.05, the"

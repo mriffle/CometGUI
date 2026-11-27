@@ -101,6 +101,22 @@ class LimelightConverterTest {
         };
     }
 
+    private static final LimelightWorkingDirectory NO_WHERE =
+            Nulls.of(LimelightWorkingDirectory.class);
+
+    /** Copies a file to the -o the command names, resolved where it runs, as a process would. */
+    private static Consumer<ToolCommand> copiesWhereItRuns(Path source) {
+        return command -> {
+            List<String> argv = command.argv();
+            Path out = command.workingDirectory().resolve(argv.get(argv.indexOf("-o") + 1));
+            try {
+                Files.copy(source, out);
+            } catch (IOException failed) {
+                throw new UncheckedIOException(failed);
+            }
+        };
+    }
+
     private static Path known() throws IOException {
         return LimelightFixtures.real(
                 LimelightFixtures.LIMELIGHT_XML, LimelightFixtures.LIMELIGHT_XML_SHA256);
@@ -183,6 +199,78 @@ class LimelightConverterTest {
                                 () -> converter(runner).convert(request(0.01)))
                         .failure());
         nothingLooksComplete();
+    }
+
+    @Test
+    @DisplayName(
+            "run in a run's directory, the converter is given the run's files relative to it, and"
+                    + " the file it writes there is judged and kept (Phase 16 unit 4e)")
+    void aConversionInTheRunsDirectory() throws IOException {
+        Path source = known();
+        Path root = directory.resolve("run");
+        Path inRun =
+                Files.createDirectories(root.resolve("outputs/limelight"))
+                        .resolve("limelight-1.xml");
+        LimelightConversionRequest request = run.request(inRun, LimelightQValueCutoff.DEFAULT);
+        LimelightWorkingDirectory where = LimelightWorkingDirectory.ofRun(root, List.of());
+        ScriptedRunner runner =
+                new ScriptedRunner().thenWrites(copiesWhereItRuns(source), 0, List.of("Done."));
+
+        LimelightConversion conversion = converter(runner).convert(request, where);
+
+        ToolCommand command = runner.commands().get(0);
+        List<String> expected = new ArrayList<>();
+        expected.add(JavaRuntime.ofThisApplication().launcher().toString());
+        expected.add("-jar");
+        expected.add(jar.toString());
+        expected.addAll(
+                List.of(
+                        "-c",
+                        "comet.params",
+                        "-p",
+                        "percolator/percolator.pout.xml",
+                        "-d",
+                        "comet",
+                        "-f",
+                        "db.fasta",
+                        "-o",
+                        "outputs/limelight/limelight-1.xml.partial",
+                        "-q",
+                        "0.01"));
+        assertAll(
+                () -> assertEquals(expected, command.argv()),
+                () -> assertEquals(expected, conversion.argv()),
+                () -> assertEquals(root, command.workingDirectory()),
+                () -> assertEquals(command, converter(runner).command(request, where)),
+                () -> assertEquals(Map.of("LANG", "C.UTF-8"), command.environment()),
+                () -> assertEquals(inRun, conversion.output().file()),
+                () -> assertTrue(Files.isRegularFile(inRun)),
+                () ->
+                        assertFalse(
+                                Files.exists(LimelightConverter.stagingPath(inRun)),
+                                "the staging file was moved"),
+                () -> assertEquals(3897, conversion.output().psmCount()),
+                () ->
+                        assertEquals(
+                                "where",
+                                assertThrows(
+                                                NullPointerException.class,
+                                                () -> converter(runner).convert(request, NO_WHERE))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "where",
+                                assertThrows(
+                                                NullPointerException.class,
+                                                () -> converter(runner).command(request, NO_WHERE))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "request",
+                                assertThrows(
+                                                NullPointerException.class,
+                                                () -> converter(runner).convert(noRequest(), where))
+                                        .getMessage()));
     }
 
     @Test

@@ -149,8 +149,9 @@ public record LimelightConversionRequest(
         if (!path.isAbsolute()) {
             throw new IllegalArgumentException(
                     field
-                            + " must be an absolute path, because the converter runs in its own"
-                            + " directory and would resolve a relative one there, but was: "
+                            + " must be an absolute path, because the conversion checks and"
+                            + " records every file by it, and a relative one would be resolved"
+                            + " against wherever the converter runs, but was: "
                             + path);
         }
     }

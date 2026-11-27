@@ -26,6 +26,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.cometgui.domain.ports.ProcessRunner;
 import org.cometgui.domain.ports.ToolCommand;
 import org.cometgui.tools.api.JavaRuntime;
@@ -45,10 +46,13 @@ import org.cometgui.tools.limelight.LimelightConversionException.Failure;
  *   <li>The schema is read from the converter JAR this conversion will run ({@link
  *       LimelightSchema}); a JAR without one is refused before anything starts.
  *   <li>The converter runs on the bundled Java runtime, through the process service, as an argument
- *       array ({@link LimelightConverterCommand}), under a timeout, in the JAR's own directory,
- *       with an environment constructed from exactly {@code LANG=C.UTF-8}. It is told to write a
- *       <strong>staging</strong> file beside the output, {@code <output name>}{@value
- *       #STAGING_SUFFIX}.
+ *       array ({@link LimelightConverterCommand}), under a timeout, with an environment constructed
+ *       from exactly {@code LANG=C.UTF-8}: in the directory a {@link LimelightWorkingDirectory}
+ *       names, given the files under it relative to it -- a run's conversion runs in the run's
+ *       directory, because the converter copies its arguments into the file it writes (Phase 16
+ *       unit 4e) -- or, without one, in the JAR's own directory with every path absolute. It is
+ *       told to write a <strong>staging</strong> file beside the output, {@code <output
+ *       name>}{@value #STAGING_SUFFIX}.
  *   <li>The outcome is judged: a timeout or a non-zero exit fails; then the staging file is judged
  *       by {@link LimelightXmlJudge} -- the exit status of 0 is never the reason it passes -- and
  *       must carry the q-value cutoff asked for.
@@ -114,22 +118,52 @@ public final class LimelightConverter {
     }
 
     /**
-     * The command one conversion runs: the converter writing to the staging file.
+     * The command one conversion runs in the JAR's own directory, every path absolute: the
+     * converter writing to the staging file.
      *
      * @param request the conversion
      * @return the command
      * @throws IOException if the JAR has no directory to run in
      */
     public ToolCommand command(LimelightConversionRequest request) throws IOException {
-        Objects.requireNonNull(request, "request");
-        return java.jarCommand(
-                converterJar,
-                LimelightConverterCommand.arguments(request, stagingPath(request.output())),
-                ENVIRONMENT);
+        return command(request, Optional.empty());
     }
 
     /**
-     * Converts, judges and keeps.
+     * The command one conversion runs in {@code where}, given the files under it relative to it:
+     * the converter writing to the staging file.
+     *
+     * @param request the conversion
+     * @param where the directory the converter runs in
+     * @return the command
+     * @throws IOException if {@code where} is not a directory
+     */
+    public ToolCommand command(LimelightConversionRequest request, LimelightWorkingDirectory where)
+            throws IOException {
+        return command(request, Optional.of(Objects.requireNonNull(where, "where")));
+    }
+
+    private ToolCommand command(
+            LimelightConversionRequest request, Optional<LimelightWorkingDirectory> where)
+            throws IOException {
+        Objects.requireNonNull(request, "request");
+        Path staging = stagingPath(request.output());
+        if (where.isEmpty()) {
+            return java.jarCommand(
+                    converterJar,
+                    LimelightConverterCommand.arguments(request, staging),
+                    ENVIRONMENT);
+        }
+        return java.jarCommand(
+                converterJar,
+                LimelightConverterCommand.arguments(request, staging, where.get()),
+                ENVIRONMENT,
+                where.get().directory());
+    }
+
+    /**
+     * Converts, judges and keeps, the converter run in the JAR's own directory with every path
+     * absolute.
      *
      * @param request the conversion
      * @return the conversion, its output at the request's output path
@@ -141,6 +175,45 @@ public final class LimelightConverter {
      * @throws NullPointerException if {@code request} is {@code null}
      */
     public LimelightConversion convert(LimelightConversionRequest request) throws IOException {
+        return convert(request, Optional.empty());
+    }
+
+    /**
+     * Converts, judges and keeps, the converter run in {@code where} and given the files under it
+     * relative to it ({@link LimelightWorkingDirectory}).
+     *
+     * @param request the conversion
+     * @param where the directory the converter runs in
+     * @return the conversion, its output at the request's output path
+     * @throws LimelightConversionException if the output path is taken, the JAR holds no schema, or
+     *     the converter did not produce a valid Limelight XML file carrying the cutoff asked for --
+     *     naming the file and the reason
+     * @throws IOException if the output directory does not exist, the converter cannot be started,
+     *     or a file cannot be moved or deleted
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    public LimelightConversion convert(
+            LimelightConversionRequest request, LimelightWorkingDirectory where)
+            throws IOException {
+        return convert(request, Optional.of(Objects.requireNonNull(where, "where")));
+    }
+
+    /**
+     * Converts, judges and keeps.
+     *
+     * @param request the conversion
+     * @param where the directory the converter runs in, or empty for the JAR's own
+     * @return the conversion, its output at the request's output path
+     * @throws LimelightConversionException if the output path is taken, the JAR holds no schema, or
+     *     the converter did not produce a valid Limelight XML file carrying the cutoff asked for --
+     *     naming the file and the reason
+     * @throws IOException if the output directory does not exist, the converter cannot be started,
+     *     or a file cannot be moved or deleted
+     * @throws NullPointerException if {@code request} is {@code null}
+     */
+    private LimelightConversion convert(
+            LimelightConversionRequest request, Optional<LimelightWorkingDirectory> where)
+            throws IOException {
         Objects.requireNonNull(request, "request");
         Path output = request.output();
         if (Files.exists(output, LinkOption.NOFOLLOW_LINKS)) {
@@ -160,7 +233,7 @@ public final class LimelightConverter {
         LimelightSchema schema = LimelightSchema.fromConverterJar(converterJar);
         Path staging = stagingPath(output);
         Files.deleteIfExists(staging);
-        ToolCommand command = command(request);
+        ToolCommand command = command(request, where);
         ToolRunOutcome outcome = runner.run(command);
         LimelightXmlSummary judged;
         try {

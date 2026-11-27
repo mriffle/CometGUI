@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import org.cometgui.domain.ports.ToolCommand;
 import org.cometgui.domain.tools.HostOperatingSystem;
+import org.cometgui.tools.testing.Nulls;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -102,6 +103,149 @@ class JavaRuntimeTest {
                                 command.argv()),
                 () -> assertEquals(jarDirectory, command.workingDirectory()),
                 () -> assertEquals(Map.of("A", "b"), command.environment()));
+    }
+
+    @Test
+    @DisplayName(
+            "with a working directory named, the command is the same java -jar <jar> and its"
+                    + " arguments, run there")
+    void theJarCommandInADirectory(@TempDir Path root) throws IOException {
+        Path home = fakeJavaHome(root.resolve("posix"), "java");
+        JavaRuntime runtime = JavaRuntime.ofJavaHome(home, HostOperatingSystem.LINUX);
+        Path jar =
+                Files.writeString(
+                        Files.createDirectories(root.resolve("installed")).resolve("tool.jar"),
+                        "PK");
+        Path run = Files.createDirectories(root.resolve("run"));
+
+        ToolCommand command =
+                runtime.jarCommand(jar, List.of("-c", "parameters/x"), Map.of("A", "b"), run);
+
+        assertAll(
+                () ->
+                        assertEquals(
+                                List.of(
+                                        home.resolve("bin").resolve("java").toString(),
+                                        "-jar",
+                                        jar.toString(),
+                                        "-c",
+                                        "parameters/x"),
+                                command.argv()),
+                () -> assertEquals(run, command.workingDirectory()),
+                () -> assertEquals(Map.of("A", "b"), command.environment()));
+    }
+
+    @Test
+    @DisplayName(
+            "a named working directory must be an absolute directory, and the JAR absolute, before"
+                    + " any command exists")
+    void aNamedWorkingDirectoryIsChecked(@TempDir Path root) throws IOException {
+        JavaRuntime runtime =
+                JavaRuntime.ofJavaHome(
+                        fakeJavaHome(root.resolve("posix"), "java"), HostOperatingSystem.LINUX);
+        Path jar = Files.writeString(root.resolve("tool.jar"), "PK");
+        Path file = Files.writeString(root.resolve("file"), "x");
+        Path missing = root.resolve("missing");
+
+        assertAll(
+                () ->
+                        assertEquals(
+                                "workingDirectory must be an absolute path, but was: run",
+                                assertThrows(
+                                                IllegalArgumentException.class,
+                                                () ->
+                                                        runtime.jarCommand(
+                                                                jar,
+                                                                List.of(),
+                                                                Map.of(),
+                                                                Path.of("run")))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "jar must be an absolute path, but was: tool.jar",
+                                assertThrows(
+                                                IllegalArgumentException.class,
+                                                () ->
+                                                        runtime.jarCommand(
+                                                                Path.of("tool.jar"),
+                                                                List.of(),
+                                                                Map.of(),
+                                                                root))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "the JAR "
+                                        + jar
+                                        + " cannot be run in "
+                                        + file
+                                        + ", which is not a directory",
+                                assertThrows(
+                                                IOException.class,
+                                                () ->
+                                                        runtime.jarCommand(
+                                                                jar, List.of(), Map.of(), file))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "the JAR "
+                                        + jar
+                                        + " cannot be run in "
+                                        + missing
+                                        + ", which is not a directory",
+                                assertThrows(
+                                                IOException.class,
+                                                () ->
+                                                        runtime.jarCommand(
+                                                                jar, List.of(), Map.of(), missing))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "workingDirectory",
+                                assertThrows(
+                                                NullPointerException.class,
+                                                () ->
+                                                        runtime.jarCommand(
+                                                                jar,
+                                                                List.of(),
+                                                                Map.of(),
+                                                                Nulls.of(Path.class)))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "jar",
+                                assertThrows(
+                                                NullPointerException.class,
+                                                () ->
+                                                        runtime.jarCommand(
+                                                                Nulls.of(Path.class),
+                                                                List.of(),
+                                                                Map.of(),
+                                                                root))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "arguments",
+                                assertThrows(
+                                                NullPointerException.class,
+                                                () ->
+                                                        runtime.jarCommand(
+                                                                jar,
+                                                                Nulls.of(List.class),
+                                                                Map.of(),
+                                                                root))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "environment",
+                                assertThrows(
+                                                NullPointerException.class,
+                                                () ->
+                                                        runtime.jarCommand(
+                                                                jar,
+                                                                List.of(),
+                                                                Nulls.of(Map.class),
+                                                                root))
+                                        .getMessage()));
     }
 
     @Test

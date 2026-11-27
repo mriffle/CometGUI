@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 
 /**
  * The converter's argument array for one request -- what follows {@code java -jar
@@ -31,10 +32,14 @@ import java.util.Objects;
  * test runs the real JAR's {@code --help} and requires every option this class can emit to appear
  * in it. The short forms are used where the help gives one, as Phase 00's recorded command does.
  *
- * <p>Each path is its own argument after its option. Every path in a request is absolute, so none
- * begins with {@code -} and none can be taken for an option. The independent decoy prefix is the
- * one free-text value; it is attached with {@code =} ({@code --independent-decoy-prefix=DECOY_},
- * the form the help prints), so a prefix that begins with {@code -} is still a value.
+ * <p>Each path is its own argument after its option. Every path in a request is absolute; a product
+ * conversion names the run's own files relative to the run's directory, where the converter then
+ * runs ({@link LimelightWorkingDirectory}, Phase 16 unit 4e), because the converter copies its
+ * argument array into the file it writes. An absolute path begins with the root, and a relative
+ * name that would begin with {@code -} is given as {@code ./<name>}, so no path can be taken for an
+ * option. The independent decoy prefix is the one free-text value; it is attached with {@code =}
+ * ({@code --independent-decoy-prefix=DECOY_}, the form the help prints), so a prefix that begins
+ * with {@code -} is still a value.
  *
  * <p>The order is fixed: {@code -c -p -d -f -o -q}, then the switches. {@code -o} is the staging
  * path the conversion writes to, not the request's final output (see {@link LimelightConverter}).
@@ -88,7 +93,7 @@ public final class LimelightConverterCommand {
     private LimelightConverterCommand() {}
 
     /**
-     * The program arguments for one conversion.
+     * The program arguments for one conversion, every path absolute: for a converter run anywhere.
      *
      * @param request the conversion
      * @param outFile the file the converter is told to write
@@ -97,6 +102,28 @@ public final class LimelightConverterCommand {
      * @throws IllegalArgumentException if {@code outFile} is relative
      */
     public static List<String> arguments(LimelightConversionRequest request, Path outFile) {
+        return arguments(request, outFile, Path::toString);
+    }
+
+    /**
+     * The program arguments for one conversion run in {@code where}: each path named as {@link
+     * LimelightWorkingDirectory#argument} names it there.
+     *
+     * @param request the conversion
+     * @param outFile the file the converter is told to write
+     * @param where the directory the converter runs in
+     * @return the arguments, immutable
+     * @throws NullPointerException if an argument is {@code null}
+     * @throws IllegalArgumentException if {@code outFile} is relative
+     */
+    public static List<String> arguments(
+            LimelightConversionRequest request, Path outFile, LimelightWorkingDirectory where) {
+        Objects.requireNonNull(where, "where");
+        return arguments(request, outFile, where::argument);
+    }
+
+    private static List<String> arguments(
+            LimelightConversionRequest request, Path outFile, Function<Path, String> named) {
         Objects.requireNonNull(request, "request");
         Objects.requireNonNull(outFile, "outFile");
         if (!outFile.isAbsolute()) {
@@ -105,15 +132,15 @@ public final class LimelightConverterCommand {
         }
         List<String> arguments = new ArrayList<>();
         arguments.add(COMET_PARAMS);
-        arguments.add(request.cometParams().toString());
+        arguments.add(named.apply(request.cometParams()));
         arguments.add(PERCOLATOR_FILE);
-        arguments.add(request.percolatorXml().file().toString());
+        arguments.add(named.apply(request.percolatorXml().file()));
         arguments.add(PEPXML_DIRECTORY);
-        arguments.add(request.pepXmls().directory().toString());
+        arguments.add(named.apply(request.pepXmls().directory()));
         arguments.add(FASTA_FILE);
-        arguments.add(request.fasta().toString());
+        arguments.add(named.apply(request.fasta()));
         arguments.add(OUT_FILE);
-        arguments.add(outFile.toString());
+        arguments.add(named.apply(outFile));
         arguments.add(Q_VALUE);
         arguments.add(request.qCutoff().argument());
         if (request.importDecoys()) {
