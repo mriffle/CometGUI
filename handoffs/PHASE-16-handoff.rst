@@ -24,16 +24,18 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-27 11:50, the third orchestrator, STOPPED at a
-   unit boundary** (its own context ran short). Accepted: 1, 2, 3, 3b, 4,
-   4c, **4d** (``ba19ddf``), **5a** (``6d1b2b5``), **4e** (``d4a8053``),
-   **5b** (``23d858b``). Nothing running, nothing uncommitted, no injection
-   in place, nothing pushed since ``phase16/raw-trial-1``. **Next: unit 4f**
-   (a failed run's record red on two cores, P16-13), then 5c, 5d, 5e, 6 to
-   16. The section *The third orchestrator, 2026-11-26 to 27* below is the
-   summary; the work log is the proof. Everything after that section is the
-   pause record of 2026-11-14, kept as history: where it says 5a is partial
-   or E5 is open, that is no longer true.
+   **True now -- 2026-11-27, the fourth orchestrator** (dispatched by tier 1
+   at ``ee5d3cc``). Accepted: 1, 2, 3, 3b, 4, 4c, **4d** (``ba19ddf``),
+   **5a** (``6d1b2b5``), **4e** (``d4a8053``), **5b** (``23d858b``). **In
+   progress: unit 4f** (a failed run's record red on two cores, P16-13), one
+   agent, logs ``_build/p16u4f/``; not accepted. Then 5c, 5d, 5e, 6 to 16.
+   Nothing pushed since ``phase16/raw-trial-1``. Two questions are with the
+   owner (the FASTA's path in the Limelight upload; Percolator 4.00). A
+   fresh session reads the work log's *Current state* first. The section
+   *The third orchestrator, 2026-11-26 to 27* below is that orchestrator's
+   summary; everything after it is the pause record of 2026-11-14, kept as
+   history: where it says 5a is partial or E5 is open, that is no longer
+   true.
 
 .. contents:: Contents
    :depth: 2

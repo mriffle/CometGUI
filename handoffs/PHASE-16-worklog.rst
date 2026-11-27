@@ -246,29 +246,41 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-27 11:50)
-=======================================================================
+Current state -- a checkpoint kept true (last written 2026-11-27, fourth orchestrator)
+=====================================================================================
 
-**The phase is STOPPED at a unit boundary**: the third orchestrator's own
-context ran short (the brief: stop at a unit boundary, bring the log up to
-date, write the handoff and report). Nothing is running, nothing is
-uncommitted, no injection is in place.
+**The fourth orchestrator** was dispatched by tier 1 on 2026-11-27 at
+``ee5d3cc`` (the brief, *Tier 1's answers -- 2026-11-27*). What I found,
+checked myself: ``git status`` clean on ``main`` at ``ee5d3cc``; no Maven,
+Java, ``build.sh``, ``verify-all`` or ``dev-verify`` process; no
+``INJECTION-IN-PROGRESS.txt`` under ``_build/``; the only ``phase16/``
+branch on ``origin`` is ``phase16/raw-trial-1`` (``25abc52``). Tier 1's
+answers of 2026-11-27 are recorded under *Blockers escalated*; two
+questions are with the owner (the FASTA's absolute path in the Limelight
+upload; Percolator 4.00), and until tier 1 relays the answers nothing
+about either changes and the ``pipeline`` control is not counted green.
 
 **Accepted:** units 1, 2, 3, 3b, 4, 4c, 4d (``ba19ddf``), 5a (``6d1b2b5``),
 4e (``d4a8053``), **5b** (``23d858b``).
 
-**Not started, in order:** **4f** (P16-13, a failed run's record on two
-cores), 5c (brief drafted at ``_build/p16-orch/briefs/u5c.txt``, to be
-brought up to date), 5d, 5e, 6, 7, 8 to 16.
+**In progress:** **4f** (P16-13, a failed run's record on two cores),
+brief ``scratch/p16/orch/briefs/u4f.txt``, one fresh agent, logs
+``_build/p16u4f/``. Not accepted until its sign-off entry exists below.
+
+**Not started, in order:** 5c (brief drafted at
+``_build/p16-orch/briefs/u5c.txt``, to be brought up to date), 5d, 5e, 6,
+7, 8 to 16.
 
 **Pushed by this phase:** one branch, ``phase16/raw-trial-1``, by the first
 orchestrator. Nothing since. No runner run is in flight.
 
 **If you are a fresh session:** check ``git status`` and every
-``INJECTION-IN-PROGRESS.txt`` under ``_build/`` first, then brief 4f from its
-row (one fresh agent, ``scratch/p16/orch/unit-standing.txt`` plus a brief
-under ``scratch/p16/orch/briefs/``), sign it off with ``workflow``,
-``provenanceui``, ``e2e`` and the reactor, and go on with 5c.
+``INJECTION-IN-PROGRESS.txt`` under ``_build/`` first (``_build/p16u4f/``
+included); then 4f is your first job: what its agent committed against its
+row and brief, ``_build/p16u4f/report-draft.txt`` and any log without its
+exit file (a killed run, not a result). Sign it off with the reactor,
+``workflow``, ``provenanceui``, ``e2e`` and every harness its change reads,
+and go on with 5c.
 
 How the remaining units are briefed (what the briefs hold beyond the rows)
 --------------------------------------------------------------------------
@@ -703,7 +715,8 @@ Work units
        goes to tier 1.**
      - ``R-PROC-03``, ``R-PROV-*``; the flakiness policy; runners have 2 to
        4 cores
-     - not started; next
+     - **In progress** (fourth orchestrator, 2026-11-27); brief
+       ``scratch/p16/orch/briefs/u4f.txt``
    * - 4
      - **Residue B, install and tools.** The probe's message for a non-zero
        exit carries the status; a failed install's reason survives a restart;
@@ -2259,3 +2272,20 @@ the next unit; none is answered here.
    they are adopted or recorded as not adopted.
 #. **The phase's test time** grows by about 78 s so far (4d 45, 5a 8, 4e 24,
    5b 1) on a reactor of about 52 minutes; each is measured in its unit.
+
+**Tier 1's answers, 2026-11-27** (the brief, *Tier 1's answers -- 2026-11-27,
+for the fourth orchestrator*), to the seven items above: (1) the repeat key
+holds the label -- confirmed, specification revision 23; pages and test
+comments quoting the old wording are brought into line in the unit that
+next touches them. (2) A ``SpecId`` Comet did not write is never a repeat --
+confirmed. (3) ``comet-pepxml-for-converter`` kept; tier 1 reads it at
+sign-off. (4) The pepXML copies in ``events.log`` only -- accepted for this
+phase; ``provenance.json``'s file list is not extended. (5) The 91-PSM
+margin -- noted; no floor moves; the self-test stays in whatever runs the
+check in CI. (6) The cancel tests' extra second and 78 s so far --
+accepted; each unit's cost keeps being measured. (7) **With the owner, not
+answered:** the FASTA's absolute path reaching the Limelight server
+(nothing about it changes until tier 1 relays the answer), and Percolator
+4.00 / 4.00.01 (not added to ``manifests/tools.json`` or to the not-adopted
+list; the ``pipeline`` control stays red on it and is not counted green in
+any sign-off).
