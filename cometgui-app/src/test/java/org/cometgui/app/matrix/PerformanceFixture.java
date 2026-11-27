@@ -155,8 +155,9 @@ class PerformanceFixture {
                 named.isBlank(),
                 "REFUSED: the performance suite's fixture part needs its one named input,"
                         + " COMETGUI_MATRIX_FIXTURE (a directory of *.mzML and one *.fasta). It is"
-                        + " not set, so nothing was searched and this is not a pass. The fixture is made by bash"
-                        + " scripts/fixtures/fetch-fixture.sh, in scratch/fixture-ci by default.");
+                        + " not set, so nothing was searched and this is not a pass. The"
+                        + " fixture is made by bash scripts/fixtures/fetch-fixture.sh, in"
+                        + " scratch/fixture-ci by default.");
         work = PerfRecorder.work("fixture");
         Fixture fixture = VersionMatrixPairs.fixture(Path.of(named), work.resolve("inputs"));
         MatrixSupport.openGuardForUpstream();

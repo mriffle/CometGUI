@@ -163,8 +163,9 @@ class VersionMatrixPairs {
                 named.isBlank(),
                 "REFUSED: the fixture part of the version matrix needs its one named input,"
                         + " COMETGUI_MATRIX_FIXTURE (a directory of *.mzML and one *.fasta). It is"
-                        + " not set, so nothing was searched and this is not a pass. The fixture is made by bash"
-                        + " scripts/fixtures/fetch-fixture.sh, in scratch/fixture-ci by default.");
+                        + " not set, so nothing was searched and this is not a pass. The"
+                        + " fixture is made by bash scripts/fixtures/fetch-fixture.sh, in"
+                        + " scratch/fixture-ci by default.");
         Fixture fixture = fixture(Path.of(named), temporary.resolve("inputs"));
 
         MatrixSupport.openGuardForUpstream();

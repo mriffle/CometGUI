@@ -91,8 +91,9 @@ class DeterminismPairs {
                 named.isBlank(),
                 "REFUSED: the fixture half of the determinism suite needs its one named input,"
                         + " COMETGUI_MATRIX_FIXTURE (a directory of *.mzML and one *.fasta). It is"
-                        + " not set, so nothing was searched and this is not a pass. The fixture is made by bash"
-                        + " scripts/fixtures/fetch-fixture.sh, in scratch/fixture-ci by default.");
+                        + " not set, so nothing was searched and this is not a pass. The"
+                        + " fixture is made by bash scripts/fixtures/fetch-fixture.sh, in"
+                        + " scratch/fixture-ci by default.");
         List<Planned> plan = DeterminismSupport.plan("fixture");
         String[] defaultPair = DeterminismSupport.defaultPair();
         Fixture fixture = VersionMatrixPairs.fixture(Path.of(named), temporary.resolve("inputs"));
