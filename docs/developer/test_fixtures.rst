@@ -1773,7 +1773,9 @@ row.
    * - Limelight XML: PSMs, peptides, bytes
      - 3,897, 2,985, 12,797,113
      - 3,903, 2,891, 11,239,398
-     - ``LimelightConverterRealTest``, ``LimelightXmlJudgeTest``
+     - ``LimelightConverterRealTest``, ``LimelightXmlJudgeTest``;
+       ``LimelightUploadLeakTest`` (its traffic bound was 12,000,000 bytes,
+       just under the old size; it is now the file's own size)
    * - schema errors of the two corrupted copies; ``truncated.xml``'s failing
        line
      - 7,794 and 7,795; 114,132
@@ -1884,6 +1886,186 @@ The script refuses a FASTA other than the committed one unless given
 the committed FASTA less one record (3,697 records) failed on its SHA-256,
 its size and its accession list, and the script exited 2 (``REFUSED``).
 
+**The tests that do not run without these files.** Measured 2026-11-27:
+``scratch/scientific-path`` was renamed aside, the 51 test classes that name
+Phase 00's outputs or a helper that reads them (``K562Run``, both
+``LimelightFixtures``, ``LimelightUploadsTest.converted``, ``RealK562``,
+``ExportTables``, ``ResultStoreContract``, ``ResultsFixtures``,
+``K562Outputs``) were run in one reactor
+(``scratch/p16/u5c/bin/t3-without-outputs.sh``, plus
+``LimelightUploadLeakTest``), and the directory was put back and checked
+against its digests. Counted from the Surefire reports: **34 classes fail;
+none skips.** Every failure names the missing file and says the test fails
+rather than skips. "With" is the class's test count with the files present;
+"Without" is what the reports show with them absent -- where a class fails in
+its set-up, the report shows one failed test for the whole class.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 46 12 24
+
+   * - Module
+     - Class
+     - With
+     - Without
+   * - ``cometgui-tools``
+     - ``PepXmlHitRemovalTest``
+     - 12
+     - 12 fail
+   * - ``cometgui-tools``
+     - ``PepXmlSearchHitReaderRealFileTest``
+     - 5
+     - 5 fail
+   * - ``cometgui-tools``
+     - ``PepXmlSetTest``
+     - 13
+     - 1 fails
+   * - ``cometgui-tools``
+     - ``PercolatorXmlPsmsTest``
+     - 12
+     - 3 fail
+   * - ``cometgui-tools``
+     - ``FakeLimelightServerTest``
+     - 4
+     - 2 fail
+   * - ``cometgui-tools``
+     - ``LimelightConverterRealTest``
+     - 9
+     - 7 fail
+   * - ``cometgui-tools``
+     - ``LimelightConverterTest``
+     - 16
+     - 6 fail
+   * - ``cometgui-tools``
+     - ``LimelightSandboxUploadTest``
+     - 5 (1 skipped, opt-in)
+     - 1 fails (the same 1 skipped)
+   * - ``cometgui-tools``
+     - ``LimelightUploadClientTest``
+     - 21
+     - 12 fail
+   * - ``cometgui-tools``
+     - ``LimelightXmlJudgeTest``
+     - 16
+     - the class fails
+   * - ``cometgui-tools``
+     - ``K562FidelityTest``
+     - 17
+     - the class fails
+   * - ``cometgui-tools``
+     - ``RealPdvFidelityTest``
+     - 2
+     - the class fails
+   * - ``cometgui-tools``
+     - ``UnrepresentableTest``
+     - 5
+     - 5 fail
+   * - ``cometgui-tools``
+     - ``PdvControllerRealPdvTest``
+     - 3
+     - the class fails
+   * - ``cometgui-tools``
+     - ``PdvFiguresRealTest``
+     - 2
+     - 2 fail
+   * - ``cometgui-tools``
+     - ``PdvMzTabExporterRealTest``
+     - 7
+     - the class fails
+   * - ``cometgui-tools``
+     - ``PdvMzTabRealPdvTest``
+     - 2
+     - the class fails
+   * - ``cometgui-results``
+     - ``RealK562Test``
+     - 14
+     - 10 fail
+   * - ``cometgui-results``
+     - ``ResultTableReaderOffsetsTest``
+     - 9
+     - 1 fails
+   * - ``cometgui-results``
+     - ``WeightsSummaryIndependentTest``
+     - 7
+     - 2 fail
+   * - ``cometgui-results``
+     - ``WeightsExportTest``
+     - 10
+     - 2 fail
+   * - ``cometgui-results``
+     - ``TableExportGateTest``
+     - 45
+     - 16 fail
+   * - ``cometgui-results``
+     - ``DiskResultStoreTest``
+     - 444
+     - 157 fail
+   * - ``cometgui-results``
+     - ``InMemoryResultStoreTest``
+     - 447
+     - 157 fail
+   * - ``cometgui-ui``
+     - ``ResultTableScratchFixturesTest``
+     - 2
+     - 1 fails
+   * - ``cometgui-ui``
+     - ``WeightsViewModelTest``
+     - 5
+     - 1 fails
+   * - ``cometgui-workflow``
+     - ``LimelightConversionsTest``
+     - 38
+     - 9 fail
+   * - ``cometgui-workflow``
+     - ``LimelightUploadsTest``
+     - 13
+     - 11 fail
+   * - ``cometgui-workflow``
+     - ``LimelightUploadLeakTest``
+     - 2
+     - 1 fails
+   * - ``cometgui-workflow``
+     - ``PdvMzTabsFidelityTest``
+     - 2
+     - 2 fail
+   * - ``cometgui-app``
+     - ``ProjectLimelightUploadPortTest``
+     - 11
+     - 11 fail (errors)
+   * - ``cometgui-app``
+     - ``ResultsCountsUiTest``
+     - 4
+     - the class fails
+   * - ``cometgui-app``
+     - ``ResultsExportUiTest``
+     - 6
+     - the class fails
+   * - ``cometgui-app``
+     - ``ResultsWeightsUiTest``
+     - 5
+     - the class fails
+
+The other 17 classes that name them pass without them:
+``CometAdapterRealBinaryTest``, ``IndependenceGuardTest``,
+``LimelightConversionRequestTest``, ``LimelightConverterCommandTest``,
+``LimelightSchemaTest``, ``MzMlSpectrumReaderTest``, ``PdvMgfWriterTest``
+(tools); ``DiskIndexInvalidationTest``, ``DiskLargeFixtureTest``,
+``LargeExportTest``, ``TableExportBehaviourTest`` (results);
+``ResultTableViewModelTest``, ``ResultsValuesTest``, ``ResultsViewModelTest``
+(ui); ``LimelightCompatibilityTest``, ``LimelightProvisioningTest``,
+``PoutForConverterTest`` (workflow).
+
+**For unit 7.** A runner has no ``scratch/scientific-path``. The
+pull-request pipeline's ``maven-verify.sh`` (``scripts/build.sh --only
+build``) runs these modules' Surefire suites, so on a runner the 34 classes
+above fail. The nightly "GUI suites" job (``scripts/ci/nightly-gui-tests.sh``,
+which names ``D-006``'s CI fixture and exits 70 today) would include
+``ResultsCountsUiTest``, ``ResultsExportUiTest`` and ``ResultsWeightsUiTest``.
+A job that runs them has to make the directory first with
+``run_scientific_path.sh`` and the tools listed above; a remade directory
+matches the pins of the tables and not those of the XML files (see "What is
+reproducible").
+
 Goldens, baselines and data
 ---------------------------
 
@@ -1953,8 +2135,10 @@ Each lists the scratch files it needs and stops when one is missing.
        2), 6e 3,903 targets and 2,735 decoys, 7a ``ms_run[2]:index=10162``
        beyond 3,007 entries, 7b the first charge disagreement
        (``ms_run[2]:index=238``), 7c the first row sharing an earlier row's
-       spectrum (``..._3_11460_3_2``, ``index=9``), 8a and 8b
-       ``UnrepresentableTest``'s PSM (``..._3_11800_3_1``). Computed by
+       spectrum (``..._3_11460_3_2``, ``index=9``), 5b the row of
+       ``PdvControllerRealPdvTest``'s first selection (``_3`` 11800 z3, row 2,
+       so PDV draws row 3), 8a and 8b ``UnrepresentableTest``'s PSM
+       (``..._3_11800_3_1``). Computed by
        ``scratch/p16/u5c/bin/pdvsim.py``, which first gave every old string
        from the old files
      - moved
