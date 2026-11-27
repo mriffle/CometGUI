@@ -805,8 +805,9 @@ every golden keyed by the fixture's digest has to be reviewed again
 What has been moved, and what moving it found
 =============================================
 
-Phase 16, unit 5a, 2026-11-13. This section is the record the unit was asked
-to keep of how it chose what the moved tests search. Everything was measured
+Phase 16, unit 5a: its first half 2026-11-13, its second half 2026-11-27.
+This section is the record the unit was asked to keep of how it chose what the
+moved tests search. Everything was measured
 on the one Linux x86-64 host, with the two pinned Comet releases and
 Percolator 3.07.1 run directly, four Comet threads.
 
@@ -823,9 +824,35 @@ typed values in ``IndexDescriptions`` and ``FastaDecoyRulesTest``. In
 verdicts of the validation corpus were run again on both Comet releases
 against the new database and none changed.
 
-**Not moved.** Everything behind ``RealComet.subset`` (``cometgui-workflow``)
-and ``RealSearch.subset`` (``cometgui-app``). They still cut the whole
-proteome's first 1,000 records. The reason is the second finding below.
+In the second half, after unit 4d: everything behind ``RealComet.subset`` in
+``cometgui-workflow`` -- ``RealAwkwardPathRunTest``, ``RealChangedInputTest``,
+``RealCometRunTest``, ``RealDecoyBlockTest`` (with ``RealComet.decoySubset``),
+``RealIdentifiersTest``, ``RealIndexCacheTest``, ``RealIndexTest``,
+``RealLimelightCompatibleRerunTest``, ``RealLimelightConversionTest``,
+``RealMergeMismatchTest``, ``RealMergeRowLossTest``, ``RealPathParameterTest``,
+``RealPercolatorRerunTest``, ``RealPercolatorRunTest``, ``RealStepTest`` and
+``SealFailureRunTest`` -- with the workflow's ``IndexHeaders``, ``RealComet``
+now serving unit 4d's ``IdentifiedOnlyCut``; and everything behind
+``RealSearch.subset`` in ``cometgui-app`` -- ``GateWorld`` and
+``RealProvenanceGateTest``, ``RealRunUiTest``, ``LimelightConversionUiTest``,
+``LimelightRerunUiTest``, ``LimelightUploadUiTest``,
+``NetworkUnavailableUiTest``, ``PdvFirstUseUiTest``, ``PdvLiveWindowUiTest``,
+``PercolatorRerunUiTest`` and ``ProvenanceSectionUiTest``. The harnesses
+``verify-percolator-gates.sh``, ``verify-provenance-ui-gates.sh`` and
+``verify-workflow-gates.sh`` follow them. Every count those tests pin was
+taken again from both Comet releases run directly, each script first giving
+the old value on the old input, and every merged-PIN count is the per-file
+rows less the rows Comet repeats, found by the test's own code and equal to
+the run's record. The tests that convert search at five results per spectrum
+and convert through the merge's copies.
+
+**Not moved by unit 5a.** The tests that cancel a search and the helpers that
+give them the whole proteome, ``RealComet.proteome`` and
+``RealSearch.proteome`` (``RealCancellationTest``, ``RealCancelUiTest``, the
+cancelled runs of ``ProvenanceSectionUiTest`` and ``RealProvenanceGateTest``):
+part 5b. Phase 00's search outputs and the tests that read them: part 5c. The
+end-to-end tiers, the goldens and the suites graded against the fixture: part
+5d. The other documents that quote the old numbers: part 5e.
 
 **What the moved tests search.** Not the whole committed file and not its
 first records: the first 500 records of the committed file, in its order and
@@ -834,14 +861,35 @@ SHA-256 ``c12a0261c8ae410cbaf7d5060e23a53c7d9a6d7f628d28422f102a09d978088e``.
 Each helper holds the committed file to the digest, size and record count the
 accession list's header pins, and the cut to that digest.
 
-.. warning::
+.. admonition:: Tier 1's ruling on the cut, confirmed 2026-11-26
 
-   That cut holds only proteins these spectra identify. A search of it is the
-   over-filtered search the acceptance check exists to refuse. It was chosen
-   for tests that prove files, counts and records, never a rate of
-   identification, and it is one agent's choice under a ruling that asked for
-   a cut "by measured test time"; the phase orchestrator and tier 1 have not
-   confirmed it.
+   **What it is.** The first 500 records of the committed FASTA that
+   ``accessions.tsv`` marks ``identified``, in the file's order and byte for
+   byte. It is derived from the committed file and pinned by its digest; it
+   changes neither the fixture nor its acceptance check, whose floors are
+   graded on the whole committed FASTA.
+
+   **What it may be used for.** Tests that prove files, records, parsing,
+   command lines, parameters, and counts pinned as regression values. The
+   tests that convert to Limelight XML search it at **five results per
+   spectrum**, and the cut keeps ``P38159`` and ``Q96E39``: scan 11483 of
+   ``K562_3`` is left out at the merge (unit 4d, ``R-CMT-06``) and the
+   conversion succeeds, which those tests now exercise.
+
+   **What it must never be used for.** A claim about a rate: identifications
+   at an FDR as a measure of quality, q-value calibration, a comparison with
+   the acceptance check's floors, or a golden a user or the scientific-path
+   report reads. A test that needs a rate searches the **whole committed
+   FASTA**, with its time measured and recorded.
+
+   **Why.** The proteins were chosen because these spectra identify them, so
+   a count at 1% on this cut describes the choice, not the search: 796 to 832
+   PSMs at 1% on the cut, against 162 for the committed file's first 500
+   records in order (the table below). No figure from the cut is to be cited
+   as how well CometGUI identifies. The helpers that serve it --
+   ``FixtureFasta`` (tools and parameters), ``IdentifiedOnlyCut`` and
+   ``RealComet.subset`` (workflow), ``RealSearch.subset`` (application) --
+   say so in their documentation.
 
 **Why not a simpler cut.** The ruling was that the modules' ``verify`` must
 not grow and that no test's bound may be lowered. One test,
@@ -949,12 +997,33 @@ and 7, both releases' PINs): 2.5 to 3.5 s on the chosen cut with one run of
      - 0.12
      - 0.13
      - 7, 0
+   * - ``cometgui-workflow`` (17 classes, second half)
+     - 255.1, 254.4
+     - 257.6, 258.9
+     - 79, 0
+   * - ``cometgui-app`` (10 classes, second half)
+     - 392.0, 393.9
+     - 398.7, 396.4
+     - 47, 0
+
+The second half's figures are two runs each, before at ``5dc438c`` and after,
+each in a ``git archive`` copy of its commit with nothing else running. The
+workflow classes grow by about 3.5 s (1.4%) and the application's by about
+4.6 s (1.2%). The classes that gain are those that run Percolator several
+times or convert: Percolator 3.07.1 at five results takes 1.7 to 1.9 s on the
+cut against 1.4 to 1.5 s on the proteome's first 1,000 records (the table
+above), and a run that converts now writes the merge's pepXML copies. Within
+the ruling that fixes the cut, nothing would remove it.
 
 **First finding: the helper that makes a target-decoy FASTA split records at
 every** ``>``. The committed file holds ``DNA dC->dU-editing enzyme
 APOBEC-3H`` (``Q6NTF7``), which that split turned into two records, one with
 no sequence. The three copies of the helper now split where a line begins
-with ``>``. On the old input both give the same bytes.
+with ``>``. On the old input both give the same bytes. The second half gave
+the workflow's copy, ``RealComet.decoySubset``, the same split. ``Q6NTF7`` is
+a background record, not in the cut, so on the cut both splits give the same
+bytes as well (``1030b29d...``); the split matters only to a cut that holds
+it.
 
 **Second finding: Comet lists one candidate twice for a spectrum, and converter
 v2.8.1 refused the run.** With five results per spectrum and any FASTA that
@@ -969,7 +1038,12 @@ same reported peptide". The cause is Comet, not the product and not the
 FASTA. At the time three workflow tests that convert five-result runs passed
 only because the whole proteome's first 1,000 records hold neither protein,
 and on the cut all three were refused; the unit stopped and put the question
-up.
+up. Since unit 4d those three -- ``RealLimelightConversionTest``,
+``RealLimelightCompatibleRerunTest`` and
+``RealIdentifiersTest.theEarlierRunIsStillConverted`` -- and the application's
+Limelight tests search the cut at five results and convert; where the merge
+left a row out, the converter is given its copies in ``inputs/pepxml/``, which
+``RealLimelightConversionTest`` and ``LimelightConversionUiTest`` assert.
 
 **What became of it.** The owner ruled on 2026-11-26 that CometGUI keeps the
 first instance, before Percolator (specification revision 22, ``R-CMT-06``;
@@ -1018,9 +1092,10 @@ real-binary test of the rule, ``RealRepeatedRowsTest``, searches this cut at
 five results with both releases, converts, and names the one row; the tools
 module's merge of the cut holds 3,543 + 2,906 - 1 = 6,448 rows (3,519 target).
 
-On the cut, the workflow classes that needed no change of a pinned value ran
-in 111.2 s against 107.8 s before (one run each), so "does not grow" is shown
-for the two moved modules and not for the workflow.
+When the first half stopped, the workflow classes that needed no change of a
+pinned value ran on the cut in 111.2 s against 107.8 s before (one run each).
+The second half's measurement of every moved class is in the table of the
+affected classes' time above.
 
 .. _dev-test-fixtures-touches:
 
