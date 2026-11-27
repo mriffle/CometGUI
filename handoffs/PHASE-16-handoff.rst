@@ -24,20 +24,19 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-27 17:05, the fourth orchestrator** (dispatched by
-   tier 1 at ``ee5d3cc``). Accepted: 1, 2, 3, 3b, 4, 4c, **4d**
-   (``ba19ddf``), **5a** (``6d1b2b5``), **4e** (``d4a8053``), **5b**
-   (``23d858b``), **4f** (``5166549``, after tier 1's ruling: specification
-   revision 24's ``R-PROV-01``). **In progress: unit 4g** (Percolator 4.00
-   and 4.00.01 recorded as not adopted, the owner's answer of 2026-11-27),
-   one agent, ``_build/p16u4g/``; not accepted. Then 5c (brief ready), 5d,
-   5e, 6 to 16. The owner answered all three open questions on 2026-11-27
-   (the brief, *The owner's answers*); where each is placed is in the work
-   log. Nothing pushed since ``phase16/raw-trial-1``. A fresh session reads
-   the work log's *Current state* first. The section *The third
-   orchestrator, 2026-11-26 to 27* below is that orchestrator's summary;
-   everything after it is the pause record of 2026-11-14, kept as history:
-   where it says 5a is partial or E5 is open, that is no longer true.
+   **True now -- 2026-11-27 18:40, the fourth orchestrator, STOPPED at a
+   unit boundary** (its own context ran short). Accepted: 1, 2, 3, 3b, 4,
+   4c, **4d** (``ba19ddf``), **5a** (``6d1b2b5``), **4e** (``d4a8053``),
+   **5b** (``23d858b``), **4f** (``5166549``; specification revision 24's
+   ``R-PROV-01``), **4g** (``3c67704``; Percolator 4.00 and 4.00.01 not
+   adopted, ``pipeline`` green). Nothing running, nothing uncommitted, no
+   injection in place, nothing pushed since ``phase16/raw-trial-1``. **Next:
+   unit 5c** (brief ready, ``scratch/p16/orch/briefs/u5c.txt``), then 5d,
+   5e, 6 to 16. The owner's answers of 2026-11-27 are placed (unit 12 the
+   Limelight page; unit 14 ``D-009``). A fresh session reads the work log's
+   *Current state* first. The section *The third orchestrator, 2026-11-26
+   to 27* below is that orchestrator's summary; everything after it is the
+   pause record of 2026-11-14, kept as history.
 
 .. contents:: Contents
    :depth: 2

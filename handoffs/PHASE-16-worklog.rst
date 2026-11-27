@@ -261,28 +261,32 @@ stays and unit 12 documents it; Percolator 4.00 not adopted, unit 4g;
 ``D-009`` decided, unit 14); see the end of *Blockers escalated*.
 
 **Accepted:** units 1, 2, 3, 3b, 4, 4c, 4d (``ba19ddf``), 5a (``6d1b2b5``),
-4e (``d4a8053``), 5b (``23d858b``), **4f** (``5166549``).
+4e (``d4a8053``), 5b (``23d858b``), **4f** (``5166549``), **4g**
+(``3c67704``).
 
-**In progress:** **4g** (Percolator 4.00 and 4.00.01 recorded as not
-adopted, the owner's answer), one fresh agent, brief
-``_build/p16-orch/briefs/u4g.txt``, report ``_build/p16u4g/REPORT.txt``.
+**STOPPED at a unit boundary** (2026-11-27 18:40): the fourth
+orchestrator's own context ran short. Nothing running, nothing uncommitted,
+no injection in place.
 
 **Not started, in order:** 5c (brief brought up to date on 2026-11-27,
 ``_build/p16-orch/briefs/u5c.txt``; the 2026-11-13 draft kept beside it as
-``u5c.2026-11-13.txt``), 5d, 5e, 6, 7, 8 to 16, with **4g** (Percolator 4.00 not adopted, the owner's
-answer) after 4f and before 5c. Tier 1 ruled 5c's open point in advance: if the
+``u5c.2026-11-13.txt``), 5d, 5e, 6, 7, 8 to 16. Tier 1 ruled 5c's open point in advance: if the
 feasibility script meets Comet's repeated row at five results, the script
 applies ``R-CMT-06``'s drop (revision 23's key) before Percolator and
 records the rows dropped, as a recorded change of the script; its results
-setting does not change. The 5c brief is amended to say so before dispatch.
+setting does not change. The 5c brief says so (amended 2026-11-27; a copy
+is also at ``scratch/p16/orch/briefs/u5c.txt``).
 
 **Pushed by this phase:** one branch, ``phase16/raw-trial-1``, by the first
 orchestrator. Nothing since. No runner run is in flight.
 
 **If you are a fresh session:** check ``git status`` and every
-``INJECTION-IN-PROGRESS.txt`` under ``_build/`` first (``_build/p16u4f/``
-included); then 4g: what its agent committed against its row and brief, signed off with the reactor,
-``pipeline`` green and its placeholder refusal red; then 5c.
+``INJECTION-IN-PROGRESS.txt`` under ``_build/`` first; then dispatch **5c**
+from ``scratch/p16/orch/briefs/u5c.txt`` (one fresh agent; read the brief
+against 5c's row, P16-8 and tier 1's ruling on the script first), sign it
+off as its brief says, and remove ``scratch/scientific-path.whole-proteome/``
+only after acceptance; then 5d, 5e, 6 to 16. The ``pipeline`` control is
+green since 4g and is counted again.
 
 How the remaining units are briefed (what the briefs hold beyond the rows)
 --------------------------------------------------------------------------
@@ -732,7 +736,7 @@ Work units
        reason and the date the brief gives; ``pipeline`` shown green on it
        and its refusal of a placeholder reason still red.
      - ``R-TEST-08``; the owner's answer of 2026-11-27
-     - not started; after 4f
+     - **Accepted 2026-11-27** at ``3c67704``. See *Unit 4g* below.
    * - 4
      - **Residue B, install and tools.** The probe's message for a non-zero
        exit carries the status; a failed install's reason survives a restart;
@@ -2288,6 +2292,56 @@ cores, in ``failedRun``.
 **Noted, not changed:** the ``provenanceui`` control 4a's pattern matches
 ``failedRun``'s words only when the invocations overlap; it still bites
 through ``cancelledRun`` (round 2's run of its defect: both red).
+
+Unit 4g -- Percolator 4.00 and 4.00.01 recorded as not adopted (accepted 2026-11-27)
+-------------------------------------------------------------------------------------
+
+One fresh agent, one round. Commits ``33cf0f7``, ``625845a``, ``3c67704``;
+brief ``scratch/p16/orch/briefs/u4g.txt``; report ``_build/p16u4g/REPORT.txt``.
+No Java, POM, ``manifests/tools.json`` or ``manifest_verify.py`` change.
+
+**What landed.** Two entries in ``scripts/ci/manifest/not-adopted.json``
+(``percolator/percolator`` ``rel-4-00`` and ``rel-4-00-01``, dated
+2026-11-27), each reason carrying the owner's four facts, checked by the
+agent at their sources on GitHub's API: the owner's decision; no XML output
+(``src/ChangeLog`` at ``rel-4-00``, line 26: "-Q/--pepxml-output has
+written nothing since the XML output was removed"), so never the Limelight
+converter; changed SVM training (the ``rel-4-00`` release notes: "default
+results differ slightly from 3.09"); to be revisited after the release.
+**A self-test gap closed:** the manifest self-test stayed green with the
+40-character reason rule removed (every placeholder is also shorter than
+40), so two boundary cases were added (39 characters refused, 40 honoured)
+and the ``manifest`` control's floor raised **30 to 32** (a raise, recorded
+in its floor history). The placeholder set is an equivalent mutant (made
+redundant by the length rule); left, as the verification's rules are not
+the unit's. ``testing.rst`` records the two entries and 32 cases. The
+list's comment and the verifier's docstring keep "Empty is the correct
+state" -- they state the aim, not the content; left as they are.
+
+**What I ran and saw myself** (at ``3c67704``):
+
+* The diff: the two entries, the two self-test cases, the floor and its
+  history, the page. Nothing else.
+* ``nightly-manifest-verify.sh`` on the committed list, real manifest,
+  network: exit 0, both releases "seen, deliberately not adopted", then
+  "VERIFIED -- all 63 record(s) and member(s) match upstream". On a copy
+  with the first entry's reason ``TBD``: exit 2, "the reason 'TBD' is
+  missing, a placeholder or shorter than 40 characters".
+* **Injection, production script** (``manifest_verify.py``: the length rule
+  off by one, ``< MIN_REASON_CHARS - 1``; injection file first, ``sha256sum
+  -c`` FAILED while in, restored OK): the self-test exit 7, "FAIL  a
+  not-adopted entry whose reason is 39 characters ... expected exit 2, got
+  0", 1 of 32. Restored: 32 of 32.
+* ``--jobs 4 --only`` pipeline, manifest, docs, traceability, flakiness,
+  quality, workflows: **7 passed, 0 failed, 1799 s** (pipeline 31 steps in
+  1685 s, manifest 32). Then ``--only hardening`` alone: 35 of 35, 600 s.
+
+**The** ``pipeline`` **control is green from here on.** Lines earlier in this
+log that say it is red on Percolator 4.00 are history.
+
+**For unit 12** (the agent's note): ``docs/percolator.rst`` calls 3.09 "the
+newest"; it should say the newest CometGUI offers, and that 4.00 and 4.00.1
+exist upstream and are not offered in this release.
 
 The outage (2026-11-13)
 -----------------------
