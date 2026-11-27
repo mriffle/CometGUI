@@ -72,7 +72,8 @@ import org.cometgui.provenance.json.JsonValue;
  *       golden a user reads. A test that needs a rate searches the whole committed FASTA.
  *   <li>{@link #committed}: the whole committed fixture FASTA, held to its accession list's pins,
  *       for the one test that cancels a search ({@code RealCancellationTest}); the search is made
- *       to last by {@link #lasting} -- search settings, never a larger database (Phase 16 part 5b).
+ *       to last by {@link #lasting} -- a search setting, never a larger database (Phase 16 part
+ *       5b).
  * </ul>
  *
  * <p>Phase 00's {@code .pep.xml}/{@code .pin} leftovers in {@code scratch/fixture} are never read
@@ -117,20 +118,16 @@ final class RealComet {
             "1030b29dd80c3d6248fba69cf05509aece28cde0da3a695bb0bc5e5480df3d77";
 
     /**
-     * The search settings that make a search of the committed FASTA last long enough to be
-     * cancelled while Comet is searching: semi-specific digestion and a precursor window of 3 amu
-     * either side. With one thread, Comet 2026.03.0 searches one K562 file this way for about 50 s
-     * after it prints {@code Load spectra:} (the window measured in {@code
+     * The search setting that makes a search of the committed FASTA last long enough to be
+     * cancelled while Comet is searching: no enzyme rule ({@code search_enzyme_number = 0}, Comet's
+     * {@code Cut_everywhere}), so every sub-sequence in the mass and length ranges is a candidate.
+     * With one thread, Comet 2026.03.0 searches one K562 file this way for about 29 s after it
+     * prints {@code Load spectra:} (29.0 to 29.8 s in ten runs, on all cores and on two; {@code
      * docs/developer/test_fixtures.rst}, "The tests that cancel a search"), where the release's own
-     * settings take about 6 s. Settings the parameter model accepts and the pre-run checks
+     * trypsin takes about 6.4 s. A setting the parameter model accepts and the pre-run checks
      * validate; never a sleep, a stand-in binary or a larger database.
      */
-    static final Map<String, String> LASTING =
-            Map.of(
-                    "num_enzyme_termini", "1",
-                    "peptide_mass_units", "0",
-                    "peptide_mass_tolerance_lower", "-3.0",
-                    "peptide_mass_tolerance_upper", "3.0");
+    static final Map<String, String> LASTING = Map.of("search_enzyme_number", "0");
 
     static final BuildIdentity BUILD =
             BuildIdentity.of("0.1.0-test", "0".repeat(40), Instant.parse("2026-10-06T00:00:00Z"));
@@ -304,7 +301,7 @@ final class RealComet {
      * A model with {@link #LASTING} applied.
      *
      * @param model the model
-     * @return the model, searching semi-specifically within 3 amu
+     * @return the model, searching with no enzyme rule
      */
     static CometParameters lasting(CometParameters model) {
         CometParameters lasting = model;
@@ -333,7 +330,7 @@ final class RealComet {
                 }
             }
         }
-        assertEquals(new TreeMap<>(LASTING), written, "the lasting settings in " + cometParams);
+        assertEquals(new TreeMap<>(LASTING), written, "the lasting setting in " + cometParams);
     }
 
     /**

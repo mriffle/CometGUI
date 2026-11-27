@@ -56,13 +56,13 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Cancel through the interface ({@code AC-WF-05} in the interface): the real Comet 2026.03.0
- * searching one K562 file against the whole committed fixture FASTA with one thread and the
- * settings that make it last ({@link RealSearch#LASTING}, entered in the Essentials view: about 50
- * s of searching, the search unit 6's gate-7 test cancels) is caught searching (its own {@code Load
- * spectra:} line, never a delay), and Cancel is pressed. The {@code comet.params} Comet was given
- * is held to those settings. Comet and every descendant are dead by pid, the stepper shows Comet
- * cancelled, the outcome says so, and the rerun preview offers a retry from the cancelled step. Had
- * Comet finished before Cancel reached it, the stepper would not show it cancelled.
+ * searching one K562 file against the whole committed fixture FASTA with one thread and the setting
+ * that makes it last ({@link RealSearch#LASTING}, no enzyme rule, chosen in the Essentials view:
+ * about 29 s of searching, the search unit 6's gate-7 test cancels) is caught searching (its own
+ * {@code Load spectra:} line, never a delay), and Cancel is pressed. The {@code comet.params} Comet
+ * was given is held to that setting. Comet and every descendant are dead by pid, the stepper shows
+ * Comet cancelled, the outcome says so, and the rerun preview offers a retry from the cancelled
+ * step. Had Comet finished before Cancel reached it, the stepper would not show it cancelled.
  *
  * <p>Files read outside this module: see {@link RealSearch} and {@link RealPercolators} (a run
  * includes Percolator since Phase 09, so the Tool Manager offers the staged, probed 3.07.1; this

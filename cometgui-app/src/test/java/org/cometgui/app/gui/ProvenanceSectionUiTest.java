@@ -125,8 +125,8 @@ import org.junit.jupiter.api.io.TempDir;
  * scratch/phase05/artefacts/rel-3-07-01__percolator-noxml-ubuntu-portable.zip}; all already read by
  * the existing GUI tests. Wall time about 45 seconds: one real search of the identified-only cut
  * ({@code RealSearch.subset}, not for rates), one of the whole committed FASTA cancelled once Comet
- * has loaded its spectra -- made to last by {@link RealSearch#LASTING}, entered in the Essentials
- * view, and held to them in the {@code comet.params} Comet was given -- and one that fails on the
+ * has loaded its spectra -- made to last by {@link RealSearch#LASTING}, chosen in the Essentials
+ * view, and held to it in the {@code comet.params} Comet was given -- and one that fails on the
  * damaged file.
  */
 @EnabledOnOs(

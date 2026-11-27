@@ -59,13 +59,13 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <p>The search is made long enough to be caught running by its SETTINGS, never by a larger
  * database or a delay: the whole committed fixture FASTA with {@code num_threads = 1} and {@link
- * RealComet#LASTING} (semi-specific digestion, a precursor window of 3 amu either side), which
- * Comet searches for about 50 s after printing {@code Load spectra:} ({@code
- * docs/developer/test_fixtures.rst}, "The tests that cancel a search"). The run's own {@code
- * comet.params} is held to those settings. The test waits on observable state -- Comet's {@code
- * Load spectra:} line reaching the console and the stage log, after which it is searching -- never
- * on a fixed delay; and it fails if Comet had finished by the time the cancellation reached it (the
- * step would not be cancelled, Comet's exit would be 0 and its outputs complete).
+ * RealComet#LASTING} (no enzyme rule: {@code search_enzyme_number = 0}), which Comet searches for
+ * about 29 s after printing {@code Load spectra:} ({@code docs/developer/test_fixtures.rst}, "The
+ * tests that cancel a search"). The run's own {@code comet.params} is held to that setting. The
+ * test waits on observable state -- Comet's {@code Load spectra:} line reaching the console and the
+ * stage log, after which it is searching -- never on a fixed delay; and it fails if Comet had
+ * finished by the time the cancellation reached it (the step would not be cancelled, Comet's exit
+ * would be 0 and its outputs complete).
  */
 @EnabledOnOs(
         value = OS.LINUX,

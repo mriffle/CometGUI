@@ -314,23 +314,14 @@ final class ParameterEditorApp {
     }
 
     /**
-     * Enters {@link RealSearch#LASTING} in the Essentials view, as a user would: the precursor
-     * window 3 amu either side and semi-specific digestion. The Essentials view must be showing.
-     * What reaches Comet is held to {@link RealSearch#LASTING} by {@link RealSearch#assertLasting}.
+     * Enters {@link RealSearch#LASTING} in the Essentials view, as a user would: the search enzyme
+     * {@code 0. Cut_everywhere}, no enzyme rule. The Essentials view must be showing. What reaches
+     * Comet is held to {@link RealSearch#LASTING} by {@link RealSearch#assertLasting}.
      *
      * @param driver the driver
      */
     static void enterLasting(FxUiDriver driver) {
-        enter(
-                driver,
-                "ess-peptide_mass_tolerance_lower",
-                RealSearch.LASTING.get("peptide_mass_tolerance_lower"));
-        enter(
-                driver,
-                "ess-peptide_mass_tolerance_upper",
-                RealSearch.LASTING.get("peptide_mass_tolerance_upper"));
-        choose(driver, "ess-peptide_mass_units", "amu (daltons)");
-        choose(driver, "ess-num_enzyme_termini", "Semi-specific: at least one terminus");
+        choose(driver, "ess-search_enzyme_number", "0. Cut_everywhere");
     }
 
     /**

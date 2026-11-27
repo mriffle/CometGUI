@@ -62,7 +62,7 @@ import org.cometgui.tools.process.StartedProcess;
  * #proteome}; Phase 16 part 5d). A missing or changed input FAILS the test; nothing skips.
  *
  * <p>The tests that cancel a search search the whole committed FASTA ({@link #committed}) with
- * {@link #LASTING}: settings that make Comet search long enough to be caught searching, never a
+ * {@link #LASTING}: a setting that makes Comet search long enough to be caught searching, never a
  * larger database or a delay (Phase 16 part 5b).
  *
  * <p>{@link #subset} is <strong>the identified-only cut -- NOT FOR RATES</strong>: the first
@@ -130,20 +130,17 @@ public final class RealSearch {
             "c12a0261c8ae410cbaf7d5060e23a53c7d9a6d7f628d28422f102a09d978088e";
 
     /**
-     * The search settings that make a search of the committed FASTA last long enough to be
-     * cancelled while Comet is searching: semi-specific digestion and a precursor window of 3 amu
-     * either side. With one thread, Comet 2026.03.0 searches one K562 file this way for about 50 s
-     * after it prints {@code Load spectra:} (the window measured in {@code
+     * The search setting that makes a search of the committed FASTA last long enough to be
+     * cancelled while Comet is searching: no enzyme rule ({@code search_enzyme_number = 0}, Comet's
+     * {@code Cut_everywhere}), so every sub-sequence in the mass and length ranges is a candidate.
+     * With one thread, Comet 2026.03.0 searches one K562 file this way for about 29 s after it
+     * prints {@code Load spectra:} (29.0 to 29.8 s in ten runs, on all cores and on two; {@code
      * docs/developer/test_fixtures.rst}, "The tests that cancel a search"), where the release's own
-     * settings take about 6 s. Settings the parameter model accepts and validates, entered in the
-     * GUI tests through the Essentials view; never a sleep, a stand-in binary or a larger database.
+     * trypsin takes about 6.4 s. A setting the parameter model accepts and validates, chosen in the
+     * GUI tests in the Essentials view -- one choice, so a GUI test pays for one action; never a
+     * sleep, a stand-in binary or a larger database.
      */
-    public static final Map<String, String> LASTING =
-            Map.of(
-                    "num_enzyme_termini", "1",
-                    "peptide_mass_units", "0",
-                    "peptide_mass_tolerance_lower", "-3.0",
-                    "peptide_mass_tolerance_upper", "3.0");
+    public static final Map<String, String> LASTING = Map.of("search_enzyme_number", "0");
 
     private RealSearch() {}
 
@@ -283,7 +280,7 @@ public final class RealSearch {
      * A model with {@link #LASTING} applied, as the user's own values.
      *
      * @param model the model
-     * @return the model, searching semi-specifically within 3 amu
+     * @return the model, searching with no enzyme rule
      */
     public static CometParameters lasting(CometParameters model) {
         CometParameters lasting = model;
@@ -301,8 +298,7 @@ public final class RealSearch {
      * @throws IOException if the file cannot be read
      */
     public static void assertLasting(List<String> argv) throws IOException {
-        assertEquals(
-                new TreeMap<>(LASTING), lastingIn(argv), () -> "the lasting settings: " + argv);
+        assertEquals(new TreeMap<>(LASTING), lastingIn(argv), () -> "the lasting setting: " + argv);
     }
 
     /**
@@ -316,7 +312,7 @@ public final class RealSearch {
         assertEquals(
                 new TreeMap<>(LASTING),
                 lastingIn(cometParams),
-                "the lasting settings in " + cometParams);
+                "the lasting setting in " + cometParams);
     }
 
     /**
