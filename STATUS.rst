@@ -5125,6 +5125,18 @@ Change log
      - Entry
    * - 2026-11-27
      - 16
+     - **Unit 4f stopped for a ruling; tier 1 ruled option A.** The fourth
+       orchestrator found ``RealProvenanceGateTest.failedRun`` red on fewer
+       than eight cores because it reads ``partial`` per invocation while
+       the product marks every output of a failed step partial. Tier 1 ruled
+       per step (specification revision 24, ``R-PROV-01``: the file record
+       does not depend on order or concurrency, ``R-CMT-05``; each
+       invocation's status stays recorded); conditions in the brief, *Tier
+       1's ruling on unit 4f*. 5c waits for 4f; its feasibility script
+       applies ``R-CMT-06``'s drop if it meets the repeated row. ``main``
+       pushed with the orchestrator's two records.
+   * - 2026-11-27
+     - 16
      - **Third orchestrator stopped at a unit boundary, its context short.**
        Accepted by tier 2 (tier 1 has read none of the diffs yet): 4d
        (``R-CMT-06``'s drop; sign-off ``5dc438c``), 5a's second half

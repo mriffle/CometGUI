@@ -5,9 +5,9 @@ CometGUI: Comet + Percolator Desktop Workflow -- Implementation Specification
 ##############################################################################
 
 :Status: Implementation-ready design specification
-:Revision: 23
+:Revision: 24
 :Revision date: 2026-11-27
-:Supersedes: Revision 22, 2026-11-26
+:Supersedes: Revision 23, 2026-11-27
 :Target application: Cross-platform Java desktop application
 :Primary source base: Noble-Lab CasanovoGUI (GPL-3.0). Derivation approved 2026-08-29 (``D-001``)
 :Licence: **GPL-3.0** -- decided 2026-08-29 (``D-001``, ``D-008``)
@@ -33,6 +33,15 @@ Revision History
    * - Rev
      - Date
      - Summary
+   * - 24
+     - 2026-11-27
+     - ``R-PROV-01`` says what ``partial`` means: every output of a step that
+       did not succeed, whether or not the invocation that wrote it exited 0.
+       Each invocation's own status and exit are recorded beside it, so the
+       record says which per-file search finished, and the record is the
+       same whatever the order or concurrency (``R-CMT-05``). Ruled by tier
+       1 for Phase 16's unit 4f, where a test read it per invocation and was
+       red on two cores.
    * - 23
      - 2026-11-27
      - ``R-CMT-06``'s repeat is also the same label: a target row and a decoy
@@ -2592,6 +2601,16 @@ MD5; and SHA-256.
     memory. Output files shall be hashed only after the producing process has
     closed them. Partial files from failed or cancelled stages may be hashed
     but shall be marked ``partial``.
+
+    ``partial`` is a property of the step, not of the file: **every output
+    of a step that did not succeed is marked** ``partial``, including a whole
+    file written by a per-file invocation that exited 0 before another
+    invocation of the same step failed or was cancelled. It means "not to be
+    used as a result of this run", not "known to be truncated". Each
+    invocation's own status and exit are recorded in the tool provenance
+    beside it, so a reader can see which per-file search finished. The file
+    record therefore does not depend on the order in which invocations ran
+    or on how many ran at once (``R-CMT-05``); a retry reruns the whole step.
 
 ``R-PROV-02``
     An input-hash cache keyed by canonical path, size, modification time and,

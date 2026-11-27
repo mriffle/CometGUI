@@ -69,7 +69,7 @@ Read them properly, not by grep.
 #. ``phases/PHASE-16-release.rst`` -- your scope, the launcher warning at its
    head, *The CI fixture*, *The Thermo RAW fixture*, and the **nine** exit-gate
    items. That gate is the standard; you may not weaken any part.
-#. ``specification.rst`` (revision 23) -- every ``R-DOC`` rule, ``R-SEC-01``,
+#. ``specification.rst`` (revision 24) -- every ``R-DOC`` rule, ``R-SEC-01``,
    ``R-TEST-02``, ``R-TEST-07``, the Definition of Done, the platform tiers,
    and ``AC-DOC-01``, ``AC-DOC-02``, ``AC-REL-01``..``03``,
    ``AC-UX-01``..``06``, ``AC-TST-02``, ``AC-TST-07``, ``AC-TST-10``,
@@ -625,3 +625,43 @@ Your first job is **unit 4f** (``P16-13``), as the work log places it.
 
    If you reach a unit that cannot proceed without one of these answers,
    bring the work log up to date and end your turn saying exactly that.
+
+.. _p16b-answers-4f:
+
+Tier 1's ruling on unit 4f -- 2026-11-27
+========================================
+
+**Option A: per step, as the product does.** Specification revision 24
+writes it into ``R-PROV-01``: every output of a step that did not succeed is
+marked ``partial``, including a whole file an exit-0 invocation wrote;
+``partial`` means "not to be used as a result of this run", not "known to be
+truncated"; each invocation's own status and exit stay in the tool
+provenance. Why: the file record must not depend on core count or order
+(``R-CMT-05``); Phase 08's ``P8-12``, the engine pages and the
+release-critical ``RunFailurePathTest`` already hold this reading; a retry
+reruns the whole step, so a per-invocation status would serve nothing; and
+option B could record a file an earlier attempt left as a complete output.
+
+Unit 4f's acceptance conditions:
+
+#. ``RealProvenanceGateTest.failedRun`` derives what it expects from the
+   step's outcome, not from the invocation record, and still asserts each
+   invocation's own status and exit as recorded (``k562_3`` completed or
+   cancelled by order, ``damaged`` failed). It is green under
+   ``taskset -c 0-1``, ``0-3`` and unconfined -- five runs each, recorded.
+#. An engine test with a fixed concurrency bound runs both orders (serial,
+   and overlapping) and shows the file record identical in both while the
+   invocation records differ.
+#. ``testing.rst``'s gate-4 row, the ``ProvenanceStatus`` wording ("not
+   whole") and any page that says otherwise are brought to revision 24's
+   words. The user page on provenance says plainly what ``partial`` means.
+#. An injection into production code -- ``RunExecution.conclude`` taking
+   each file's status from an invocation -- turns the new engine test red.
+   No production change is otherwise expected; if one is needed, say why.
+
+**Unit 5c waits for 4f**, one unit at a time as always. One ruling for it in
+advance: if Phase 00's feasibility script, rerun on the committed FASTA with
+five results per spectrum, meets the row Comet repeats, the script applies
+``R-CMT-06``'s drop (revision 23's key) before Percolator and records the
+rows it dropped, as the product does. That is a change of the script,
+recorded as one, not a reason to change its results setting.
