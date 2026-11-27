@@ -748,8 +748,8 @@ class RealProvenanceGateTest {
         @Test
         @DisplayName(
                 "a damaged spectrum file Comet aborts on: the run is failed, its stage shows the"
-                        + " exit status, and every output of the failed Comet step is marked partial,"
-                        + " whatever its own invocation's status")
+                        + " exit status, and every output of the failed Comet step is marked"
+                        + " partial, whatever its own invocation's status")
         void failedRun()
                 throws IOException,
                         InterruptedException,
