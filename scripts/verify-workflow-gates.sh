@@ -118,7 +118,8 @@
 #   * The GUI half of Run (Phase 08 unit 7) -- that is control H7 of
 #     scripts/verify-param-ui-gates.sh, and is not repeated here.
 #   * The real-binary cancellation test (RealCancellationTest): with
-#     cancellation broken the real Comet searches the whole proteome to its end,
+#     cancellation broken the real Comet runs its search -- the committed
+#     fixture FASTA, made to last by a search setting -- to its end, about 30 s,
 #     which is not bounded by a timeout the test owns.  Item 7 is graded on the
 #     fake-Comet process-tree test, which is.
 #   * Storage (schema versions, the project lock) and unit 7b's path-parameter
@@ -127,11 +128,11 @@
 # WHERE IT WORKS.  Never in the working tree.  It extracts `git archive HEAD`
 # into _build/workflow-gate-sandbox and damages that.  `git archive HEAD` is the
 # COMMITTED tree: uncommitted changes under cometgui-*/src, scripts/ or a POM
-# are reported loudly.  scratch/ (the pinned Comet binaries, the K562 mzML and
-# the proteome, all gitignored, D-006) is symlinked in read-only use -- the
-# proteome only for RealCancellationTest, which no control grades; every other
-# real test searches the identified-only cut of the committed fixture FASTA,
-# which git archive HEAD carries (RealComet.subset, Phase 16 unit 5a) -- the real
+# are reported loudly.  scratch/ (the pinned Comet binaries and the K562 mzML,
+# all gitignored, D-006) is symlinked in read-only use; the real tests search
+# the identified-only cut of the committed fixture FASTA, which git archive HEAD
+# carries (RealComet.subset, Phase 16 unit 5a), or for RealCancellationTest,
+# which no control grades, the whole committed file (Phase 16 unit 5b) -- the real
 # tests stage copies into their own temporary directories and fail rather than
 # skip without it.  Every test JVM's java.io.tmpdir is a directory INSIDE the
 # sandbox (through cometgui.surefire.extraArgLine, which none of the three

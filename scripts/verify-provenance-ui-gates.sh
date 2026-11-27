@@ -238,8 +238,10 @@ readonly LOGS="${ROOT}/_build/provenance-ui-gate-logs"
 # Percolator and the converter from scratch/phase05/artefacts as a loopback
 # mirror and searches the K562 files; ProvenanceSectionUiTest runs Comet and
 # Percolator from the same artefacts.  Both search the identified-only cut of
-# the committed fixture FASTA (RealSearch.subset; COMMITTED_NEEDED below); the
-# whole proteome is read only by the runs they cancel (Phase 16 part 5b).
+# the committed fixture FASTA (RealSearch.subset; COMMITTED_NEEDED below), and
+# the runs they cancel search the whole committed file, made to last by a search
+# setting (RealSearch.committed and RealSearch.LASTING; Phase 16 part 5b).
+# Nothing here reads the whole proteome.
 readonly -a SCRATCH_NEEDED=(
     "scratch/phase05/artefacts/v2026.03.0__comet.linux.exe"
     "scratch/phase05/artefacts/rel-3-07-01__percolator-noxml-ubuntu-portable.zip"
@@ -247,11 +249,11 @@ readonly -a SCRATCH_NEEDED=(
     "scratch/phase05/artefacts/v2.8.1__cometPercolator2LimelightXML.jar"
     "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML"
     "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML"
-    "scratch/fixture/UP000005640_9606.fasta"
 )
 # The committed fixture FASTA and the accession list that pins it: the graded
-# tests search a cut of it (RealSearch.subset; Phase 16 unit 5a).  git
-# archive HEAD carries both into the sandbox.
+# tests search a cut of it (RealSearch.subset; Phase 16 unit 5a) and, for the
+# runs they cancel, the whole of it (Phase 16 unit 5b).  git archive HEAD
+# carries both into the sandbox.
 readonly -a COMMITTED_NEEDED=(
     "fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta"
     "fixtures/human-k562-subset/accessions.tsv"
@@ -349,8 +351,9 @@ Usage:
 
 It needs a built tree: tools/ (JDK, Maven, the font and X11 stacks), a
 populated _build/m2repo, the Comet 2026.03.0, Percolator 3.07.1 and converter
-2.8.1 artefacts under scratch/phase05/artefacts, the K562 mzML files and the
-UniProt FASTA under scratch/fixture, the host's gcc and /usr/bin/timeout.  It
+2.8.1 artefacts under scratch/phase05/artefacts, the K562 mzML files under
+scratch/fixture, the committed fixture FASTA, the host's gcc and
+/usr/bin/timeout.  It
 runs Maven offline, damages only a git-archive sandbox under _build/, writes
 only under _build/, and contacts no host but this one.  It is not a stage of
 scripts/build.sh.
