@@ -128,7 +128,10 @@
 # into _build/workflow-gate-sandbox and damages that.  `git archive HEAD` is the
 # COMMITTED tree: uncommitted changes under cometgui-*/src, scripts/ or a POM
 # are reported loudly.  scratch/ (the pinned Comet binaries, the K562 mzML and
-# the proteome, all gitignored, D-006) is symlinked in read-only use: the real
+# the proteome, all gitignored, D-006) is symlinked in read-only use -- the
+# proteome only for RealCancellationTest, which no control grades; every other
+# real test searches the identified-only cut of the committed fixture FASTA,
+# which git archive HEAD carries (RealComet.subset, Phase 16 unit 5a) -- the real
 # tests stage copies into their own temporary directories and fail rather than
 # skip without it.  Every test JVM's java.io.tmpdir is a directory INSIDE the
 # sandbox (through cometgui.surefire.extraArgLine, which none of the three
@@ -1128,11 +1131,12 @@ control_3a() {
 
 control_3b() {
     begin_control "3b" "item 3 [NEW]: the merge writes a header for every input"
-    # The second file's header is line 3556 of the merged file: one header and
-    # K562_3's 3554 rows come before it.  The merge reads back what it wrote
+    # The second file's header is line 3544 of the merged file: one header and
+    # the 3542 of K562_3's 3543 rows the merge keeps (it leaves out the one row
+    # Comet repeats, revision 22) come before it.  The merge reads back what it wrote
     # (Phase 16 unit 3) and refuses a row whose Label is the word "Label".
     inject_and_run "a header written per input" "${PIN_MERGER}" "${SEL_2}" regex \
-        'MERGE_PIN=the PIN file [^ ]*/inputs/pin/merged\.pin\.[^ /]*\.part line 3556 has the Label "Label", which is neither 1 nor -1' \
+        'MERGE_PIN=the PIN file [^ ]*/inputs/pin/merged\.pin\.[^ /]*\.part line 3544 has the Label "Label", which is neither 1 nor -1' \
         '                            requireSameFeatures(first, reference, input, reader.header());' \
         '                            requireSameFeatures(first, reference, input, reader.header());
                             writeLine(out, String.join("\t", reader.header().columns()));'

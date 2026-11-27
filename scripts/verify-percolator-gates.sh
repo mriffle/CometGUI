@@ -133,8 +133,8 @@
 # into _build/percolator-gate-sandbox and damages that.  `git archive HEAD` is
 # the COMMITTED tree: uncommitted changes under cometgui-*/src, scripts/ or a
 # POM are reported loudly.  scratch/ (the pinned Comet and Percolator binaries,
-# the 3.09 wrapper and its Boost libraries, the K562 mzML and the proteome --
-# all gitignored) is symlinked in read-only use, and tools/ (the font stack the
+# the 3.09 wrapper and its Boost libraries and the K562 mzML -- all
+# gitignored) is symlinked in read-only use, and tools/ (the font stack the
 # headless JavaFX tests need) likewise.
 #
 # ONE CLOSED MODULE SET PER CONTROL.  Each control names the top module of the
@@ -217,7 +217,13 @@ readonly -a SCRATCH_NEEDED=(
     "scratch/percolator/3.09/run-percolator-3.09.sh"
     "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML"
     "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML"
-    "scratch/fixture/UP000005640_9606.fasta"
+)
+# The committed fixture FASTA and the accession list that pins it: the real
+# workflow tests search a cut of it (RealComet.subset; Phase 16 unit 5a).  git
+# archive HEAD carries both into the sandbox.
+readonly -a COMMITTED_NEEDED=(
+    "fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta"
+    "fixtures/human-k562-subset/accessions.tsv"
 )
 readonly FONTSTACK="tools/fontstack-bookworm-20260829/root"
 # The one normalised file (see the header).
@@ -870,6 +876,10 @@ build_sandbox() {
         [ -e "${SANDBOX}/${needed}" ] \
             || harness_error "the sandbox's scratch/ symlink does not resolve ${needed}. Every real-binary control would fail for the wrong reason."
     done
+    for needed in "${COMMITTED_NEEDED[@]}"; do
+        [ -f "${SANDBOX}/${needed}" ] \
+            || harness_error "the sandbox does not hold ${needed}; git archive HEAD should have carried it. Every real-binary control would fail for the wrong reason."
+    done
     [ -d "${SANDBOX}/${FONTSTACK}" ] \
         || harness_error "the sandbox's tools/ symlink does not resolve the font stack. Every GUI control would fail for the wrong reason."
     local head dirty
@@ -1118,7 +1128,7 @@ control_A3() {
 control_1a() {
     begin_control "1a" "item 1 [NEW]: the table reader drops the first data row"
     inject_and_run "a row dropped by the parser" "${TABLE_READER}" "${WORKFLOW}" "${SEL_PARSE}" regex \
-        'tables\.percolator-psms\.rows.*expected: <3285> but was: <3284>' \
+        'tables\.percolator-psms\.rows.*expected: <3519> but was: <3518>' \
         '            return new ResultTableReader(file, reader, ResultTableHeader.parse(first, file));' \
         '            ResultTableHeader parsed = ResultTableHeader.parse(first, file);
             readLine(reader, file);
@@ -1185,7 +1195,7 @@ control_5() {
     begin_control "5" "item 5 [recorded, unit 5]: the pre-launch PIN check bypassed"
     # The check is still compiled in, behind a condition that is never true.
     inject_and_run "the merged PIN not checked before launch" "${STEPS}" "${WORKFLOW}" "${SEL_RUN}" regex \
-        'expected: <Percolator was not started: the PIN file [^>]*/merged\.pin holds 197 target rows and no decoy row [^>]*> but was: <invocation percolator exited with code [1-9]' \
+        'expected: <Percolator was not started: the PIN file [^>]*/merged\.pin holds 903 target rows and no decoy row [^>]*> but was: <invocation percolator exited with code [1-9]' \
         '                pin = PercolatorPinCheck.check(run.layout().mergedPinFile(), run.decoys());' \
         '                pin =
                         run.decoys() == null
@@ -1475,6 +1485,10 @@ main() {
     command -v mvn >/dev/null || die "mvn is not on PATH after sourcing tools/env.sh." 3
     [ -d "${M2REPO}/org/cometgui" ] || die "$(rel "${M2REPO}") is not populated; run bash scripts/build.sh first." 3
     local needed
+    for needed in "${COMMITTED_NEEDED[@]}"; do
+        [ -f "${ROOT}/${needed}" ] \
+            || die "${needed} is missing. It is a committed file: the real workflow tests search a cut of the fixture FASTA, hold the file to the digest the accession list pins, and FAIL rather than skip without either. Restore it from git." 3
+    done
     for needed in "${SCRATCH_NEEDED[@]}"; do
         [ -e "${ROOT}/${needed}" ] \
             || die "${needed} is missing. The real-binary gate tests read the pinned Comet and Percolator binaries, the 3.09 wrapper and the D-006 inputs from scratch/ and FAIL rather than skip without them; refill scratch/ as docs/developer/testing.rst and docs/developer/version_capabilities.rst describe (the 3.09 wrapper: scratch/percolator/3.09/run-percolator-3.09.sh's own header)." 3
