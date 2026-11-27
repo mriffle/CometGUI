@@ -2,7 +2,9 @@
 Decisions
 =========
 
-:Updated: 2026-11-12 (D-016 decided, option B; D-017 decided, option A;
+:Updated: 2026-11-27 (**D-009 decided**: Michael Riffle and the
+   University of Washington are the copyright holders). Before that,
+   2026-11-12 (D-016 decided, option B; D-017 decided, option A;
    D-006's CI fixture decided -- the K562 pair, as it is, with a trimmed
    FASTA; D-006 part 1 amended -- small test files may be kept in the
    repository where the licence permits; D-018 raised and decided, option A;
@@ -910,8 +912,8 @@ violation.
 D-009 -- The copyright holder named in every source file
 =========================================================
 
-:Status: **DECIDED PROVISIONALLY 2026-08-30** -- keep the current wording;
-   revisit before release
+:Status: **DECIDED 2026-11-27** -- Michael Riffle and the University of
+   Washington (provisional answer of 2026-08-30 superseded)
 :Raised: 2026-08-29, by Phase 01, at the main orchestrator's sign-off
 :Blocks: nothing yet; Phase 16 cannot complete the licence audit without it,
    and it must be settled **before any public redistribution**
@@ -959,6 +961,23 @@ than treating the placeholder as settled.
 **What this does not authorise.** No agent substitutes a personal or
 institutional name on the strength of this entry. The wording stays exactly
 ``Copyright (C) 2026 The CometGUI authors.`` until the owner says otherwise.
+
+**DECISION (2026-11-27), final.** Put back to the owner by tier 1 during
+Phase 16, with the University of Washington's possible claim named. The owner
+answered: *"Use Michael Riffle and the University of Washington as the
+copyright holders."* The line on every CometGUI source file becomes::
+
+    Copyright (C) 2026 Michael Riffle and the University of Washington
+
+with CasanovoGUI's own notices kept wherever a file derives from it
+(``D-001``). Phase 16 makes the change in its licence-audit unit: every source
+file's header, every check that holds the header to the old wording (each
+changed to the new wording, never loosened to accept either), and every other
+place that names the holder -- packaging metadata, the About text, the
+documentation's copyright setting, ``CONTRIBUTING.rst``. The licence audit
+records the change. No agent alters this wording further.
+
+**Superseded by that decision:** the paragraph below, kept as the record.
 
 **Still worth doing, cheaply.** "The authors" currently names nobody. A
 ``CONTRIBUTORS`` file listing who they are would make the line true rather than

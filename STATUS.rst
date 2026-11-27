@@ -4,7 +4,10 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-11-27
-:Updated by: Main orchestrator, session 13 (2026-11-27: the third
+:Updated by: Main orchestrator, session 13 (2026-11-27: **the owner
+   answered the open questions** -- the FASTA path stays and is documented,
+   Percolator 4.00 not adopted for this release, ``D-009`` decided; unit 4f
+   ruled, specification revision 24. Earlier that day: the third
    orchestrator stopped at a unit boundary with 4d, 5a's second half, 4e
    and 5b accepted; specification revision 23; two questions put to the
    owner; a fourth orchestrator dispatched. 2026-11-26, phase still
@@ -28,9 +31,9 @@ Project Status
    cancel tests on the committed FASTA), and stopped on 2026-11-27, its
    context short. **A fourth phase orchestrator is running**, from the
    brief's *Tier 1's answers -- 2026-11-27*; its first job is unit 4f.
-   **Two questions are with the owner:** the FASTA's absolute path in the
-   uploaded Limelight file, and Percolator 4.00 (no XML output) -- adopt for
-   runs without Limelight, or record as not adopted. A fresh session that finds no agent running starts at
+   The owner answered every open question on 2026-11-27 (the FASTA path
+   stays and is documented; Percolator 4.00 not adopted for this release;
+   ``D-009`` decided). A fresh session that finds no agent running starts at
    :ref:`status-p16-pickup`, which tells it how to pick the phase up. Units 1, 2, 3, 3b, 4 and 4c are accepted by the
    phase orchestrators. **Unit 5a is PARTIAL**: the real-binary tests of the
    tools and Comet-parameter modules now search a cut of the committed
@@ -77,8 +80,9 @@ Project Status
    these files. The owner chose the file: ``ph050213_18.raw`` (``D-019``,
    option A), and had the search report kept
    (``docs/feasibility/small-thermo-raw-files.rst``). No ``D-`` item is
-   open. **Still for the owner:** ``D-009`` before release; ``D-011`` option
-   D is the owner's own action.
+   open. ``D-009`` was decided on 2026-11-27 (Michael Riffle and the
+   University of Washington). **Still for the owner:** ``D-011`` option D is
+   the owner's own action.
    The nightly stays red until the fixture is wired into its jobs
    (:ref:`status-p15-signed`).
 
@@ -303,9 +307,8 @@ What only the owner can do, and has been told
 * A person's install on a real Mac and a real Windows machine.
 * The licence audit's sign-off (``AC-REL-03``), once it is compiled.
 * Connecting the repository to a Read the Docs project.
-* ``D-009``: whose name is on the copyright line, and whether the University
-  of Washington has a claim. Asked on 2026-11-12; **not yet answered**, and
-  needed before any release.
+* ``D-009``: **answered 2026-11-27** -- Michael Riffle and the University of
+  Washington. The headers change in Phase 16's licence-audit unit.
 * ``D-011`` option D is the owner's own action.
 
 **The owner has given no instruction about what follows Phase 16's
@@ -5123,6 +5126,16 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-27
+     - --
+     - **The owner answered three questions.** The FASTA's absolute path in
+       the Limelight upload stays, and the user guide says so (unit 4e's
+       O1). Percolator 4.00 and 4.00.01 are not adopted for this release,
+       recorded in the manifest's not-adopted list with the reason.
+       **``D-009`` decided:** Michael Riffle and the University of Washington
+       are the copyright holders; the headers change in the licence-audit
+       unit (13). All three written into the brief (*The owner's answers --
+       2026-11-27*) and relayed to the phase orchestrator.
    * - 2026-11-27
      - 16
      - **Unit 4f stopped for a ruling; tier 1 ruled option A.** The fourth

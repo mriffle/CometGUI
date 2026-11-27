@@ -665,3 +665,35 @@ five results per spectrum, meets the row Comet repeats, the script applies
 ``R-CMT-06``'s drop (revision 23's key) before Percolator and records the
 rows it dropped, as the product does. That is a change of the script,
 recorded as one, not a reason to change its results setting.
+
+.. _p16b-owner-1127:
+
+The owner's answers -- 2026-11-27
+=================================
+
+Tier 1 put three questions to the owner on 2026-11-27. The answers bind you.
+
+#. **The FASTA's absolute path in the Limelight upload: leave it, and
+   document it** (option O1 of unit 4e). Change nothing in ``-f`` or in the
+   ``comet.params`` the converter embeds. The user page on Limelight
+   (unit 12) says plainly that the uploaded file shows where the FASTA was
+   on the user's computer, in the conversion's arguments and in the Comet
+   parameters it carries, so that anyone who can see the project on the
+   server can see that path.
+#. **Percolator 4.00 and 4.00.01: not adopted for this release.** Record
+   both in the manifest's not-adopted list, through the mechanism the
+   ``manifest`` control already honours, with a reason that is true and
+   specific -- the owner's decision of 2026-11-27 to leave them out of this
+   release; no XML output (4.00's change log), so never usable for
+   Limelight; changed SVM training, so results differ from 3.09; to be
+   revisited after the release -- and with the date. Then show the
+   ``pipeline`` control green on it, and its refusal of a placeholder reason
+   still red. Place this in the next unit that touches the manifest, or a
+   unit of its own, and record where.
+#. **``D-009`` is decided: the copyright holders are Michael Riffle and the
+   University of Washington.** Read ``DECISIONS.rst``, ``D-009``, for the
+   exact line and what it covers. The change is made in the licence-audit
+   unit (13): every source file's header; every check or script that holds
+   the header to the old wording, changed to the new wording and never
+   loosened to accept either; every other place that names the holder.
+   CasanovoGUI's notices are kept wherever a file derives from it.

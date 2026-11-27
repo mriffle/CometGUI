@@ -9,7 +9,7 @@ PHASE-16: Documentation and Release Qualification
    **paused again by the owner 2026-11-14 after unit 5a**, which is
    PARTIAL -- see ``STATUS.rst``, *Picking up Phase 16 in a fresh session*)
 :Depends on: 15
-:Blocked by decisions: none open. D-009 must be settled before release.
+:Blocked by decisions: none open. D-009 decided 2026-11-27 (Michael Riffle and the University of Washington).
    D-001, D-004, D-006, D-008, D-018, D-019 and D-020 are DECIDED (D-020,
    2026-11-12: Percolator's warning on the trimmed FASTA is acceptable)
 :Delivers: R-DOC-01, R-DOC-02, R-DOC-06
