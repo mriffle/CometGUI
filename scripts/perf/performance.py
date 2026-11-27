@@ -57,8 +57,9 @@ The fixture
 Comet's and Percolator's times over real spectra and Comet's cancellation need
 spectra, and take them as the version matrix's ONE named input,
 ``COMETGUI_MATRIX_FIXTURE`` (or ``--fixture``).  There is no default.  Without
-it those measurements are REFUSED (exit 3, never green).  ``D-006``'s CI fixture
-is OPEN; locally, ``scratch/fixture``.  Everything else generates its own data
+it those measurements are REFUSED (exit 3, never green).  The fixture
+(``D-006``) is made by ``scripts/fixtures/fetch-fixture.sh``, in
+``scratch/fixture-ci`` by default.  Everything else generates its own data
 at run time into the work directory and deletes it: a large parameter file, a
 multi-gigabyte file of pseudo-random bytes, Phase 10's synthetic large results
 fixture, a project of stand-in runs.
@@ -584,7 +585,7 @@ def command_run(args) -> int:
                 if measurement(data, i)["part"] == "fixture":
                     refused[i] = (f"REFUSED: needs its one named input, {FIXTURE_ENV} (a directory of *.mzML and "
                                   "one *.fasta), and none was named. Nothing was searched; this is not a pass. "
-                                  "D-006's CI fixture is OPEN; locally, scratch/fixture")
+                                  "The fixture is made by bash scripts/fixtures/fetch-fixture.sh, in scratch/fixture-ci by default")
         else:
             fixture_dir = Path(named).resolve()
             if not fixture_dir.is_dir():

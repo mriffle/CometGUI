@@ -58,8 +58,10 @@ import org.cometgui.tools.process.StartedProcess;
  * <p>Files read outside this module: {@code scratch/phase05/artefacts/v2026.03.0__comet.linux.exe}
  * and both K562 mzML under {@code scratch/fixture}; the committed fixture FASTA {@value #FASTA} and
  * the accession list {@value #ACCESSIONS} that pins it ({@link #subset}, {@link #committed}); and,
- * for the end-to-end tiers alone, the whole UniProt proteome under {@code scratch/fixture} ({@link
- * #proteome}; Phase 16 part 5d). A missing or changed input FAILS the test; nothing skips.
+ * for the end-to-end tiers, the test fixture directory {@value #FIXTURE_DIRECTORY} that {@code
+ * scripts/fixtures/fetch-fixture.sh} makes -- both K562 mzML files as served and a copy of the
+ * committed FASTA ({@link #fixtureSpectra}, {@link #fixtureFasta}; Phase 16 part 5d). A missing or
+ * changed input FAILS the test; nothing skips.
  *
  * <p>The tests that cancel a search search the whole committed FASTA ({@link #committed}) with
  * {@link #LASTING}: a setting that makes Comet search long enough to be caught searching, never a
@@ -104,10 +106,27 @@ public final class RealSearch {
     private static final String MZML_4_LF =
             "602aad75e18257feabdb94ece0fa82e19e5f17153eee4fb89875976920855c82";
 
-    private static final String PROTEOME = "scratch/fixture/UP000005640_9606.fasta";
+    /**
+     * The test fixture directory {@code scripts/fixtures/fetch-fixture.sh} makes by default,
+     * relative to the repository root: the one fixture the end-to-end tiers, the version matrix,
+     * the determinism suite and the performance suite search.
+     */
+    public static final String FIXTURE_DIRECTORY = "scratch/fixture-ci";
 
-    private static final String PROTEOME_SHA256 =
-            "2329a517bec9bd7269f9ce3b9252d8b959ae98bc41405a945c2d6134b284d5a0";
+    private static final String FIXTURE_MZML_3 =
+            FIXTURE_DIRECTORY + "/20100614_Velos1_TaGe_SA_K562_3.mzML";
+
+    private static final String FIXTURE_MZML_4 =
+            FIXTURE_DIRECTORY + "/20100614_Velos1_TaGe_SA_K562_4.mzML";
+
+    /** The file name of the committed FASTA, which the fixture directory holds a copy of. */
+    public static final String FASTA_NAME = "uniprot-human-2026_02-k562-subset.fasta";
+
+    private static final String FIXTURE_FASTA = FIXTURE_DIRECTORY + "/" + FASTA_NAME;
+
+    private static final String REFILL_FIXTURE =
+            " It is the gitignored test fixture (D-006); make it with bash"
+                    + " scripts/fixtures/fetch-fixture.sh.";
 
     /** The committed fixture FASTA, relative to the repository root. */
     public static final String FASTA =
@@ -201,23 +220,41 @@ public final class RealSearch {
     }
 
     /**
-     * The whole proteome, copied, held to its hash -- for the end-to-end tiers only (Phase 16 part
-     * 5d moves them); nothing that cancels a search reads it.
+     * The two K562 spectrum files of the test fixture directory, LF-repaired into a directory, each
+     * held to its hash as served and again after the repair -- for the end-to-end tiers.
+     *
+     * @param directory where they go
+     * @return {@code k562_3.mzML} and {@code k562_4.mzML}
+     * @throws IOException if they cannot be read or written
+     */
+    public static List<Path> fixtureSpectra(Path directory) throws IOException {
+        return List.of(
+                lfCopy(FIXTURE_MZML_3, MZML_3_FETCHED, MZML_3_LF, directory.resolve("k562_3.mzML")),
+                lfCopy(
+                        FIXTURE_MZML_4,
+                        MZML_4_FETCHED,
+                        MZML_4_LF,
+                        directory.resolve("k562_4.mzML")));
+    }
+
+    /**
+     * The test fixture directory's FASTA, copied and held to the digest the committed accession
+     * list pins -- for the end-to-end tiers. It is the committed FASTA's bytes, read from the
+     * fixture directory so that the tiers search exactly what the matrix searches.
      *
      * @param destination where it goes
      * @return the copy
      * @throws IOException if it cannot be read or written
      */
-    public static Path proteome(Path destination) throws IOException {
-        Path proteome = repositoryRoot().resolve(PROTEOME);
-        assertTrue(
-                Files.isRegularFile(proteome),
-                proteome
-                        + " does not exist. It is a local, gitignored input (D-006); refill it"
-                        + " with python3 scripts/feasibility/fetch_ephemeral_input.py.");
+    public static Path fixtureFasta(Path destination) throws IOException {
+        Path fasta = repositoryRoot().resolve(FIXTURE_FASTA);
+        assertTrue(Files.isRegularFile(fasta), fasta + " does not exist." + REFILL_FIXTURE);
         Files.createDirectories(parentOf(destination));
-        Files.copy(proteome, destination, StandardCopyOption.REPLACE_EXISTING);
-        assertEquals(PROTEOME_SHA256, sha256(destination), "the proteome");
+        Files.copy(fasta, destination, StandardCopyOption.REPLACE_EXISTING);
+        assertEquals(
+                pins().get("subset-sha256"),
+                sha256(destination),
+                "the copy of " + fasta + " at " + destination + ": not the committed FASTA");
         return destination;
     }
 
@@ -420,7 +457,9 @@ public final class RealSearch {
                 Files.isRegularFile(fetched),
                 fetched
                         + " does not exist. It is a local, gitignored input (D-006); refill it"
-                        + " with python3 scripts/feasibility/fetch_ephemeral_input.py.");
+                        + (fixture.startsWith(FIXTURE_DIRECTORY)
+                                ? " with bash scripts/fixtures/fetch-fixture.sh."
+                                : " with python3 scripts/feasibility/fetch_ephemeral_input.py."));
         assertEquals(fetchedSha256, sha256(fetched), "the fetched " + fetched);
         byte[] bytes = Files.readAllBytes(fetched);
         ByteArrayOutputStream repaired = new ByteArrayOutputStream(bytes.length);

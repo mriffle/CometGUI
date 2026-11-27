@@ -69,12 +69,12 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <h2>Files read outside this module</h2>
  *
- * <p>Those of {@link TierAApplication} ({@code manifests/tools.json}, the {@code D-006} local
- * fixture under {@code scratch/fixture}, the project-local X11 and font closures under {@code
- * tools/}, {@code scripts/feasibility/gui-spike/xkbcomp-path-shim.c}), and the four files of the
- * Percolator 3.09 fixture under {@code scratch/percolator/3.09} -- the wrapper, the {@code .rpm}'s
- * binary and the two Boost 1.66 libraries. Network: the pinned GitHub release URLs (Comet, then
- * Percolator 3.07.1 when the rerun is pressed, then the converter on first use), and loopback.
+ * <p>Those of {@link TierAApplication} ({@code manifests/tools.json}, the test fixture under {@code
+ * scratch/fixture-ci}, the project-local X11 and font closures under {@code tools/}, {@code
+ * scripts/feasibility/gui-spike/xkbcomp-path-shim.c}), and the four files of the Percolator 3.09
+ * fixture under {@code scratch/percolator/3.09} -- the wrapper, the {@code .rpm}'s binary and the
+ * two Boost 1.66 libraries. Network: the pinned GitHub release URLs (Comet, then Percolator 3.07.1
+ * when the rerun is pressed, then the converter on first use), and loopback.
  *
  * <h2>How to run it</h2>
  *

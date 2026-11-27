@@ -139,12 +139,10 @@ public final class CanonicalScenario {
      */
     public static final Duration INSTALL_BOUND = Duration.ofMinutes(15);
 
-    /** How long a pre-run check may take: it reads the whole proteome and hashes the inputs. */
+    /** How long a pre-run check may take: it reads the FASTA and hashes the inputs. */
     public static final Duration CHECK_BOUND = Duration.ofMinutes(10);
 
-    /**
-     * How long the real search of the whole proteome and Percolator may take. A bound, not a delay.
-     */
+    /** How long the real search of the fixture and Percolator may take. A bound, not a delay. */
     public static final Duration RUN_BOUND = Duration.ofMinutes(180);
 
     /**

@@ -29,7 +29,8 @@
 #
 # THE FIXTURE IS ONE NAMED INPUT, WITH NO DEFAULT (P15-4): COMETGUI_MATRIX_FIXTURE.
 # Comet's and Percolator's times over spectra and Comet's cancellation need it;
-# without it they are REFUSED (exit 3, never green).  D-006's CI fixture is OPEN.
+# without it they are REFUSED (exit 3, never green).  The fixture (D-006) is made
+# by scripts/fixtures/fetch-fixture.sh: COMETGUI_MATRIX_FIXTURE=scratch/fixture-ci.
 #
 # Usage:
 #   bash scripts/perf/run-performance.sh [--part all|no-spectra|fixture] [--quick]

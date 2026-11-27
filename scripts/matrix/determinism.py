@@ -744,7 +744,7 @@ def resolve_fixture(named: str, parts) -> dict:
     if not named:
         fixture["refused"] = (f"REFUSED: the fixture part needs its one named input, {FIXTURE_ENV} (a directory "
                               "of *.mzML and one *.fasta), and none was named. Nothing was searched; this is "
-                              "not a pass. D-006's CI fixture is OPEN; locally, scratch/fixture")
+                              "not a pass. The fixture is made by bash scripts/fixtures/fetch-fixture.sh, in scratch/fixture-ci by default")
         fixture["summary"] = f"REFUSED ({FIXTURE_ENV} not set)"
         return fixture
     directory = Path(named).resolve()

@@ -82,7 +82,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * Performance (e), (f) and (h) over real spectra: the whole Comet -> Percolator search through the
  * product's run port ({@code RunWiring.port}, as the Run section starts it) over the one named
  * fixture input, {@code COMETGUI_MATRIX_FIXTURE} ({@value MatrixSupport#FIXTURE}). Without it this
- * class FAILS, saying so, and nothing about it is green: {@code D-006}'s CI fixture is OPEN.
+ * class FAILS, saying so, and nothing about it is green. The fixture is the one {@code
+ * scripts/fixtures/fetch-fixture.sh} makes ({@code D-006}).
  *
  * <ul>
  *   <li>{@code comet-fixture} (informational: the specification gives Comet's time no threshold)
@@ -154,8 +155,8 @@ class PerformanceFixture {
                 named.isBlank(),
                 "REFUSED: the performance suite's fixture part needs its one named input,"
                         + " COMETGUI_MATRIX_FIXTURE (a directory of *.mzML and one *.fasta). It is"
-                        + " not set, so nothing was searched and this is not a pass. D-006's CI"
-                        + " fixture is OPEN; locally, scratch/fixture.");
+                        + " not set, so nothing was searched and this is not a pass. The fixture is made by bash"
+                        + " scripts/fixtures/fetch-fixture.sh, in scratch/fixture-ci by default.");
         work = PerfRecorder.work("fixture");
         Fixture fixture = VersionMatrixPairs.fixture(Path.of(named), work.resolve("inputs"));
         MatrixSupport.openGuardForUpstream();

@@ -83,8 +83,8 @@
 #       run equals, still green: the boundary step is what catches it.
 #   5p  item 5, dropped provenance entry [recorded, unit 3 sign-off]:
 #       ManifestWriter.render leaving the searched FASTA out of provenance.json
-#       -- red at step 28 (provenance: "...UP000005640_9606.fasta: not declared
-#       as an input"), the upload before it green.
+#       -- red at step 28 (provenance: "...uniprot-human-2026_02-k562-subset.fasta:
+#       not declared as an input"), the upload before it green.
 #   5b  item 5, a bypassed downstream stage the product's own guards do not
 #       catch [recorded, unit 3 agent's injection]: LimelightUploadClient
 #       skipping the protocol's final submit and reporting the upload's own
@@ -122,8 +122,9 @@
 #
 # WHERE IT WORKS.  Never in the working tree.  It extracts `git archive HEAD`
 # into _build/e2e-gate-sandbox and works there; uncommitted changes are reported
-# loudly and are NOT what is graded.  scratch/ (the D-006 LOCAL fixture -- both
-# K562 mzML files and the UniProt proteome -- the Percolator 3.09 the no-XML
+# loudly and are NOT what is graded.  scratch/ (the test fixture made by
+# scripts/fixtures/fetch-fixture.sh in scratch/fixture-ci -- both K562 mzML
+# files as served and the committed FASTA -- the Percolator 3.09 the no-XML
 # scenario registers, and the Phase 05 artefacts the ordinary failure-path
 # tests mirror) and tools/ (the JDK, Maven, the X11 and font closures) are
 # gitignored and are symlinked in from the working tree; so is _build/m2repo,
@@ -169,9 +170,10 @@
 #   * That PDV DRAWS in Tier B: on this host the packaged application cannot
 #     give PDV the X11 libraries (E6); Tier B proves PDV is installed and
 #     launched from the installed runtime and fails only for that reason.
-#   * CI: no CI job runs this script.  It needs the D-006 LOCAL fixture, and
-#     D-006's CI half is OPEN; nothing may present the local fixture as the CI
-#     fixture.  See scripts/ci/release-e2e-*.sh.
+#   * CI: no CI job runs this script yet.  Its fixture is the one fixture
+#     (D-006, decided 2026-11-12), which scripts/fixtures/fetch-fixture.sh makes
+#     on any machine; the release jobs (scripts/ci/release-e2e-*.sh) are not
+#     wired to it yet.
 #
 # EXIT STATUS
 #   0  every control bit
@@ -199,9 +201,9 @@ readonly REPORTS="${LOGS}/reports"
 # The gitignored inputs the graded tests read; they fail rather than skip
 # without them.
 readonly -a SCRATCH_NEEDED=(
-    "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML"
-    "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML"
-    "scratch/fixture/UP000005640_9606.fasta"
+    "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML"
+    "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_4.mzML"
+    "scratch/fixture-ci/uniprot-human-2026_02-k562-subset.fasta"
     "scratch/percolator/3.09/run-percolator-3.09.sh"
     "scratch/phase05/artefacts/v2026.03.0__comet.linux.exe"
     "scratch/phase05/artefacts/rel-3-07-01__percolator-noxml-ubuntu-portable.zip"
@@ -292,8 +294,9 @@ fetches the headers of those four artefacts and refuses to start without them.
 No Limelight server is contacted: uploads go to the D-007 fake on loopback.
 
 NEEDS THE WORKING TREE'S GITIGNORED DATA, symlinked into a git-archive sandbox:
-scratch/fixture (the D-006 LOCAL fixture: both K562 mzML files and the UniProt
-proteome), scratch/percolator/3.09, scratch/phase05/artefacts,
+scratch/fixture-ci (the test fixture: both K562 mzML files as served and the
+committed FASTA; bash scripts/fixtures/fetch-fixture.sh makes it),
+scratch/percolator/3.09, scratch/phase05/artefacts,
 scratch/scientific-path; tools/ (JDK, Maven, the X11 closure with Xvfb and the
 font stack); _build/m2repo; the host's gcc, curl and /usr/bin/timeout.  Missing
 any of them is exit 3 naming it -- never a skipped control.
@@ -301,7 +304,7 @@ any of them is exit 3 naming it -- never a skipped control.
 Writes only under _build/ and /tmp (the tests' own temporary homes and
 installs).  Not a stage of scripts/build.sh; run through
 scripts/verify-all-gates.sh (as e2e) at a phase's exit gate, or alone.  No CI
-job runs it: it needs the LOCAL fixture, and D-006's CI half is open.
+job runs it yet: the release jobs are not wired to the fixture.
 
 Exit status: 0 every control bit; 1 a control failed; 2 misuse; 3 the
 environment is not ready; 4 a HARNESS FAILURE (an injection that reached
@@ -1531,7 +1534,7 @@ control_5p() {
     begin_control "5p" "item 5 [recorded, unit 3]: a provenance entry dropped (the searched FASTA left out of provenance.json)"
     MVN_EXTRA=("-Dcometgui.e2e=true")
     inject_and_run "the database not in the record" "${MANIFEST_WRITER}" "${T_A_CANON}" regex \
-        'message: .*UP000005640_9606\.fasta: not declared as an input' \
+        'message: .*uniprot-human-2026_02-k562-subset\.fasta: not declared as an input' \
         '        for (FileRecord file : manifest.files()) {
             writeFile(json, file);
         }' \
@@ -1715,7 +1718,7 @@ preflight() {
     [ -f "${ROOT}/tools/env.sh" ] || missing+=("tools/env.sh (run bash scripts/build.sh first)")
     [ -d "${M2REPO}/org" ] || missing+=("$(rel "${M2REPO}") populated (run bash scripts/build.sh first)")
     for needed in "${SCRATCH_NEEDED[@]}"; do
-        [ -e "${ROOT}/${needed}" ] || missing+=("${needed} -- the D-006 LOCAL fixture or a tool artefact the scenarios read (gitignored; see docs/developer/testing.rst)")
+        [ -e "${ROOT}/${needed}" ] || missing+=("${needed} -- the test fixture (bash scripts/fixtures/fetch-fixture.sh) or a tool artefact the scenarios read (gitignored; see docs/developer/testing.rst)")
     done
     for needed in "${TOOLS_NEEDED[@]}"; do
         [ -e "${ROOT}/${needed}" ] || missing+=("${needed} -- the project-local X11 closure and font stack (bash scripts/feasibility/javafx-smoke.sh, then bash scripts/feasibility/javafx-headed-xvfb.sh)")

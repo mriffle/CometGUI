@@ -29,8 +29,10 @@
 #
 # THE FIXTURE IS ONE NAMED INPUT, WITH NO DEFAULT (P15-4):
 #   COMETGUI_MATRIX_FIXTURE=DIR   a directory of *.mzML and one *.fasta
-# Without it the pair part is REFUSED (exit 3, never green).  D-006's CI fixture
-# is OPEN; locally:  COMETGUI_MATRIX_FIXTURE=scratch/fixture bash scripts/matrix/run-matrix.sh
+# Without it the pair part is REFUSED (exit 3, never green).  The fixture
+# (D-006) is made by scripts/fixtures/fetch-fixture.sh, on any machine:
+#   bash scripts/fixtures/fetch-fixture.sh
+#   COMETGUI_MATRIX_FIXTURE=scratch/fixture-ci bash scripts/matrix/run-matrix.sh
 #
 # Usage:
 #   bash scripts/matrix/run-matrix.sh [--part tools|pairs|all] [--out DIR]

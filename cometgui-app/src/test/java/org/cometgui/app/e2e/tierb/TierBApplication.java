@@ -71,9 +71,9 @@ import org.cometgui.app.uidriver.RemotableUiDriver;
  * <h2>Files read outside this module</h2>
  *
  * <p>{@code _build/package/linux} (the archive), {@code scripts/package} (the install, the window
- * helper), {@code scripts/e2e/build-bridge.sh}, {@code manifests/tools.json}, the {@code D-006}
- * local fixture under {@code scratch/fixture} (through {@link RealSearch}), and for the display
- * {@code tools/x11-bookworm-20260829}, {@code tools/fontstack-bookworm-20260829} and {@code
+ * helper), {@code scripts/e2e/build-bridge.sh}, {@code manifests/tools.json}, the test fixture
+ * under {@code scratch/fixture-ci} (through {@link RealSearch}), and for the display {@code
+ * tools/x11-bookworm-20260829}, {@code tools/fontstack-bookworm-20260829} and {@code
  * scripts/feasibility/gui-spike/xkbcomp-path-shim.c} (compiled with the host's {@code gcc}).
  */
 final class TierBApplication implements AutoCloseable {
@@ -158,8 +158,8 @@ final class TierBApplication implements AutoCloseable {
                             Files.createDirectories(work.resolve("homes")),
                             FreshHome.Naming.SPACE_AND_NON_ASCII);
             Path inputs = Files.createDirectories(home.root().resolve("inputs"));
-            List<Path> spectra = RealSearch.spectra(inputs);
-            Path database = RealSearch.proteome(inputs.resolve("UP000005640_9606.fasta"));
+            List<Path> spectra = RealSearch.fixtureSpectra(inputs);
+            Path database = RealSearch.fixtureFasta(inputs.resolve(RealSearch.FASTA_NAME));
             ScenarioLayout layout =
                     ScenarioLayout.defaultsUnder(
                             home,

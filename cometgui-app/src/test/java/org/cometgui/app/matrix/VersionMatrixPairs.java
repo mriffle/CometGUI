@@ -110,11 +110,11 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>{@value MatrixSupport#FIXTURE} names a directory (the runner sets it from {@code
  * COMETGUI_MATRIX_FIXTURE}); its {@code *.mzML} files are the spectra and its one {@code *.fasta}
  * the database; nothing else in it is read. Its digest -- the SHA-256 of the sorted lines "{@code
- * <sha256> <name>}" of those files as found -- keys the goldens, so a {@code D-006} CI fixture adds
- * goldens beside the local fixture's rather than replacing them. An mzML that arrived with CR bytes
- * (the transit corruption {@code D-006} records) is searched as an LF copy, and both digests are
- * recorded. <strong>Run without the property, this class FAILS</strong>, saying so; it never passes
- * having searched nothing.
+ * <sha256> <name>}" of those files as found -- keys the goldens; there is one fixture, the one
+ * {@code scripts/fixtures/fetch-fixture.sh} makes ({@code D-006}), and one set of goldens. An mzML
+ * that arrived with CR bytes (the transit corruption {@code D-006} records) is searched as an LF
+ * copy, and both digests are recorded. <strong>Run without the property, this class FAILS</strong>,
+ * saying so; it never passes having searched nothing.
  *
  * <h2>What a pair's row holds</h2>
  *
@@ -163,8 +163,8 @@ class VersionMatrixPairs {
                 named.isBlank(),
                 "REFUSED: the fixture part of the version matrix needs its one named input,"
                         + " COMETGUI_MATRIX_FIXTURE (a directory of *.mzML and one *.fasta). It is"
-                        + " not set, so nothing was searched and this is not a pass. D-006's CI"
-                        + " fixture is OPEN; locally, scratch/fixture.");
+                        + " not set, so nothing was searched and this is not a pass. The fixture is made by bash"
+                        + " scripts/fixtures/fetch-fixture.sh, in scratch/fixture-ci by default.");
         Fixture fixture = fixture(Path.of(named), temporary.resolve("inputs"));
 
         MatrixSupport.openGuardForUpstream();

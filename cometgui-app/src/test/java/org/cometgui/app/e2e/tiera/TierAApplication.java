@@ -68,8 +68,9 @@ import org.testfx.api.FxToolkit;
  * <h2>Files read outside this module</h2>
  *
  * <p>{@code manifests/tools.json}; through {@link RealSearch} the {@code D-006} local fixture under
- * {@code scratch/fixture} (both K562 mzML files and the UniProt human proteome, checksum verified);
- * through {@link ProjectXvfb} {@code tools/x11-bookworm-20260829/}, {@code
+ * {@code scratch/fixture-ci}, the test fixture {@code scripts/fixtures/fetch-fixture.sh} makes
+ * (both K562 mzML files as served and a copy of the committed FASTA, checksum verified); through
+ * {@link ProjectXvfb} {@code tools/x11-bookworm-20260829/}, {@code
  * tools/fontstack-bookworm-20260829/} and {@code scripts/feasibility/gui-spike/xkbcomp-path-shim.c}
  * (compiled with the host's {@code gcc}).
  */
@@ -128,8 +129,8 @@ final class TierAApplication implements AutoCloseable {
             display = ProjectXvfb.start(root.resolve("xvfb"));
             FreshHome home = FreshHome.create(root, FreshHome.Naming.SPACE_AND_NON_ASCII);
             Path inputs = Files.createDirectories(home.root().resolve("inputs"));
-            List<Path> spectra = RealSearch.spectra(inputs);
-            Path database = RealSearch.proteome(inputs.resolve("UP000005640_9606.fasta"));
+            List<Path> spectra = RealSearch.fixtureSpectra(inputs);
+            Path database = RealSearch.fixtureFasta(inputs.resolve(RealSearch.FASTA_NAME));
             ScenarioLayout layout =
                     ScenarioLayout.defaultsUnder(
                             home,

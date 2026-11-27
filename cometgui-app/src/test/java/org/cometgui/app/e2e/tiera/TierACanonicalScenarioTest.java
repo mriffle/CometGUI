@@ -92,11 +92,12 @@ import org.junit.jupiter.api.io.TempDir;
  * <h2>Files read outside this module</h2>
  *
  * <p>{@code manifests/tools.json} (the scenario's own reader), and through {@link RealSearch} the
- * {@code D-006} local fixture under {@code scratch/fixture}: both K562 mzML files (checksum
- * verified, then LF-repaired and verified again) and the UniProt human proteome (checksum
- * verified). This is the local fixture, not the CI fixture, whose half of {@code D-006} is open; a
- * missing or changed file fails the test, nothing skips. For the display, {@link ProjectXvfb}'s:
- * {@code tools/x11-bookworm-20260829/}, {@code tools/fontstack-bookworm-20260829/} and {@code
+ * test fixture under {@code scratch/fixture-ci} that {@code scripts/fixtures/fetch-fixture.sh}
+ * makes ({@code D-006}): both K562 mzML files (checksum verified as served, then LF-repaired and
+ * verified again) and the copy of the committed FASTA (held to the digest its accession list pins).
+ * It is the one fixture, local and CI alike; a missing or changed file fails the test, nothing
+ * skips. For the display, {@link ProjectXvfb}'s: {@code tools/x11-bookworm-20260829/}, {@code
+ * tools/fontstack-bookworm-20260829/} and {@code
  * scripts/feasibility/gui-spike/xkbcomp-path-shim.c}, compiled with the host's {@code gcc}.
  * Network: the pinned GitHub release URLs, and loopback.
  *
