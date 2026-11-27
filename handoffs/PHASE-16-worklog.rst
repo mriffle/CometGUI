@@ -263,12 +263,17 @@ about either changes and the ``pipeline`` control is not counted green.
 **Accepted:** units 1, 2, 3, 3b, 4, 4c, 4d (``ba19ddf``), 5a (``6d1b2b5``),
 4e (``d4a8053``), **5b** (``23d858b``).
 
-**In progress:** **4f, round 2** (P16-13). Tier 1 ruled on 2026-11-27:
-**option A**, per step (specification revision 24, ``R-PROV-01``; the brief,
-*Tier 1's ruling on unit 4f*), with four acceptance conditions, and **5c
-waits for 4f**. One fresh agent, brief ``scratch/p16/orch/briefs/u4f-2.txt``,
-report ``_build/p16u4f/REPORT-2.txt``. Not accepted until its sign-off entry
-exists below.
+**In progress:** **4f, round 3** (P16-13). Round 2 (``e403a9e``,
+``3428a4e``, ``32f5bd4``, ``bd9231e``; ``_build/p16u4f/REPORT-2.txt``)
+reports tier 1's four conditions met, and stopped on one production item:
+the Provenance section explains every partial file as "incomplete: the
+stage that wrote it did not complete", false under revision 24 for a whole
+file an exit-0 invocation wrote. Condition 3 ("any page that says
+otherwise") covers it; I chose the words from ``R-PROV-01``'s own sentence,
+"not to be used as a result: the step that wrote it did not succeed".
+Round 3 (one fresh agent, ``scratch/p16/orch/briefs/u4f-3.txt``,
+``_build/p16u4f/REPORT-3.txt``) makes that change; then I sign the unit
+off over all three rounds. Not accepted yet.
 
 **Not started, in order:** 5c (brief brought up to date on 2026-11-27,
 ``_build/p16-orch/briefs/u5c.txt``; the 2026-11-13 draft kept beside it as

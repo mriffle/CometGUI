@@ -27,7 +27,8 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
    **True now -- 2026-11-27, the fourth orchestrator** (dispatched by tier 1
    at ``ee5d3cc``). Accepted: 1, 2, 3, 3b, 4, 4c, **4d** (``ba19ddf``),
    **5a** (``6d1b2b5``), **4e** (``d4a8053``), **5b** (``23d858b``). **Unit
-   4f round 2 in progress** (tier 1 ruled option A, per step, specification
+   4f round 3 in progress** (the Provenance section's words for a partial
+   file; rounds 2 and 3 not yet signed off) (tier 1 ruled option A, per step, specification
    revision 24's ``R-PROV-01``); one agent, ``_build/p16u4f/REPORT-2.txt``;
    not accepted. Then 5c (brief ready), 5d, 5e, 6 to 16.
    Nothing pushed since ``phase16/raw-trial-1``. Two questions are with the
