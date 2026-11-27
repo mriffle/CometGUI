@@ -693,7 +693,42 @@ Tier 1 put three questions to the owner on 2026-11-27. The answers bind you.
 #. **``D-009`` is decided: the copyright holders are Michael Riffle and the
    University of Washington.** Read ``DECISIONS.rst``, ``D-009``, for the
    exact line and what it covers. The change is made in the licence-audit
-   unit (13): every source file's header; every check or script that holds
+   unit (14 in the work log's numbering; tier 1's "13" was a slip): every source file's header; every check or script that holds
    the header to the old wording, changed to the new wording and never
    loosened to accept either; every other place that names the holder.
    CasanovoGUI's notices are kept wherever a file derives from it.
+
+.. _p16b-answers-1127b:
+
+Tier 1's answers -- 2026-11-27, for the fifth orchestrator
+==========================================================
+
+The fourth orchestrator accepted units 4f and 4g and stopped at a unit
+boundary on 2026-11-27, its context short. Tier 1 rules on what it left
+open. None of it was the owner's to decide.
+
+#. **``D-009`` goes in unit 14, the licence audit.** The fourth
+   orchestrator read it right: in the work log, unit 13 is the developer
+   tree and unit 14 is the licence audit. Tier 1's "unit 13" was a slip.
+#. **The not-adopted list's comment and ``manifest_verify.py``'s docstring
+   ("Empty is the correct state") are reworded** to match what is
+   committed: an empty list is the aim; each entry records a release that
+   was seen and deliberately left out, with a dated reason, and is
+   revisited after the release. Change only the words. The rules stay as
+   they are. Do it in the next unit that touches ``scripts/ci/``
+   (unit 16 at the latest), and record where.
+#. **The placeholder-reason list stays as it is.** It is redundant beside
+   the 40-character rule, but redundancy is not a defect. Removing a rule
+   from a verification is not a unit's call, and it is not worth one.
+#. **Widen ``provenanceui`` control 4a so that it matches ``failedRun``'s
+   words in both orders, serial and overlapping.** Today it bites on that
+   test only when the two Comet searches overlap. CI runners have 2-4 cores
+   and run serially by default, so on CI that half of the control never
+   runs: one of the five shapes of a check that cannot go red. It still
+   catches its defect through ``cancelledRun``, but a control should bite
+   on its own target. Make the pattern stricter or broader so it matches
+   both orders; never loosen it. Show it red under an injection in each
+   order on two cores, then green restored. Do it in unit 16 with the gate
+   scripts, or earlier if a unit already touches that control.
+#. **Test time** (about 80 s added so far on a reactor of about 52
+   minutes) is acceptable. Keep reporting it per unit.

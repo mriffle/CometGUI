@@ -4,7 +4,10 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-11-27
-:Updated by: Main orchestrator, session 13 (2026-11-27: **the owner
+:Updated by: Main orchestrator, session 13 (2026-11-27, later: the fourth
+   orchestrator accepted units 4f and 4g and stopped at a unit boundary;
+   tier 1 ruled on what it left open and dispatched a **fifth**
+   orchestrator, first job unit 5c. Earlier: **the owner
    answered the open questions** -- the FASTA path stays and is documented,
    Percolator 4.00 not adopted for this release, ``D-009`` decided; unit 4f
    ruled, specification revision 24. Earlier that day: the third
@@ -29,8 +32,11 @@ Project Status
    third orchestrator accepted units 4d (the repeated-row drop), the second
    half of 5a, 4e (the converter runs in the run's directory) and 5b (the
    cancel tests on the committed FASTA), and stopped on 2026-11-27, its
-   context short. **A fourth phase orchestrator is running**, from the
-   brief's *Tier 1's answers -- 2026-11-27*; its first job is unit 4f.
+   context short. A fourth orchestrator accepted units 4f (provenance of a
+   failed step, revision 24) and 4g (Percolator 4.00 not adopted) and
+   stopped the same day. **A fifth phase orchestrator is running**, from
+   the brief's *Tier 1's answers -- 2026-11-27, for the fifth
+   orchestrator*; its first job is unit 5c.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -598,7 +604,8 @@ Phase board
        **2026-11-26: RESUMED by the owner**; a third orchestrator
        dispatched, first job unit 4d. **2026-11-27:** 4d, 5a's second half,
        4e and 5b accepted by tier 2; a fourth orchestrator dispatched, first
-       job 4f; two questions with the owner. **2026-11-14: PAUSED after unit 5a**,
+       job 4f; the owner's questions answered; 4f and 4g accepted; a fifth
+       orchestrator dispatched, first job 5c. **2026-11-14: PAUSED after unit 5a**,
        at ``df568b0``. 5a is PARTIAL
        (tools and Comet-parameter tests moved to a cut of the committed
        FASTA; workflow and application tests not, pending tier 1's ruling
@@ -5127,6 +5134,23 @@ Change log
      - Phase
      - Entry
    * - 2026-11-27
+     - 16
+     - **Units 4f and 4g accepted by tier 2; a fifth orchestrator
+       dispatched.** 4f (accepted at ``5166549``) makes a failed step's
+       records follow ``R-PROV-01`` revision 24, with an order-forcing
+       engine test; 4g (accepted at ``3c67704``) records Percolator 4.00 and
+       4.00.01 as deliberately not adopted, so ``pipeline`` is green, and
+       closes a gap in the manifest self-test. The fourth orchestrator
+       stopped at a unit boundary, its context short; ``main`` pushed at
+       ``78644db``. Tier 1 ruled on its open points (brief, *Tier 1's
+       answers -- 2026-11-27, for the fifth orchestrator*): ``D-009`` goes
+       in unit 14, the licence audit (tier 1's "13" was a slip); the
+       not-adopted list's "Empty is the correct state" is reworded to match
+       its contents; the redundant placeholder-reason rule stays;
+       ``provenanceui`` control 4a is widened to bite on ``failedRun`` in
+       both orders, since CI runs serially and never overlaps. None were
+       the owner's. A fifth orchestrator dispatched; first job unit 5c.
+   * - 2026-11-27
      - --
      - **The owner answered three questions.** The FASTA's absolute path in
        the Limelight upload stays, and the user guide says so (unit 4e's
@@ -5134,7 +5158,7 @@ Change log
        recorded in the manifest's not-adopted list with the reason.
        **``D-009`` decided:** Michael Riffle and the University of Washington
        are the copyright holders; the headers change in the licence-audit
-       unit (13). All three written into the brief (*The owner's answers --
+       unit (14; "13" was a slip, corrected the same day). All three written into the brief (*The owner's answers --
        2026-11-27*) and relayed to the phase orchestrator.
    * - 2026-11-27
      - 16
