@@ -555,9 +555,15 @@ invocation list and declarations -- never in completion order:
   registered local binary;
 * **one file record per declared file**, with role (``spectrum``, ``fasta``,
   ``comet-index``, ``comet-params``, ``pepxml``, ``decoy-pepxml``, ``pin``,
-  ``merged-pin``) and both digests. An output of a step that did not finish is
-  recorded ``partial``. A file one step writes and a later step reads is listed
-  once as an output and once as an input;
+  ``merged-pin``) and both digests. Every output of a step that did not
+  succeed is recorded ``partial``, whole or not -- including a file an
+  invocation wrote and exited 0 on before a sibling failed: ``partial`` is a
+  property of the step, not of the file, and means "not to be used as a result
+  of this run" (``R-PROV-01``, specification revision 24). ``conclude`` has no
+  link from a declared file to the invocation that wrote it and needs none;
+  each invocation's own status and exit are its tool record's. A file one step
+  writes and a later step reads is listed once as an output and once as an
+  input;
 * **settings** under pinned keys: ``comet.release``, ``comet.index-mode``,
   ``comet.database-delivery``, ``comet.params-sha256``,
   ``comet.index-cache-key`` (with an index mode), the parameters' origins and
@@ -584,7 +590,13 @@ overlap -- never a command, an output name or the provenance order
 those still running are cancelled, those not started are never started, and
 every log already written is kept. ``InvocationConcurrencyTest`` observes the
 bound rather than assuming it (five invocations with a bound of two overlap
-exactly two, and are recorded in list order).
+exactly two, and are recorded in list order). ``FailedStepRecordTest`` shows
+that the bound does not change a failed step's file record: the same two
+invocations run with a bound of one (four cores, four threads: the first
+completes with exit 0, then the second fails) and with a bound of two (the
+second fails only once the first has written its files and recorded its pid,
+and the first is stopped with 143). The tool records differ; the file records
+-- sizes, digests, every output ``partial`` -- are identical.
 
 Cancellation
 ------------

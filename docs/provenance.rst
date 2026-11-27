@@ -183,11 +183,25 @@ size and modification time, its **MD5** and **SHA-256**, and its **status**.
 A file that one step writes and a later step reads appears twice, once as an
 output and once as an input, because both facts are recorded.
 
-**A file that is not complete is marked in words**, at the start of its
-entry: ``PARTIAL -- output pepxml``, with its status explained -- *incomplete:
-the stage that wrote it did not complete*. Such a file is what a failed or
+**A partial file is marked in words**, at the start of its entry:
+``PARTIAL -- output pepxml``, with its status explained -- *incomplete: the
+stage that wrote it did not complete*. Such a file is what a failed or
 cancelled step left behind. It is listed, with its checksums, so that you know
 it exists and cannot mistake it for a finished result.
+
+**What partial means.** *Partial* means "do not use this file as a result of
+this run". It does not mean the file is known to be cut short. When a step
+fails or is cancelled, **every** file that step wrote is marked partial --
+including a file that is in fact whole. For example, a search of two spectrum
+files runs Comet once per file; if the first file's search finishes and the
+second file's search then fails, the Comet step has failed, and both files'
+pepXML and PIN are marked partial. To see which per-file search finished, look
+at the Tools part or the Timeline: each Comet search is listed there with its
+own status and exit status (*completed, exit status 0* for the one that
+finished). The marking is the same whatever order the searches ran in and
+however many ran at once, which can differ from one computer to another. To
+get results you can use, fix the cause and run the search again: the whole
+step is run again.
 
 Parameters
 ----------
@@ -266,7 +280,9 @@ nothing was found to warn about.
    * - Group
      - What it means
    * - run outcome
-     - The run failed or was cancelled; any output it left is marked partial.
+     - The run failed or was cancelled; every output of the step that did not
+       succeed is marked partial (what that means is under `Inputs and
+       outputs`_).
    * - step failure
      - The message a failed or cancelled step left, naming the step.
    * - partial file
@@ -389,8 +405,9 @@ never shown as an empty run.
 **Failed and cancelled runs** have a sealed record like any other: CometGUI
 writes ``provenance.json`` however a run ends. The Summary shows *failed* or
 *cancelled*; the Timeline shows which step ended that way and with what exit
-status; every output a step had begun is listed with its checksums and marked
-``PARTIAL``; and the Warnings say what happened.
+status; every output a step that did not succeed had written is listed with
+its checksums and marked ``PARTIAL`` -- whole or not, as `Inputs and outputs`_
+explains; and the Warnings say what happened.
 
 **No sealed record.** A run that is still running, or that was stopped by a
 crash before it could write ``provenance.json``, has none. The section says so

@@ -28,15 +28,19 @@ import org.cometgui.domain.ports.FileHashes;
  * input and output file used or created by a run, record the canonical path at time of run;
  * role/type; byte size; modification timestamp; MD5; and SHA-256". This record carries all six,
  * plus the two things that make the six interpretable -- which side of the run the file was on, and
- * whether it is whole.
+ * whether it is a result of the run.
  *
- * <p><strong>Why a status belongs on a file.</strong> {@code R-PROV-01}'s last sentence is that
- * partial files from failed or cancelled stages "may be hashed but shall be marked {@code
- * partial}", and {@code AC-PRV-06} requires a failed or cancelled run to keep useful provenance.
- * Both need this field. A truncated output that is recorded like any other is worse than no record
- * at all: its hash is real, it verifies, and it describes a file that is not a result. So a partial
- * file is representable here and is marked as such, and the report and the UI can say so rather
- * than presenting eight megabytes of a search result as the search result.
+ * <p><strong>Why a status belongs on a file.</strong> {@code R-PROV-01} says that partial files
+ * from failed or cancelled stages "may be hashed but shall be marked {@code partial}", and {@code
+ * AC-PRV-06} requires a failed or cancelled run to keep useful provenance. Both need this field. A
+ * truncated output that is recorded like any other is worse than no record at all: its hash is
+ * real, it verifies, and it describes a file that is not a result. So a partial file is
+ * representable here and is marked as such, and the report and the UI can say so rather than
+ * presenting eight megabytes of a search result as the search result. Since revision 24 {@code
+ * R-PROV-01} says what {@code partial} means: every output of a step that did not succeed, whole or
+ * not -- "not to be used as a result of this run", not "known to be truncated" -- so the file
+ * record does not depend on the order the step's invocations ran in; each invocation's own status
+ * is in its {@link ToolRecord}.
  *
  * <p>The size and the modification timestamp are recorded beside the digests because they are what
  * the input-hash cache ({@code R-PROV-02}) is keyed on. Keeping them in the manifest means a later
@@ -51,8 +55,8 @@ import org.cometgui.domain.ports.FileHashes;
  * @param sizeBytes the file's length in bytes, never negative
  * @param modifiedAt the file's last-modified timestamp at the time of the run
  * @param hashes the MD5 and SHA-256 of the content that was actually read or written
- * @param status whether this file is whole; {@link ProvenanceStatus#PARTIAL} is the marking {@code
- *     R-PROV-01} requires
+ * @param status whether this file is a result of the run; {@link ProvenanceStatus#PARTIAL}, for
+ *     every output of a step that did not succeed, is the marking {@code R-PROV-01} requires
  */
 public record FileRecord(
         FileDirection direction,

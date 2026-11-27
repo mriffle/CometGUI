@@ -4630,9 +4630,18 @@ rendered through the read model from one loaded record.
        made to last by a setting: :ref:`dev-test-fixtures-cancel`) each
        open through
        the read model, sealed, with the status in the record and the summary,
-       the stage's status and exit in the timeline, and exactly the outputs of
-       the stages that did not complete marked partial -- in the record, in
-       the view and in the warnings -- with the test's own digests of each.
+       each Comet invocation's own status and exit in the record and the
+       timeline (the damaged file's failed with 134; ``k562_3``'s completed
+       with exit 0 when the two ran one after the other, as below eight
+       cores, or cancelled when they overlapped), and every output of the
+       Comet step that did not succeed -- each searched file's pepXML and PIN
+       found on disk, whole or not -- and no other file marked partial, in
+       the record, in the view and in the warnings, with the test's own
+       digests of each. ``partial`` is a property of the step, not of the
+       file (``R-PROV-01``, specification revision 24), so the expectation
+       comes from ``run-comet``'s state and does not change with the order;
+       ``FailedStepRecordTest`` in ``cometgui-workflow`` forces both orders
+       with the engine's fake tool and shows the file record identical.
    * - 5
      - ``Exports``: ``exportsAreTheRunsOwn``, ``everyFactIsInTheReport``
      - Both exports equal the run's own ``provenance.json`` and
@@ -4796,8 +4805,10 @@ differences:
      - New: the engine recording a failed or cancelled stage's outputs as
        completed.
      - *Real*, ``failedRun`` and ``cancelledRun``: ``partial in the record:
-       [k562_3 cancelled] ==> expected: <[output pepxml k562_3.pep.xml, output
-       pin k562_3.pin]> but was: <[]>``.
+       [k562_3 cancelled]; run-comet CANCELLED ==> expected: <[output pepxml
+       k562_3.pep.xml, output pin k562_3.pin]> but was: <[]>`` (the words since
+       Phase 16's unit 4f, which added the step's state; ``failedRun`` the
+       same with all four Comet outputs).
    * - 4b
      - 4
      - Recorded (unit 3, K4): the read model warning only of ``FAILED``

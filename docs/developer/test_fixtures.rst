@@ -1279,6 +1279,12 @@ pin damaged.pin]>". It is red the same way at ``2f96cc8``, before this unit
 two invocations overlap and ``K562_3`` is stopped. A two-core runner would see
 it. Reported to the phase orchestrator; nothing here changes it.
 
+*Since then:* tier 1 ruled that the record is right and the test was wrong:
+every output of a step that did not succeed is ``partial``, whole or not
+(``R-PROV-01``, specification revision 24). Phase 16's unit 4f brought
+``failedRun`` to that rule; its expectation now comes from ``run-comet``'s
+state, so it is the same on two CPUs and on 64.
+
 What the tests assert, and how they were seen red
 -------------------------------------------------
 

@@ -1056,7 +1056,13 @@ note = "Phase 04. A file left behind by a cancelled stage is representable and i
 kind = "test"
 class = "org.cometgui.app.config.RealProvenanceGateTest"
 method = "failedRun"
-note = "Phase 13 unit 4, gate item 4. A real run Comet aborts on a damaged spectrum file (exit 134) opens sealed through the read model: failed in the record and the summary, the stage and its exit status in the timeline, exactly the incomplete stages' outputs marked partial in the record, the view and the warnings. Linux only (@EnabledOnOs(LINUX)), real Comet 2026.03.0 and Percolator 3.07.1 installed by the product's installer into an empty cache."
+note = "Phase 13 unit 4, gate item 4. A real run Comet aborts on a damaged spectrum file (exit 134) opens sealed through the read model: failed in the record and the summary, each Comet invocation's own status and exit in the record and the timeline, and every output of the Comet step that did not succeed marked partial in the record, the view and the warnings, whatever its own invocation's status (R-PROV-01, specification revision 24; Phase 16 unit 4f), so the expectation does not change with the core count. Linux only (@EnabledOnOs(LINUX)), real Comet 2026.03.0 and Percolator 3.07.1 installed by the product's installer into an empty cache."
+
+[[ac."AC-PRV-06".evidence]]
+kind = "test"
+class = "org.cometgui.workflow.engine.FailedStepRecordTest"
+method = "aFailedStepRecordsTheSameFilesInEitherOrderWhileItsInvocationsDiffer"
+note = "Phase 16 unit 4f. The same two invocations of a failed run-comet, forced to run one after the other (a concurrency bound of one) and overlapping (a bound of two, the first stopped when the second fails): the invocation records differ, the file record -- sizes, digests and statuses -- is identical, every output of the failed step partial (R-PROV-01 revision 24, R-CMT-05)."
 
 [[ac."AC-PRV-06".evidence]]
 kind = "test"

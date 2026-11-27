@@ -855,8 +855,8 @@ whole.
      - string
      - no
      - One of the :ref:`status values <ref-provenance-format-status>`.
-       ``partial`` is the marking ``R-PROV-01`` requires for a file left behind
-       by a stage that did not finish.
+       ``partial`` is the marking ``R-PROV-01`` requires for every output of
+       a step that did not succeed.
 
 **The roles a run with Percolator adds.** ``percolator-settings`` (the
 archived settings, read by ``run-percolator``); ``merged-pin`` as an input of
@@ -878,6 +878,20 @@ wrongly", which the digests alone cannot distinguish.
 A ``partial`` file is worth reading carefully. A truncated output recorded like
 any other is worse than no record at all: its hash is real, it verifies, and it
 describes a file that is not a result.
+
+``partial`` is a property of the step, not of the file (``R-PROV-01``,
+specification revision 24). **Every output of a step that did not succeed is
+recorded** ``partial``, including a whole file that a per-file invocation wrote
+and exited 0 on before another invocation of the same step failed or was
+cancelled. It means "not to be used as a result of this run", not "known to be
+truncated". Which per-file invocation finished is in ``tools[]``: each
+``execution`` has its own ``status`` and ``exitCode``. So the ``files[]`` of a
+failed run do not depend on the order its invocations ran in or on how many
+ran at once (``R-CMT-05``): on a machine of fewer than eight cores Comet's
+per-file searches run one after the other, and a file searched before the
+failure is recorded ``partial`` beside an execution recorded ``completed`` with
+exit 0; on a larger machine the same file's search may have been stopped, and
+its execution is recorded ``cancelled``. A retry runs the whole step again.
 
 .. _ref-provenance-format-status:
 
@@ -903,7 +917,9 @@ application.
      - Finished successfully, and the artefact is whole.
 
    * - ``partial``
-     - The artefact exists but is not whole.
+     - Written by this application for files only. The file exists but is not
+       to be used as a result of the run: it is an output of a step that did
+       not succeed. It may be truncated or whole; see above.
 
    * - ``failed``
      - Ended in an error: a non-zero exit, an unreadable input, a rejected

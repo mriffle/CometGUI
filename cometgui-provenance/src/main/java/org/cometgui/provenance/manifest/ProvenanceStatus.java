@@ -21,9 +21,9 @@ import java.util.Objects;
 /**
  * The state a run, a process or a file was left in.
  *
- * <p>{@code R-PROV-01} requires a partial file from a failed or cancelled stage to be kept and
+ * <p>{@code R-PROV-01} requires the outputs of a failed or cancelled step to be kept and
  * <em>marked</em>, and {@code AC-PRV-06} requires a failed or cancelled run to retain useful
- * provenance. Both need a vocabulary that distinguishes "this is the whole thing" from "this is
+ * provenance. Both need a vocabulary that distinguishes "this is a result of the run" from "this is
  * what existed when the run stopped", which is what this enum is. A manifest without it can only
  * record that a file exists, which is the same statement for a complete result and for the first
  * eight megabytes of one.
@@ -54,8 +54,12 @@ public enum ProvenanceStatus {
     COMPLETED("completed"),
 
     /**
-     * The artefact exists but is not whole -- the {@code partial} marking {@code R-PROV-01}
-     * requires for a file left behind by a stage that did not finish.
+     * The file exists but is not to be used as a result of this run: it is an output of a step that
+     * did not succeed -- the {@code partial} marking {@code R-PROV-01} requires. It is a property
+     * of the step, not of the file (specification revision 24): the file may be truncated, or
+     * whole, as one a per-file invocation wrote and exited 0 on before another invocation of the
+     * same step failed or was cancelled. Whether each invocation finished is its own execution
+     * record's status, not this one.
      */
     PARTIAL("partial"),
 
