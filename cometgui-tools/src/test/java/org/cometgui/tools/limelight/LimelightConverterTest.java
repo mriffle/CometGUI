@@ -293,6 +293,11 @@ class LimelightConverterTest {
                 () -> assertEquals(expected, command.argv()),
                 () -> assertEquals(expected, conversion.argv()),
                 () -> assertEquals(jar.getParent(), command.workingDirectory()),
+                () ->
+                        assertEquals(
+                                command,
+                                converter(runner).command(request),
+                                "the command, asked for, is the one that ran"),
                 () -> assertEquals(Map.of("LANG", "C.UTF-8"), command.environment()),
                 () -> assertEquals(output, conversion.output().file()),
                 () -> assertEquals(3897, conversion.output().psmCount()),
