@@ -601,8 +601,11 @@ present are recorded ``partial``.
 It is proved twice. ``org.cometgui.workflow.engine.CancellationTest`` uses a
 fake tool that starts a child and asserts both pids dead, neither by the fake's
 own watchdog. ``RealCancellationTest`` cancels the real Comet 2026.03.0
-mid-search -- the whole proteome at ``num_threads = 1``, about 31 s for one
-K562 file, caught after Comet's ``Load spectra: 728`` line -- and asserts
+mid-search -- the whole committed fixture FASTA at ``num_threads = 1``, made to
+last by a setting (no enzyme rule, ``search_enzyme_number = 0``: about 29 s of
+searching for one K562 file, which the run's ``comet.params`` is held to;
+:ref:`dev-test-fixtures-cancel`), caught after
+Comet's ``Load spectra: 728`` line -- and asserts
 Comet and every descendant dead by pid, ``run-comet`` ``CANCELLED``, the
 stage log's last line ``[cometgui] stage comet-01 ended``, the last event
 ``run.finished`` with status ``cancelled``, and ``k562_3.pep.xml`` and

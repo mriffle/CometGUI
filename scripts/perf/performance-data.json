@@ -271,7 +271,7 @@
     {
       "id": "cancel-comet",
       "spec": "h",
-      "what": "Cancel to the process tree gone: a real Comet search over the named fixture",
+      "what": "Cancel to the process tree gone: a real Comet search of the fixture's first spectrum file against the committed FASTA, made to last by one setting",
       "unit": "ms",
       "better": "lower",
       "part": "fixture",
@@ -459,12 +459,12 @@
           }
         },
         "cancel-comet": {
-          "value": 500,
-          "rationale": "five times the median (94.1 ms) and the slowest (100 ms): Comet ends on the first signal; a tenth of the 5 s termination grace, so a cancellation that waited for the grace, or for Comet, is red.",
+          "value": 130,
+          "rationale": "the rule over two full runs of the same code on 2026-11-27: twice the slowest (65.0 ms) and 2.2 times the median (58.7 ms) of the run the baseline is from, at 11554ef, and 1.5 times the slowest sample of the other (86.8 ms); with 32 of the 64 cores kept busy by a stand-in co-tenant the slowest of five was 47.1 ms. Comet ends on the first signal; a fortieth of the 5 s termination grace, so a cancellation that waited for the grace, for Comet or for a tenth of a second is red. Retaken in Phase 16 unit 5b, when the search cancelled changed; tighter than the 500 ms it replaces (five times the 94.1 ms median of 2026-11-06 over the old search).",
           "shownRed": {
             "injection": "StartedProcess.requestCancellation waits up to 3 s for the tool to exit by itself before signalling it",
-            "observed": "1596 ms, N=2 (Comet finished its search inside the wait)",
-            "date": "2026-11-06",
+            "observed": "3058 ms, N=2 (Comet's search now lasts about 29 s, so it no longer finishes inside the wait)",
+            "date": "2026-11-27",
             "mode": "--quick --only"
           }
         },
@@ -618,10 +618,32 @@
           },
           "cancel-comet": {
             "n": 5,
-            "median": 94.14,
-            "min": 91.616,
-            "max": 100.439,
-            "spreadPercent": 9.4
+            "median": 58.656,
+            "min": 40.121,
+            "max": 65.022,
+            "spreadPercent": 42.5,
+            "retaken": {
+              "recorded": "2026-11-27 08:36:16 UTC",
+              "commit": "11554ef",
+              "why": "Phase 16 unit 5b changed what is cancelled (the committed FASTA, one thread, no enzyme rule, cancelled after Load spectra:), so this measurement's baseline and threshold were taken again by the recorded procedure; every other row is the 2026-11-06 baseline",
+              "load": {
+                "wallSeconds": 532.2,
+                "before": {
+                  "loadavg1": 1.44,
+                  "loadavg5": 1.96,
+                  "cgroupUsageUsec": 371661235117
+                },
+                "after": {
+                  "loadavg1": 1.62,
+                  "loadavg5": 1.97,
+                  "cgroupUsageUsec": 372632883086
+                },
+                "containerCpusBusyMean": 1.83,
+                "loadavg1Max": 3.75,
+                "loadavg1Mean": 2.16,
+                "samples": 55
+              }
+            }
           },
           "project-reopen": {
             "n": 15,

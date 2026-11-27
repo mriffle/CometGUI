@@ -850,9 +850,10 @@ and convert through the merge's copies.
 give them the whole proteome, ``RealComet.proteome`` and
 ``RealSearch.proteome`` (``RealCancellationTest``, ``RealCancelUiTest``, the
 cancelled runs of ``ProvenanceSectionUiTest`` and ``RealProvenanceGateTest``):
-part 5b. Phase 00's search outputs and the tests that read them: part 5c. The
-end-to-end tiers, the goldens and the suites graded against the fixture: part
-5d. The other documents that quote the old numbers: part 5e.
+part 5b, which has moved them (:ref:`dev-test-fixtures-cancel`). Phase 00's
+search outputs and the tests that read them: part 5c. The end-to-end tiers,
+the goldens and the suites graded against the fixture: part 5d. The other
+documents that quote the old numbers: part 5e.
 
 **What the moved tests search.** Not the whole committed file and not its
 first records: the first 500 records of the committed file, in its order and
@@ -1096,6 +1097,290 @@ When the first half stopped, the workflow classes that needed no change of a
 pinned value ran on the cut in 111.2 s against 107.8 s before (one run each).
 The second half's measurement of every moved class is in the table of the
 affected classes' time above.
+
+.. _dev-test-fixtures-cancel:
+
+The tests that cancel a search
+==============================
+
+Phase 16, unit 5b, 2026-11-27. Four tests and one performance measurement
+cancel Comet while it searches, and until this unit they searched the whole
+proteome because that took long enough: ``RealCancellationTest``
+(``cometgui-workflow``), ``RealCancelUiTest``, the cancelled runs of
+``ProvenanceSectionUiTest`` and ``RealProvenanceGateTest`` (``cometgui-app``)
+and the performance suite's ``cancel-comet``. Each now searches the **whole
+committed FASTA** -- not 5a's cut, which is too short -- with **one Comet
+thread** and **one setting that makes the search last: no enzyme rule**
+(``search_enzyme_number = 0``, Comet's ``Cut_everywhere``). The setting is
+``RealComet.LASTING`` and ``RealSearch.LASTING``; the code-built searches apply
+it to the model (``lasting``), the two GUI tests choose ``0. Cut_everywhere``
+in the Essentials view (``ParameterEditorApp.enterLasting``), and every one
+holds the ``comet.params`` Comet was given to it. It is a setting the parameter
+model accepts and the pre-run checks validate; nothing sleeps, no binary is a
+stand-in, and nothing reads the whole proteome. ``RealComet.proteome`` is gone;
+``RealSearch.proteome`` stays for the end-to-end tiers alone (part 5d).
+
+How the setting was chosen
+--------------------------
+
+The rule was to measure the window before choosing: for each candidate, the
+time from the moment the tests' trigger is observable -- Comet has printed the
+line ``- Load spectra: 728``, after which it is searching -- to Comet's own
+exit when it is **not** cancelled. Comet 2026.03.0 was run directly on
+``K562_3`` (LF-repaired) with the release's ``comet -p`` parameters,
+``decoy_search = 1``, ``num_threads = 1`` and the PIN output, the candidate's
+changes, and its output read line by line as the process service reads it (a
+line ends at ``\n`` or ``\r``). Five runs on all 64 CPUs and five confined to
+two (``taskset -c 0-1``), one after another, nothing else running; the host's
+one-minute load average was between 0.6 and 1.2 throughout.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 10 13 18 12
+
+   * - Searched with
+     - CPUs
+     - To the trigger, s
+     - Window: least / median / most, s
+     - Comet's memory
+   * - whole proteome, release settings (before)
+     - 64
+     - 1.11--1.14
+     - 30.37 / 30.40 / 30.50
+     - 213 MB
+   * - whole proteome, release settings (before)
+     - 2
+     - 0.97--1.13
+     - 30.28 / 30.39 / 30.45
+     - 213 MB
+   * - committed FASTA, release settings
+     - 64
+     - 1.05--1.13
+     - 6.33 / 6.38 / 6.40
+     - 211 MB
+   * - committed FASTA, release settings
+     - 2
+     - 1.00--1.10
+     - 6.34 / 6.38 / 6.45
+     - 212 MB
+   * - committed, semi-specific (``num_enzyme_termini = 1``)
+     - 64
+     - 0.96--1.14
+     - 12.39 / 12.65 / 12.72
+     - 213 MB
+   * - committed, semi-specific
+     - 2
+     - 0.97--1.10
+     - 12.35 / 12.44 / 12.63
+     - 213 MB
+   * - committed, phospho STY (``variable_mod02``)
+     - 64
+     - 1.06--1.13
+     - 26.14 / 26.16 / 26.18
+     - 212 MB
+   * - committed, phospho STY
+     - 2
+     - 0.99--1.10
+     - 26.00 / 26.08 / 26.13
+     - 212 MB
+   * - committed, semi-specific and 3 amu either side
+     - 64
+     - 0.98--1.08
+     - 50.88 / 51.06 / 51.58
+     - 205 MB
+   * - committed, semi-specific and 3 amu either side
+     - 2
+     - 1.00--1.10
+     - 50.81 / 51.00 / 51.97
+     - 205 MB
+   * - **committed, no enzyme rule** (chosen)
+     - 64
+     - 1.04--1.14
+     - **29.07 / 29.11 / 29.25**
+     - 213 MB
+   * - **committed, no enzyme rule** (chosen)
+     - 2
+     - 0.98--1.10
+     - **29.05 / 29.29 / 29.71**
+     - 213 MB
+
+Single runs also measured: a precursor window of 500 ppm either side, 7.1 s;
+3 amu either side alone, 9.1 s; five missed cleavages, 6.5 s; phospho STY and
+deamidation NQ together, 75.2 s.
+
+**Two cores change nothing here.** Comet searches with one thread, so the
+window is set by one core's speed, not by how many there are; a CPU twice as
+fast as this host's Xeon Gold 6226R would halve it. What two cores can change
+is how long the test takes to deliver the cancellation once it has seen the
+trigger, with the JVM, the GUI and Comet sharing them -- measured below.
+
+**Why no enzyme rule.** The semi-specific search with 3 amu either side was
+chosen first and lasts longest, but a GUI test enters it as four Essentials
+entries, and that cost the two GUI tests about 3.5 s each: the four classes
+took 97.7 and 98.1 s against 90.8 to 92.5 s before. No enzyme rule is one
+choice, holds Comet for 29 s -- the whole proteome held it for 30 s -- and the
+window is as steady on two CPUs as on 64.
+
+The time the tests need, and the margin
+---------------------------------------
+
+The time from the trigger to the cancellation, read from each run's own
+records -- the stage log's timestamp of the ``Load spectra:`` line, the event
+log's ``cancel-requested`` transition of ``run-comet``, and the stage log's
+last line -- over the fifteen runs below (ten on all 64 CPUs, five with Maven
+and everything it started confined to two):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 10 30 30
+
+   * - Test
+     - CPUs
+     - Trigger to cancel-requested, ms
+     - Trigger to Comet's stage ended, ms
+   * - ``RealCancellationTest``
+     - 64 / 2
+     - 3--5 / 4--11
+     - 36--57 / 43--54
+   * - ``RealProvenanceGateTest``
+     - 64 / 2
+     - 0--1 / 3--4
+     - 35--61 / 41--59
+   * - ``RealCancelUiTest``
+     - 64 / 2
+     - 291--333 / 281--299
+     - 347--382 / 316--339
+   * - ``ProvenanceSectionUiTest``
+     - 64 / 2
+     - 309--347 / 288--309
+     - 359--399 / 338--353
+
+The GUI tests' third of a second is the robot reading the Run section and
+pressing Cancel. The slowest delivery, 347 ms, against the shortest window
+measured, 29.05 s: 28.7 s to spare, a window 84 times the time the test needs.
+A CPU three times as fast as this host's would still leave 9 s.
+
+**Green on repeat.** The four classes, 24 tests, ten times in a row on all
+CPUs: 10 of 10 green, 98 to 129 s each. Five times confined to two CPUs: every
+cancelling test green 5 of 5; and in all five runs one test that does not
+cancel, ``RealProvenanceGateTest.failedRun``, is red -- see below.
+
+**A finding on two CPUs, not this unit's to fix.** ``failedRun`` searches
+``K562_3`` and a damaged file at four threads. On two CPUs the engine's
+concurrency bound runs the two Comet invocations one after the other
+(``ConcurrencyBound``: two cores over four threads is one at a time), so
+``K562_3`` completes before the damaged file fails -- and the record still
+marks ``K562_3``'s completed outputs partial: "partial in the record:
+[k562_3 completed, damaged failed] ==> expected: <[output pepxml
+damaged.pep.xml, output pin damaged.pin]> but was: <[output pepxml
+k562_3.pep.xml, output pin k562_3.pin, output pepxml damaged.pep.xml, output
+pin damaged.pin]>". It is red the same way at ``2f96cc8``, before this unit
+(one run, confined the same way), and on 64 CPUs it is green only because the
+two invocations overlap and ``K562_3`` is stopped. A two-core runner would see
+it. Reported to the phase orchestrator; nothing here changes it.
+
+What the tests assert, and how they were seen red
+-------------------------------------------------
+
+The assertions are those they had: Comet running when cancelled, Comet and
+every descendant gone by pid, the run and its Comet stage cancelled, the
+outputs Comet had begun recorded partial, and the record saying so. Two were
+added. Each test holds the ``comet.params`` Comet was given to the lasting
+setting, so a search meant to last cannot quietly be the short one. And
+``RealCancelUiTest`` holds Comet's exit status to not 0: with the process
+service sending no stop, Comet finished its search and the stepper still
+showed Comet cancelled, and only the rerun preview's text gave it away.
+
+Each test was run with cancellation broken in production code and with the
+cancellation delivered late, each change made in the working tree with
+``_build/p16u5b/INJECTION-IN-PROGRESS.txt`` written first, the file restored
+and held to its SHA-256 with ``sha256sum -c`` after:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Change
+     - What went red (tests run, failed)
+   * - The process service sends no stop at all
+       (``StartedProcess.requestCancellation`` neither signals nor kills after
+       the grace)
+     - ``RealCancellationTest`` 1, 1: "expected: <CANCELLED> but was:
+       <SUCCEEDED>" (the ``run-comet`` step). The application's three classes
+       23, 4: ``RealProvenanceGateTest.cancelledRun`` "the Comet stage ==>
+       expected: <cancelled> but was: <completed>", "its exit ==> expected: not
+       equal but was: <0>" (and ``failedRun``, whose sibling was no longer
+       stopped); ``ProvenanceSectionUiTest.aCancelledRun`` "comet-01: comet
+       2026.03.0 -- completed, exit status 0"; ``RealCancelUiTest`` only at its
+       rerun preview, which reused ``run-comet`` -- its stepper still showed
+       Comet cancelled. ``cancel-comet``: 29.7 and 31.1 s against 130 ms, and
+       "every run-comet step ended CANCELLED ... expected <0> but was <2>".
+   * - The engine does not deliver the cancellation
+       (``RunExecution.cancel`` marks each running step ``CANCEL_REQUESTED``
+       and no longer calls its ``requestCancellation``)
+     - 24, 4: ``RealCancellationTest`` as above;
+       ``RealProvenanceGateTest.cancelledRun`` and
+       ``ProvenanceSectionUiTest.aCancelledRun`` four failures each, as above;
+       ``RealCancelUiTest`` "Comet's exit status: stopped by the cancellation,
+       not a search that had finished (which exits 0) before Cancel reached
+       it ==> expected: not equal but was: <0>" -- the check this unit added
+       after the row above.
+   * - The cancellation arrives late: each test, and ``cancel-comet``, waits
+       for Comet to exit by itself before it cancels (test code, five files)
+     - 24, 4, each as in the row above. ``cancel-comet``: the times passed
+       (39 and 64 ms -- the tree was already gone) and the new check is red, 2
+       of 2; before this unit's checks the measurement would have been green.
+   * - The recorded injection: ``requestCancellation`` waits up to 3 s for the
+       tool to exit by itself before signalling it
+     - ``cancel-comet``: 3054 and 3062 ms against 130 ms (in 2026-11 it read
+       1.6 s, because the old search finished inside the wait).
+
+The four classes' time, each run alone (``-Dtest=`` with the four classes,
+``-am``, nothing else running): before, at ``2f96cc8`` in a ``git archive``
+copy, 91.2, 90.8, 91.7 and 92.5 s; after, 92.0, 92.8, 93.2 and 92.5 s.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 22 22
+
+   * - Class
+     - Before, s (four runs)
+     - After, s (four runs)
+   * - ``RealCancellationTest``
+     - 2.9, 3.0, 3.0, 3.1
+     - 2.7, 2.7, 2.6, 2.6
+   * - ``RealProvenanceGateTest`` (17 tests)
+     - 25.9, 25.3, 25.5, 25.8
+     - 25.4, 25.4, 26.0, 25.3
+   * - ``RealCancelUiTest``
+     - 19.6, 20.0, 20.4, 20.6
+     - 20.8, 21.3, 20.6, 21.1
+   * - ``ProvenanceSectionUiTest`` (5 tests)
+     - 42.9, 42.4, 42.8, 43.1
+     - 43.1, 43.3, 43.9, 43.5
+   * - all four
+     - 91.2, 90.8, 91.7, 92.5 (mean 91.6)
+     - 92.0, 92.8, 93.2, 92.5 (mean 92.6)
+
+**The cancel tests are about a second slower in total, not faster.** The
+proteome cost them nothing measurable -- each cancels about a second into
+Comet's run, whatever the database -- and each GUI test now makes one more
+choice in the Essentials view, about 0.6 s of the robot's time; the two
+code-built tests are a little faster. No measured candidate is cheaper for the
+window it gives: semi-specific digestion is also one entry but holds Comet for
+12.4 s, and every other candidate is more than one. Making the GUI tests as
+fast as before would mean giving up the window or the Essentials view, and
+this unit does neither; it is put to the phase orchestrator.
+
+**The performance measurement.** ``cancel-comet`` was taken again by the
+recorded procedure (:ref:`dev-testing-performance`, *How a threshold is set*):
+two full runs of the suite with ``COMETGUI_MATRIX_FIXTURE`` a directory holding
+the two K562 files and the committed FASTA, ``propose`` on each: medians 51.3
+and 58.7 ms (37.1 to 86.8 ms), the rule's figures 130.2 and 117.3 ms; five
+samples with 32 of the 64 cores kept busy by a stand-in co-tenant, 38.5 to
+47.1 ms. The threshold is 130 ms, from the slower run, against 500 ms before;
+the baseline row is the run at ``11554ef``, and nothing else in the profile
+was taken again.
 
 .. _dev-test-fixtures-touches:
 

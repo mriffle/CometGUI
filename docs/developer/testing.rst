@@ -1974,8 +1974,13 @@ was the real work.
    ``ActiveRun.cancel``, what the Run section's button calls) to every process of
    the snapshotted tree gone. The fake tool is the stand-in Percolator of the
    GUI tests, which starts ``/bin/sleep`` and waits for it; the real one is
-   Comet over the fixture, once its process has run for a second. Checks: the
-   tree gone, the attempt ``CANCELLED``.
+   Comet searching the fixture's first spectrum file against the whole committed
+   fixture FASTA -- never the fixture's own FASTA -- with one thread and the
+   setting that makes it last (no enzyme rule, ``search_enzyme_number = 0``;
+   :ref:`dev-test-fixtures-cancel`), cancelled once it has printed ``Load
+   spectra:``. Checks: the tree gone, the attempt and its ``run-comet`` step
+   ``CANCELLED``, and the ``comet.params`` Comet was given holding that
+   setting.
 ``project-reopen`` (i)
    A project of 50 sealed runs, each made by the engine with the stand-in
    tools and a 64 MiB generated spectrum file, reopened as a relaunched
@@ -2154,12 +2159,12 @@ rationale, a value looser than its ceiling, or a baseline median beyond it.
      - at most 250 ms: a floor rather than a multiple: the median (7.78 ms) is a signal and two exits, and on this shared host a scheduler delay of tens of milliseconds is noise, not the product; 250 ms is 13 times the slowest sample (19.0 ms) and a quarter of the 1 s a Cancel may take.
      - StartedProcess.requestCancellation waits up to 3 s for the tool to exit by itself before signalling it (observed 3009 ms, N=5)
    * - (h)
-     - ``cancel-comet``: Cancel to the process tree gone: a real Comet search over the named fixture
+     - ``cancel-comet``: Cancel to the process tree gone: a real Comet search of the fixture's first spectrum file against the committed FASTA, made to last by one setting
      - 5
-     - 94.1 ms
-     - 91.6 ms to 100 ms
-     - at most 500 ms: five times the median (94.1 ms) and the slowest (100 ms): Comet ends on the first signal; a tenth of the 5 s termination grace, so a cancellation that waited for the grace, or for Comet, is red.
-     - StartedProcess.requestCancellation waits up to 3 s for the tool to exit by itself before signalling it (observed 1596 ms, N=2 (Comet finished its search inside the wait))
+     - 58.7 ms
+     - 40.1 ms to 65.0 ms
+     - at most 130 ms: the rule over two full runs of the same code on 2026-11-27: twice the slowest (65.0 ms) and 2.2 times the median (58.7 ms) of the run the baseline is from, at 11554ef, and 1.5 times the slowest sample of the other (86.8 ms); with 32 of the 64 cores kept busy by a stand-in co-tenant the slowest of five was 47.1 ms. Comet ends on the first signal; a fortieth of the 5 s termination grace, so a cancellation that waited for the grace, for Comet or for a tenth of a second is red. Retaken in Phase 16 unit 5b, when the search cancelled changed; tighter than the 500 ms it replaces (five times the 94.1 ms median of 2026-11-06 over the old search).
+     - StartedProcess.requestCancellation waits up to 3 s for the tool to exit by itself before signalling it (observed 3058 ms, N=2 (Comet's search now lasts about 29 s, so it no longer finishes inside the wait))
    * - (i)
      - ``project-reopen``: reopening a project of 50 sealed runs: lock, both run lists, the newest run opened
      - 15
@@ -2321,7 +2326,24 @@ was later raised and the injection re-made at 1.2 s.
 * ``cancel-comet``: Comet 2026.03.0 ends on the first signal (about 90 ms from
   Cancel to gone); the cancellation injection (wait up to 3 s for the tool to
   finish first) observed 1.6 s because the fixture's search finished inside the
-  wait.
+  wait. *Taken again in Phase 16 (unit 5b)*, when the search it cancels changed
+  from the named fixture's (locally the whole proteome, with the product's
+  defaults, cancelled once Comet had run a second -- before it had loaded its
+  spectra) to one spectrum file against the committed FASTA, one thread and no
+  enzyme rule, cancelled once Comet has printed ``Load spectra:``. Two full runs
+  of the suite (``propose`` on each), 2026-11-27, gave medians of 51.3 and
+  58.7 ms (37.1 to 86.8 ms); five samples with 32 of the 64 cores kept busy by a
+  stand-in co-tenant, 38.5 to 47.1 ms. The rule gives 130 ms from the slower
+  run; the threshold is 130 ms, tighter than the 500 ms before, and only this
+  row's baseline was taken again (``retaken`` in the data says when, at which
+  commit and under what load). Shown red: the same injection, 3054 and 3062 ms
+  against 130 ms; and the process service sending no stop at all, 29.7 and
+  31.1 s. The unit also found that the measurement could not see a Comet that
+  had finished before Cancel reached it: with the cancellation delivered only
+  after Comet exited by itself, the old checks were green at 39 and 64 ms,
+  because a later step of the run was what got cancelled (the attempt still
+  ended ``CANCELLED``). The check that the ``run-comet``
+  step ended ``CANCELLED`` is red on that, 2 of 2.
 
 **What it does not cover.** The dedicated runner (above): no threshold here has
 been measured on one. Linux x86-64 only. The fixture part over one fixture (the
@@ -3631,8 +3653,9 @@ phase, fails on a defect it exists to catch. It is registered in
 
 What it does not cover: the GUI half of Run (``paramui``'s ``H7``); the
 real-binary cancellation test, because with cancellation broken the real Comet
-searches the whole proteome to its end, a duration no timeout of that test
-bounds (item 7 is graded on the fake-Comet process-tree test, which is
+runs its lasting search of the committed fixture FASTA to its end (about 30 s;
+:ref:`dev-test-fixtures-cancel`), a duration no timeout of that test bounds
+(item 7 is graded on the fake-Comet process-tree test, which is
 bounded); and storage and unit 7b's path checks, which are not exit gate items.
 
 Measured on 2026-10-07: 110 controls passed in 449 s (7 m 29 s) -- the
@@ -4603,7 +4626,9 @@ rendered through the read model from one loaded record.
    * - 4
      - ``FailedAndCancelled``: ``failedRun``, ``cancelledRun``
      - A real run Comet aborts on a damaged spectrum file (exit 134) and a real
-       run cancelled while Comet searches the whole proteome each open through
+       run cancelled while Comet searches (the whole committed fixture FASTA,
+       made to last by a setting: :ref:`dev-test-fixtures-cancel`) each
+       open through
        the read model, sealed, with the status in the record and the summary,
        the stage's status and exit in the timeline, and exactly the outputs of
        the stages that did not complete marked partial -- in the record, in
@@ -4661,8 +4686,9 @@ parameter value is written verbatim into the archived ``comet.params``, which
 settings through preset names instead.
 
 Linux only (``@EnabledOnOs(LINUX)``): 17 tests, about 26 s. Files it reads
-outside its module: ``scratch/fixture/`` (both K562 mzML files and the UniProt
-proteome) and, under ``scratch/phase05/artefacts/``,
+outside its module: ``scratch/fixture/`` (both K562 mzML files), the committed
+fixture FASTA and its accession list under ``fixtures/human-k562-subset/``
+and, under ``scratch/phase05/artefacts/``,
 ``v2026.03.0__comet.linux.exe``,
 ``rel-3-07-01__percolator-noxml-ubuntu-portable.zip``,
 ``rel-3-07-01__percolator-noxml-v3-07-linux-amd64.deb`` and
