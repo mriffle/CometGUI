@@ -72,83 +72,83 @@ public final class RealK562 {
         /** Percolator 3.07.1 target PSMs. */
         V3071_TARGET_PSMS(
                 "percolator-3.07.1/psms.target.txt",
-                "458b79b5a423f57406421d31ddd57b946eb8096ab6935447efd1e98e48f7fe9e",
-                3897,
+                "d0464c601abdd78101912fa94cc52fd17f1886b0a3a8677d0f228e8f75b28a21",
+                3903,
                 0,
-                982,
-                1026,
-                1171,
-                3897),
+                1113,
+                1117,
+                1203,
+                3903),
         /** Percolator 3.07.1 decoy PSMs. */
         V3071_DECOY_PSMS(
                 "percolator-3.07.1/psms.decoy.txt",
-                "e1245d4f3fd128a5c7efcf89bc0b0ab0991d3f31bff437caa23bec3f437fc4c1",
-                2773,
+                "fde20f4542326abde607aadb3f252089c9ef6c0ba4a97eb218c315bb4eded572",
+                2735,
                 0,
                 4,
-                9,
-                57,
-                2773),
+                10,
+                59,
+                2735),
         /** Percolator 3.07.1 target peptides. */
         V3071_TARGET_PEPTIDES(
                 "percolator-3.07.1/peptides.target.txt",
-                "579bffd2ae250ae2934eb5695bdf86376677b45589e7dbdf02f00c712312c114",
-                2985,
+                "24ca4cc1ae0df7c952bc6edd60c9d7067ce8a39e002839e39f7776c108c37d55",
+                2891,
                 0,
-                567,
-                603,
-                681,
-                2985),
+                663,
+                666,
+                714,
+                2891),
         /** Percolator 3.07.1 decoy peptides. */
         V3071_DECOY_PEPTIDES(
                 "percolator-3.07.1/peptides.decoy.txt",
-                "fe1db32901b00196b7c8eae2ed3194215620af44975f475be16d8155112a3fd7",
-                2359,
+                "22b7ebaf70a74afdb0790bd7819bb3ea43e0c879c075fc6a70bd4f767a7a3c58",
+                2237,
                 0,
                 2,
                 5,
-                33,
-                2359),
+                35,
+                2237),
         /** Percolator 3.09 target PSMs. */
         V309_TARGET_PSMS(
                 "percolator-3.09/psms.target.txt",
-                "bc5909cd1fa06f5173d3bcbd93b16767ccb0a79f9158669bd39ae3366bc29414",
-                3897,
+                "4769a821cf96c95b4957644ce7d758e51d088bf715d38e4c55f3dc9b80436f8f",
+                3903,
                 0,
-                982,
-                1026,
-                1171,
-                3897),
+                1113,
+                1117,
+                1203,
+                3903),
         /** Percolator 3.09 decoy PSMs. */
         V309_DECOY_PSMS(
                 "percolator-3.09/psms.decoy.txt",
-                "364a583f7299a515b6452003adcdb77ddde07e461536c90741907a6d7f5ce22f",
-                2773,
+                "8c7c1c6613c04f51cba0c727cc6d422f492e7a1bc6d685a204891b857b664144",
+                2735,
                 0,
                 4,
-                9,
-                57,
-                2773),
+                10,
+                59,
+                2735),
         /** Percolator 3.09 target peptides. */
         V309_TARGET_PEPTIDES(
                 "percolator-3.09/peptides.target.txt",
-                "c5c7ed6763095d39228e02dec3b2f3924c0b370168144462aa344ba8be80036f",
-                2985,
+                "f689930ce6b5301bfe4e50ae7d0749f6810bf98b09cc0005797f203c885b7dc6",
+                2891,
                 0,
-                567,
-                603,
-                681,
-                2985),
+                663,
+                666,
+                714,
+                2891),
         /** Percolator 3.09 decoy peptides. */
         V309_DECOY_PEPTIDES(
                 "percolator-3.09/peptides.decoy.txt",
-                "5d05777f4c48f28493d5b184c8cead85b942eec0e55973cb77f633bbee738537",
-                2359,
+                "e500cf63a20bab7586a316230baa109ecd9e0c96d012db805be44a06727c0f1d",
+                2237,
                 0,
                 2,
                 5,
-                33,
-                2359);
+                35,
+                2237);
 
         private final String relative;
         private final String sha256;
@@ -235,7 +235,7 @@ public final class RealK562 {
 
         /** Both files' SHA-256. */
         public static final String SHA256 =
-                "1a92c0ac17efe38ffce7caf0855f273746310b1cddb9b1e409b435fb02692208";
+                "fbcde4f4f7d16ded7ce76580ff9f7aa42a17ace31d0d06f3c089c0e301761fab";
 
         private final String relative;
 

@@ -56,20 +56,21 @@ class RealK562Test {
     }
 
     @Test
-    @DisplayName("Phase 00's headline numbers: 3897 target PSMs, 1026 at 0.01; 2985 peptides, 603")
+    @DisplayName(
+            "the script's headline numbers: 3903 target PSMs, 1117 at 0.01; 2891 peptides, 666")
     void phase00Summary() {
         for (RealK562.Table psms :
                 new RealK562.Table[] {
                     RealK562.Table.V3071_TARGET_PSMS, RealK562.Table.V309_TARGET_PSMS
                 }) {
-            assertEquals(new IndependentCounts(3897, 1026, 2871, 0), psms.awkCounts().get("0.01"));
+            assertEquals(new IndependentCounts(3903, 1117, 2786, 0), psms.awkCounts().get("0.01"));
         }
         for (RealK562.Table peptides :
                 new RealK562.Table[] {
                     RealK562.Table.V3071_TARGET_PEPTIDES, RealK562.Table.V309_TARGET_PEPTIDES
                 }) {
             assertEquals(
-                    new IndependentCounts(2985, 603, 2382, 0), peptides.awkCounts().get("0.01"));
+                    new IndependentCounts(2891, 666, 2225, 0), peptides.awkCounts().get("0.01"));
         }
     }
 

@@ -114,9 +114,9 @@ class ResultTableReaderOffsetsTest {
     }
 
     @Test
-    @DisplayName("every row of the real K562 3.07.1 PSM table (3897 rows) reads back equal")
+    @DisplayName("every row of the real K562 3.07.1 PSM table (3903 rows) reads back equal")
     void readBackK562() throws IOException {
-        assertEquals(3897, readBackEveryRow(RealK562.Table.V3071_TARGET_PSMS.path()));
+        assertEquals(3903, readBackEveryRow(RealK562.Table.V3071_TARGET_PSMS.path()));
     }
 
     private static int readBackEveryRow(Path file) throws IOException {
