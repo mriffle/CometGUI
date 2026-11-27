@@ -58,6 +58,8 @@ Packages and classes
        ``LimelightConversionRequest`` (typed; cannot be built with a decoy
        choice its pout XML contradicts), ``LimelightQValueCutoff``,
        ``LimelightConverterCommand`` (the argument array),
+       ``LimelightWorkingDirectory`` (where the converter runs, and how each
+       file is named from there; Phase 16 unit 4e),
        ``LimelightConverter`` (runs it and keeps the output only if judged
        valid), ``LimelightXmlJudge`` with ``LimelightXmlSummary``,
        ``LimelightSchema`` (the XSD read from the JAR), ``LimelightConversion``
@@ -185,9 +187,10 @@ and hashes, and starts nothing. ``convert`` asks the same question first.
 #. ``LimelightConversionRequest`` is built and ``LimelightConverter`` runs it
    on the Java runtime CometGUI itself runs on
    (``JavaRuntime.ofThisApplication()``), through a ``ConverterLaunch``, as a
-   logged stage under a 30-minute timeout, in the JAR's directory, with an
-   environment of exactly ``LANG=C.UTF-8``. ``-d``, ``-f`` and ``-q`` are
-   **always** passed, so the converter infers nothing; argument order is
+   logged stage under a 30-minute timeout, **in the run's directory**, given
+   the run's files relative to it (`What the file records of the command`_),
+   with an environment of exactly ``LANG=C.UTF-8``. ``-d``, ``-f`` and ``-q``
+   are **always** passed, so the converter infers nothing; argument order is
    fixed (``-c -p -d -f -o -q``, then switches); the free-text prefix is
    attached with ``=``.
 #. The output is judged (`Judging the output`_), hashed (MD5 and SHA-256, one
@@ -298,7 +301,8 @@ the copy back through the one pout reader (same ids in order, same decoy
 count), records **both** files' MD5 and SHA-256 (roles ``percolator-xml`` and
 ``percolator-xml-for-converter``) and deletes the copy afterwards. The
 Limelight XML carries no PSM ids, so its content is unaffected; its
-``conversion_program`` names the copy's path. Limits: the removal is global
+``conversion_program`` names the copy, relative to the run
+(``results/limelight/limelight-<n>.xml.pout.xml``). Limits: the removal is global
 (the copy's ``<command_line>`` loses the directory too), and a run directory
 containing an XML-special character is refused. The alternative rejected at
 the time, a relative Comet ``-N``, is what Phase 16 unit 3b then did, for
@@ -351,6 +355,78 @@ row Percolator never scored. So the converter is given a copy.
   (``RealRepeatedRowsTest``).
 * PDV reads Comet's own pepXML, by the same rank join; the rows it is asked
   for are rows Percolator scored, which keep their positions in Comet's file.
+
+What the file records of the command
+-------------------------------------
+
+**Measured in Phase 16 unit 4e** with the pinned v2.8.1, on Phase 00's K562
+files laid out as a run (``scratch/p16/u4e/``, not committed):
+
+* The converter writes its own argument array into the Limelight XML,
+  **verbatim**, joined by single spaces:
+  ``<conversion_program ... arguments="-c ... -q 0.01">``. Nothing is
+  resolved. That file is what a scientist uploads, and a Limelight server
+  keeps the attribute (``conversion_program_tbl.pgm_arguments``) and shows it
+  in the search's details. Until this unit every argument was an absolute
+  path, so the file carried the scientist's directory names -- often their
+  account name -- as the PSM identifiers did until unit 3b.
+* It resolves a relative ``-c``, ``-p``, ``-d``, ``-f`` and ``-o`` against
+  **its working directory**: each given relative from the run's directory
+  converts; from the JAR's directory each fails, naming the path it looked
+  for ("Could not find comet params file: <JAR's directory>/parameters/...",
+  "Could not directory: ..."). The ``-d`` join that ``PoutForConverter`` exists
+  for is unaffected: the identifiers it joins hold no directory.
+* A file converted from relative paths differs from one converted from
+  absolute paths in **one element**, ``conversion_program``, and in two of its
+  attributes, ``arguments`` and ``conversion_date``; every other element,
+  attribute and text is the same (114,132 lines each on Phase 00's files).
+
+**So the converter runs in the run's directory** (``LimelightWorkingDirectory``)
+and is given every file under it relative to there. For a new run::
+
+    -c parameters/comet.params -p outputs/percolator/pout.xml -d inputs/pepxml
+    -f <the FASTA's absolute path> -o outputs/limelight/limelight-1.xml.partial -q 0.01
+
+``-d`` is ``outputs/comet`` for a run whose merge left nothing out; ``-p`` is
+``results/limelight/limelight-<n>.xml.pout.xml`` for a run made before unit
+3b. A Percolator rerun's conversion reads the pepXML of the run it was
+derived from, beside it in ``runs/``, and names it ``../<that run>/inputs/pepxml``
+(or ``.../outputs/comet``) -- but only after ``Files.isSameFile`` shows that
+name reaches that directory: the operating system resolves ``..`` from where
+the process really is, so through a run directory that is a symbolic link it
+would lead elsewhere, and then the absolute path is given. A path holding
+``.`` or ``..`` itself is given as it is, and a relative name that would begin
+with ``-`` is given as ``./<name>``. ``JavaRuntime.jarCommand`` takes the
+working directory; the JAR's manifest ``Class-Path`` is resolved against the
+JAR, not the working directory.
+
+**What the record keeps** (``R-PROV``, *Tool provenance*: "the exact argument
+array ... working directory"): ``argv.<n>`` is the array exactly as the
+converter was given it, relative names included; ``process.working-directory``
+is the run's absolute directory; every ``input.<n>.path`` and
+``output.path`` stays absolute. Nothing else in the file or the record
+changed.
+
+**The FASTA keeps its absolute path** -- it is the scientist's own file,
+outside the run -- and is not decided here. The options measured with the
+converter: a path relative to the run, which reads the same file only when no
+directory on the way is a symbolic link (otherwise it misses, or reaches
+another file) and cannot cross a Windows drive; a link or a copy inside the
+run, each converted identically but each a change to what the product
+stores; or the absolute path, as now. The converter must read the file at
+the path it is given (a bare file name not in its working directory fails,
+"Could not find fasta file"). Whatever ``-f`` holds, the file
+still names the FASTA absolutely in one other place: the converter embeds
+``comet.params`` (Base64, ``configuration_file file_name="comet.params"``),
+whose ``database_name`` is the FASTA's absolute path, and a Limelight server
+stores that file and offers it for download.
+
+``LimelightConverterRealTest.aRealConversionInTheRunsDirectory`` (tools) and
+``RealLimelightConversionTest.theArgumentsNameTheRunsFilesRelativeToTheRun``
+and ``otherwiseTheFileIsTheOneAbsolutePathsWrite`` (workflow, a real run,
+compared element by element) hold the attribute exactly; the rerun's is held
+by ``RealLimelightCompatibleRerunTest`` and ``RealRepeatedRowsTest``, an
+earlier run's by ``RealIdentifiersTest``.
 
 Compatibility and the offered action
 ====================================
@@ -510,8 +586,10 @@ event log's own redaction. The full list is in
      - Before the converter process starts. ``tool`` (``limelight-converter``),
        ``tool.version`` (as the converter reports it),
        ``converter.jar.path``/``.md5``/``.sha256``, ``converter.java``,
-       ``argv.count`` and ``argv.0`` .. (after ``SecretRedactor.redactArgv``),
-       ``process.working-directory``, ``process.environment``,
+       ``argv.count`` and ``argv.0`` .. (after ``SecretRedactor.redactArgv``;
+       the run's files relative to the working directory),
+       ``process.working-directory`` (the run's directory),
+       ``process.environment``,
        ``limelight.q-cutoff``, ``limelight.import-decoys``,
        ``limelight.independent-decoy-prefix`` (when set),
        ``limelight.open-mod``, ``input.count`` and per input

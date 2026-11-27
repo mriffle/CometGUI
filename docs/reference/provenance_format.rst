@@ -1256,8 +1256,13 @@ Event types
        ``limelight.independent-decoy-prefix`` (only when set),
        ``limelight.open-mod``, ``input.count`` and per input
        ``input.<n>.role`` (``comet-params``, ``percolator-xml``,
-       ``percolator-xml-for-converter``, ``pepxml`` or ``fasta``), ``.path``,
-       ``.md5`` and ``.sha256``, and ``output.path``.
+       ``percolator-xml-for-converter``, ``pepxml``, ``pepxml-for-converter``
+       or ``fasta``), ``.path``, ``.md5`` and ``.sha256``, and
+       ``output.path``. Since Phase 16 unit 4e the converter runs in the
+       run's directory: ``process.working-directory`` is that directory, and
+       the ``argv`` keys hold the arguments exactly as the converter was given
+       them, the run's own files relative to it; every ``input.<n>.path`` and
+       ``output.path`` is absolute.
 
    * - ``limelight.converted``
      - The conversion produced a Limelight XML that passed every check and is
