@@ -239,20 +239,20 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-27 03:25)
+Current state -- a checkpoint kept true (last written 2026-11-27 07:15)
 =======================================================================
 
 **The phase is RUNNING** under the third orchestrator, resumed by the owner
 on 2026-11-26.
 
-**Accepted:** units 1, 2, 3, 3b, 4, 4c, 4d (``ba19ddf``), **5a**
-(``6d1b2b5``).
+**Accepted:** units 1, 2, 3, 3b, 4, 4c, 4d (``ba19ddf``), 5a (``6d1b2b5``),
+**4e** (``d4a8053``).
 
-**In progress:** unit **4e** (the Limelight XML's absolute paths, P16-11),
-briefed at this commit (brief ``scratch/p16/orch/briefs/u4e.txt``; scratch
-``scratch/p16/u4e/``, logs ``_build/p16u4e/``).
+**In progress:** unit **5b** (the tests that cancel a search), briefed at
+this commit (brief ``scratch/p16/orch/briefs/u5b.txt``; scratch
+``scratch/p16/u5b/``, logs ``_build/p16u5b/``).
 
-**Next, in order:** 5b, 5c, 5d, 5e; 6; 7; 8 to 16.
+**Next, in order:** 5c, 5d, 5e; 6; 7; 8 to 16.
 
 **Pushed by this phase:** one branch, ``phase16/raw-trial-1``, by the first
 orchestrator. Nothing since. No runner run is in flight.
@@ -261,8 +261,8 @@ orchestrator. Nothing since. No runner run is in flight.
 ``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` and
 ``_build/p16u*/INJECTION-IN-PROGRESS.txt`` first (an injection left in a
 tracked file is restored from ``git`` before anything else); ``git log``
-for ``PHASE-16 unit 4e`` commits and ``_build/p16u4e/report-draft.txt`` for
-how far 4e got. A unit in progress when a session ended is not accepted:
+for ``PHASE-16 unit 5b`` commits and ``_build/p16u5b/report-draft.txt`` for
+how far 5b got. A unit in progress when a session ended is not accepted:
 finish it with one fresh agent told what exists, and sign it off yourself.
 
 How the remaining units are briefed (what the briefs hold beyond the rows)
@@ -295,7 +295,11 @@ agent's own code where possible (unit 4c) and never by lowering a floor; a
 timing-graded red is reproduced before it is believed or dismissed; the
 host's load is stated with every timing.
 
-*5b (the cancel tests):* drafted, ``scratch/p16/orch/briefs/u5b.txt``. Beyond
+*5b (the cancel tests):* drafted, ``scratch/p16/orch/briefs/u5b.txt``;
+brought up to date by the third orchestrator on 2026-11-27 (after 4d, 5a
+and 4e: the cancelled searches may use the whole committed FASTA or 5a's
+cut, whichever the measured window needs; the two harnesses' requirement of
+the proteome, kept for these runs, goes with ``proteome()``). Beyond
 the split's row: the window is measured from the moment the test's trigger
 is observable to Comet's own exit when not cancelled, five runs or more per
 candidate, unconfined and under ``taskset -c 0-1``; each test must fail,
@@ -359,7 +363,10 @@ do not name; a non-Comet ``SpecId`` is never a repeat; the determinism data
 gained the artefact ``comet-pepxml-for-converter`` (``244a984``,
 ``ba19ddf``); the pepXML copies are recorded in ``events.log`` and not in
 ``provenance.json``'s file list; the over-filtering margin is now 91 PSMs
-(was 93), no floor moved.
+(was 93), no floor moved. **From unit 4e:** the FASTA's absolute path
+stays in ``conversion_program arguments`` (``-f``) and, whatever ``-f``
+holds, in the ``comet.params`` the converter embeds in the uploaded file;
+the measured options are in *Unit 4e*.
 
 Design decisions (orchestrator's, recorded before dispatch)
 ===========================================================
@@ -665,7 +672,9 @@ Work units
        a run made before still converts. Signed off with ``limelight`` and
        ``e2e``.
      - Tier 1's ruling of 2026-11-26 (placement)
-     - in progress (dispatched 2026-11-27)
+     - **Accepted 2026-11-27** at ``d4a8053`` for the files inside the run
+       directory; the FASTA left absolute, its options for tier 1. See
+       *Unit 4e* below.
    * - 4
      - **Residue B, install and tools.** The probe's message for a non-zero
        exit carries the status; a failed install's reason survives a restart;
@@ -1876,6 +1885,97 @@ Within the ruling that fixes the cut nothing removes it; recorded on the page.
 * The dated digest in ``comet_parameter_schema.rst`` and the dated inventory
   in ``test_fixtures.rst``; ``CometIndexCommandTest``'s invented path that
   names the proteome's file: 5e (its census must allow or rename it).
+
+Unit 4e -- the Limelight XML's absolute paths (accepted 2026-11-27)
+-------------------------------------------------------------------
+
+One fresh agent, one round. Commits ``4b1244f`` (tools), ``f733a19``
+(workflow), ``ae30c9e`` (``limelight_integration.rst``,
+``provenance_format.rst``), ``f31ae72``, ``59d8435`` and ``d4a8053`` (tests);
+21 files. Brief ``scratch/p16/orch/briefs/u4e.txt``; report
+``_build/p16u4e/REPORT.txt``.
+
+**What the agent measured first** (the pinned converter v2.8.1 on Phase
+00's K562 files laid out as a run): the attribute is the converter's
+argument array verbatim, joined by spaces; the converter resolves a
+relative ``-c``, ``-p``, ``-d``, ``-o`` and ``-f`` against its working
+directory; a file written from relative arguments differs from one written
+from absolute arguments in the ``conversion_program`` line alone. No rule
+names the attribute; ``R-PROV`` asks for the exact argument array and the
+working directory. A Limelight server keeps the attribute and shows it to
+the project's users.
+
+**What was built.** ``LimelightWorkingDirectory`` (``cometgui-tools``): the
+converter runs in the run's directory and every file under it is named
+relative to it (``parameters/comet.params``, ``outputs/percolator/pout.xml``,
+``inputs/pepxml`` or ``outputs/comet``, ``outputs/limelight/...``); a
+Percolator rerun names its source run ``../<that run>/...`` only after
+``Files.isSameFile`` shows that name reaches the directory physically (a
+run directory reached through a symbolic link falls back to absolute
+paths); a path with ``.`` or ``..`` stays as given; a name beginning ``-``
+becomes ``./<name>``; anything outside the run, **the FASTA among them**,
+stays absolute. ``JavaRuntime.jarCommand`` gained a working-directory
+form; the old one-argument forms are unchanged. Provenance records the
+argument array exactly as given, the run's absolute working directory, and
+every input by its absolute path.
+
+**The FASTA is unchanged, and why** (the brief: a choice that changes what
+the product stores, copies or shows is tier 1's). The only option that
+changes the argument string alone -- a path relative to the run -- is not
+safe: through a symbolically linked run directory the operating system
+resolves ``..`` from the physical directory, and the converter refused the
+file as missing (or could read another). The others (a link, a hard link
+or a copy inside the run; a bare name with one of those) change what a run
+stores. **And a finding for tier 1:** whatever ``-f`` holds, the uploaded
+file still carries the FASTA's absolute path, because the converter embeds
+``comet.params`` (Base64, ``<configuration_file>``) and its
+``database_name`` is that path (the product requires it absolute);
+limelight-core keeps the file and offers it for download. The agent's
+table of options O1 to O7 with their measured costs is in its report.
+
+**What I ran and saw**, at ``d4a8053``.
+
+* The production diff (``LimelightWorkingDirectory`` in full, the command,
+  ``JavaRuntime``, the conversion's call).
+* **Two injections into production code**, each with
+  ``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` written first, the anchor
+  gone and ``sha256sum -c`` FAILED while in, restored and OK:
+
+  * L1, ``LimelightWorkingDirectory.argument`` relativises every plain
+    file, the FASTA outside the run among them:
+    ``LimelightWorkingDirectoryTest`` 7 run, 4 red (e.g. "expected:
+    <.../runs/r1/outputs/comet> but was: <../r1/outputs/comet>").
+  * L3, ``LimelightConverterCommand`` gives ``-p`` as its absolute path
+    again: ``RealLimelightConversionTest`` (the real converter) 4 run, 2
+    red (``gate1ARealConversion``, ``theArgumentsNameTheRunsFilesRelativeToTheRun``,
+    6 failures in the second).
+
+* ``bash scripts/dev-verify.sh --since 5c520b6 --verify --mutation`` (the
+  whole reactor): BUILD SUCCESS in 51 min 58 s; domain 1239, provenance 709,
+  process 286, results 1312, tools 1185, install 1090, params-comet 2123,
+  params-percolator 68, workflow 1073, ui 849, app 601 (91 opt-in skipped),
+  archtests 40; 0 failures. PIT over the changed classes:
+  ``org.cometgui.tools.api`` 17 of 17, ``org.cometgui.tools.limelight`` 79
+  of 79.
+* ``bash scripts/verify-all-gates.sh --only
+  workflow,percolator,limelight,results,pdv,provenanceui,e2e,shell,paramui,traceability,docs,flakiness,quality``,
+  beside that verify: **13 passed, 0 failed, 3041 s** -- workflow 110,
+  percolator 109, limelight 130, results 100, pdv 107, provenanceui 96, e2e
+  50, shell 30, paramui 87, traceability 8, docs 1, flakiness 44, quality
+  42, each at its floor; the shared directories unchanged.
+* ``--only hardening`` alone on a quiet tree: **35 of 35, 594 s**.
+
+**Cost.** About 24 s per reactor run (``RealLimelightConversionTest`` 18.5
+to 28.8 s, ``LimelightConverterRealTest`` 27.7 to 41.3 s).
+
+**Carried, and where.**
+
+* For tier 1: the FASTA's absolute path in ``-f`` and, whatever ``-f``
+  holds, in the embedded ``comet.params``; the options measured.
+* ``docs/limelight.rst`` says nothing about what the uploaded file carries:
+  unit 12.
+* Windows and macOS (the platform separator; a relative name across
+  Windows drives falls back to absolute, untested): units 9 and 10.
 
 The outage (2026-11-13)
 -----------------------

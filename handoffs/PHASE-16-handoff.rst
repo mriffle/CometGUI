@@ -24,15 +24,16 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-27 03:25, the third orchestrator.** The owner
+   **True now -- 2026-11-27 07:15, the third orchestrator.** The owner
    resumed the phase on 2026-11-26 after tier 1's rulings on E5 and on 5a's
    cut. Accepted: 1, 2, 3, 3b, 4, 4c, **4d** (``ba19ddf``: the PIN merge
-   drops a row Comet repeats, ``R-CMT-06`` revision 22) and **5a**
-   (``6d1b2b5``). **In progress: 4e** (the Limelight XML's absolute paths),
-   brief ``scratch/p16/orch/briefs/u4e.txt``. Next: 5b to 5e, 6 to 16. A
+   drops a row Comet repeats, ``R-CMT-06`` revision 22), **5a**
+   (``6d1b2b5``) and **4e** (``d4a8053``: the Limelight XML names the run's
+   files relative to the run). **In progress: 5b** (the cancel tests),
+   brief ``scratch/p16/orch/briefs/u5b.txt``. Next: 5c to 5e, 6 to 16. A
    fresh session first checks ``git status``, every
    ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, ``git log`` for
-   ``PHASE-16 unit 4e`` and ``_build/p16u4e/report-draft.txt``, then reads
+   ``PHASE-16 unit 5b`` and ``_build/p16u5b/report-draft.txt``, then reads
    the work log's *Current state*. The rest of this page is the pause record
    of 2026-11-14 and is replaced at the phase's end.
 
