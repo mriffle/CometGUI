@@ -116,8 +116,10 @@ the recorded digest, or the command's display form
 escaped arguments that is deliberately not a shell command) -- and the pane,
 which alone can reach the system clipboard, puts it there.
 
-**Partial files are said in words**: a file row that is not complete starts
-with ``PARTIAL --``. The export and verify buttons are enabled only for an opened run whose record
+**Partial files are said in words**: a file row marked partial starts with
+``PARTIAL --`` and its status line says *not to be used as a result: the step
+that wrote it did not succeed* (``R-PROV-01``: every output of a step that did
+not succeed, whole or not). The export and verify buttons are enabled only for an opened run whose record
 is sealed and readable (``OpenedRecord.canExport``); verification has its own
 *Cancel*, which the read model honours between files.
 

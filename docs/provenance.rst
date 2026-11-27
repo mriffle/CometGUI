@@ -184,9 +184,9 @@ A file that one step writes and a later step reads appears twice, once as an
 output and once as an input, because both facts are recorded.
 
 **A partial file is marked in words**, at the start of its entry:
-``PARTIAL -- output pepxml``, with its status explained -- *incomplete: the
-stage that wrote it did not complete*. Such a file is what a failed or
-cancelled step left behind. It is listed, with its checksums, so that you know
+``PARTIAL -- output pepxml``, with its status explained -- *not to be used as
+a result: the step that wrote it did not succeed*. Such a file is what a
+failed or cancelled step left behind. It is listed, with its checksums, so that you know
 it exists and cannot mistake it for a finished result.
 
 **What partial means.** *Partial* means "do not use this file as a result of
