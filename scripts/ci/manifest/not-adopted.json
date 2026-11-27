@@ -1,5 +1,18 @@
 {
   "schema": 1,
   "comment": "Upstream releases seen by scripts/ci/manifest_verify.py (R-TEST-08) and deliberately NOT adopted into manifests/tools.json. EMPTY IS THE CORRECT STATE. An entry silences the 'new upstream release' red for exactly one tag of one repository, so it is a reviewable change to a checked-in file, never a command-line flag. Every entry needs: repository (owner/repo exactly as the manifest's download URLs name it), tag (the release tag), reason (why this release is not adopted, in at least 40 characters a reader can act on), date (ISO, when that was decided; never in the future). An entry whose tag the manifest records, or that matches no unrecorded newer release any more, fails the job: a stale entry is a place for the next release to hide.",
-  "entries": []
+  "entries": [
+    {
+      "repository": "percolator/percolator",
+      "tag": "rel-4-00",
+      "reason": "Left out of this release by the owner's decision of 2026-11-27. Percolator 4.00 has no XML output (its src/ChangeLog: '-Q/--pepxml-output has written nothing since the XML output was removed'), so it can never feed the Limelight converter. Its SVM training changed (its release notes: 'The training of the SVMs has changed, so default results differ slightly from 3.09'), so its results differ from 3.09's. To be revisited after this release.",
+      "date": "2026-11-27"
+    },
+    {
+      "repository": "percolator/percolator",
+      "tag": "rel-4-00-01",
+      "reason": "Left out of this release by the owner's decision of 2026-11-27. Percolator 4.00.1 is a patch release of 4.00 and, like it, has no XML output (its src/ChangeLog keeps 4.00's line: '-Q/--pepxml-output has written nothing since the XML output was removed'), so it can never feed the Limelight converter. It keeps 4.00's changed SVM training (its release notes: all output byte-identical to 4.00's except with -F 0 together with -N or --reset-algorithm), so its results differ from 3.09's. To be revisited after this release.",
+      "date": "2026-11-27"
+    }
+  ]
 }
