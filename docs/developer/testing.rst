@@ -996,10 +996,21 @@ release: ``repository``, ``tag``, a ``reason`` of at least 40 characters a
 reader can act on, and the ISO ``date`` it was decided. **Empty is the correct
 state**, and it was empty when this job was written, because every
 repository's newest release was already recorded. An entry is refused (exit 2)
-if its reason is a placeholder, its date is in the future, the manifest
-already records its tag, or it no longer matches an unrecorded newer release:
-a stale entry is a place for the next release to hide. It is a reviewed change
-to a committed file, never a flag.
+if its reason is a placeholder or shorter than 40 characters, its date is in
+the future, the manifest already records its tag, or it no longer matches an
+unrecorded newer release: a stale entry is a place for the next release to
+hide. It is a reviewed change to a committed file, never a flag.
+
+Since 2026-11-27 it holds two entries: Percolator ``rel-4-00`` (published
+2026-11-19) and ``rel-4-00-01`` (4.00.1, published 2026-11-20), left out of
+this release by the owner's decision of that day. Neither has XML output --
+4.00's change log says ``-Q`` "has written nothing since the XML output was
+removed" -- so neither can ever feed the Limelight converter; their SVM
+training changed, so their results differ from 3.09's; and both are to be
+revisited after the release. The job prints each as *seen, deliberately not
+adopted*, with its reason, and stays green on them. An entry becomes stale --
+and the job red -- once the manifest records its tag or a newer one, or
+upstream withdraws its release; it is then to be deleted.
 
 **The self-test**, ``bash scripts/ci/nightly-manifest-verify.sh --self-test``,
 touches no upstream host and never reads ``manifests/tools.json``. It builds
@@ -1022,12 +1033,13 @@ not verify, requested once) and every host refusing (could not verify); a
 wrong member pin in a ZIP, a traversal-named ZIP member, a ``.deb`` and a
 ``.pkg``, and a pinned member absent (each red (a)); every kind of red at once
 (each named); the not-adopted list honoured, and refused with a placeholder
-reason, a future date or a stale entry; a manifest with a non-https URL
+reason, a reason of 39 characters (and honoured at exactly 40, the
+minimum), a future date or a stale entry; a manifest with a non-https URL
 refused; and the wrapper refusing an unknown option. Two more grade the
 grader: the byte-altered case run **without** its defect, and run with a 404
 instead, must each be reported as a harness failure -- otherwise a grader that
 passes everything would look exactly like a verifier that catches everything.
-30 cases, about two seconds.
+32 cases, about two seconds.
 
 **Why the self-test is its own control.** Every other ``scripts/ci/*.sh``
 gate's self-test -- the SBOM, the dependency scan, the workflow checker -- is
