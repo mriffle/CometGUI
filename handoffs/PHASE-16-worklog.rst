@@ -247,7 +247,7 @@ provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
 Current state -- a checkpoint kept true (last written 2026-11-27, fourth orchestrator)
-=====================================================================================
+======================================================================================
 
 **The fourth orchestrator** was dispatched by tier 1 on 2026-11-27 at
 ``ee5d3cc`` (the brief, *Tier 1's answers -- 2026-11-27*). What I found,
@@ -263,24 +263,27 @@ about either changes and the ``pipeline`` control is not counted green.
 **Accepted:** units 1, 2, 3, 3b, 4, 4c, 4d (``ba19ddf``), 5a (``6d1b2b5``),
 4e (``d4a8053``), **5b** (``23d858b``).
 
-**In progress:** **4f** (P16-13, a failed run's record on two cores),
-brief ``scratch/p16/orch/briefs/u4f.txt``, one fresh agent, logs
-``_build/p16u4f/``. Not accepted until its sign-off entry exists below.
+**Waiting on tier 1:** **4f** (P16-13). Its agent stopped under the
+brief's stop rule, nothing committed: whether a whole output written by a
+per-file invocation that exited 0 is ``partial`` when its stage failed.
+Options A (per stage, the product as it is; the test's rule changes) and B
+(per invocation; the engine changes) are in *Unit 4f*. Escalated
+2026-11-27; not decided by me.
 
-**Not started, in order:** 5c (brief drafted at
-``_build/p16-orch/briefs/u5c.txt``, to be brought up to date), 5d, 5e, 6,
-7, 8 to 16.
+**Not started, in order:** 5c (brief brought up to date on 2026-11-27,
+``_build/p16-orch/briefs/u5c.txt``; the 2026-11-13 draft kept beside it as
+``u5c.2026-11-13.txt``), 5d, 5e, 6, 7, 8 to 16. 5c does not touch the
+engine; whether it may run while 4f waits is asked of tier 1.
 
 **Pushed by this phase:** one branch, ``phase16/raw-trial-1``, by the first
 orchestrator. Nothing since. No runner run is in flight.
 
 **If you are a fresh session:** check ``git status`` and every
 ``INJECTION-IN-PROGRESS.txt`` under ``_build/`` first (``_build/p16u4f/``
-included); then 4f is your first job: what its agent committed against its
-row and brief, ``_build/p16u4f/report-draft.txt`` and any log without its
-exit file (a killed run, not a result). Sign it off with the reactor,
-``workflow``, ``provenanceui``, ``e2e`` and every harness its change reads,
-and go on with 5c.
+included); then 4f, once tier 1 has chosen A or B: one fresh agent told
+the choice and what *Unit 4f* records, signed off with the reactor,
+``workflow``, ``provenanceui``, ``e2e`` and every harness its change reads
+(option B: every section harness and ``hardening`` alone); then 5c.
 
 How the remaining units are briefed (what the briefs hold beyond the rows)
 --------------------------------------------------------------------------
@@ -715,8 +718,11 @@ Work units
        goes to tier 1.**
      - ``R-PROC-03``, ``R-PROV-*``; the flakiness policy; runners have 2 to
        4 cores
-     - **In progress** (fourth orchestrator, 2026-11-27); brief
-       ``scratch/p16/orch/briefs/u4f.txt``
+     - **Stopped 2026-11-27 under its stop rule**, nothing committed: the
+       rules hold two readings of "partial" (per stage, as the product
+       records; per invocation, as the test expects). Options A and B
+       for tier 1; see *Unit 4f* below. (The row's ``R-PROC-03`` should
+       read ``R-PROV-01``, ``R-CMT-05``.)
    * - 4
      - **Residue B, install and tools.** The probe's message for a non-zero
        exit carries the status; a failed install's reason survives a restart;
@@ -2116,6 +2122,98 @@ for tier 1 with the phase's other test-time growth.
 * ``run-performance.sh --help`` still says "D-006's CI fixture is OPEN":
   unit 7, with the other stale ``D-006`` wording.
 
+Unit 4f -- a failed run's record on two cores (STOPPED under its stop rule, 2026-11-27)
+---------------------------------------------------------------------------------------
+
+One fresh agent, one round, about 14 minutes. Brief
+``scratch/p16/orch/briefs/u4f.txt``; report ``_build/p16u4f/REPORT.txt``,
+evidence under ``_build/p16u4f/runs/``. **Nothing committed; no production,
+test or page changed.** The agent stopped under the brief's stop rule: the
+specification does not say which of two readings is right, and the choice
+is about what the product records and shows. **For tier 1.**
+
+**What it measured** (``RealProvenanceGateTest``, every class, 17 tests;
+64 CPUs, load 0.1 to 3.0): under ``taskset -c 0-1`` red 5 of 5 (one
+failure, ``failedRun``, three assertions); under ``taskset -c 0-3`` red; under
+``taskset -c 0-7`` and unconfined green (5 of 5 unconfined). With fewer than
+eight cores ``ConcurrencyBound`` (``max(1, min(2, cores/4, 4))`` at four
+threads) runs the two Comet invocations one after the other: ``k562_3``
+completes with exit 0, then the damaged file fails with 134. With eight or
+more both start, the damaged file fails at 0.18 s and ``k562_3`` is stopped
+(exit 143). **In both orders the record marks all four outputs partial**,
+and the view and the warnings say the same; only the invocation records
+differ, and the test derives its expectation from them. Every 2- to 4-core
+runner is therefore always red.
+
+**The mechanism**, read by me: ``RunExecution`` records every existing
+declared output ``PARTIAL`` when the *step* did not succeed
+(``cometgui-workflow/.../engine/RunExecution.java``, the ``status`` choice
+after ``recordSucceeded``); nothing links a declared file to the invocation
+that wrote it.
+
+**Why the rules do not decide it.** ``R-PROV-01`` ("Partial files from
+failed or cancelled stages ... shall be marked partial") does not say
+whether a whole file written by an invocation that exited 0 is one when its
+stage failed; the Comet stage is the whole stage (``R-CMT-05``); *Cancellation
+and recovery* marks outputs partial for cancelling only; ``R-CMT-05``'s
+"concurrency shall not change ... the recorded provenance" leans to the
+stage reading without settling it. The project holds **both** readings:
+*per stage* (what the product does) -- Phase 08's P8-12 ("``partial`` when
+the stage did not finish"), ``workflow_engine.rst``, ``docs/provenance.rst``,
+``WorkflowEngineRunTest.anOutputMissingDespiteExitZeroFailsTheStepAndItsOtherOutputsArePartial``,
+``RunFailurePathTest.cometExitsZeroWithoutAPin`` (release-critical: two
+exit-0 pepXMLs "partial because its step failed"); *per invocation* (what the
+test expects) -- ``failedRun``, ``testing.rst``'s gate-4 row ("exactly the
+outputs of the stages that did not complete"), and the ``ProvenanceStatus``
+documentation ("partial: the artefact exists but is not whole"). Applied to
+the runs those workflow tests make, the gate test's rule contradicts them.
+
+**The retry path** is the same in both readings (the agent's reading of
+``ReuseValidator`` and ``recordSucceeded``): a failed Comet step records no
+success, so a retry searches every file again; a file marked complete from
+a failed stage cannot be reused wrongly. A hazard of the per-invocation
+reading: an invocation that never started in the failing attempt can leave
+an earlier attempt's file on disk, which must not be recorded as this
+attempt's complete output.
+
+**The options, for tier 1** (the agent's, which I checked against the code
+and the documents):
+
+* **A. Per stage, as the product is.** ``failedRun``'s rule becomes "every
+  output of a Comet step that did not succeed is partial, whatever its
+  invocation's status", keeping its invocation-status and exit assertions;
+  an engine test of both orders with a fixed core count; ``testing.rst``'s
+  gate-4 row and the ``ProvenanceStatus`` wording brought into line. No
+  production change; no run made before is affected. Small.
+* **B. Per invocation.** Each declared output linked to its invocation; an
+  output partial unless its invocation completed *in this attempt*; the two
+  workflow tests, the run-outcome wording, the user and provenance pages
+  changed. Medium, with every section harness, ``e2e`` and ``hardening``.
+
+The agent recommends A. I make no choice: the brief's stop rule, and tier
+1's instruction not to proceed on a recommendation.
+
+**What I ran and saw myself:** the class once under ``taskset -c 0-1``
+(``_build/p16-orch/u4f/orch-2cpu``): 17 run, 1 failure, ``failedRun``,
+"partial in the record: [k562_3 completed, damaged failed] ==> expected:
+<[output pepxml damaged.pep.xml, output pin damaged.pin]> but was:
+<[output pepxml k562_3.pep.xml, output pin k562_3.pin, ...]>". I read the
+status choice in ``RunExecution``, P8-12 in ``handoffs/PHASE-08-worklog.rst``,
+``RunFailurePathTest``'s "partial because its step failed" and
+``testing.rst``'s gate-4 row: each says what the report says. ``git status``
+clean; no ``INJECTION-IN-PROGRESS.txt``.
+
+**Other tests whose record could depend on overlap** (each run once by the
+agent under ``taskset -c 0-1``): ``ProvenanceSectionUiTest`` 5 of 5 green
+(its failed run is one thread, so two files overlap even on two cores, and
+it asserts only the damaged file); ``RealRunUiTest`` 6 of 6 (accepts either
+invocation as the one named); the workflow engine tests use a fixed core
+count, 18 of 18. Only ``failedRun`` is red on two cores.
+
+**A correction to this log:** the 4f row and 5b's finding cite
+``R-PROC-03``, which is bounded log capture. The rules in question are
+``R-PROV-01``, ``R-CMT-05`` and *Cancellation and recovery*.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -2289,3 +2387,19 @@ answered:** the FASTA's absolute path reaching the Limelight server
 4.00 / 4.00.01 (not added to ``manifests/tools.json`` or to the not-adopted
 list; the ``pipeline`` control stays red on it and is not counted green in
 any sign-off).
+
+Escalated by the fourth orchestrator, 2026-11-27.
+
+#. **Unit 4f: what "partial" means for a failed stage's outputs.** When a
+   multi-file Comet stage fails, the product records every output of the
+   stage ``partial``, including the whole files of an invocation that
+   exited 0; ``RealProvenanceGateTest.failedRun`` expects only the outputs
+   of invocations that did not complete, so it is red whenever the
+   invocations run one after the other -- on every 2- to 4-core runner.
+   The specification does not decide it and the project's own documents
+   and tests hold both readings. **Option A** (per stage; change the test's
+   rule and two pages; no production change) or **option B** (per
+   invocation; engine change). Evidence and costs in *Unit 4f*.
+#. **May 5c run while 4f waits?** 5c (Phase 00's outputs made again from
+   the committed FASTA) touches neither the engine nor the provenance
+   record. Without an answer I do not start it.

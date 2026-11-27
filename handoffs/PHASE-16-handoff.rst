@@ -26,9 +26,11 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
    **True now -- 2026-11-27, the fourth orchestrator** (dispatched by tier 1
    at ``ee5d3cc``). Accepted: 1, 2, 3, 3b, 4, 4c, **4d** (``ba19ddf``),
-   **5a** (``6d1b2b5``), **4e** (``d4a8053``), **5b** (``23d858b``). **In
-   progress: unit 4f** (a failed run's record red on two cores, P16-13), one
-   agent, logs ``_build/p16u4f/``; not accepted. Then 5c, 5d, 5e, 6 to 16.
+   **5a** (``6d1b2b5``), **4e** (``d4a8053``), **5b** (``23d858b``). **Unit
+   4f is waiting on tier 1**: its agent stopped under the brief's stop rule
+   (what "partial" means for a failed stage's outputs; options A and B in
+   the work log, *Unit 4f*); nothing committed, nothing running, no
+   injection in place. Then 5c (brief ready), 5d, 5e, 6 to 16.
    Nothing pushed since ``phase16/raw-trial-1``. Two questions are with the
    owner (the FASTA's path in the Limelight upload; Percolator 4.00). A
    fresh session reads the work log's *Current state* first. The section
