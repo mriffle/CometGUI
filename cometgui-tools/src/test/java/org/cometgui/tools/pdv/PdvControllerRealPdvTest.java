@@ -98,16 +98,21 @@ class PdvControllerRealPdvTest {
     private static final Duration READY_BOUND = Duration.ofMinutes(3);
     private static final Duration DRAW_BOUND = Duration.ofSeconds(60);
 
-    /** Scan 11288 charge 4 carries five target PSMs: rank 1 and 2 share that one spectrum. */
-    private static final String SHARED_1 = BASE_3 + "_11288_4_1";
+    /**
+     * Scan 11707 charge 3 carries five target PSMs: rank 1 and 2 share that one spectrum. It is the
+     * first {@code _3} spectrum in Percolator's target table with five target PSMs whose ranks 1
+     * and 2 carry no modification and another of whose ranks carries exactly one, an oxidised
+     * methionine.
+     */
+    private static final String SHARED_1 = BASE_3 + "_11707_3_1";
 
-    private static final String SHARED_2 = BASE_3 + "_11288_4_2";
+    private static final String SHARED_2 = BASE_3 + "_11707_3_2";
 
-    /** Rank 3 of the same spectrum, with an oxidised methionine at residue 2. */
-    private static final String SHARED_OXIDISED = BASE_3 + "_11288_4_3";
+    /** Rank 4 of the same spectrum, with an oxidised methionine at residue 10. */
+    private static final String SHARED_OXIDISED = BASE_3 + "_11707_3_4";
 
-    /** Another spectrum: scan 11367, charge 2. */
-    private static final String OTHER = BASE_3 + "_11367_2_1";
+    /** Another spectrum: scan 11800, charge 3, the first {@code _3} row of the target table. */
+    private static final String OTHER = BASE_3 + "_11800_3_1";
 
     private static Path work;
     private static ProjectXvfb display;
@@ -245,7 +250,7 @@ class PdvControllerRealPdvTest {
     void eachSelectionDrawsThatPsm()
             throws IOException, InterruptedException, ExecutionException, TimeoutException {
         Map<Long, MzMlPeaks.Spectrum> spectra =
-                MzMlPeaks.byScan(K562Run.mzml(), Set.of(11_288L, 11_367L));
+                MzMlPeaks.byScan(K562Run.mzml(), Set.of(11_707L, 11_800L));
         Map<String, String> peptides = percolatorPeptides(K562Run.percolatorTargets());
         List<Map<String, String>> drawn = new ArrayList<>();
         for (String psmId : List.of(OTHER, SHARED_1, SHARED_2, SHARED_OXIDISED, SHARED_1)) {
@@ -278,7 +283,7 @@ class PdvControllerRealPdvTest {
                                     Double.parseDouble(shown.get("precursor"))),
                     () ->
                             assertEquals(
-                                    psmId.equals(SHARED_OXIDISED) ? "2:15.994915" : "",
+                                    psmId.equals(SHARED_OXIDISED) ? "10:15.994915" : "",
                                     shown.get("modifications")),
                     () -> assertFalse(shown.containsKey("error"), shown::toString));
         }

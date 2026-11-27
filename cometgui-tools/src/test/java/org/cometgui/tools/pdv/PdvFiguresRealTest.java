@@ -51,7 +51,9 @@ import org.junit.jupiter.api.condition.OS;
  *
  * <p>The spectrum file is the K562 {@code _3} subset mzML, on which Phase 00 showed PDV's own mzML
  * route exits 0 writing nothing: 1-based position and scan number differ for every spectrum. The
- * PSM is Phase 00's: scan 11367, {@code FNLTYVSHDGDDK}, Percolator's top target PSM.
+ * PSM is Phase 00's: scan 11367, {@code FNLTYVSHDGDDK}, Comet's first hit for that scan. It was
+ * Percolator's top target PSM in the 2026-08 search of the whole proteome; in the search of the
+ * committed FASTA (2026-11-27) it is the 31st target row, at q 0.000835527.
  *
  * <p>Two PDV runs only, because PIT re-runs this class for mutants in the classes it covers;
  * everything that can be graded without PDV is graded in {@code PdvFiguresTest}. Everything this

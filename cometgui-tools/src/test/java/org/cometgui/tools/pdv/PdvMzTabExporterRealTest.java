@@ -249,6 +249,10 @@ class PdvMzTabExporterRealTest {
                 header);
     }
 
+    /*
+     * Percolator's first target row is _4's scan 10162 charge 3, so its spectrum is the first entry
+     * of ms_run[2] (_4's MGF); every value is the sources' text.
+     */
     @Test
     @DisplayName("Percolator's first target PSM is the first line, every field as the sources say")
     void theFirstTargetPsm() {
@@ -256,32 +260,32 @@ class PdvMzTabExporterRealTest {
                 String.join(
                         "\t",
                         "PSM",
-                        "FNLTYVSHDGDDK",
+                        "SLGVDMDDKDDAHYAVQAR",
                         "1",
-                        "sp|P26639|SYTC_HUMAN",
+                        "sp|Q9BZE4|GTPB4_HUMAN",
                         "null",
                         "null",
                         "null",
                         "[MS, MS:1002251, Comet, ]|[MS, MS:1001490, Percolator, ]",
-                        "2.37114",
-                        "0.00112905",
-                        "9.27998e-07",
+                        "2.63919",
+                        "0.000835527",
+                        "1.20337e-07",
                         "null",
-                        "4797.0",
-                        "2",
-                        "755.841003417969",
+                        "4825.3",
+                        "3",
+                        "702.655944824219",
                         "null",
-                        "ms_run[1]:index=0",
+                        "ms_run[2]:index=0",
                         "R",
-                        "K",
+                        "R",
                         "null",
                         "null",
-                        "FNLTYVSHDGDDK",
+                        "SLGVDMDDKDDAHYAVQAR",
                         "0",
-                        BASE_3 + "_11367_2_1",
-                        "2.37114",
-                        "0.00112905",
-                        "9.27998e-07"),
+                        BASE_4 + "_10162_3_1",
+                        "2.63919",
+                        "0.000835527",
+                        "1.20337e-07"),
                 lines.stream().filter(line -> line.startsWith("PSM\t")).findFirst().orElseThrow());
     }
 

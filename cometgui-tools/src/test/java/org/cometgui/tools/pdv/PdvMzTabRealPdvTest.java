@@ -368,17 +368,21 @@ class PdvMzTabRealPdvTest {
                     + " the N-terminal and doubly modified forms -- is selected by its own ref")
     void everySampledRowIsSelectable() throws IOException, InterruptedException {
         List<String> sample = new ArrayList<>();
-        // Scan 11288's five charge-4 target PSMs share one spectrum (the spike's R12 case).
+        // Scan 11626's five charge-2 target PSMs share one spectrum (the spike's R12 case): the
+        // first scan and charge in Percolator's target table whose five hits are all targets.
         for (Map.Entry<String, String> row : refByPsmId.entrySet()) {
-            if (row.getKey().startsWith("0/" + BASE_3 + "_11288_4_")) {
+            if (row.getKey().startsWith("0/" + BASE_3 + "_11626_2_")) {
                 sample.add(row.getValue());
             }
         }
-        assertEquals(5, sample.size(), "scan 11288 charge 4 carries five target PSMs");
-        sample.add(ref("0", BASE_3 + "_11367_2_1"));
+        assertEquals(5, sample.size(), "scan 11626 charge 2 carries five target PSMs");
+        // The first target row, and the doubly modified target.
+        sample.add(ref("0", BASE_4 + "_10162_3_1"));
         sample.add(ref("0", BASE_4 + "_10175_5_1"));
-        sample.add(ref("1", BASE_4 + "_10599_3_2"));
-        sample.add(ref("1", BASE_3 + "_11738_2_5"));
+        // The first and last decoy rows (both _3's), and the first decoy row of _4.
+        sample.add(ref("1", BASE_3 + "_11293_2_1"));
+        sample.add(ref("1", BASE_3 + "_11901_2_5"));
+        sample.add(ref("1", BASE_4 + "_9976_2_1"));
         sample.add(ref("0", MADE + "_101_2_1"));
         sample.add(ref("0", MADE + "_101_2_2"));
         assertEquals(sample.size(), Set.copyOf(sample).size(), "every sampled ref is distinct");

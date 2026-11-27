@@ -54,11 +54,17 @@ class UnrepresentableTest {
     private static final String BASE_3 = K562FidelityTest.BASE_3;
     private static final String BASE_4 = K562FidelityTest.BASE_4;
 
-    /** The first target row of the real table: Percolator's best PSM, scan 11367 of {@code _3}. */
-    private static final String FIRST = BASE_3 + "_11367_2_1";
+    /**
+     * The first {@code _3} row of the real table: Percolator's best PSM of {@code _3}, scan 11800
+     * charge 3, shared by two proteins. The injections below are made in copies of {@code _3}'s
+     * pepXML and mzML, so the PSM is {@code _3}'s (the table's first row overall is {@code _4}'s).
+     */
+    private static final String FIRST = BASE_3 + "_11800_3_1";
 
     private static final String FIRST_ROW =
-            FIRST + "\t2.37114\t0.00112905\t9.27998e-07\tR.FNLTYVSHDGDDK.K\tsp|P26639|SYTC_HUMAN";
+            FIRST
+                    + "\t2.43282\t0.000835527\t3.81941e-07\tK.IQVHYYEDGNVQLVSHK.D"
+                    + "\tsp|P52907|CAZA1_HUMAN\tsp|P47755|CAZA2_HUMAN";
 
     private Path work;
     private Path targets;
@@ -146,12 +152,12 @@ class UnrepresentableTest {
     @Test
     @DisplayName("a Percolator row with no pepXML hit (position 9 of a five-hit query) is refused")
     void percolatorRowWithoutHit() throws IOException {
-        String orphan = BASE_3 + "_11367_2_9";
+        String orphan = BASE_3 + "_11800_3_9";
         PepXmlFile pepXml = PepXmlFile.read(pepXml3);
         assertEquals(
                 5,
-                pepXml.queries("11367", "2").get(0).hits().size(),
-                "the suite's own reader: scan 11367 charge 2 has five hits, so no ninth");
+                pepXml.queries("11800", "3").get(0).hits().size(),
+                "the suite's own reader: scan 11800 charge 3 has five hits, so no ninth");
         Files.writeString(
                 targets,
                 orphan + "\t-1.5\t1\t1\tK.ORPHANK.L\tsp|P00001|ONE_INVENTED\n",
@@ -172,31 +178,34 @@ class UnrepresentableTest {
                         + " variable=\"Y\" protein_terminus=\"N\"/>\n"
                         + "  <aminoacid_modification aminoacid=\"M\"");
         String text = Files.readString(pepXml3, StandardCharsets.UTF_8);
-        int query = text.indexOf("spectrum=\"" + BASE_3 + ".11367.11367.2\"");
-        int hit = text.indexOf("peptide=\"FNLTYVSHDGDDK\" peptide_prev_aa=\"R\"", query);
-        assertTrue(query > 0 && hit > query, "the first hit of scan 11367 charge 2");
+        int query = text.indexOf("spectrum=\"" + BASE_3 + ".11800.11800.3\"");
+        int hit = text.indexOf("peptide=\"IQVHYYEDGNVQLVSHK\" peptide_prev_aa=\"K\"", query);
+        assertTrue(query > 0 && hit > query, "the first hit of scan 11800 charge 3");
         int scores = text.indexOf("<search_score", hit);
         Files.writeString(
                 pepXml3,
                 text.substring(0, scores)
-                        + "<modification_info modified_peptide=\"FNLTYVSHDGDDKc[31]\""
+                        + "<modification_info modified_peptide=\"IQVHYYEDGNVQLVSHKc[31]\""
                         + " mod_cterm_mass=\"31.018390\">\n    </modification_info>\n    "
                         + text.substring(scores),
                 StandardCharsets.UTF_8);
         PepXmlFile.Hit injected =
-                PepXmlFile.read(pepXml3).queries("11367", "2").get(0).hits().get(0);
+                PepXmlFile.read(pepXml3).queries("11800", "3").get(0).hits().get(0);
         assertEquals("31.018390", injected.ctermMass(), "the suite's reader sees the injection");
         inject(
                 targets,
                 FIRST_ROW,
-                FIRST_ROW.replace("R.FNLTYVSHDGDDK.K", "R.FNLTYVSHDGDDKc[14.0157].K"));
+                FIRST_ROW.replace("K.IQVHYYEDGNVQLVSHK.D", "K.IQVHYYEDGNVQLVSHKc[14.0157].D"));
         refused(FIRST, "UNREPRESENTABLE_MODIFICATION", pepXml3);
     }
 
     @Test
     @DisplayName("a peptide on which Percolator and the pepXML disagree is refused")
     void peptideDisagreement() throws IOException {
-        inject(targets, FIRST_ROW, FIRST_ROW.replace("R.FNLTYVSHDGDDK.K", "R.FNLTYVSHDGEDK.K"));
+        inject(
+                targets,
+                FIRST_ROW,
+                FIRST_ROW.replace("K.IQVHYYEDGNVQLVSHK.D", "K.IQVHYYEEGNVQLVSHK.D"));
         refused(FIRST, "PEPTIDE_MISMATCH", targets);
     }
 
@@ -206,16 +215,16 @@ class UnrepresentableTest {
         inject(
                 targets,
                 FIRST_ROW,
-                FIRST_ROW.replace("R.FNLTYVSHDGDDK.K", "R.FNLTYVS[79.9663]HDGDDK.K"));
+                FIRST_ROW.replace("K.IQVHYYEDGNVQLVSHK.D", "K.IQVHYYEDGNVQLVS[79.9663]HK.D"));
         refused(FIRST, "PEPTIDE_MISMATCH", targets);
     }
 
     @Test
     @DisplayName("a spectrum the pepXML names that the spectrum file lacks is refused")
     void spectrumMissing() throws IOException {
-        String id = "controllerType=0 controllerNumber=1 scan=11367";
+        String id = "controllerType=0 controllerNumber=1 scan=11800";
         // Same length, so the file's index offsets still hold: the file simply has no such id.
-        inject(mzMl3, "id=\"" + id + "\"", "id=\"controllerType=0 controllerNumber=9 scan=11367\"");
+        inject(mzMl3, "id=\"" + id + "\"", "id=\"controllerType=0 controllerNumber=9 scan=11800\"");
         assertEquals(
                 List.of(),
                 MzMlFile.read(mzMl3).withId(id),
