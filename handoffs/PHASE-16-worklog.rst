@@ -222,7 +222,7 @@ workflow, percolator, provenanceui, limelight, pdv, results, shell, paramui,
 e2e, hardening (alone), docs, traceability, flakiness, quality; the
 ``git grep`` census of what still names the proteome, by owning part.
 
-Current state -- a checkpoint kept true (last written 2026-11-26 23:55)
+Current state -- a checkpoint kept true (last written 2026-11-27 02:10)
 =======================================================================
 
 **The phase is RUNNING** under the third orchestrator, resumed by the owner
@@ -232,9 +232,11 @@ on 2026-11-26.
 PARTIAL** -- the tools and params-comet half is signed off; the workflow and
 application half is next.
 
-**In progress:** the second half of **5a**, briefed at this commit (brief
-``scratch/p16/orch/briefs/u5a2.txt``; scratch ``scratch/p16/u5a2/``, logs
-``_build/p16u5a2/``).
+**In progress:** the second half of **5a** (brief
+``scratch/p16/orch/briefs/u5a2.txt``): the agent reported done at
+``6d1b2b5`` on 2026-11-27 02:00 (``_build/p16u5a2/REPORT.txt``); **my
+sign-off is running** (logs ``_build/p16-orch/u5a2/``). Not accepted until
+its entry is written below.
 
 **Next, in order:** **4e** (the Limelight XML's absolute paths, P16-11);
 5b, 5c, 5d, 5e; 6; 7; 8 to 16.
