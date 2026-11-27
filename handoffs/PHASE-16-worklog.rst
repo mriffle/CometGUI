@@ -263,27 +263,30 @@ about either changes and the ``pipeline`` control is not counted green.
 **Accepted:** units 1, 2, 3, 3b, 4, 4c, 4d (``ba19ddf``), 5a (``6d1b2b5``),
 4e (``d4a8053``), **5b** (``23d858b``).
 
-**Waiting on tier 1:** **4f** (P16-13). Its agent stopped under the
-brief's stop rule, nothing committed: whether a whole output written by a
-per-file invocation that exited 0 is ``partial`` when its stage failed.
-Options A (per stage, the product as it is; the test's rule changes) and B
-(per invocation; the engine changes) are in *Unit 4f*. Escalated
-2026-11-27; not decided by me.
+**In progress:** **4f, round 2** (P16-13). Tier 1 ruled on 2026-11-27:
+**option A**, per step (specification revision 24, ``R-PROV-01``; the brief,
+*Tier 1's ruling on unit 4f*), with four acceptance conditions, and **5c
+waits for 4f**. One fresh agent, brief ``scratch/p16/orch/briefs/u4f-2.txt``,
+report ``_build/p16u4f/REPORT-2.txt``. Not accepted until its sign-off entry
+exists below.
 
 **Not started, in order:** 5c (brief brought up to date on 2026-11-27,
 ``_build/p16-orch/briefs/u5c.txt``; the 2026-11-13 draft kept beside it as
-``u5c.2026-11-13.txt``), 5d, 5e, 6, 7, 8 to 16. 5c does not touch the
-engine; whether it may run while 4f waits is asked of tier 1.
+``u5c.2026-11-13.txt``), 5d, 5e, 6, 7, 8 to 16. Tier 1 ruled 5c's open point in advance: if the
+feasibility script meets Comet's repeated row at five results, the script
+applies ``R-CMT-06``'s drop (revision 23's key) before Percolator and
+records the rows dropped, as a recorded change of the script; its results
+setting does not change. The 5c brief is amended to say so before dispatch.
 
 **Pushed by this phase:** one branch, ``phase16/raw-trial-1``, by the first
 orchestrator. Nothing since. No runner run is in flight.
 
 **If you are a fresh session:** check ``git status`` and every
 ``INJECTION-IN-PROGRESS.txt`` under ``_build/`` first (``_build/p16u4f/``
-included); then 4f, once tier 1 has chosen A or B: one fresh agent told
-the choice and what *Unit 4f* records, signed off with the reactor,
+included); then 4f round 2 (option A): what its agent committed against
+the four conditions in the brief's *Tier 1's ruling on unit 4f*, signed off with the reactor,
 ``workflow``, ``provenanceui``, ``e2e`` and every harness its change reads
-(option B: every section harness and ``hardening`` alone); then 5c.
+; then 5c.
 
 How the remaining units are briefed (what the briefs hold beyond the rows)
 --------------------------------------------------------------------------
@@ -2403,3 +2406,9 @@ Escalated by the fourth orchestrator, 2026-11-27.
 #. **May 5c run while 4f waits?** 5c (Phase 00's outputs made again from
    the committed FASTA) touches neither the engine nor the provenance
    record. Without an answer I do not start it.
+
+**Tier 1's answers, 2026-11-27, to the two items above:** (1) **option A**,
+per step; specification revision 24's ``R-PROV-01``; 4f's four acceptance
+conditions are in the brief, *Tier 1's ruling on unit 4f*. (2) **No**: 5c
+waits for 4f, serial as always; its script question is ruled in advance
+(the drop, not a change of the results setting).
