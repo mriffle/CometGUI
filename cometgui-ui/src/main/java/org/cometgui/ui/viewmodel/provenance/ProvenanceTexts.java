@@ -181,8 +181,10 @@ final class ProvenanceTexts {
     }
 
     /**
-     * One row of the Inputs/outputs part. A file that is not complete says so first, in capitals
-     * and in words, so that it is never told apart by colour alone.
+     * One row of the Inputs/outputs part. A file marked partial says so first, in capitals and in
+     * words, so that it is never told apart by colour alone. Partial is the step's outcome, not the
+     * file's ({@code R-PROV-01}): every output of a step that did not succeed, a whole file
+     * included, so the words say not to use it as a result rather than that it is cut short.
      *
      * @param file the file record
      * @return its role, status, path, size and both digests
@@ -194,7 +196,8 @@ final class ProvenanceTexts {
                 "Status: "
                         + file.status()
                         + (file.partial()
-                                ? " (incomplete: the stage that wrote it did not complete)"
+                                ? " (not to be used as a result: the step that wrote it did"
+                                        + " not succeed)"
                                 : ""));
         lines.add("Path: " + file.path());
         lines.add(

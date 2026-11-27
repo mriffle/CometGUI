@@ -390,8 +390,9 @@ class ProvenanceViewModelTest {
                                                     + "SHA-256: 11111111111111111111111111111111"
                                                     + "11111111111111111111111111111111",
                                             "PARTIAL -- output pepxml\n"
-                                                    + "Status: partial (incomplete: the stage that"
-                                                    + " wrote it did not complete)\n"
+                                                    + "Status: partial (not to be used as a"
+                                                    + " result: the step that wrote it did not"
+                                                    + " succeed)\n"
                                                     + "Path: /run/outputs/comet/a.pep.xml\n"
                                                     + "Size: 42 bytes; modified"
                                                     + " 2026-10-14T08:00:05Z\n"
