@@ -206,7 +206,10 @@ declare -a COVERED=()
 #                when the orchestrator's sign-off added the same-line retry
 #                case; 44 on 2026-11-07, when tier 1's sign-off added four
 #                harness-retry shapes (a runner rerun after ||, build.sh as a
-#                runner, a one-line if ... then break, && exit 0).  hardening: 35 on 2026-11-07, phase 15 unit 10's first
+#                runner, a one-line if ... then break, && exit 0).  manifest:
+#                30 when first floored, phase 15 unit 5; 32 on 2026-11-27,
+#                when phase 16 unit 4g added a 39-character reason (refused)
+#                and a 40-character one (honoured).  hardening: 35 on 2026-11-07, phase 15 unit 10's first
 #                shipping count.  pipeline: 24 when first floored; 31 on
 #                2026-11-07, raised by phase 15 unit 10 to the count every
 #                run since unit 8 has graded.)
@@ -285,14 +288,14 @@ gate_spec() {
         manifest)
             GATE_PHASE="15"
             GATE_ITEMS="5"
-            GATE_DEFECT="R-TEST-08's manifest verification against a loopback server serving synthetic artefacts, releases listings and a synthetic manifest (no upstream host, manifests/tools.json untouched): one byte altered, the size changed, a pinned SHA-256 differing in its last character alone and an MD5 alone, each red (a) naming the record; HTTP 404, 410 and a redirect to nothing, each red (b) in D-008's availability words and requested once; an unknown newer release red (c) naming its tag, while known tags out of date order, a newer draft and a newer prerelease stay green; a persistent connection reset and a persistent 503 (exactly 3 attempts), a rate-limited releases API (not retried) and every host refusing, each COULD NOT VERIFY and never green, and one reset followed by the asset green with the retry printed; a pinned member wrong in a ZIP, a traversal-named ZIP member, a .deb and a .pkg, and a member absent, each red; every red at once, each named; the not-adopted list honoured, and refused with a placeholder reason, a future date or a stale entry; a non-https record refused; and, as controls on the grader, a case with its defect not injected and a red with another defect's words, each reported as a HARNESS FAILURE"
+            GATE_DEFECT="R-TEST-08's manifest verification against a loopback server serving synthetic artefacts, releases listings and a synthetic manifest (no upstream host, manifests/tools.json untouched): one byte altered, the size changed, a pinned SHA-256 differing in its last character alone and an MD5 alone, each red (a) naming the record; HTTP 404, 410 and a redirect to nothing, each red (b) in D-008's availability words and requested once; an unknown newer release red (c) naming its tag, while known tags out of date order, a newer draft and a newer prerelease stay green; a persistent connection reset and a persistent 503 (exactly 3 attempts), a rate-limited releases API (not retried) and every host refusing, each COULD NOT VERIFY and never green, and one reset followed by the asset green with the retry printed; a pinned member wrong in a ZIP, a traversal-named ZIP member, a .deb and a .pkg, and a member absent, each red; every red at once, each named; the not-adopted list honoured, and refused with a placeholder reason, a reason of 39 characters (and honoured at exactly 40, its minimum), a future date or a stale entry; a non-https record refused; and, as controls on the grader, a case with its defect not injected and a red with another defect's words, each reported as a HARNESS FAILURE"
             GATE_SCRIPT="scripts/ci/nightly-manifest-verify.sh"
             GATE_ARGS=(--self-test)
             GATE_PROOF=(
                 "manifest-verify: self-test OK --"
                 "H1 a case whose defect was not injected: reported as a HARNESS FAILURE (expected exit 1, got 0)"
             )
-            GATE_FLOOR=30
+            GATE_FLOOR=32
             GATE_UNIT="cases"
             ;;
         flakiness)

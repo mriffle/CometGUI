@@ -349,6 +349,8 @@ def _cases(world0):
         return inject
 
     good_reason = "PDV 2.1.0 drops the -k s option CometGUI's spectrum figure needs; revisit at 2.2"
+    short_reason = "PDV 2.1.0 drops -k s; a figure needs it"  # 39 characters
+    least_reason = "PDV 2.1.0 drops -k s, which figures need"  # 40 characters
     newer_pdv = listing("wenbostar/PDV", _release("v2.1.0", "2026-10-01T00:00:00Z"),
                         _release("v2.0.0", "2026-08-14T00:00:00Z"))
     new_line = ("RED (c) NEW UPSTREAM RELEASE: wenbostar/PDV published v2.1.0 on 2026-10-01T00:00:00Z, "
@@ -456,6 +458,18 @@ def _cases(world0):
          both(newer_pdv, waive({"repository": "wenbostar/PDV", "tag": "v2.1.0", "reason": "TODO",
                                 "date": "2026-10-02"})), 2,
          [("prefix", "  * entries[0] (wenbostar/PDV v2.1.0): the reason 'TODO' is missing, a placeholder")], None),
+        # Every placeholder is also under 40 characters, so the case above stays red with either
+        # half of the rule removed. These two hold the length on its own, at its boundary.
+        ("a not-adopted entry whose reason is 39 characters, no placeholder -> refused (exit 2)",
+         both(newer_pdv, waive({"repository": "wenbostar/PDV", "tag": "v2.1.0", "reason": short_reason,
+                                "date": "2026-10-02"})), 2,
+         [f"  * entries[0] (wenbostar/PDV v2.1.0): the reason '{short_reason}' is missing, a placeholder "
+          "or shorter than 40 characters; say why, in words a reader can act on"], None),
+        ("a not-adopted entry whose reason is exactly 40 characters -> green, the entry printed",
+         both(newer_pdv, waive({"repository": "wenbostar/PDV", "tag": "v2.1.0", "reason": least_reason,
+                                "date": "2026-10-02"})), 0,
+         [f"seen, deliberately not adopted: wenbostar/PDV v2.1.0 (2026-10-01T00:00:00Z) -- 2026-10-02: "
+          f"{least_reason}", verified], None),
         ("a not-adopted entry dated in the future -> refused (exit 2)",
          both(newer_pdv, waive({"repository": "wenbostar/PDV", "tag": "v2.1.0", "reason": good_reason,
                                 "date": "2026-12-25"})), 2,
