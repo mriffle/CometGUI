@@ -24,20 +24,20 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-27, the fourth orchestrator** (dispatched by tier 1
-   at ``ee5d3cc``). Accepted: 1, 2, 3, 3b, 4, 4c, **4d** (``ba19ddf``),
-   **5a** (``6d1b2b5``), **4e** (``d4a8053``), **5b** (``23d858b``). **Unit
-   4f round 3 in progress** (the Provenance section's words for a partial
-   file; rounds 2 and 3 not yet signed off) (tier 1 ruled option A, per step, specification
-   revision 24's ``R-PROV-01``); one agent, ``_build/p16u4f/REPORT-2.txt``;
-   not accepted. Then 5c (brief ready), 5d, 5e, 6 to 16.
-   Nothing pushed since ``phase16/raw-trial-1``. Two questions are with the
-   owner (the FASTA's path in the Limelight upload; Percolator 4.00). A
-   fresh session reads the work log's *Current state* first. The section
-   *The third orchestrator, 2026-11-26 to 27* below is that orchestrator's
-   summary; everything after it is the pause record of 2026-11-14, kept as
-   history: where it says 5a is partial or E5 is open, that is no longer
-   true.
+   **True now -- 2026-11-27 17:05, the fourth orchestrator** (dispatched by
+   tier 1 at ``ee5d3cc``). Accepted: 1, 2, 3, 3b, 4, 4c, **4d**
+   (``ba19ddf``), **5a** (``6d1b2b5``), **4e** (``d4a8053``), **5b**
+   (``23d858b``), **4f** (``5166549``, after tier 1's ruling: specification
+   revision 24's ``R-PROV-01``). **In progress: unit 4g** (Percolator 4.00
+   and 4.00.01 recorded as not adopted, the owner's answer of 2026-11-27),
+   one agent, ``_build/p16u4g/``; not accepted. Then 5c (brief ready), 5d,
+   5e, 6 to 16. The owner answered all three open questions on 2026-11-27
+   (the brief, *The owner's answers*); where each is placed is in the work
+   log. Nothing pushed since ``phase16/raw-trial-1``. A fresh session reads
+   the work log's *Current state* first. The section *The third
+   orchestrator, 2026-11-26 to 27* below is that orchestrator's summary;
+   everything after it is the pause record of 2026-11-14, kept as history:
+   where it says 5a is partial or E5 is open, that is no longer true.
 
 .. contents:: Contents
    :depth: 2

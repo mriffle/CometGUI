@@ -255,25 +255,17 @@ checked myself: ``git status`` clean on ``main`` at ``ee5d3cc``; no Maven,
 Java, ``build.sh``, ``verify-all`` or ``dev-verify`` process; no
 ``INJECTION-IN-PROGRESS.txt`` under ``_build/``; the only ``phase16/``
 branch on ``origin`` is ``phase16/raw-trial-1`` (``25abc52``). Tier 1's
-answers of 2026-11-27 are recorded under *Blockers escalated*; two
-questions are with the owner (the FASTA's absolute path in the Limelight
-upload; Percolator 4.00), and until tier 1 relays the answers nothing
-about either changes and the ``pipeline`` control is not counted green.
+answers of 2026-11-27 are recorded under *Blockers escalated*. **The
+owner answered all three open questions the same day** (the FASTA's path
+stays and unit 12 documents it; Percolator 4.00 not adopted, unit 4g;
+``D-009`` decided, unit 14); see the end of *Blockers escalated*.
 
 **Accepted:** units 1, 2, 3, 3b, 4, 4c, 4d (``ba19ddf``), 5a (``6d1b2b5``),
-4e (``d4a8053``), **5b** (``23d858b``).
+4e (``d4a8053``), 5b (``23d858b``), **4f** (``5166549``).
 
-**In progress:** **4f, round 3** (P16-13). Round 2 (``e403a9e``,
-``3428a4e``, ``32f5bd4``, ``bd9231e``; ``_build/p16u4f/REPORT-2.txt``)
-reports tier 1's four conditions met, and stopped on one production item:
-the Provenance section explains every partial file as "incomplete: the
-stage that wrote it did not complete", false under revision 24 for a whole
-file an exit-0 invocation wrote. Condition 3 ("any page that says
-otherwise") covers it; I chose the words from ``R-PROV-01``'s own sentence,
-"not to be used as a result: the step that wrote it did not succeed".
-Round 3 (one fresh agent, ``scratch/p16/orch/briefs/u4f-3.txt``,
-``_build/p16u4f/REPORT-3.txt``) makes that change; then I sign the unit
-off over all three rounds. Not accepted yet.
+**In progress:** **4g** (Percolator 4.00 and 4.00.01 recorded as not
+adopted, the owner's answer), one fresh agent, brief
+``_build/p16-orch/briefs/u4g.txt``, report ``_build/p16u4g/REPORT.txt``.
 
 **Not started, in order:** 5c (brief brought up to date on 2026-11-27,
 ``_build/p16-orch/briefs/u5c.txt``; the 2026-11-13 draft kept beside it as
@@ -289,10 +281,8 @@ orchestrator. Nothing since. No runner run is in flight.
 
 **If you are a fresh session:** check ``git status`` and every
 ``INJECTION-IN-PROGRESS.txt`` under ``_build/`` first (``_build/p16u4f/``
-included); then 4f round 2 (option A): what its agent committed against
-the four conditions in the brief's *Tier 1's ruling on unit 4f*, signed off with the reactor,
-``workflow``, ``provenanceui``, ``e2e`` and every harness its change reads
-; then 5c.
+included); then 4g: what its agent committed against its row and brief, signed off with the reactor,
+``pipeline`` green and its placeholder refusal red; then 5c.
 
 How the remaining units are briefed (what the briefs hold beyond the rows)
 --------------------------------------------------------------------------
@@ -727,11 +717,10 @@ Work units
        goes to tier 1.**
      - ``R-PROC-03``, ``R-PROV-*``; the flakiness policy; runners have 2 to
        4 cores
-     - **Stopped 2026-11-27 under its stop rule**, nothing committed: the
-       rules hold two readings of "partial" (per stage, as the product
-       records; per invocation, as the test expects). Options A and B
-       for tier 1; see *Unit 4f* below. (The row's ``R-PROC-03`` should
-       read ``R-PROV-01``, ``R-CMT-05``.)
+     - **Accepted 2026-11-27** at ``5166549``, after tier 1's ruling
+       (option A, specification revision 24's ``R-PROV-01``); round 1
+       stopped under its stop rule. See *Unit 4f* below. (The row's
+       ``R-PROC-03`` should read ``R-PROV-01``, ``R-CMT-05``.)
    * - 4g
      - **Percolator 4.00 and 4.00.01 recorded as not adopted** (the owner's
        answer of 2026-11-27, the brief, *The owner's answers*; placed here
@@ -2143,8 +2132,8 @@ for tier 1 with the phase's other test-time growth.
 * ``run-performance.sh --help`` still says "D-006's CI fixture is OPEN":
   unit 7, with the other stale ``D-006`` wording.
 
-Unit 4f -- a failed run's record on two cores (STOPPED under its stop rule, 2026-11-27)
----------------------------------------------------------------------------------------
+Unit 4f -- a failed run's record on two cores (accepted 2026-11-27, after tier 1's ruling)
+------------------------------------------------------------------------------------------
 
 One fresh agent, one round, about 14 minutes. Brief
 ``scratch/p16/orch/briefs/u4f.txt``; report ``_build/p16u4f/REPORT.txt``,
@@ -2234,6 +2223,71 @@ count, 18 of 18. Only ``failedRun`` is red on two cores.
 **A correction to this log:** the 4f row and 5b's finding cite
 ``R-PROC-03``, which is bounded log capture. The rules in question are
 ``R-PROV-01``, ``R-CMT-05`` and *Cancellation and recovery*.
+
+**Round 2 and round 3 -- accepted at** ``5166549``. Tier 1 ruled
+**option A** (specification revision 24, ``R-PROV-01``: every output of a
+step that did not succeed is ``partial``; each invocation's own status and
+exit stay in the tool record), with four conditions (the brief, *Tier 1's
+ruling on unit 4f*). Two fresh agents, one after the other. Round 2
+(``e403a9e``, ``3428a4e``, ``32f5bd4``, ``bd9231e``;
+``_build/p16u4f/REPORT-2.txt``): ``failedRun`` takes its expectation from
+``run-comet``'s state and still asserts each invocation's own status and
+exit; ``FailedStepRecordTest`` (``cometgui-workflow``) forces both orders at
+a fixed bound (cores 4 and 8 at four threads; the overlapping order made by
+the fake's ``write-then-hang`` and a pid handshake, no sleep) and holds the
+file records identical while the invocation records differ;
+``testing.rst``'s gate-4 row, ``docs/provenance.rst`` (a plain *What
+partial means*), ``provenance_format.rst``, ``workflow_engine.rst`` and the
+``ProvenanceStatus``/``FileRecord`` javadoc brought to revision 24. It
+stopped on one production string; round 3 (``c46c7b5``, ``5166549``;
+``REPORT-3.txt``) changed the Provenance section's explanation of a partial
+file from "incomplete: the stage that wrote it did not complete" to **"not
+to be used as a result: the step that wrote it did not succeed"** (my
+wording, from ``R-PROV-01``'s sentence, under condition 3), with its two
+pinning tests and two pages. **No other production change**; javadoc only
+in ``cometgui-provenance``. Test time added: about 1 to 2 s
+(``FailedStepRecordTest``).
+
+The agents' runs: ``RealProvenanceGateTest`` 17 of 17 green five times
+each under ``taskset -c 0-1``, ``0-3`` and unconfined (the serial order seen
+confined, the overlapping one unconfined; all four outputs partial in all
+15); their own injection ("stem") red in the engine test and, on two
+cores, in ``failedRun``.
+
+**What I ran and saw myself.**
+
+* The diff of all four round-2 commits and both round-3 commits; nothing
+  outside the scope; no gate, threshold or floor touched.
+* **Injection O1, production** (``RunExecution``: a failed step's output is
+  ``PARTIAL`` only if the file is empty -- the "partial means not whole"
+  reading; injection file first, the anchor gone, ``sha256sum -c`` FAILED
+  while in, restored OK): ``FailedStepRecordTest`` 1 run, 1 red ("serial:
+  every output of run-comet partial ==> expected ... k562_1.pep.xml
+  partial"); ``RealProvenanceGateTest`` under ``taskset -c 0-1`` 17 run, 2
+  red -- ``failedRun`` ("partial in the record: [k562_3 completed, damaged
+  failed]; run-comet FAILED ==> expected: <[all four]> but was: <[output
+  pin damaged.pin]>") and ``cancelledRun``.
+* **Injection O2, production** (``ProvenanceTexts``: "did not complete" for
+  "did not succeed"): ``ProvenancePaneTest``, ``ProvenanceViewModelTest``
+  34 run, 2 red (``everyControlIsNamed``, ``everyPart``). Restored OK.
+* After both restores, ``FailedStepRecordTest`` and ``RealProvenanceGateTest``
+  under ``taskset -c 0-1`` twice: 18 run, 0 failed, each time.
+* ``bash scripts/dev-verify.sh --since 3daf136 --verify`` (the whole
+  reactor) at ``f1cfb4d``: BUILD SUCCESS in 51 min 45 s; domain 1239,
+  provenance 709, process 286, results 1312, tools 1185, install 1090,
+  params-comet 2123, params-percolator 68, workflow 1074, ui 849, app 601
+  (91 opt-in skipped), archtests 40; 0 failures.
+* Beside it, ``--jobs 4 --only`` e2e, shell, paramui, results, pdv,
+  limelight, provenanceui, workflow, percolator, docs, traceability,
+  flakiness, quality: **13 passed, 0 failed, 3057 s** (provenanceui 96, e2e
+  50, each at its floor). ``hardening`` not run: its harness injects into
+  files this unit did not change (checked by grep). ``pipeline`` not run;
+  it was red on Percolator 4.00 (unit 4g).
+* ``scripts/ci/docs-build.sh`` green after my last log change.
+
+**Noted, not changed:** the ``provenanceui`` control 4a's pattern matches
+``failedRun``'s words only when the invocations overlap; it still bites
+through ``cancelledRun`` (round 2's run of its defect: both red).
 
 The outage (2026-11-13)
 -----------------------
