@@ -117,7 +117,7 @@ class ResultTableScratchFixturesTest {
                         IndependentCounts.of(psmFile, row[0]).passing(), table.page().matching());
             }
             assertTrue(table.page().rows().size() <= ResultTableViewModel.PAGE_SIZE);
-            assertEquals(200, psmStore.mostRowsReturned(), "3897 rows, 200 at a time");
+            assertEquals(200, psmStore.mostRowsReturned(), "3903 rows, 200 at a time");
             ResultRowView first = table.page().rows().get(0);
             assertTrue(
                     first.sourceFile().startsWith("20100614_Velos1_TaGe_SA_K562_"),

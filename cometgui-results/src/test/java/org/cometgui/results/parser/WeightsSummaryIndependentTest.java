@@ -44,9 +44,10 @@ import org.junit.jupiter.params.provider.MethodSource;
  * code under test (design decision P10-3).
  *
  * <p>Every expected number below was printed by a short Python 3.11.2 program, run once on
- * 2026-10-08 over each file and typed in here mechanically from its output; no number comes from
- * Java. The program is in {@code org/cometgui/results/parser/WEIGHTS-SUMMARY.txt}, with the exact
- * command, verbatim:
+ * 2026-10-08 over each file (over the real K562 weights again on 2026-11-27, when Phase 00's search
+ * was made again against the committed FASTA) and typed in here mechanically from its output; no
+ * number comes from Java. The program is in {@code
+ * org/cometgui/results/parser/WEIGHTS-SUMMARY.txt}, with the exact command, verbatim:
  *
  * <pre>{@code
  * python3 - FILE <<'PY'   # then the program in WEIGHTS-SUMMARY.txt, then a line: PY
