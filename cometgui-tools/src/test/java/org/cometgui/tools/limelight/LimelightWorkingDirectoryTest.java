@@ -103,16 +103,21 @@ class LimelightWorkingDirectoryTest {
             disabledReason = "a symbolic link needs no privilege here")
     @DisplayName(
             "a run beside it that its relative name does not reach on disk -- the run's directory"
-                    + " is a symbolic link, so .. leads elsewhere -- keeps its absolute path")
+                    + " is a symbolic link, so .. leads to another r1 -- keeps its absolute path")
     void aSourceRunNotReachedKeepsItsAbsolutePath(@TempDir Path directory) throws IOException {
         Path source = Files.createDirectories(directory.resolve("project/runs/r1"));
         Path elsewhere = Files.createDirectories(directory.resolve("elsewhere/r2"));
+        Files.createDirectories(directory.resolve("elsewhere/r1/outputs/comet"));
         Path run = Files.createSymbolicLink(directory.resolve("project/runs/r2"), elsewhere);
         LimelightWorkingDirectory where = LimelightWorkingDirectory.ofRun(run, List.of(source));
         Path pepXml = source.resolve("outputs/comet");
 
         assertAll(
-                () -> assertEquals(pepXml.toString(), where.argument(pepXml)),
+                () ->
+                        assertEquals(
+                                pepXml.toString(),
+                                where.argument(pepXml),
+                                "../r1 from the run would be elsewhere/r1, another directory"),
                 () ->
                         assertEquals(
                                 "outputs/comet",
