@@ -3,16 +3,17 @@
 
 THIS SCRIPT DOES NOT CHOOSE THE PROJECT'S TEST FIXTURE.
 
-``D-006`` -- which spectra and FASTA are CometGUI's fixtures, under what
-licence, vendored or fetched -- is an OPEN OWNER DECISION.  What this script
-downloads is a small, openly available input used once, by Phase 00, to
-demonstrate that the Comet -> Percolator -> Limelight path runs at all.  The
-costed shortlist the owner actually decides from is
-``docs/feasibility/fixture-candidates.rst``.
+It was written for Phase 00, while ``D-006`` was open.  ``D-006`` has since
+been decided (2026-11-12): the two K562 mzML files below are the CI
+fixture's spectra, fetched by checksum and never committed, and the fixture's
+FASTA is the committed trimmed file, not the proteome.  The fixture is made by
+``scripts/fixtures/fetch-fixture.sh``, which calls this script with
+``--spectra-only`` so that the spectra's pins live in one place (here).  The
+whole proteome this script also fetches is Phase 00's input and the source the
+committed FASTA is rebuilt from, nothing else.
 
-Everything is written under ``scratch/fixture/`` (gitignored).  Nothing this
-script downloads may be committed: committing spectra or a FASTA would pre-empt
-``D-006``.
+Everything is written under ``scratch/fixture/`` (gitignored) unless
+``--dest`` says otherwise.  Nothing this script downloads may be committed.
 
 What it fetches
 ---------------
@@ -47,6 +48,11 @@ Usage
     python3 scripts/feasibility/fetch_ephemeral_input.py --dest /tmp/elsewhere
     python3 scripts/feasibility/fetch_ephemeral_input.py --force
     python3 scripts/feasibility/fetch_ephemeral_input.py --spectra-only
+    python3 scripts/feasibility/fetch_ephemeral_input.py --spectra-only --spectra-base file:///dir/
+
+``--spectra-base`` takes the two mzML files from another address with every
+pin unchanged: ``scripts/fixtures/fetch-fixture.sh``'s self-test serves altered
+copies from a local directory to show the checksum check refuse them offline.
 
 ``--spectra-only`` fetches and verifies the two mzML files and not the
 proteome: what ``scripts/feasibility/run_scientific_path.sh`` needs since it
@@ -135,6 +141,11 @@ class Artefact:
         self.licence = licence
         self.licence_url = licence_url
         self.expect_ms2 = expect_ms2
+
+    def served_from(self, base: str) -> "Artefact":
+        """The same artefact, every pin kept, fetched from ``base`` + its name."""
+        return Artefact(self.name, base + self.name, self.sha256, self.size, self.kind,
+                        self.licence, self.licence_url, self.expect_ms2)
 
 
 ARTEFACTS = [
@@ -293,8 +304,9 @@ def main(argv: "list[str]") -> int:
     parser = argparse.ArgumentParser(
         description=(
             "Fetch and verify the Phase 00 ephemeral feasibility input. "
-            "This is NOT the project's test fixture: D-006 is open and is the "
-            "owner's to decide."
+            "Not the project's fixture by itself: scripts/fixtures/fetch-fixture.sh "
+            "makes that from these spectra and the committed FASTA (D-006, "
+            "decided 2026-11-12)."
         )
     )
     parser.add_argument(
@@ -312,8 +324,20 @@ def main(argv: "list[str]") -> int:
         action="store_true",
         help="fetch and verify the two mzML files only, not the UniProt proteome",
     )
+    parser.add_argument(
+        "--spectra-base",
+        default=None,
+        help=(
+            "fetch the two mzML files from BASE + name instead of the pinned "
+            "crux-toolkit commit (any URL urllib reads, file:// included); the "
+            "pinned checksums are unchanged. For the self-test of "
+            "scripts/fixtures/fetch-fixture.sh, which serves altered copies"
+        ),
+    )
     args = parser.parse_args(argv)
     artefacts = [a for a in ARTEFACTS if not (args.spectra_only and a.kind == "fasta-gz")]
+    if args.spectra_base is not None:
+        artefacts = [a.served_from(args.spectra_base) if a.kind == "mzml" else a for a in artefacts]
 
     dest = os.path.abspath(args.dest)
     try:
@@ -328,9 +352,9 @@ def main(argv: "list[str]") -> int:
     log("CometGUI Phase 00 -- ephemeral feasibility input")
     log("=" * 62)
     log("")
-    log("This is a Phase 00 feasibility input, NOT the project's fixture.")
-    log("D-006 (fixture data and licensing) is OPEN and is the owner's to")
-    log("decide; see docs/feasibility/fixture-candidates.rst.")
+    log("The spectra are the fixture's (D-006, decided 2026-11-12); the fixture")
+    log("itself is made by scripts/fixtures/fetch-fixture.sh. The proteome is")
+    log("Phase 00's input and the committed FASTA's source, nothing else.")
     log("")
     log(f"destination: {dest}")
     log(f"UniProt release pinned by checksum: {UNIPROT_RELEASE}")
@@ -462,7 +486,7 @@ def main(argv: "list[str]") -> int:
     log("theoretical_fragment_ions 0; decoy_search 1 so the PIN carries both")
     log("target and decoy rows; output_pepxmlfile 1 and output_percolatorfile 1.")
     log("")
-    log("REMINDER: none of these files may be committed. D-006 is open.")
+    log("REMINDER: none of these files may be committed (D-006).")
     return 0
 
 
