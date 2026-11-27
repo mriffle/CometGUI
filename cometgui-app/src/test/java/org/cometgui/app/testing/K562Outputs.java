@@ -57,7 +57,7 @@ public final class K562Outputs {
 
     /** The weights' SHA-256. */
     public static final String WEIGHTS_SHA256 =
-            "1a92c0ac17efe38ffce7caf0855f273746310b1cddb9b1e409b435fb02692208";
+            "fbcde4f4f7d16ded7ce76580ff9f7aa42a17ace31d0d06f3c089c0e301761fab";
 
     /** The cutoffs {@link #AWK} has counts at, in the order of its lists. */
     public static final List<String> CUTOFFS = List.of("0", "0.005", "0.01", "0.05", "1");
@@ -73,13 +73,13 @@ public final class K562Outputs {
     private static final Map<TableKind, String> SHA256 =
             Map.of(
                     TableKind.TARGET_PSMS,
-                    "458b79b5a423f57406421d31ddd57b946eb8096ab6935447efd1e98e48f7fe9e",
+                    "d0464c601abdd78101912fa94cc52fd17f1886b0a3a8677d0f228e8f75b28a21",
                     TableKind.DECOY_PSMS,
-                    "e1245d4f3fd128a5c7efcf89bc0b0ab0991d3f31bff437caa23bec3f437fc4c1",
+                    "fde20f4542326abde607aadb3f252089c9ef6c0ba4a97eb218c315bb4eded572",
                     TableKind.TARGET_PEPTIDES,
-                    "579bffd2ae250ae2934eb5695bdf86376677b45589e7dbdf02f00c712312c114",
+                    "24ca4cc1ae0df7c952bc6edd60c9d7067ce8a39e002839e39f7776c108c37d55",
                     TableKind.DECOY_PEPTIDES,
-                    "fe1db32901b00196b7c8eae2ed3194215620af44975f475be16d8155112a3fd7");
+                    "22b7ebaf70a74afdb0790bd7819bb3ea43e0c879c075fc6a70bd4f767a7a3c58");
 
     /**
      * The {@code awk}-pinned counts: per table, per cutoff of {@link #CUTOFFS}, {@code total
@@ -89,32 +89,32 @@ public final class K562Outputs {
             Map.of(
                     TableKind.TARGET_PSMS,
                     List.of(
-                            "3897 0 3897 0",
-                            "3897 982 2915 0",
-                            "3897 1026 2871 0",
-                            "3897 1171 2726 0",
-                            "3897 3897 0 0"),
+                            "3903 0 3903 0",
+                            "3903 1113 2790 0",
+                            "3903 1117 2786 0",
+                            "3903 1203 2700 0",
+                            "3903 3903 0 0"),
                     TableKind.DECOY_PSMS,
                     List.of(
-                            "2773 0 2773 0",
-                            "2773 4 2769 0",
-                            "2773 9 2764 0",
-                            "2773 57 2716 0",
-                            "2773 2773 0 0"),
+                            "2735 0 2735 0",
+                            "2735 4 2731 0",
+                            "2735 10 2725 0",
+                            "2735 59 2676 0",
+                            "2735 2735 0 0"),
                     TableKind.TARGET_PEPTIDES,
                     List.of(
-                            "2985 0 2985 0",
-                            "2985 567 2418 0",
-                            "2985 603 2382 0",
-                            "2985 681 2304 0",
-                            "2985 2985 0 0"),
+                            "2891 0 2891 0",
+                            "2891 663 2228 0",
+                            "2891 666 2225 0",
+                            "2891 714 2177 0",
+                            "2891 2891 0 0"),
                     TableKind.DECOY_PEPTIDES,
                     List.of(
-                            "2359 0 2359 0",
-                            "2359 2 2357 0",
-                            "2359 5 2354 0",
-                            "2359 33 2326 0",
-                            "2359 2359 0 0"));
+                            "2237 0 2237 0",
+                            "2237 2 2235 0",
+                            "2237 5 2232 0",
+                            "2237 35 2202 0",
+                            "2237 2237 0 0"));
 
     private K562Outputs() {}
 

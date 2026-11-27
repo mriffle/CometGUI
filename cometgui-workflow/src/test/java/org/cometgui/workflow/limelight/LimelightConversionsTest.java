@@ -299,7 +299,7 @@ class LimelightConversionsTest {
                 () -> assertTrue(Files.isRegularFile(file)),
                 () -> assertEquals(sha256(file), converted.hashes().sha256()),
                 () -> assertEquals(md5(file), converted.hashes().md5()),
-                () -> assertEquals(3897, count(file, "<psm "), "the file is the known-good copy"),
+                () -> assertEquals(3903, count(file, "<psm "), "the file is the known-good copy"),
                 () -> assertEquals("0.01", psmQFilter(file)),
                 () ->
                         assertEquals(
@@ -375,7 +375,7 @@ class LimelightConversionsTest {
                 () -> assertEquals(sha256(file), payload.get("output.sha256")),
                 () -> assertEquals(md5(file), payload.get("output.md5")),
                 () -> assertEquals(Long.toString(Files.size(file)), payload.get("output.size")),
-                () -> assertEquals("3897", payload.get("output.psms")),
+                () -> assertEquals("3903", payload.get("output.psms")),
                 () -> assertEquals("0.01", payload.get("output.q-cutoff")),
                 () -> assertEquals("0", payload.get("process.exit-code")),
                 () -> assertEquals(log.toString(), payload.get("log.path")),

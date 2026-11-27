@@ -691,7 +691,7 @@ class LimelightUploadsTest {
         Path source =
                 LimelightFixtures.pinned(
                         "scratch/scientific-path/corrupt/missing-attribute.xml",
-                        "56c2f1a1c10dbfc1d75069c459343befccde149a9095755a8b34a690330d746f");
+                        "065e024df4e3b7c22b429fa4588d7c093f3a10026916fd08bdcb69d2779f25aa");
         Path corrupt =
                 Files.copy(
                         source, world.layout().limelightOutputDirectory().resolve("corrupt.xml"));

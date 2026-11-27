@@ -109,7 +109,7 @@ final class LimelightFixtures {
 
     /** Its SHA-256. */
     static final String KNOWN_GOOD_SHA256 =
-            "25c218a8f5658ea19273703517040c823530b1c5890681b0e231f001408c0a11";
+            "7dc3342d10497bd9011992ba023bc9239bfbc961a47fc06321963109fcb735b1";
 
     /** The PSM q-value annotation as the known-good file carries it, at the default cutoff. */
     static final String PSM_Q_ANNOTATION =

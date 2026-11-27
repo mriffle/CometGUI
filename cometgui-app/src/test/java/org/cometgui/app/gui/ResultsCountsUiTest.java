@@ -61,13 +61,13 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <ul>
  *   <li>{@code run-k562}: Phase 00's search of the two {@code D-006} K562 files ({@link
- *       K562Outputs}: 3897 target PSMs, 2773 decoy PSMs, 2985 target peptides, 2359 decoy
+ *       K562Outputs}: 3903 target PSMs, 2735 decoy PSMs, 2891 target peptides, 2237 decoy
  *       peptides), copied from {@code scratch/} and held to their SHA-256s -- the test fails, never
  *       skips, without them. The expected counts are, for each table and cutoff, <em>both</em> the
  *       {@code awk}-pinned counts of {@code real-k562/PROVENANCE.txt} (typed out in {@link
  *       K562Outputs#AWK}) <em>and</em> {@link IndependentCounts} run on the run's own copy of the
- *       bytes. Two more cutoffs are checked against the counter alone: {@code 0.00112905}, the
- *       smallest target PSM q-value, so that rows lie exactly on the cutoff, and {@code 0.680615},
+ *       bytes. Two more cutoffs are checked against the counter alone: {@code 0.000835527}, the
+ *       smallest target PSM q-value, so that rows lie exactly on the cutoff, and {@code 0.699894},
  *       the largest.
  *   <li>{@code run-synthetic}: Percolator 3.07.1 over CometGUI's own synthetic 64 + 64 PIN (the
  *       checked-in {@code real-3.07.1-psms.tsv} as the target PSM and target peptide tables, which
@@ -232,7 +232,7 @@ class ResultsCountsUiTest {
         driver.clickOn("nav-results");
         ResultsSection.showRun(driver, K562);
         List<String> wrong = new ArrayList<>();
-        for (String cutoff : List.of("0.00112905", "0.680615")) {
+        for (String cutoff : List.of("0.000835527", "0.699894")) {
             ResultsSection.filters(driver, cutoff, cutoff);
             for (TableKind kind : ORDER) {
                 compare(
@@ -245,13 +245,13 @@ class ResultsCountsUiTest {
         assertEquals(List.of(), wrong, "counts shown that differ from the independent counts");
         List<String> atSmallest =
                 IndependentCounts.counts(
-                        RunResultFiles.table(k562, TableKind.TARGET_PSMS), "0.00112905");
+                        RunResultFiles.table(k562, TableKind.TARGET_PSMS), "0.000835527");
         assertEquals(
-                List.of("3897", "0", "3897", "0"),
+                List.of("3903", "0", "3903", "0"),
                 IndependentCounts.counts(
-                        RunResultFiles.table(k562, TableKind.TARGET_PSMS), "0.00112904"),
+                        RunResultFiles.table(k562, TableKind.TARGET_PSMS), "0.000835526"),
                 "just below the smallest q-value nothing passes");
-        assertEquals("3897", atSmallest.get(0));
+        assertEquals("3903", atSmallest.get(0));
         assertNotEquals("0", atSmallest.get(1), "the rows at exactly the smallest q-value pass");
     }
 

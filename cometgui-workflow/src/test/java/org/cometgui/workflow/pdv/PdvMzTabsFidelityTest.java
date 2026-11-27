@@ -83,16 +83,16 @@ class PdvMzTabsFidelityTest {
                             "d30aa5af4b15e1c927616fce4dacfd68c6249e6cc2b7461913481c12d8408cfa"),
                     List.of(
                             "scratch/scientific-path/comet/" + BASE_3 + ".pep.xml",
-                            "34bf414524e6dedf12a777b44fdf49956c88addcc44c76565a0d9fed316f7dd7"),
+                            "e73b6c844a9d5da6580389b630a61c1f9bc643bcf464bb68d809fa12176bc865"),
                     List.of(
                             "scratch/scientific-path/comet/" + BASE_4 + ".pep.xml",
-                            "28f8a6da4ead892322b449c9dba37869cfc75d47433ba2ac457986336889590c"),
+                            "fd57b2b79a71ab3f8d7c9e148802f911649c517af77f76fa19b748b4d76e5db7"),
                     List.of(
                             "scratch/scientific-path/percolator-3.07.1/psms.target.txt",
-                            "458b79b5a423f57406421d31ddd57b946eb8096ab6935447efd1e98e48f7fe9e"),
+                            "d0464c601abdd78101912fa94cc52fd17f1886b0a3a8677d0f228e8f75b28a21"),
                     List.of(
                             "scratch/scientific-path/percolator-3.07.1/psms.decoy.txt",
-                            "e1245d4f3fd128a5c7efcf89bc0b0ab0991d3f31bff437caa23bec3f437fc4c1"));
+                            "fde20f4542326abde607aadb3f252089c9ef6c0ba4a97eb218c315bb4eded572"));
 
     private static final List<String> SUITE =
             List.of(
@@ -249,11 +249,11 @@ class PdvMzTabsFidelityTest {
                 () -> assertEquals(15, report.size(), text),
                 () ->
                         assertTrue(
-                                text.contains("every PSM exactly once: 13340 compared, 0 failed"),
+                                text.contains("every PSM exactly once: 13276 compared, 0 failed"),
                                 text),
                 () ->
                         assertTrue(
-                                text.contains("charge as pepXML assumed_charge: 6670 compared"),
+                                text.contains("charge as pepXML assumed_charge: 6638 compared"),
                                 text),
                 () ->
                         assertTrue(

@@ -92,7 +92,7 @@ class ProjectLimelightUploadPortTest {
     private static final String KNOWN_GOOD = "scratch/scientific-path/limelight/limelight.xml";
 
     private static final String KNOWN_GOOD_SHA256 =
-            "25c218a8f5658ea19273703517040c823530b1c5890681b0e231f001408c0a11";
+            "7dc3342d10497bd9011992ba023bc9239bfbc961a47fc06321963109fcb735b1";
 
     private static final String STORE_REASON = "The key is kept for this session only, in a test.";
 

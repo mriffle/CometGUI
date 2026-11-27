@@ -367,8 +367,8 @@ class ResultsExportUiTest {
     @Test
     @Order(4)
     @DisplayName(
-            "gate 5: the real K562 target PSMs exported at 0.05 as their 1171 passing rows, and the"
-                    + " decoy peptides at 0.05 as their 2326 failing rows: the awk pins throughout")
+            "gate 5: the real K562 target PSMs exported at 0.05 as their 1203 passing rows, and the"
+                    + " decoy peptides at 0.05 as their 2202 failing rows: the awk pins throughout")
     void realExportsAtANonDefaultCutoff() throws IOException {
         driver.clickOn("nav-results");
         ResultsSection.showRun(driver, K562);
@@ -389,11 +389,11 @@ class ResultsExportUiTest {
                         Where.PASSING);
         assertAll(
                 "the awk pins",
-                () -> assertEquals("1171", passing.sidecarCount("rowsWritten")),
-                () -> assertEquals(1171, passing.rows().size()),
-                () -> assertEquals("3897", passing.sidecarCount("countsBefore", "total")),
-                () -> assertEquals("1171", passing.sidecarCount("countsBefore", "passing")),
-                () -> assertEquals("2726", passing.sidecarCount("countsBefore", "failing")),
+                () -> assertEquals("1203", passing.sidecarCount("rowsWritten")),
+                () -> assertEquals(1203, passing.rows().size()),
+                () -> assertEquals("3903", passing.sidecarCount("countsBefore", "total")),
+                () -> assertEquals("1203", passing.sidecarCount("countsBefore", "passing")),
+                () -> assertEquals("2700", passing.sidecarCount("countsBefore", "failing")),
                 () -> assertEquals("0", passing.sidecarCount("countsBefore", "unknownQValue")),
                 () -> assertEquals("psm-q-value", passing.sidecar("filter", "name")));
 
@@ -414,9 +414,9 @@ class ResultsExportUiTest {
                         Where.FAILING);
         assertAll(
                 "the awk pins",
-                () -> assertEquals("2326", failing.sidecarCount("rowsWritten")),
-                () -> assertEquals("2359", failing.sidecarCount("countsBefore", "total")),
-                () -> assertEquals("33", failing.sidecarCount("countsBefore", "passing")));
+                () -> assertEquals("2202", failing.sidecarCount("rowsWritten")),
+                () -> assertEquals("2237", failing.sidecarCount("countsBefore", "total")),
+                () -> assertEquals("35", failing.sidecarCount("countsBefore", "passing")));
     }
 
     @Test
