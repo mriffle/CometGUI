@@ -20,6 +20,7 @@ import static org.cometgui.app.gui.ParameterEditorApp.enter;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -60,9 +61,12 @@ import org.junit.jupiter.api.io.TempDir;
  * that makes it last ({@link RealSearch#LASTING}, no enzyme rule, chosen in the Essentials view:
  * about 29 s of searching, the search unit 6's gate-7 test cancels) is caught searching (its own
  * {@code Load spectra:} line, never a delay), and Cancel is pressed. The {@code comet.params} Comet
- * was given is held to that setting. Comet and every descendant are dead by pid, the stepper shows
- * Comet cancelled, the outcome says so, and the rerun preview offers a retry from the cancelled
- * step. Had Comet finished before Cancel reached it, the stepper would not show it cancelled.
+ * was given is held to that setting. Comet and every descendant are dead by pid, Comet's exit
+ * status is not 0, the stepper shows Comet cancelled, the outcome says so, and the rerun preview
+ * offers a retry from the cancelled step. Had Comet finished its search before the cancellation
+ * reached it, it would have exited 0 and the preview would reuse its step; the stepper alone would
+ * not show that (measured with the process service sending no stop: it still shows Comet
+ * cancelled).
  *
  * <p>Files read outside this module: see {@link RealSearch} and {@link RealPercolators} (a run
  * includes Percolator since Phase 09, so the Tool Manager offers the staged, probed 3.07.1; this
@@ -138,7 +142,7 @@ class RealCancelUiTest {
     @DisplayName(
             "Cancel during a real search: Comet dead by pid, the stepper and the outcome say"
                     + " cancelled, and the preview offers the retry")
-    void cancelARealSearch() throws IOException {
+    void cancelARealSearch() throws IOException, InterruptedException {
         driver.clickOn("nav-run");
         assertEquals(
                 "The workflow engine can run this search.", RunSection.awaitEngineAnswer(driver));
@@ -174,6 +178,11 @@ class RealCancelUiTest {
                     ProcessHandle.of(member.pid()).map(ProcessHandle::isAlive).orElse(false),
                     () -> "pid " + member.pid() + " outlived the cancellation");
         }
+        assertNotEquals(
+                0,
+                comets.get(0).process().waitForExit(),
+                "Comet's exit status: stopped by the cancellation, not a search that had finished"
+                        + " (which exits 0) before Cancel reached it");
         RealSearch.assertLasting(comets.get(0).argv());
         Path run = onlyRun();
         String id = idOf(run);
