@@ -282,9 +282,9 @@ class LimelightConverterRealTest {
                 () -> assertTrue(conversion.outcome().exitedZero()),
                 () -> assertEquals(out, conversion.output().file()),
                 () -> assertEquals(Files.size(out), conversion.output().size()),
-                () -> assertEquals(3897, conversion.output().psmCount()),
-                () -> assertEquals(2985, conversion.output().reportedPeptideCount()),
-                () -> assertEquals(3897L, count(out, "<psm ")),
+                () -> assertEquals(3903, conversion.output().psmCount()),
+                () -> assertEquals(2891, conversion.output().reportedPeptideCount()),
+                () -> assertEquals(3903L, count(out, "<psm ")),
                 () -> assertEquals(Optional.of("0.01"), conversion.output().psmQValueDefault()),
                 () -> assertEquals(Set.of("k562.limelight.xml"), filesIn(out.getParent())),
                 () ->
@@ -299,7 +299,7 @@ class LimelightConverterRealTest {
                                 "the converter wrote nothing beside itself"),
                 () ->
                         assertEquals(
-                                3897,
+                                3903,
                                 LimelightXmlJudge.judge(out, LimelightSchema.fromConverterJar(jar))
                                         .psmCount()));
     }
@@ -397,7 +397,7 @@ class LimelightConverterRealTest {
             }
         }
         assertAll(
-                () -> assertEquals(3897, conversion.output().psmCount()),
+                () -> assertEquals(3903, conversion.output().psmCount()),
                 () -> assertEquals(1, programLines.size()),
                 () ->
                         assertTrue(
@@ -459,8 +459,8 @@ class LimelightConverterRealTest {
                                         out,
                                         "<filterable_reported_peptide_annotation_type"
                                                 + " name=\"q-value\"")),
-                () -> assertEquals(3897L, count(out, "<psm ")),
-                () -> assertEquals(2985L, count(out, "<reported_peptide ")),
+                () -> assertEquals(3903L, count(out, "<psm ")),
+                () -> assertEquals(2891L, count(out, "<reported_peptide ")),
                 () ->
                         assertTrue(
                                 linesContaining(out, "<conversion_program ")
@@ -545,11 +545,11 @@ class LimelightConverterRealTest {
 
         List<String> psms = linesContaining(out, "<psm ");
         assertAll(
-                () -> assertEquals(6670, conversion.output().psmCount()),
-                () -> assertEquals(6670, psms.size()),
+                () -> assertEquals(6630, conversion.output().psmCount()),
+                () -> assertEquals(6630, psms.size()),
                 () ->
                         assertEquals(
-                                2780L,
+                                2723L,
                                 psms.stream().filter(l -> l.contains("is_decoy=\"true\"")).count()),
                 () -> assertTrue(conversion.argv().contains("--import-decoys")));
     }

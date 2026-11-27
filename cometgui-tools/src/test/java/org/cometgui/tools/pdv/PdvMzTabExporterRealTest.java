@@ -127,7 +127,7 @@ class PdvMzTabExporterRealTest {
 
     @Test
     @DisplayName(
-            "every row of both tables is one PSM line: 3897 target and 2773 decoy, 6670 in all")
+            "every row of both tables is one PSM line: 3903 target and 2735 decoy, 6638 in all")
     void countsInAndOut() throws IOException {
         long psmLines = lines.stream().filter(line -> line.startsWith("PSM\t")).count();
         long decoyLines =
@@ -136,12 +136,12 @@ class PdvMzTabExporterRealTest {
                         .filter(line -> line.split("\t", -1)[22].equals("1"))
                         .count();
         assertAll(
-                () -> assertEquals(3897, export.targetPsms()),
-                () -> assertEquals(2773, export.decoyPsms()),
-                () -> assertEquals(6670, export.psmsWritten()),
-                () -> assertEquals(6670, psmLines),
-                () -> assertEquals(2773, decoyLines),
-                () -> assertEquals(6670, byPsmId.size(), "no PSMId repeats within a table"),
+                () -> assertEquals(3903, export.targetPsms()),
+                () -> assertEquals(2735, export.decoyPsms()),
+                () -> assertEquals(6638, export.psmsWritten()),
+                () -> assertEquals(6638, psmLines),
+                () -> assertEquals(2735, decoyLines),
+                () -> assertEquals(6638, byPsmId.size(), "no PSMId repeats within a table"),
                 () ->
                         assertEquals(
                                 countRows(K562Run.percolatorTargets(), BASE_3)
@@ -325,27 +325,28 @@ class PdvMzTabExporterRealTest {
     @Test
     @DisplayName("decoy rows are flagged and transcribed like targets, from both files")
     void decoys() {
-        String[] last = psm("1", BASE_3 + "_11738_2_5");
-        String[] first = psm("1", BASE_4 + "_10599_3_2");
+        // The last decoy row (K562_3), and the first decoy row of K562_4.
+        String[] last = psm("1", BASE_3 + "_11901_2_5");
+        String[] first = psm("1", BASE_4 + "_9976_2_1");
         assertAll(
                 () -> assertEquals("1", column(last, PdvMzTabExporter.DECOY_COLUMN)),
-                () -> assertEquals("EMASEIVQLSQR", column(last, "sequence")),
-                () -> assertEquals("DECOY_sp|Q16740|CLPP_HUMAN", column(last, "accession")),
-                () -> assertEquals("-2.18392", column(last, "search_engine_score[1]")),
-                () -> assertEquals("0.680788", column(last, "search_engine_score[2]")),
+                () -> assertEquals("FNDEGDVSPQR", column(last, "sequence")),
+                () -> assertEquals("DECOY_sp|Q15048|LRC14_HUMAN", column(last, "accession")),
+                () -> assertEquals("-2.3486", column(last, "search_engine_score[1]")),
+                () -> assertEquals("0.700074", column(last, "search_engine_score[2]")),
                 () -> assertEquals("1", column(last, "search_engine_score[3]")),
-                () -> assertEquals("0.680788", column(last, PdvMzTabExporter.Q_VALUE_COLUMN)),
+                () -> assertEquals("0.700074", column(last, PdvMzTabExporter.Q_VALUE_COLUMN)),
                 () -> assertEquals("1", column(last, PdvMzTabExporter.PEP_COLUMN)),
-                () -> assertEquals("K", column(last, "pre")),
-                () -> assertEquals("D", column(last, "post")),
-                () -> assertEquals("4909.7", column(last, "retention_time")),
-                () -> assertEquals("696.850158691406", column(last, "exp_mass_to_charge")),
-                () -> assertEquals("6670", column(last, "PSM_ID")),
+                () -> assertEquals("R", column(last, "pre")),
+                () -> assertEquals("Y", column(last, "post")),
+                () -> assertEquals("4951.3", column(last, "retention_time")),
+                () -> assertEquals("633.276184082031", column(last, "exp_mass_to_charge")),
+                () -> assertEquals("6638", column(last, "PSM_ID")),
                 () -> assertEquals("1", column(first, PdvMzTabExporter.DECOY_COLUMN)),
-                () -> assertEquals("EIQQELEEIQHSK", column(first, "sequence")),
-                () -> assertEquals("0.0142648", column(first, "search_engine_score[3]")),
-                () -> assertEquals("537.931518554688", column(first, "exp_mass_to_charge")),
-                () -> assertEquals("3898", column(first, "PSM_ID")));
+                () -> assertEquals("NYFDFLEK", column(first, "sequence")),
+                () -> assertEquals("0.214869", column(first, "search_engine_score[3]")),
+                () -> assertEquals("538.262939453125", column(first, "exp_mass_to_charge")),
+                () -> assertEquals("3907", column(first, "PSM_ID")));
     }
 
     @Test

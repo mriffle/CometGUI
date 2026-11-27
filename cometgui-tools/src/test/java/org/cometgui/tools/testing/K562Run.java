@@ -50,7 +50,7 @@ public final class K562Run {
 
     /** Its SHA-256. */
     public static final String PEPXML_SHA256 =
-            "34bf414524e6dedf12a777b44fdf49956c88addcc44c76565a0d9fed316f7dd7";
+            "e73b6c844a9d5da6580389b630a61c1f9bc643bcf464bb68d809fa12176bc865";
 
     /** Comet 2026.02.2's pepXML for {@code _4}, from the same search. */
     public static final String PEPXML_4 =
@@ -58,7 +58,7 @@ public final class K562Run {
 
     /** Its SHA-256. */
     public static final String PEPXML_4_SHA256 =
-            "28f8a6da4ead892322b449c9dba37869cfc75d47433ba2ac457986336889590c";
+            "fd57b2b79a71ab3f8d7c9e148802f911649c517af77f76fa19b748b4d76e5db7";
 
     /** Percolator 3.07.1's target PSMs over both pepXML files' PINs, from the same path. */
     public static final String PERCOLATOR_TARGET_PSMS =
@@ -66,7 +66,7 @@ public final class K562Run {
 
     /** Its SHA-256. */
     public static final String PERCOLATOR_TARGET_PSMS_SHA256 =
-            "458b79b5a423f57406421d31ddd57b946eb8096ab6935447efd1e98e48f7fe9e";
+            "d0464c601abdd78101912fa94cc52fd17f1886b0a3a8677d0f228e8f75b28a21";
 
     /** Percolator 3.07.1's decoy PSMs, from the same run. */
     public static final String PERCOLATOR_DECOY_PSMS =
@@ -74,7 +74,7 @@ public final class K562Run {
 
     /** Its SHA-256. */
     public static final String PERCOLATOR_DECOY_PSMS_SHA256 =
-            "e1245d4f3fd128a5c7efcf89bc0b0ab0991d3f31bff437caa23bec3f437fc4c1";
+            "fde20f4542326abde607aadb3f252089c9ef6c0ba4a97eb218c315bb4eded572";
 
     private static final String REGENERATE =
             "regenerate it with bash scripts/feasibility/run_scientific_path.sh";

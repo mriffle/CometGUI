@@ -249,7 +249,7 @@ class LimelightConverterTest {
                         assertFalse(
                                 Files.exists(LimelightConverter.stagingPath(inRun)),
                                 "the staging file was moved"),
-                () -> assertEquals(3897, conversion.output().psmCount()),
+                () -> assertEquals(3903, conversion.output().psmCount()),
                 () ->
                         assertEquals(
                                 "where",
@@ -300,7 +300,7 @@ class LimelightConverterTest {
                                 "the command, asked for, is the one that ran"),
                 () -> assertEquals(Map.of("LANG", "C.UTF-8"), command.environment()),
                 () -> assertEquals(output, conversion.output().file()),
-                () -> assertEquals(3897, conversion.output().psmCount()),
+                () -> assertEquals(3903, conversion.output().psmCount()),
                 () -> assertEquals(Optional.of("0.01"), conversion.output().psmQValueDefault()),
                 () -> assertEquals(request, conversion.request()),
                 () -> assertEquals(List.of("Done."), conversion.outcome().standardError()),

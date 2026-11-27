@@ -407,7 +407,7 @@ class PdvMzTabRealPdvTest {
                 () -> assertEquals("unknown ref", past.body().strip()),
                 () -> assertEquals(404, fourth.statusCode(), fourth.body()),
                 () -> assertEquals(3, export.mgfs().size()),
-                () -> assertEquals(6672, export.psmsWritten()),
+                () -> assertEquals(6640, export.psmsWritten()),
                 () ->
                         assertTrue(
                                 ref("0", MADE + "_101_2_1").equals("ms_run[3]:index=0")

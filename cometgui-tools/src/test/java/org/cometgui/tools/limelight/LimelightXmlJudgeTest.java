@@ -84,9 +84,9 @@ class LimelightXmlJudgeTest {
 
         assertAll(
                 () -> assertEquals(known, summary.file()),
-                () -> assertEquals(12_797_113L, summary.size()),
-                () -> assertEquals(3897, summary.psmCount()),
-                () -> assertEquals(2985, summary.reportedPeptideCount()),
+                () -> assertEquals(11_239_398L, summary.size()),
+                () -> assertEquals(3903, summary.psmCount()),
+                () -> assertEquals(2891, summary.reportedPeptideCount()),
                 () -> assertEquals(Optional.of("0.01"), summary.psmQValueDefault()));
     }
 
@@ -292,7 +292,7 @@ class LimelightXmlJudgeTest {
         String message = refused(file).getMessage();
 
         assertAll(
-                () -> assertTrue(message.contains(": 7794 error(s), the first: "), message),
+                () -> assertTrue(message.contains(": 7806 error(s), the first: "), message),
                 () ->
                         assertEquals(
                                 4,
@@ -465,7 +465,7 @@ class LimelightXmlJudgeTest {
                         .getMessage();
 
         assertAll(
-                () -> assertTrue(message.contains(": 7795 error(s), the first: "), message),
+                () -> assertTrue(message.contains(": 7807 error(s), the first: "), message),
                 () -> assertEquals(4, message.split(" \\| ").length - 1, message));
     }
 

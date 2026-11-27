@@ -63,7 +63,7 @@ class LimelightUploadClientTest {
     static final int PROJECT = 7;
 
     /** Phase 00's real Limelight XML's size, by {@code wc -c}. */
-    static final long REAL_SIZE = 12_797_113L;
+    static final long REAL_SIZE = 11_239_398L;
 
     private static final String AUTH =
             "/d/rws/for-page/project-upload-data-upload-submit-pgm-auth-test";
@@ -147,8 +147,11 @@ class LimelightUploadClientTest {
 
     @Test
     @DisplayName("the key arrives only where the protocol puts it, and no local path is sent")
-    void theKeyGoesOnlyWhereItMust() throws IOException {
-        Path file = realFile();
+    void theKeyGoesOnlyWhereItMust(@TempDir Path directory) throws IOException {
+        // A copy in a directory of the test's own: the real file names its own directory in its
+        // conversion_program line (the converter's -o), so the directory checked below must be one
+        // that no byte of the file names.
+        Path file = Files.copy(realFile(), directory.resolve("limelight.xml"));
         try (FakeLimelightServer fake = FakeLimelightServer.start(KEY, PROJECT)) {
             assertInstanceOf(
                     Submitted.class,
@@ -240,7 +243,7 @@ class LimelightUploadClientTest {
 
             assertEquals(
                     Optional.of(
-                            "INVALID: FATAL line 114132 col 1: XML document structures must start"
+                            "INVALID: FATAL line 109521 col 1: XML document structures must start"
                                     + " and end within the same entity."),
                     refused.message());
             assertEquals(List.of(AUTH, INIT, FILE), fake.calls());

@@ -112,25 +112,25 @@ class K562FidelityTest {
 
     @Test
     @DisplayName(
-            "the suite's own join: all 6670 K562 Percolator rows have one hit and one spectrum")
+            "the suite's own join: all 6638 K562 Percolator rows have one hit and one spectrum")
     void sourcesJoin() {
-        assertEquals(3897, check.sourceRows().stream().filter(row -> !row.decoy()).count());
-        assertEquals(2773, check.sourceRows().stream().filter(row -> row.decoy()).count());
-        passes(check.sourcesJoin(), 6670);
-        assertEquals(6670, check.joined().size());
+        assertEquals(3903, check.sourceRows().stream().filter(row -> !row.decoy()).count());
+        assertEquals(2735, check.sourceRows().stream().filter(row -> row.decoy()).count());
+        passes(check.sourcesJoin(), 6638);
+        assertEquals(6638, check.joined().size());
     }
 
     @Test
     @DisplayName("the mzTab has the shape PDV reads: MTD, one PSH, PSM rows, no empty field")
     void shape() {
-        passes(check.shape(), 6670);
+        passes(check.shape(), 6638);
     }
 
     @Test
     @DisplayName("gate 6: every PSM exactly once and none invented, counted both sides")
     void everyPsmExactlyOnce() {
         assertEquals(rows(), check.mzTab().rows().size());
-        passes(check.completeness(), 2 * 6670);
+        passes(check.completeness(), 2 * 6638);
     }
 
     @Test

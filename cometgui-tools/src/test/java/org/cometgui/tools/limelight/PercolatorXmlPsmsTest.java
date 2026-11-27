@@ -273,7 +273,7 @@ class PercolatorXmlPsmsTest {
     @Test
     @EnabledOnOs(OS.LINUX)
     @DisplayName(
-            "REAL 3.07.1 -X output: 3897 PSMs over both files, no decoy attribute, zero decoys")
+            "REAL 3.07.1 -X output: 3903 PSMs over both files, no decoy attribute, zero decoys")
     void realTargetOnlyOutput() throws IOException {
         PercolatorXmlPsms read =
                 PercolatorXmlPsms.read(
@@ -282,22 +282,22 @@ class PercolatorXmlPsmsTest {
 
         assertAll(
                 () -> assertTrue(read.isPercolatorXml()),
-                () -> assertEquals(3897, read.psmIds().size()),
+                () -> assertEquals(3903, read.psmIds().size()),
                 () -> assertEquals(0, read.decoyPsmCount()),
                 () ->
                         assertEquals(
-                                "20100614_Velos1_TaGe_SA_K562_3_11367_2_1", read.psmIds().get(0)),
+                                "20100614_Velos1_TaGe_SA_K562_4_10162_3_1", read.psmIds().get(0)),
                 () ->
                         assertEquals(
                                 Map.of(
                                         "20100614_Velos1_TaGe_SA_K562_3.pep.xml", 2130L,
-                                        "20100614_Velos1_TaGe_SA_K562_4.pep.xml", 1767L),
+                                        "20100614_Velos1_TaGe_SA_K562_4.pep.xml", 1773L),
                                 byFile(read)));
     }
 
     @Test
     @EnabledOnOs(OS.LINUX)
-    @DisplayName("REAL 3.07.1 -X -Z outputs: 2773 and 2780 decoy PSMs, read from p:decoy")
+    @DisplayName("REAL 3.07.1 -X -Z outputs: 2735 and 2723 decoy PSMs, read from p:decoy")
     void realDecoyOutputs() throws IOException {
         PercolatorXmlPsms internal =
                 PercolatorXmlPsms.read(
@@ -310,10 +310,10 @@ class PercolatorXmlPsmsTest {
 
         assertAll(
                 () -> assertTrue(internal.isPercolatorXml()),
-                () -> assertEquals(6670, internal.psmIds().size()),
-                () -> assertEquals(2773, internal.decoyPsmCount()),
-                () -> assertEquals(6670, concatenated.psmIds().size()),
-                () -> assertEquals(2780, concatenated.decoyPsmCount()));
+                () -> assertEquals(6638, internal.psmIds().size()),
+                () -> assertEquals(2735, internal.decoyPsmCount()),
+                () -> assertEquals(6630, concatenated.psmIds().size()),
+                () -> assertEquals(2723, concatenated.decoyPsmCount()));
     }
 
     @Test

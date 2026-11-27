@@ -56,66 +56,67 @@ final class LimelightFixtures {
 
     static final String COMET_PARAMS = "scratch/scientific-path/comet/comet.params";
     static final String COMET_PARAMS_SHA256 =
-            "da0da57e336343c559e6c6b930f77fe29fa3547738bc422c5b2ec7f7c61bb470";
+            "9dfea5966f353a00eca5a70d507b9b92bad00fed092c5942ee45f56762d15e6f";
 
     static final String COMET_DIRECTORY = "scratch/scientific-path/comet";
 
     static final String POUT = "scratch/scientific-path/percolator-3.07.1/percolator.pout.xml";
     static final String POUT_SHA256 =
-            "50fb0d44f92b3bd66db11baa802c8cec9298fc7d497210d408651b2d7ca33b52";
+            "bc21fcb220e659491b852e529c8b8732785488c472523be20039a1dad6276728";
 
-    static final String FASTA = "scratch/fixture/UP000005640_9606.fasta";
+    static final String FASTA =
+            "fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta";
     static final String FASTA_SHA256 =
-            "2329a517bec9bd7269f9ce3b9252d8b959ae98bc41405a945c2d6134b284d5a0";
+            "bd252b62568d88881e0d13bcdfaa6b9db96666af0ba08fc51863fcd7bdec1b34";
 
     static final String PEPXML_3 = "20100614_Velos1_TaGe_SA_K562_3.pep.xml";
     static final String PEPXML_3_SHA256 =
-            "34bf414524e6dedf12a777b44fdf49956c88addcc44c76565a0d9fed316f7dd7";
+            "e73b6c844a9d5da6580389b630a61c1f9bc643bcf464bb68d809fa12176bc865";
     static final String PEPXML_4 = "20100614_Velos1_TaGe_SA_K562_4.pep.xml";
     static final String PEPXML_4_SHA256 =
-            "28f8a6da4ead892322b449c9dba37869cfc75d47433ba2ac457986336889590c";
+            "fd57b2b79a71ab3f8d7c9e148802f911649c517af77f76fa19b748b4d76e5db7";
 
     /** Phase 00's real conversion of the same inputs. */
     static final String LIMELIGHT_XML = "scratch/scientific-path/limelight/limelight.xml";
 
     static final String LIMELIGHT_XML_SHA256 =
-            "25c218a8f5658ea19273703517040c823530b1c5890681b0e231f001408c0a11";
+            "7dc3342d10497bd9011992ba023bc9239bfbc961a47fc06321963109fcb735b1";
 
     static final String CORRUPT_BOGUS = "scratch/scientific-path/corrupt/bogus-element.xml";
     static final String CORRUPT_BOGUS_SHA256 =
-            "b2cf792f20fc5f2de1c143aa083065d45f3ab2a6db9e2032615561420a112196";
+            "a7d0f86e51ec5bdbaedb25747fa675d5321dee87ea3bcbb11cf5927bcc702f41";
     static final String CORRUPT_ATTRIBUTE = "scratch/scientific-path/corrupt/missing-attribute.xml";
     static final String CORRUPT_ATTRIBUTE_SHA256 =
-            "56c2f1a1c10dbfc1d75069c459343befccde149a9095755a8b34a690330d746f";
+            "065e024df4e3b7c22b429fa4588d7c093f3a10026916fd08bdcb69d2779f25aa";
     static final String CORRUPT_TRUNCATED = "scratch/scientific-path/corrupt/truncated.xml";
     static final String CORRUPT_TRUNCATED_SHA256 =
-            "e1eed9441b780b3a951cf233d7b6664634ece890aa5fc49e590e88ea9afc2b26";
+            "cb66a04ecd12c1e55b809f50547501413fce552e303a4925e0e6d88e581fd6ef";
 
     /** Percolator 3.07.1 with -X -Z over Comet's internal decoys. */
     static final String WITH_Z = "scratch/scientific-path/decoy-chain/withZ.pout.xml";
 
     static final String WITH_Z_SHA256 =
-            "2e078342f90f986aac1d7fa8ff802efc5e6bf7d53b36c5b00feaad748cb00bb1";
+            "efa2a8fb75e1be7bcd21c6a786e98f113177a2647ed6c9135e84c7ce1ba14d9e";
 
     /** Percolator 3.07.1 with -X -Z over a concatenated target+decoy FASTA search. */
     static final String CONCAT = "scratch/scientific-path/decoy-chain/concat.pout.xml";
 
     static final String CONCAT_SHA256 =
-            "9986fceecc649908697f22d0878a0ae3c58f128195cb1ae6e04d445015214247";
+            "1937de2be514f938bb179f5fd606325fcdc67d6e318bdbfbed0ffa5e6b599a54";
 
     static final String CONCAT_DIRECTORY = "scratch/scientific-path/decoy-chain/comet";
     static final String CONCAT_COMET_PARAMS =
             "scratch/scientific-path/decoy-chain/comet/comet.params";
     static final String CONCAT_COMET_PARAMS_SHA256 =
-            "6c21335a5bb613aa1ee603cf4acc315a4560d1169bbf0c6a881a77ef0f6d30d9";
+            "c6ac738fa465d477f4b947be3218049e0d60a41594846e6496dac4eb4bb43dd5";
     static final String CONCAT_PEPXML_3_SHA256 =
-            "0d0140151a272e9cd8fe40ae9bb9920a008230cb06004975868cc286301f60e8";
+            "ef6fc107103324a6f302c4ea5aef9902bc11ab5621b0612167b4a6e4afadcff8";
     static final String CONCAT_PEPXML_4_SHA256 =
-            "4e72f681f95ce8dbb200db19680b1345a9c423c79db5bc6378fbc70d2a953190";
+            "a62e3196a1fc70042a08c5b060a921d632610e6d2d420520cc7209154b2b3359";
     static final String CONCAT_FASTA =
             "scratch/scientific-path/decoy-chain/concat_target_decoy.fasta";
     static final String CONCAT_FASTA_SHA256 =
-            "87bee129ef8d5ecd2ab9e2d806faec5f3898afcf53620b9a66b815d0c30e787a";
+            "7ad7f9d026ee31c02a950a6248eb4e6bc51a70763ee7f4d886b9d15b9d76b01a";
 
     private static final String REGENERATE =
             "regenerate it with bash scripts/feasibility/run_scientific_path.sh (Phase 00)";

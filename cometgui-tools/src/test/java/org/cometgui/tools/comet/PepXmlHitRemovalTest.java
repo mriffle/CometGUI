@@ -39,10 +39,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * {@link PepXmlHitRemoval} on Comet 2026.03.0's real pepXML of K562_3 searched against the whole
- * proteome ({@link K562Run#pepXml()}), where scan 11483 at charge 2 lists {@code
- * GGHM[147]DDGGYSMNFNMSSSR} as its first and third hits (XCorr 0.2480 and 0.2390) and the
- * position-11 form between them; and on copies of it damaged here to lay a hit out otherwise.
+ * {@link PepXmlHitRemoval} on Comet 2026.02.2's real pepXML of K562_3 from Phase 00's script,
+ * searched against the committed fixture FASTA ({@link K562Run#pepXml()}), where scan 11483 at
+ * charge 2 lists {@code GGHMDDGGYSMNFNMSSSR} oxidised at residue 15, then 11 (both XCorr 0.2480),
+ * then 4 (XCorr 0.2390) -- the third hit stands in for a repeat; and on copies of it damaged here
+ * to lay a hit out otherwise.
  */
 class PepXmlHitRemovalTest {
 
@@ -107,7 +108,7 @@ class PepXmlHitRemovalTest {
         assertEquals(
                 text.substring(0, lines[0]) + text.substring(lines[3]),
                 Files.readString(copy, StandardCharsets.ISO_8859_1));
-        assertEquals(new PepXmlHitRemoval.Copy(source, copy, 3638, 1), made);
+        assertEquals(new PepXmlHitRemoval.Copy(source, copy, 3631, 1), made);
         assertEquals(before, sha256(source), "the source is unchanged");
         assertEquals(List.of("k562_3.pep.xml"), listing(), "no temporary file is left");
     }
@@ -119,7 +120,7 @@ class PepXmlHitRemovalTest {
         PepXmlHitRemoval.Copy made = PepXmlHitRemoval.write(source, copy, List.of());
         assertEquals(sha256(source), sha256(copy));
         assertEquals(0, made.removed());
-        assertEquals(3638, made.sourceHits());
+        assertEquals(3631, made.sourceHits());
     }
 
     @Test
@@ -305,11 +306,11 @@ class PepXmlHitRemovalTest {
                 PepXmlHitRemoval.write(
                         source,
                         copy,
-                        List.of(removal(THIRD, OXIDISED_4), removal(other, "R.KPSSEEGK.R")));
-        assertEquals(new PepXmlHitRemoval.Copy(source, copy, 3638, 2), made);
+                        List.of(removal(THIRD, OXIDISED_4), removal(other, "K.VESTIEGK.R")));
+        assertEquals(new PepXmlHitRemoval.Copy(source, copy, 3631, 2), made);
         String written = Files.readString(copy, StandardCharsets.ISO_8859_1);
-        assertEquals(3636, written.split("<search_hit ", -1).length - 1);
-        assertFalse(written.contains("peptide=\"KPSSEEGK\""));
+        assertEquals(3629, written.split("<search_hit ", -1).length - 1);
+        assertFalse(written.contains("peptide=\"VESTIEGK\""));
         CometOutputException refused =
                 assertThrows(
                         CometOutputException.class,
@@ -322,14 +323,14 @@ class PepXmlHitRemovalTest {
                                                 THIRD,
                                                 removal(THIRD, OXIDISED_4),
                                                 other,
-                                                removal(other, "R.KPSSEEGK.R"))));
+                                                removal(other, "K.VESTIEGK.R"))));
         assertTrue(
                 refused.getMessage()
                         .startsWith(
                                 "the copy of the pepXML "
                                         + source
                                         + " without 2 hits does not read back as the source"
-                                        + " without them: it holds 3638 hits where 3636 were"
+                                        + " without them: it holds 3631 hits where 3629 were"
                                         + " kept"),
                 refused.getMessage());
     }
@@ -358,7 +359,7 @@ class PepXmlHitRemovalTest {
                     + " differs in its search summary, a query or a kept hit's score -- with as"
                     + " many hits -- is refused")
     void theProofReadsEverything() throws IOException {
-        assertEquals(3638, PepXmlHitRemoval.prove(source, source, source, java.util.Map.of()));
+        assertEquals(3631, PepXmlHitRemoval.prove(source, source, source, java.util.Map.of()));
         assertEquals("proved", proofOf("start_scan=\"11483\"", "start_scan=\"11483\""));
         int[] first = hitLines(text, 1);
         String hit = text.substring(first[1], first[2]);

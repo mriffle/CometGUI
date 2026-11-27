@@ -35,6 +35,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.cometgui.tools.comet.PepXmlShapes.Recorder;
 import org.cometgui.tools.testing.K562Run;
+import org.cometgui.tools.testing.UpstreamArtefacts;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -128,7 +129,7 @@ class PepXmlSearchHitReaderRealFileTest {
     @DisplayName(
             "K562_3 and _4: every value equals an independent reading; the counts are the file's")
     void everyValue() throws IOException {
-        long[][] counts = {{728, 3638, 1956, 489, 1454}, {607, 3032, 1766, 326, 1268}};
+        long[][] counts = {{728, 3631, 1943, 319, 1462}, {607, 3007, 1767, 243, 1285}};
         Path[] files = {K562Run.pepXml(), K562Run.pepXml4()};
         for (int f = 0; f < files.length; f++) {
             Recorder recorder = read(files[f]);
@@ -167,11 +168,15 @@ class PepXmlSearchHitReaderRealFileTest {
     void handChecked() throws IOException {
         Recorder recorder = read(K562Run.pepXml());
         PepXmlSearchSummary summary = recorder.summaries().get(0);
+        // Comet records the absolute paths the script ran with: under this checkout's root.
+        Path root = UpstreamArtefacts.repositoryRoot();
         assertEquals(
-                "/workspace/scratch/scientific-path/mzml-lf/20100614_Velos1_TaGe_SA_K562_3.mzML",
+                root.resolve("scratch/scientific-path/mzml-lf/20100614_Velos1_TaGe_SA_K562_3.mzML")
+                        .toString(),
                 summary.input());
         assertEquals(
-                "/workspace/scratch/scientific-path/comet/20100614_Velos1_TaGe_SA_K562_3",
+                root.resolve("scratch/scientific-path/comet/20100614_Velos1_TaGe_SA_K562_3")
+                        .toString(),
                 summary.outputBase());
         assertEquals("2026.02 rev. 2 (6edec91)", summary.searchEngineVersion());
         assertEquals(
@@ -200,52 +205,73 @@ class PepXmlSearchHitReaderRealFileTest {
         assertEquals("sp|P18206|VINC_HUMAN", top.protein());
         assertEquals("1229.567666", top.calcNeutralPepMass().text());
         assertEquals("-0.005436", top.massDiff().text());
-        assertEquals(Optional.of("2.91E-09"), top.searchScore("expect"));
+        assertEquals(Optional.of("1.11E-09"), top.searchScore("expect"));
+        // None of the first query's five hits is modified in this search; the first variable and
+        // the first static modification in the file are the second and third queries'.
+        assertTrue(first.hits().stream().allMatch(h -> h.modificationInfo().isEmpty()));
+        assertEquals(5, first.hits().size());
+        PepXmlSearchHit variable = recorder.queries().get(1).hits().get(2);
+        assertEquals(11189, recorder.queries().get(1).query().startScan());
+        assertEquals("MMLAYR", variable.peptide());
+        PepXmlSearchHit fixed = recorder.queries().get(2).hits().get(0);
+        assertEquals(11190, recorder.queries().get(2).query().startScan());
+        assertEquals("VETYDLLNSCK", fixed.peptide());
         assertEquals(
                 new PepXmlResidueModification(
-                        9,
+                        2,
                         'M',
                         d("147.035400"),
                         Optional.empty(),
                         od("15.994915"),
                         Optional.of("param"),
                         Optional.empty()),
-                first.hits().get(1).modificationInfo().orElseThrow().residues().get(0));
+                variable.modificationInfo().orElseThrow().residues().get(0));
         assertEquals(
                 new PepXmlResidueModification(
-                        6,
+                        10,
                         'C',
                         d("160.030649"),
                         od("57.021464"),
                         Optional.empty(),
                         Optional.empty(),
                         Optional.empty()),
-                first.hits().get(2).modificationInfo().orElseThrow().residues().get(0));
+                fixed.modificationInfo().orElseThrow().residues().get(0));
     }
 
     @Test
-    @DisplayName("K562_3 scan 11262 z3: two hits tied at hit_rank 3 are positions 3 and 4")
+    @DisplayName("K562_3 scan 11367 z2: two hits tied at hit_rank 3 are positions 3 and 4")
     void tiedHits() throws IOException {
         PepXmlHitIndex index =
                 PepXmlHitIndex.of(
                         K562Run.pepXml(),
                         Set.of(
-                                new PepXmlHitKey(11262, 3, 3),
-                                new PepXmlHitKey(11262, 3, 4),
-                                new PepXmlHitKey(11262, 3, 5)));
-        PepXmlSearchHit third = index.find(new PepXmlHitKey(11262, 3, 3)).orElseThrow().hit();
-        PepXmlSearchHit fourth = index.find(new PepXmlHitKey(11262, 3, 4)).orElseThrow().hit();
-        PepXmlSearchHit fifth = index.find(new PepXmlHitKey(11262, 3, 5)).orElseThrow().hit();
+                                new PepXmlHitKey(11367, 2, 3),
+                                new PepXmlHitKey(11367, 2, 4),
+                                new PepXmlHitKey(11367, 2, 5)));
+        PepXmlSearchHit third = index.find(new PepXmlHitKey(11367, 2, 3)).orElseThrow().hit();
+        PepXmlSearchHit fourth = index.find(new PepXmlHitKey(11367, 2, 4)).orElseThrow().hit();
+        PepXmlSearchHit fifth = index.find(new PepXmlHitKey(11367, 2, 5)).orElseThrow().hit();
         assertEquals(List.of(3, 3, 4), List.of(third.hitRank(), fourth.hitRank(), fifth.hitRank()));
-        assertEquals("DDPESLPSLLEKEEMPSFMR", third.peptide());
-        assertEquals("DDPESLPSLLEKEEMPSFMR", fourth.peptide());
-        // Percolator: _11262_3_3 is ...EEMPSFM[15.9949]R, _11262_3_4 is ...EEM[15.9949]PSFMR.
-        assertEquals(19, third.modificationInfo().orElseThrow().residues().get(0).position());
-        assertEquals(15, fourth.modificationInfo().orElseThrow().residues().get(0).position());
-        assertEquals("THFGGGKTTGFGMIYDSLDYAK", fifth.peptide());
+        // The first query of the file whose hits 3 and 4 tie at hit_rank 3 as one peptide oxidised
+        // on different residues, with another peptide at rank 4 after them.
+        assertEquals("TPELVPTSMCMTK", third.peptide());
+        assertEquals("TPELVPTSMCMTK", fourth.peptide());
+        // Percolator: _11367_2_3 is ...SMCM[15.9949]TK, _11367_2_4 is ...SM[15.9949]CMTK; the
+        // cysteine at 10 carries the static modification in both.
         assertEquals(
-                "4764.4",
-                index.find(new PepXmlHitKey(11262, 3, 5))
+                List.of(10, 11),
+                third.modificationInfo().orElseThrow().residues().stream()
+                        .map(PepXmlResidueModification::position)
+                        .toList());
+        assertEquals(
+                List.of(9, 10),
+                fourth.modificationInfo().orElseThrow().residues().stream()
+                        .map(PepXmlResidueModification::position)
+                        .toList());
+        assertEquals("DDGDHSVYTLNFK", fifth.peptide());
+        assertEquals(
+                "4797.0",
+                index.find(new PepXmlHitKey(11367, 2, 5))
                         .orElseThrow()
                         .query()
                         .retentionTimeSec()
@@ -269,10 +295,10 @@ class PepXmlSearchHitReaderRealFileTest {
     @DisplayName("every Percolator PSM of each file joins to its hit by scan, charge and position")
     void percolatorJoin() throws IOException {
         Path[] files = {K562Run.pepXml(), K562Run.pepXml4()};
-        int[] targets = {2130, 1767};
-        int[] decoys = {1508, 1265};
-        int[] tied = {81, 99};
-        int[] prefixDropped = {31, 12};
+        int[] targets = {2130, 1773};
+        int[] decoys = {1501, 1234};
+        int[] tied = {82, 90};
+        int[] prefixDropped = {10, 2};
         for (int f = 0; f < files.length; f++) {
             String outputBase = read(files[f]).summaries().get(0).outputBase();
             String base = outputBase.substring(outputBase.lastIndexOf('/') + 1);
