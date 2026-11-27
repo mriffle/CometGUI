@@ -278,7 +278,24 @@ holds the brief's *Build economy* section verbatim (compared by program).
 the ``pipeline`` control green, specification revision 24, the two
 placements above.
 
-**In progress:** unit 5c, dispatched to one fresh agent.
+**In progress:** unit 5c. **Round 1** (one fresh agent, 18:44-19:12)
+stopped with its context short, at a clean point: commits ``06ac58a``
+(script and fetcher), ``15c13fb``, ``029c929``, ``f7ff2b4``, ``3079e8d``,
+``30a0019``; report ``_build/p16u5c/REPORT.txt``. The script, run against
+the committed FASTA, met **no** ``R-CMT-06`` repeat (counted independently
+by revision 23's key), so tier 1's drop ruling did not apply; no
+too-few-negatives warning at five results. The new outputs are in
+``scratch/scientific-path/``, the old ones renamed once to
+``scratch/scientific-path.whole-proteome/`` (2026-11-27T18:49:08Z). Six
+``cometgui-tools`` tests still red, the harnesses, the list of tests that
+need the outputs, the census and the reactor remain. **Round 2** dispatched
+to one fresh agent with ``scratch/p16/orch/briefs/u5c-2.txt``, which holds
+my ruling on the successor of "Percolator's best PSM": the rule the
+original was chosen by; the first row of ``psms.target.txt``
+(``_4 10162_3_1``) where the test reads both files, the first ``K562_3`` row
+(``11800_3_1``) where it reads only ``K562_3``'s; a property the test
+exercises must survive in the successor or the test stops. Placed by me:
+providing the script's tools on a runner is **unit 7**'s.
 
 The fourth orchestrator's checkpoint, kept as history:
 

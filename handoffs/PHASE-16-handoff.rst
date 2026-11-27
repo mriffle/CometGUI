@@ -24,8 +24,9 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-27 18:50, the fifth orchestrator: unit 5c in
-   progress** (one fresh agent, brief ``scratch/p16/orch/briefs/u5c.txt``).
+   **True now -- 2026-11-27 19:20, the fifth orchestrator: unit 5c in
+   progress, round 2** (round 1 stopped short of context at ``30a0019``;
+   round 2's brief ``scratch/p16/orch/briefs/u5c-2.txt``).
    A fresh session finishes 5c first: its commits against the brief, any
    ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, and the work log's
    *Current state*. The rest of this note is the fourth orchestrator's.
