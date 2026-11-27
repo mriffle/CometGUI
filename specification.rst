@@ -5,9 +5,9 @@ CometGUI: Comet + Percolator Desktop Workflow -- Implementation Specification
 ##############################################################################
 
 :Status: Implementation-ready design specification
-:Revision: 22
-:Revision date: 2026-11-26
-:Supersedes: Revision 21, 2026-10-30
+:Revision: 23
+:Revision date: 2026-11-27
+:Supersedes: Revision 22, 2026-11-26
 :Target application: Cross-platform Java desktop application
 :Primary source base: Noble-Lab CasanovoGUI (GPL-3.0). Derivation approved 2026-08-29 (``D-001``)
 :Licence: **GPL-3.0** -- decided 2026-08-29 (``D-001``, ``D-008``)
@@ -33,6 +33,13 @@ Revision History
    * - Rev
      - Date
      - Summary
+   * - 23
+     - 2026-11-27
+     - ``R-CMT-06``'s repeat is also the same label: a target row and a decoy
+       row are never repeats of each other. With a separate decoy search a
+       target and its decoy can share spectrum, charge and modified peptide
+       (``K562_3`` scan 11442, ``IEIEIK``, whose decoy is itself); both are
+       kept, as Percolator needs. Found by Phase 16's unit 4d.
    * - 22
      - 2026-11-26
      - The PIN merge (``R-CMT-06``) drops a row that repeats an earlier row's
@@ -2033,12 +2040,13 @@ Spectrum-file batches
     shall fail the stage with a message naming the differing files.
 
     The merge shall drop every row that repeats an earlier row exactly in its
-    spectrum file, scan number, charge and modified peptide (the residue
-    sequence with every modification and its position; the flanking residues
-    are not part of the comparison), keeping the first such row in Comet's
-    order, which is the higher-ranked one. Rows that differ in any of these --
-    the same sequence with a modification on another residue, or another
-    charge -- are not duplicates and are all kept. The provenance event shall
+    spectrum file, scan number, charge, label (target or decoy) and modified
+    peptide (the residue sequence with every modification and its position;
+    the flanking residues are not part of the comparison), keeping the first
+    such row in Comet's order, which is the higher-ranked one. Rows that
+    differ in any of these -- the same sequence with a modification on
+    another residue, another charge, or a target and a decoy -- are not
+    duplicates and are all kept. The provenance event shall
     record the number of rows dropped and, for each, its spectrum file, scan,
     charge and peptide; the run's log shall say the same in plain words.
     Comet's per-file PIN and pepXML files are left exactly as Comet wrote

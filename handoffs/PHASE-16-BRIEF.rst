@@ -69,7 +69,7 @@ Read them properly, not by grep.
 #. ``phases/PHASE-16-release.rst`` -- your scope, the launcher warning at its
    head, *The CI fixture*, *The Thermo RAW fixture*, and the **nine** exit-gate
    items. That gate is the standard; you may not weaken any part.
-#. ``specification.rst`` (revision 22) -- every ``R-DOC`` rule, ``R-SEC-01``,
+#. ``specification.rst`` (revision 23) -- every ``R-DOC`` rule, ``R-SEC-01``,
    ``R-TEST-02``, ``R-TEST-07``, the Definition of Done, the platform tiers,
    and ``AC-DOC-01``, ``AC-DOC-02``, ``AC-REL-01``..``03``,
    ``AC-UX-01``..``06``, ``AC-TST-02``, ``AC-TST-07``, ``AC-TST-10``,
@@ -580,3 +580,48 @@ Build economy, repeated because the owner has had to say it three times:
 **no** ``scripts/build.sh`` **and no full** ``scripts/verify-all-gates.sh``
 **in this unit**. Use ``scripts/dev-verify.sh``, one module's ``verify`` and
 ``verify-all-gates.sh --only NAME``.
+
+.. _p16b-answers-1127:
+
+Tier 1's answers -- 2026-11-27, for the fourth orchestrator
+===========================================================
+
+The third orchestrator stopped at a unit boundary on 2026-11-27, its context
+short, with units 4d, the second half of 5a, 4e and 5b accepted and seven
+items escalated (the work log, *Escalated by the third orchestrator*). The
+section *For any later orchestrator* is addressed to you; so is this one.
+Your first job is **unit 4f** (``P16-13``), as the work log places it.
+
+#. **The repeat key holds the label** -- confirmed. Specification revision
+   23 writes it into ``R-CMT-06``. Bring any page or test comment that
+   quotes the old wording into line with the unit you next touch it in.
+#. **A ``SpecId`` Comet did not write is never a repeat** -- confirmed. The
+   product merges only PINs Comet wrote.
+#. **The determinism artefact** ``comet-pepxml-for-converter`` -- kept as it
+   is. Tier 1 reads ``244a984`` and ``ba19ddf`` at the phase's sign-off,
+   with ``5aacc37``'s review records.
+#. **The pepXML copies are recorded in** ``events.log`` **only** -- accepted
+   for this phase: ``events.log`` is part of a run's provenance (revision
+   19), and the conversion verifies the copies it reads. Do not extend
+   ``provenance.json``'s file list for them.
+#. **The over-filtering margin, 91 PSMs** -- noted; no floor moves. Keep the
+   self-test in whatever runs the check in CI.
+#. **The cancel tests' extra second, and 78 s of test time so far** --
+   accepted. Keep measuring each unit's cost.
+#. **Two questions are with the owner and are not yours to answer:**
+
+   * *The FASTA's absolute path reaches the Limelight server* (unit 4e;
+     ``-f`` and the embedded ``comet.params``). Change nothing about it
+     until tier 1 relays the owner's answer.
+   * *Percolator 4.00 and 4.00.01* (2026-11-19, -20) are not in the
+     manifest. Tier 1 confirmed that 4.00 has no XML output (its change log:
+     ``-Q`` "has written nothing since the XML output was removed"), so it
+     can never feed the Limelight converter, like 3.09. Whether it is
+     adopted for runs without Limelight, or recorded as not adopted for this
+     release, is the owner's. Do not add it to ``manifests/tools.json`` or
+     to the not-adopted list until tier 1 relays the answer. The
+     ``pipeline`` control stays red on it until then; say so in every
+     sign-off that lists the controls, and do not count it green.
+
+   If you reach a unit that cannot proceed without one of these answers,
+   bring the work log up to date and end your turn saying exactly that.

@@ -3,8 +3,11 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-11-26
-:Updated by: Main orchestrator, session 13 (2026-11-26, phase still
+:Updated: 2026-11-27
+:Updated by: Main orchestrator, session 13 (2026-11-27: the third
+   orchestrator stopped at a unit boundary with 4d, 5a's second half, 4e
+   and 5b accepted; specification revision 23; two questions put to the
+   owner; a fourth orchestrator dispatched. 2026-11-26, phase still
    paused: **the owner ruled on E5** -- CometGUI drops a repeated PSM row at
    the PIN merge, keeping the first; specification revision 22,
    ``R-CMT-06``; unit 4d added to the Phase 16 brief; tier 1 ruled that
@@ -19,10 +22,15 @@ Project Status
    PARTIAL** -- a fresh session starts at :ref:`status-p16-pickup`))
 :Current phase: **Phase 16 (documentation and release qualification), IN
    PROGRESS. RESUMED by the owner 2026-11-26** (*"Rule on the cut, then
-   resume Phase 16"*) after a pause from 2026-11-14, after unit 5a. **A
-   third phase orchestrator is running**, from the brief's *Tier 1's rulings
-   -- 2026-11-26*; its first job is unit 4d, then the second half of 5a. A
-   fresh session that finds no agent running starts at
+   resume Phase 16"*) after a pause from 2026-11-14, after unit 5a. The
+   third orchestrator accepted units 4d (the repeated-row drop), the second
+   half of 5a, 4e (the converter runs in the run's directory) and 5b (the
+   cancel tests on the committed FASTA), and stopped on 2026-11-27, its
+   context short. **A fourth phase orchestrator is running**, from the
+   brief's *Tier 1's answers -- 2026-11-27*; its first job is unit 4f.
+   **Two questions are with the owner:** the FASTA's absolute path in the
+   uploaded Limelight file, and Percolator 4.00 (no XML output) -- adopt for
+   runs without Limelight, or record as not adopted. A fresh session that finds no agent running starts at
    :ref:`status-p16-pickup`, which tells it how to pick the phase up. Units 1, 2, 3, 3b, 4 and 4c are accepted by the
    phase orchestrators. **Unit 5a is PARTIAL**: the real-binary tests of the
    tools and Comet-parameter modules now search a cut of the committed
@@ -585,7 +593,9 @@ Phase board
        day; nothing is held back. **2026-11-13:** units 1, 2, 3, 3b, 4 and
        4c accepted by tier 2; a pause ordered to take effect after 5a.
        **2026-11-26: RESUMED by the owner**; a third orchestrator
-       dispatched, first job unit 4d. **2026-11-14: PAUSED after unit 5a**,
+       dispatched, first job unit 4d. **2026-11-27:** 4d, 5a's second half,
+       4e and 5b accepted by tier 2; a fourth orchestrator dispatched, first
+       job 4f; two questions with the owner. **2026-11-14: PAUSED after unit 5a**,
        at ``df568b0``. 5a is PARTIAL
        (tools and Comet-parameter tests moved to a cut of the committed
        FASTA; workflow and application tests not, pending tier 1's ruling
@@ -5113,6 +5123,27 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-27
+     - 16
+     - **Third orchestrator stopped at a unit boundary, its context short.**
+       Accepted by tier 2 (tier 1 has read none of the diffs yet): 4d
+       (``R-CMT-06``'s drop; sign-off ``5dc438c``), 5a's second half
+       (``5c520b6``), 4e (the Limelight XML names the run's files
+       relatively; ``2f96cc8``), 5b (the cancel tests search the committed
+       FASTA made to last by settings; ``cancel-comet`` retaken at 130 ms;
+       ``6c3bb90``). Tier 1 found the tree clean, nothing running, no
+       injection marker, 35 commits unpushed, and pushed ``main``. Tier 1
+       confirmed seven escalations (the brief, *Tier 1's answers --
+       2026-11-27*); specification revision 23 adds the label to
+       ``R-CMT-06``'s repeat key. Tier 1 confirmed from Percolator's own
+       change log that 4.00 has no XML output. **Put to the owner:** the
+       FASTA's absolute path reaching the Limelight server (in ``-f`` and in
+       the embedded ``comet.params``), and whether Percolator 4.00 is adopted
+       for runs without Limelight; the ``pipeline`` control is red until the
+       second is answered. A fourth orchestrator dispatched; first job unit
+       4f (``RealProvenanceGateTest.failedRun`` red on two cores). Tier 1
+       owes at sign-off: ``5aacc37``'s review records, ``244a984`` and
+       ``ba19ddf``.
    * - 2026-11-26
      - 16
      - **Resumed by the owner** (*"Rule on the cut, then resume Phase 16"*).
