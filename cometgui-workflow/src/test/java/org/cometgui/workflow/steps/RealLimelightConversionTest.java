@@ -36,6 +36,7 @@ import java.util.EnumSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -763,13 +764,18 @@ class RealLimelightConversionTest {
                 () ->
                         assertFalse(
                                 Files.readString(first.file(), StandardCharsets.UTF_8)
-                                        .contains(layout.root().getParent().toString()),
+                                        .contains(runs(layout).toString()),
                                 "the project's runs directory is nowhere in the file"),
                 () ->
                         assertFalse(
                                 Files.readString(aloneConverted.file(), StandardCharsets.UTF_8)
-                                        .contains(aloneLayout.root().getParent().toString()),
+                                        .contains(runs(aloneLayout).toString()),
                                 "nor in the other run's"));
+    }
+
+    /** The project's runs directory, which holds a run's. */
+    private static Path runs(RunLayout layout) {
+        return Objects.requireNonNull(layout.root().getParent(), "a run's directory has a parent");
     }
 
     @Test
