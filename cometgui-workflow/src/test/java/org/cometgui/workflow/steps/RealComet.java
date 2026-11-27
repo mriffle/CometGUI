@@ -70,8 +70,9 @@ import org.cometgui.provenance.json.JsonValue;
  *       records, parsing, command lines, parameters and counts pinned as regression values, never a
  *       rate of identification, a q-value calibration, a comparison with the acceptance floors or a
  *       golden a user reads. A test that needs a rate searches the whole committed FASTA.
- *   <li>The whole UniProt proteome of {@code scratch/fixture}, held to its hash, for the one test
- *       that needs a search long enough to cancel ({@link #proteome()}; Phase 16 part 5b).
+ *   <li>{@link #committed}: the whole committed fixture FASTA, held to its accession list's pins,
+ *       for the one test that cancels a search ({@code RealCancellationTest}); the search is made
+ *       to last by {@link #lasting} -- search settings, never a larger database (Phase 16 part 5b).
  * </ul>
  *
  * <p>Phase 00's {@code .pep.xml}/{@code .pin} leftovers in {@code scratch/fixture} are never read
@@ -108,17 +109,28 @@ final class RealComet {
     static final String MZML_4_LF =
             "602aad75e18257feabdb94ece0fa82e19e5f17153eee4fb89875976920855c82";
 
-    static final String PROTEOME = "scratch/fixture/UP000005640_9606.fasta";
-
-    static final String PROTEOME_SHA256 =
-            "2329a517bec9bd7269f9ce3b9252d8b959ae98bc41405a945c2d6134b284d5a0";
-
     /**
      * {@link #subset} with a reversed {@code DECOY_} record after each record: 1,000 records, 500
      * of them decoys, the first decoy {@code DECOY_sp|P22626|ROA2_HUMAN}.
      */
     static final String DECOY_SHA256 =
             "1030b29dd80c3d6248fba69cf05509aece28cde0da3a695bb0bc5e5480df3d77";
+
+    /**
+     * The search settings that make a search of the committed FASTA last long enough to be
+     * cancelled while Comet is searching: semi-specific digestion and a precursor window of 3 amu
+     * either side. With one thread, Comet 2026.03.0 searches one K562 file this way for about 50 s
+     * after it prints {@code Load spectra:} (the window measured in {@code
+     * docs/developer/test_fixtures.rst}, "The tests that cancel a search"), where the release's own
+     * settings take about 6 s. Settings the parameter model accepts and the pre-run checks
+     * validate; never a sleep, a stand-in binary or a larger database.
+     */
+    static final Map<String, String> LASTING =
+            Map.of(
+                    "num_enzyme_termini", "1",
+                    "peptide_mass_units", "0",
+                    "peptide_mass_tolerance_lower", "-3.0",
+                    "peptide_mass_tolerance_upper", "3.0");
 
     static final BuildIdentity BUILD =
             BuildIdentity.of("0.1.0-test", "0".repeat(40), Instant.parse("2026-10-06T00:00:00Z"));
@@ -267,16 +279,61 @@ final class RealComet {
                 lfCopy(MZML_4, MZML_4_FETCHED, MZML_4_LF, directory.resolve("k562_4.mzML")));
     }
 
-    /** The whole proteome, held to its hash. */
-    static Path proteome() throws IOException {
-        Path proteome = repositoryRoot().resolve(PROTEOME);
-        assertTrue(
-                Files.isRegularFile(proteome),
-                proteome
-                        + " does not exist. It is a local, gitignored input (D-006); refill it"
-                        + " with python3 scripts/feasibility/fetch_ephemeral_input.py.");
-        assertEquals(PROTEOME_SHA256, sha256(proteome), "the proteome");
-        return proteome;
+    /**
+     * The whole committed fixture FASTA, copied, held to the digest, the size and the record count
+     * its accession list pins -- before the copy and after it.
+     *
+     * @param destination where the copy goes
+     * @return the copy
+     */
+    static Path committed(Path destination) throws IOException {
+        Files.createDirectories(parentOf(destination));
+        Path copy =
+                Files.copy(
+                        IdentifiedOnlyCut.committed(),
+                        destination,
+                        StandardCopyOption.REPLACE_EXISTING);
+        assertEquals(
+                IdentifiedOnlyCut.pins().get("subset-sha256"),
+                sha256(copy),
+                "the copy of " + IdentifiedOnlyCut.FASTA);
+        return copy;
+    }
+
+    /**
+     * A model with {@link #LASTING} applied.
+     *
+     * @param model the model
+     * @return the model, searching semi-specifically within 3 amu
+     */
+    static CometParameters lasting(CometParameters model) {
+        CometParameters lasting = model;
+        for (Map.Entry<String, String> setting : new TreeMap<>(LASTING).entrySet()) {
+            lasting = lasting.withText(setting.getKey(), setting.getValue(), ValueOrigin.USER);
+        }
+        return lasting;
+    }
+
+    /**
+     * Holds a run's {@code comet.params} -- the file Comet was given -- to {@link #LASTING}, so a
+     * search that was meant to last cannot quietly be the short one.
+     *
+     * @param cometParams the run's parameter file
+     */
+    static void assertLasting(Path cometParams) throws IOException {
+        Map<String, String> written = new TreeMap<>();
+        for (String line : Files.readAllLines(cometParams, StandardCharsets.UTF_8)) {
+            int equals = line.indexOf('=');
+            if (equals > 0 && !line.startsWith("#")) {
+                String name = line.substring(0, equals).strip();
+                if (LASTING.containsKey(name)) {
+                    String value = line.substring(equals + 1);
+                    int comment = value.indexOf('#');
+                    written.put(name, (comment < 0 ? value : value.substring(0, comment)).strip());
+                }
+            }
+        }
+        assertEquals(new TreeMap<>(LASTING), written, "the lasting settings in " + cometParams);
     }
 
     /**
