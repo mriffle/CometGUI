@@ -1244,7 +1244,7 @@ control_6c() {
 control_7a() {
     begin_control "7a" "item 7 [recorded, unit 9]: the sample standard deviation (n - 1)"
     inject_and_run "SD divided by n - 1" "${SUMMARY}" "${RESULTS}" "${SEL_WEIGHTS}" fixed \
-        'AssertionFailedError: lnrSp sd ==> expected: <0.07918894423395786> but was: <0.09698625332145443>' \
+        'AssertionFailedError: lnrSp sd ==> expected: <0.06219503374243174> but was: <0.07617304860207008>' \
         '                            Math.sqrt(squares / splits),' \
         '                            Math.sqrt(squares / (splits - 1)),'
     assert_testcase "the checked-in two-, three- and four-split files" failed \
@@ -1257,7 +1257,7 @@ control_7a() {
 control_7b() {
     begin_control "7b" "item 7 [recorded, unit 4]: the mean absolute weight sums signed values"
     inject_and_run "ranked by the signed mean" "${SUMMARY}" "${RESULTS}" "${SEL_WEIGHTS}" fixed \
-        'AssertionFailedError: lnrSp mean |w| ==> expected: <0.3363333333333333> but was: <-0.3363333333333334>' \
+        'AssertionFailedError: lnrSp mean |w| ==> expected: <0.3606666666666667> but was: <-0.3606666666666667>' \
         '                absoluteSum += Math.abs(value);' \
         '                absoluteSum += value;'
     assert_testcase "the real K562 weights against the independent computation" failed \

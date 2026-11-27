@@ -1401,7 +1401,7 @@ readonly ROW_SCORES='                                row.scoreText(),
 control_6a() {
     begin_control "6a" "item 6 [recorded, unit 6 N1]: score and q-value columns swapped"
     inject_and_run "score and q-value transposed" "${EXPORTER}" "${TOOLS}" "${SEL_FIDELITY}" regex \
-        'target PSM 20100614_Velos1_TaGe_SA_K562_3_11367_2_1: search_engine_score\[1\] is "0\.00112905", the source.s score is "2\.37114"' \
+        'target PSM 20100614_Velos1_TaGe_SA_K562_4_10162_3_1: search_engine_score\[1\] is "0\.000835527", the source.s score is "2\.63919"' \
         "${ROW_SCORES}" \
         '                                row.qValue().text(),
                                 row.scoreText(),
@@ -1416,7 +1416,7 @@ control_6a() {
 control_6b() {
     begin_control "6b" "item 6 [NEW]: the PEP column fed the q-value"
     inject_and_run "PEP transcribed from the q-value" "${EXPORTER}" "${TOOLS}" "${SEL_FIDELITY}" regex \
-        'target PSM 20100614_Velos1_TaGe_SA_K562_3_11367_2_1: search_engine_score\[3\] is "0\.00112905", the source.s posterior_error_prob is "9\.27998e-07"' \
+        'target PSM 20100614_Velos1_TaGe_SA_K562_4_10162_3_1: search_engine_score\[3\] is "0\.000835527", the source.s posterior_error_prob is "1\.20337e-07"' \
         "${ROW_SCORES}" \
         '                                row.scoreText(),
                                 row.qValue().text(),
@@ -1431,7 +1431,7 @@ control_6b() {
 control_6c() {
     begin_control "6c" "item 6 [recorded, unit 5 M2]: accessions cut to the first protein"
     inject_and_run "only the first protein written" "${EXPORTER}" "${TOOLS}" "${SEL_FIDELITY}" regex \
-        'accession as Percolator.s proteinIds: 6670 compared, 402 failed' \
+        'accession as Percolator.s proteinIds: 6638 compared, 289 failed' \
         '            return text(String.join(ACCESSION_SEPARATOR, proteins), row.psmId(), file, "accession");' \
         '            return text(
                     String.join(ACCESSION_SEPARATOR, proteins.subList(0, 1)),
@@ -1447,7 +1447,7 @@ control_6c() {
 control_6d() {
     begin_control "6d" "item 6 [NEW]: a static modification's delta rounded to two places"
     inject_and_run "+57.021464 written +57.02" "${PSM_HIT}" "${TOOLS}" "${SEL_FIDELITY}" regex \
-        'residue 4 \(C\) lacks the fixed 57\.021464: EEEC\[\+57\.02\]HFYAGGQVYPGEASR' \
+        'residue 2 \(C\) lacks the fixed 57\.021464: VC\[\+57\.02\]YYYDGDVGNYYYGQGHPM\[\+15\.994915\]KPHR' \
         '                String delta = signed(residue.staticDelta().get().text());' \
         '                String delta =
                         signed(
@@ -1469,9 +1469,9 @@ control_6e() {
     assert_testcase "every K562 PSM exactly once, none invented" failed "${T_K562}" everyPsmExactlyOnce
     assert_testcase "target and decoy rows sharing a PSMId" failed "${T_CONSTRUCTED}" sharedPsmIds
     assert_log_contains "the K562 decoy rows have vanished as decoys: no row to compare them against" "${DIRTY_LOG}" \
-        'charge as pepXML assumed_charge: 3897 compared, 1 failed'
-    assert_log_contains "  ... all 2773 of them" "${DIRTY_LOG}" \
-        '2773 joined source PSMs have no mzTab row to compare'
+        'charge as pepXML assumed_charge: 3903 compared, 1 failed'
+    assert_log_contains "  ... all 2735 of them" "${DIRTY_LOG}" \
+        '2735 joined source PSMs have no mzTab row to compare'
     restore_pristine "${EXPORTER}"
     end_control
 }
@@ -1488,7 +1488,7 @@ readonly ROW_REF='                                "ms_run[" + run + "]:index=" +
 control_7a() {
     begin_control "7a" "item 7 [NEW]: spectra_ref by instrument scan number (the exporter's read-back off)"
     inject_and_run "the reference by scan" "${EXPORTER}" "${TOOLS}" "${SEL_FIDELITY}" regex \
-        'spectra_ref ms_run\[1\]:index=11367 is beyond ms_run-1\.mgf.s 3638 entries' \
+        'spectra_ref ms_run\[2\]:index=10162 is beyond ms_run-2\.mgf.s 3007 entries' \
         "${ROW_REF}" \
         '                                "ms_run[" + run + "]:index=" + hit.startScan(),' \
         "${READ_BACK}" "${READ_BACK_OFF}"
@@ -1503,7 +1503,7 @@ control_7a() {
 control_7b() {
     begin_control "7b" "item 7 [NEW]: spectra_ref by 1-based file position (the exporter's read-back off)"
     inject_and_run "the reference by file position" "${EXPORTER}" "${TOOLS}" "${SEL_FIDELITY}" regex \
-        'ms_run\[1\]:index=181 \(entry 181\) states CHARGE=3\+, the PSM.s assumed_charge is 2' \
+        'ms_run\[2\]:index=238 \(entry 238\) states CHARGE=3\+, the PSM.s assumed_charge is 5' \
         '        private final long[] scan;
         private final Path file;' \
         '        private final long[] scan;
@@ -1529,7 +1529,7 @@ control_7b() {
 control_7c() {
     begin_control "7c" "item 7 [NEW]: spectra_ref to the first row of a shared spectrum (the exporter's read-back off)"
     inject_and_run "the reference of a spectrum's first row" "${EXPORTER}" "${TOOLS}" "${SEL_FIDELITY}" regex \
-        'target PSM 20100614_Velos1_TaGe_SA_K562_3_11460_3_2: spectra_ref ms_run\[1\]:index=7 is also target PSM 20100614_Velos1_TaGe_SA_K562_3_11460_3_1.s, and PDV selects only the first row of a reference' \
+        'target PSM 20100614_Velos1_TaGe_SA_K562_3_11460_3_2: spectra_ref ms_run\[1\]:index=9 is also target PSM 20100614_Velos1_TaGe_SA_K562_3_11460_3_1.s, and PDV selects only the first row of a reference' \
         '            private final ByteBuffer prefix = ByteBuffer.allocate(Integer.BYTES);' \
         '            private final ByteBuffer prefix = ByteBuffer.allocate(Integer.BYTES);
             private final Map<Long, Long> firstEntry = new HashMap<>();' \
@@ -1552,7 +1552,7 @@ control_7c() {
 control_8a() {
     begin_control "8a" "item 8 [recorded, unit 5 M1]: the C-terminal refusal disabled"
     inject_and_run "a C-terminal modification exported" "${PSM_HIT}" "${TOOLS}" "${SEL_UNREPRESENTABLE}" regex \
-        'the message names the reason UNREPRESENTABLE_MODIFICATION: The mzTab for PDV was not written: PSM 20100614_Velos1_TaGe_SA_K562_3_11367_2_1 has the Percolator peptide' \
+        'the message names the reason UNREPRESENTABLE_MODIFICATION: The mzTab for PDV was not written: PSM 20100614_Velos1_TaGe_SA_K562_3_11800_3_1 has the Percolator peptide' \
         '            if (info.ctermMass().isPresent()) {' \
         '            if (info.ctermMass().isPresent() && info.ctermMass().isEmpty()) {'
     assert_testcase "a C-terminal modification injected into copies of the real sources" failed \
@@ -1567,7 +1567,7 @@ control_8a() {
 control_8b() {
     begin_control "8b" "item 8 [NEW]: the PSM's name dropped from the refusal's message"
     inject_and_run "an anonymous refusal" "${REFUSAL}" "${TOOLS}" "${SEL_UNREPRESENTABLE}" regex \
-        'the message names the PSM 20100614_Velos1_TaGe_SA_K562_3_11367_2_1: The mzTab for PDV was not written: a PSM ' \
+        'the message names the PSM 20100614_Velos1_TaGe_SA_K562_3_11800_3_1: The mzTab for PDV was not written: a PSM ' \
         '            text.append("PSM ").append(psmId).append('"' '"');' \
         '            text.append("a PSM ");'
     assert_testcase "a Percolator row without a hit, named" failed "${T_UNREPRESENTABLE}" percolatorRowWithoutHit
