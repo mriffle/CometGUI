@@ -29,8 +29,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -41,8 +43,13 @@ import org.cometgui.app.config.RunWiring;
 import org.cometgui.app.config.SessionEngine;
 import org.cometgui.app.matrix.VersionMatrixPairs.Fixture;
 import org.cometgui.app.performance.PerfRecorder;
+import org.cometgui.app.testing.RealSearch;
 import org.cometgui.domain.build.BuildIdentity;
 import org.cometgui.domain.log.BoundedMessageLog;
+import org.cometgui.domain.ports.ProcessListener;
+import org.cometgui.domain.ports.ProcessRunner;
+import org.cometgui.domain.ports.RunningProcess;
+import org.cometgui.domain.ports.ToolCommand;
 import org.cometgui.domain.run.AttemptOutcome;
 import org.cometgui.domain.tools.ToolManager;
 import org.cometgui.domain.tools.ToolName;
@@ -83,10 +90,16 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  *       product's default Comet parameters and Percolator settings; the samples are the engine's
  *       own {@code run-comet} and {@code run-percolator} steps, from {@code RUNNING} to {@code
  *       SUCCEEDED}, as its transitions date them. Every search must succeed.
- *   <li>{@code cancel-comet}: a search started the same way; once a Comet process of the installed
- *       executable has run for a second, every Comet process of the search and its descendants are
- *       snapshotted, the run's Cancel is called, and the sample is the time until all of them are
- *       gone. The attempt must end {@code CANCELLED}.
+ *   <li>{@code cancel-comet}: a search started the same way, of the fixture's first spectrum file
+ *       against the whole committed fixture FASTA ({@code RealSearch.committed}, held to its
+ *       accession list's pins -- never the fixture's own FASTA, which may be the whole proteome),
+ *       with one Comet thread and {@code RealSearch.LASTING} (no enzyme rule): a setting that makes
+ *       Comet search for about 29 s after it has loaded its spectra (Phase 16 part 5b; {@code
+ *       docs/developer/test_fixtures.rst}, "The tests that cancel a search"). Once that Comet has
+ *       printed {@code Load spectra:} -- it is searching -- every Comet process of the search and
+ *       its descendants are snapshotted, the run's Cancel is called, and the sample is the time
+ *       until all of them are gone. The attempt and its {@code run-comet} step must end {@code
+ *       CANCELLED}, and the {@code comet.params} Comet was given must hold the lasting setting.
  * </ul>
  *
  * <p>The pair is the runner's ({@code fixture.comet}, {@code fixture.percolator}): the product's
@@ -210,22 +223,28 @@ class PerformanceFixture {
             throws IOException, InterruptedException, ExecutionException, TimeoutException {
         PerfRecorder.Measurement measurement = PerfRecorder.start(CANCEL, "ms");
         Path executable = context.comet().installedPath().orElseThrow().toAbsolutePath();
+        Path fasta = RealSearch.committed(context.work().resolve("cancel/fixture.fasta"));
+        Path spectrum = context.fixture().spectra().get(0);
         List<String> outcomes = new ArrayList<>();
+        List<String> triggers = new ArrayList<>();
+        List<String> unlasting = new ArrayList<>();
         int notGone = 0;
         int notCancelled = 0;
+        int cometNotCancelled = 0;
         for (int sample = 0; sample < repeats; sample++) {
-            Started started = context.start();
-            List<ProcessHandle> comets = new ArrayList<>();
-            boolean running =
-                    PerfRecorder.awaitCondition(
-                            () -> {
-                                comets.clear();
-                                comets.addAll(cometsOf(executable));
-                                return comets.stream().anyMatch(PerformanceFixture::ranASecond);
-                            },
-                            5_000,
-                            CANCEL_BOUND.toMillis());
-            assertFalse(!running, "no Comet process of " + executable + " ran for a second");
+            CometWatch watch = new CometWatch(context.processes(), executable);
+            Started started = context.startLasting(watch, fasta, spectrum);
+            String loaded;
+            try {
+                loaded = watch.loaded().get(CANCEL_BOUND.toMillis(), TimeUnit.MILLISECONDS);
+            } catch (TimeoutException neverSearched) {
+                throw new AssertionError(
+                        "Comet " + executable + " printed no Load spectra: within " + CANCEL_BOUND,
+                        neverSearched);
+            }
+            triggers.add(loaded);
+            List<ProcessHandle> comets = cometsOf(executable);
+            assertFalse(comets.isEmpty(), "no Comet process of " + executable + " is searching");
             List<ProcessHandle> tree = new ArrayList<>();
             for (ProcessHandle process : comets) {
                 tree.add(process);
@@ -245,15 +264,41 @@ class PerformanceFixture {
             }
             RunResult result = started.finished().get(RUN_BOUND.toMinutes(), TimeUnit.MINUTES);
             started.session().close();
-            outcomes.add(result.outcome().name() + " (" + tree.size() + " processes)");
+            outcomes.add(
+                    result.outcome().name()
+                            + ", run-comet "
+                            + result.states().get(EngineStep.RUN_COMET)
+                            + " ("
+                            + tree.size()
+                            + " processes)");
             if (result.outcome() != AttemptOutcome.CANCELLED) {
                 notCancelled++;
             }
+            if (result.states().get(EngineStep.RUN_COMET) != StepState.CANCELLED) {
+                cometNotCancelled++;
+            }
+            for (List<String> argv : watch.launched()) {
+                Map<String, String> written = RealSearch.lastingIn(argv);
+                if (!written.equals(new TreeMap<>(RealSearch.LASTING))) {
+                    unlasting.add("search " + sample + ": " + written);
+                }
+            }
         }
         measurement.evidence("outcomes", outcomes);
+        measurement.evidence("triggers", triggers);
         measurement.evidence("comet", context.comet().version().text());
+        measurement.evidence("spectrum", String.valueOf(spectrum.getFileName()));
+        measurement.evidence("fasta", RealSearch.FASTA);
+        measurement.evidence("fastaSha256", RealSearch.sha256(fasta));
+        measurement.evidence("setting", new TreeMap<>(RealSearch.LASTING));
         measurement.checkEquals("every Comet tree was gone within " + CANCEL_BOUND, 0, notGone);
         measurement.checkEquals("every attempt ended CANCELLED", 0, notCancelled);
+        measurement.checkEquals(
+                "every run-comet step ended CANCELLED: Comet was searching when Cancel reached it",
+                0,
+                cometNotCancelled);
+        measurement.checkEquals(
+                "every search's comet.params holds the lasting setting", List.of(), unlasting);
         measurement.finish();
     }
 
@@ -271,11 +316,77 @@ class PerformanceFixture {
                 .toList();
     }
 
-    private static boolean ranASecond(ProcessHandle process) {
-        Optional<Instant> started = process.info().startInstant();
-        return started.isPresent()
-                && Duration.between(started.get(), Instant.now()).compareTo(Duration.ofSeconds(1))
-                        >= 0;
+    /**
+     * The process service, watching the Comet processes of one executable it starts: their argument
+     * arrays, and the first line any of them prints that says it has loaded its spectra -- after
+     * which it is searching.
+     */
+    private static final class CometWatch implements ProcessRunner {
+
+        private final ProcessRunner delegate;
+
+        private final Path executable;
+
+        private final CompletableFuture<String> loaded = new CompletableFuture<>();
+
+        private final List<List<String>> launched = new CopyOnWriteArrayList<>();
+
+        CometWatch(ProcessRunner delegate, Path executable) {
+            this.delegate = delegate;
+            this.executable = executable;
+        }
+
+        CompletableFuture<String> loaded() {
+            return loaded;
+        }
+
+        List<List<String>> launched() {
+            return List.copyOf(launched);
+        }
+
+        @Override
+        public RunningProcess start(ToolCommand command, ProcessListener listener)
+                throws IOException {
+            return delegate.start(command, watched(command, listener));
+        }
+
+        @Override
+        public RunningProcess startWithInput(
+                ToolCommand command, byte[] standardInput, ProcessListener listener)
+                throws IOException {
+            return delegate.startWithInput(command, standardInput, watched(command, listener));
+        }
+
+        private ProcessListener watched(ToolCommand command, ProcessListener listener) {
+            if (!Path.of(command.argv().get(0)).toAbsolutePath().equals(executable)) {
+                return listener;
+            }
+            launched.add(command.argv());
+            return new ProcessListener() {
+                @Override
+                public void onStandardOutput(String line) {
+                    listener.onStandardOutput(line);
+                    seen(line);
+                }
+
+                @Override
+                public void onStandardError(String line) {
+                    listener.onStandardError(line);
+                    seen(line);
+                }
+
+                @Override
+                public void onExit(int exitCode) {
+                    listener.onExit(exitCode);
+                }
+            };
+        }
+
+        private void seen(String line) {
+            if (line.contains("Load spectra:")) {
+                loaded.complete(line);
+            }
+        }
     }
 
     /** What every search shares. */
@@ -291,8 +402,35 @@ class PerformanceFixture {
 
         /** Starts one search in a fresh project, as the Run section does. */
         Started start() throws IOException {
+            return start(
+                    processes,
+                    ReleaseDefaults.load(MetadataLoader.loadBundled(), comet.version())
+                            .withText("database_name", fixture.fasta().toString(), ValueOrigin.USER)
+                            .withText("decoy_search", "1", ValueOrigin.USER)
+                            .withWorkflowEnforcedOutputs(),
+                    fixture.spectra());
+        }
+
+        /**
+         * Starts, the same way, a search of one spectrum file against a FASTA with one Comet thread
+         * and {@code RealSearch.LASTING}, through a process runner.
+         */
+        Started startLasting(ProcessRunner runner, Path fasta, Path spectrum) throws IOException {
+            return start(
+                    runner,
+                    RealSearch.lasting(
+                            ReleaseDefaults.load(MetadataLoader.loadBundled(), comet.version())
+                                    .withText("database_name", fasta.toString(), ValueOrigin.USER)
+                                    .withText("decoy_search", "1", ValueOrigin.USER)
+                                    .withText("num_threads", "1", ValueOrigin.USER)
+                                    .withWorkflowEnforcedOutputs()),
+                    List.of(spectrum));
+        }
+
+        private Started start(ProcessRunner runner, CometParameters model, List<Path> spectra)
+                throws IOException {
             Path project = work.resolve("project-" + projects.incrementAndGet());
-            ApplicationServices services = VersionMatrixPairs.services(clock, processes);
+            ApplicationServices services = VersionMatrixPairs.services(clock, runner);
             ProjectSession session = new ProjectSession(project, clock, services.runIds());
             SessionEngine engine =
                     RunWiring.port(
@@ -302,11 +440,6 @@ class PerformanceFixture {
                             "every tool is installed by the performance suite",
                             session,
                             BUILD);
-            CometParameters model =
-                    ReleaseDefaults.load(MetadataLoader.loadBundled(), comet.version())
-                            .withText("database_name", fixture.fasta().toString(), ValueOrigin.USER)
-                            .withText("decoy_search", "1", ValueOrigin.USER)
-                            .withWorkflowEnforcedOutputs();
             PercolatorResolution resolution =
                     PercolatorResolver.resolve(
                             List.of(percolator), EnumSet.of(DownstreamStage.LIMELIGHT_CONVERSION));
@@ -327,7 +460,7 @@ class PerformanceFixture {
                         engine.start(
                                 model,
                                 List.of(),
-                                fixture.spectra(),
+                                spectra,
                                 request,
                                 new RunObserver() {
                                     @Override

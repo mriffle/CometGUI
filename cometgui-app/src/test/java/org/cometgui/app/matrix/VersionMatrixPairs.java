@@ -55,6 +55,7 @@ import org.cometgui.app.matrix.MatrixSupport.Row;
 import org.cometgui.domain.build.BuildIdentity;
 import org.cometgui.domain.log.BoundedMessageLog;
 import org.cometgui.domain.ports.EnvironmentReader;
+import org.cometgui.domain.ports.ProcessRunner;
 import org.cometgui.domain.run.AttemptOutcome;
 import org.cometgui.domain.run.RunLayout;
 import org.cometgui.domain.tools.ToolCapability;
@@ -683,10 +684,10 @@ class VersionMatrixPairs {
      * The application's services over the real environment, without a session bus.
      *
      * @param clock the clock
-     * @param processes the process service
+     * @param processes the process service, or a runner in front of it
      * @return the services
      */
-    static ApplicationServices services(Clock clock, ProcessService processes) {
+    static ApplicationServices services(Clock clock, ProcessRunner processes) {
         EnvironmentReader environment = withoutSessionBus(new SystemEnvironmentReader());
         return new ApplicationServices(
                 clock,
