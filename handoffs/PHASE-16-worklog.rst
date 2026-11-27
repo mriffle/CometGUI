@@ -246,8 +246,42 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-27, fourth orchestrator)
-======================================================================================
+Current state -- a checkpoint kept true (last written 2026-11-27, fifth orchestrator)
+=====================================================================================
+
+**The fifth orchestrator** was dispatched by tier 1 on 2026-11-27 at
+``c212a63`` (the brief, *Tier 1's answers -- 2026-11-27, for the fifth
+orchestrator*). What I found, checked myself: ``git status`` clean on
+``main`` at ``c212a63``; no Maven, Java, ``build.sh``, ``verify-all`` or
+``dev-verify`` process; no ``INJECTION-IN-PROGRESS.txt`` under ``_build/``;
+``scratch/scientific-path/`` present, ``scratch/scientific-path.whole-proteome/``
+not yet made; load average 0.2 on 64 cores. ``unit-standing.txt`` still
+holds the brief's *Build economy* section verbatim (compared by program).
+
+**Tier 1's rulings for me, and where each lands:**
+
+* ``D-009`` -- **unit 14**, the licence audit (as already placed).
+* The not-adopted list's comment and ``manifest_verify.py``'s docstring
+  ("Empty is the correct state") reworded to what is committed, words only
+  -- **the first unit that touches** ``scripts/ci/``, **unit 16 at the
+  latest**. 5c's brief tells its agent to report before touching
+  ``scripts/ci/``; I record here which unit takes it when it lands.
+* The placeholder-reason list stays as it is.
+* ``provenanceui`` control 4a widened to match ``failedRun``'s words in
+  both orders, shown red under an injection in each order on two cores and
+  green restored -- **unit 16**, unless an earlier unit touches that
+  control.
+* Test time, about 80 s so far, accepted; reported per unit.
+
+**5c's brief** (``scratch/p16/orch/briefs/u5c.txt``, copy in
+``_build/p16-orch/briefs/``) brought up to date on dispatch: 4g accepted,
+the ``pipeline`` control green, specification revision 24, the two
+placements above.
+
+**In progress:** unit 5c, dispatched to one fresh agent.
+
+The fourth orchestrator's checkpoint, kept as history:
+
 
 **The fourth orchestrator** was dispatched by tier 1 on 2026-11-27 at
 ``ee5d3cc`` (the brief, *Tier 1's answers -- 2026-11-27*). What I found,
