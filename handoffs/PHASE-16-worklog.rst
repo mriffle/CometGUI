@@ -277,7 +277,8 @@ off over all three rounds. Not accepted yet.
 
 **Not started, in order:** 5c (brief brought up to date on 2026-11-27,
 ``_build/p16-orch/briefs/u5c.txt``; the 2026-11-13 draft kept beside it as
-``u5c.2026-11-13.txt``), 5d, 5e, 6, 7, 8 to 16. Tier 1 ruled 5c's open point in advance: if the
+``u5c.2026-11-13.txt``), 5d, 5e, 6, 7, 8 to 16, with **4g** (Percolator 4.00 not adopted, the owner's
+answer) after 4f and before 5c. Tier 1 ruled 5c's open point in advance: if the
 feasibility script meets Comet's repeated row at five results, the script
 applies ``R-CMT-06``'s drop (revision 23's key) before Percolator and
 records the rows dropped, as a recorded change of the script; its results
@@ -731,6 +732,18 @@ Work units
        records; per invocation, as the test expects). Options A and B
        for tier 1; see *Unit 4f* below. (The row's ``R-PROC-03`` should
        read ``R-PROV-01``, ``R-CMT-05``.)
+   * - 4g
+     - **Percolator 4.00 and 4.00.01 recorded as not adopted** (the owner's
+       answer of 2026-11-27, the brief, *The owner's answers*; placed here
+       by the fourth orchestrator as a unit of its own, because the
+       ``pipeline`` control is red on it in every sign-off until it is
+       done and no earlier unit touches the manifest). Both releases in
+       ``manifests/tools.json``'s not-adopted list through the mechanism
+       the ``manifest`` control already honours, with the true, specific
+       reason and the date the brief gives; ``pipeline`` shown green on it
+       and its refusal of a placeholder reason still red.
+     - ``R-TEST-08``; the owner's answer of 2026-11-27
+     - not started; after 4f
    * - 4
      - **Residue B, install and tools.** The probe's message for a non-zero
        exit carries the status; a failed install's reason survives a restart;
@@ -2417,3 +2430,20 @@ per step; specification revision 24's ``R-PROV-01``; 4f's four acceptance
 conditions are in the brief, *Tier 1's ruling on unit 4f*. (2) **No**: 5c
 waits for 4f, serial as always; its script question is ruled in advance
 (the drop, not a change of the results setting).
+
+**The owner's answers, 2026-11-27** (relayed by tier 1; the brief, *The
+owner's answers -- 2026-11-27*), and where each is placed:
+
+#. **The FASTA's absolute path in the Limelight upload stays** (unit 4e's
+   option O1); nothing in ``-f`` or the embedded ``comet.params`` changes.
+   The user Limelight page says so plainly: **unit 12**.
+#. **Percolator 4.00 and 4.00.01 are not adopted for this release**:
+   **unit 4g**, a unit of its own, next after 4f (row above).
+#. **``D-009`` is decided** ("Copyright (C) 2026 Michael Riffle and the
+   University of Washington"; the exact line and scope in ``DECISIONS.rst``):
+   the brief places it in "the licence-audit unit (13)"; in this log the
+   licence audit is **unit 14** (13 is the developer tree), so it goes in
+   **unit 14**, with every check holding the old wording changed to the
+   new and never loosened to accept both, and CasanovoGUI's notices kept.
+   Tier 1: the brief's "(13)" and this log's numbering differ; I read it
+   as the licence-audit unit.
