@@ -280,15 +280,15 @@ class WeightsViewModelTest {
         assertAll(
                 () ->
                         assertEquals(
-                                List.of("lnrSp", "1", "-0.336333", "0.336333", "0.079189"),
+                                List.of("lnrSp", "1", "-0.360667", "0.360667", "0.062195"),
                                 cells(ranked.get(0))),
                 () ->
                         assertEquals(
-                                List.of("lnExpect", "2", "-0.235433", "0.235433", "0.104208"),
+                                List.of("lnExpect", "2", "-0.279467", "0.279467", "0.016155"),
                                 cells(ranked.get(1))),
                 () ->
                         assertEquals(
-                                List.of("Xcorr", "3", "0.113900", "0.113900", "0.019698"),
+                                List.of("Mass", "3", "0.189200", "0.189200", "0.077880"),
                                 cells(ranked.get(2))),
                 () -> assertEquals("m0", ranked.get(ranked.size() - 1).feature()),
                 () ->

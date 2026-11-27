@@ -65,20 +65,20 @@ final class ResultsFixtures {
     static final String K562_PSMS = "scratch/scientific-path/percolator-3.07.1/psms.target.txt";
 
     private static final String K562_PSMS_SHA256 =
-            "458b79b5a423f57406421d31ddd57b946eb8096ab6935447efd1e98e48f7fe9e";
+            "d0464c601abdd78101912fa94cc52fd17f1886b0a3a8677d0f228e8f75b28a21";
 
     /** Phase 00's real K562 peptide table (3.07.1). */
     static final String K562_PEPTIDES =
             "scratch/scientific-path/percolator-3.07.1/peptides.target.txt";
 
     private static final String K562_PEPTIDES_SHA256 =
-            "579bffd2ae250ae2934eb5695bdf86376677b45589e7dbdf02f00c712312c114";
+            "24ca4cc1ae0df7c952bc6edd60c9d7067ce8a39e002839e39f7776c108c37d55";
 
     /** Phase 00's real K562 weights (3.07.1). */
     static final String K562_WEIGHTS = "scratch/scientific-path/percolator-3.07.1/weights.txt";
 
     private static final String K562_WEIGHTS_SHA256 =
-            "1a92c0ac17efe38ffce7caf0855f273746310b1cddb9b1e409b435fb02692208";
+            "fbcde4f4f7d16ded7ce76580ff9f7aa42a17ace31d0d06f3c089c0e301761fab";
 
     private static final String K562_REMAKE =
             "It is Phase 00's real K562 Comet + Percolator search (D-006: never committed),"
