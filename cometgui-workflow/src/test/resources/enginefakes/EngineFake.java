@@ -50,18 +50,21 @@ import java.util.concurrent.TimeUnit;
  *       out}, exits with {@code code}.
  *   <li>{@code hang <records> <name> [<out>]} -- writes {@code partial} into {@code out} if given,
  *       records its pid in {@code <records>/<name>.pid}, prints {@code pid <pid>}, and blocks.
- *   <li>{@code hang-with-child <records> <name> [<out>]} -- the same, but first starts a real child
- *       process running {@code hang <records> <name>-child}, waits for it to announce itself, and
- *       prints {@code child <pid>} before its own {@code pid} line.
+ *   <li>{@code write-then-hang <records> <name> <out>...} -- writes each output completely, as
+ *       {@code succeed} does, then records its pid and blocks like {@code hang}: a sibling whose
+ *       files are whole but which is still running when another fails.
+ *   <li>{@code hang-with-child <records> <name> [<out>]} -- the same as {@code hang}, but first
+ *       starts a real child process running {@code hang <records> <name>-child}, waits for it to
+ *       announce itself, and prints {@code child <pid>} before its own {@code pid} line.
  *   <li>{@code hold <records> <name> <peers> <millis> [<out>...]} -- records its start instant in
  *       {@code <records>/<name>.start}, waits until {@code peers} holds are running at once (start
  *       records without an end record) or {@code millis} have passed, writes its outputs, records
  *       its end instant in {@code
  *       <records>/<name>.end} and exits 0. The records are the fake's own evidence of when it ran,
  *       independent of the engine's bookkeeping.
- *   <li>{@code fail-after <records> <pids> <code>} -- waits until {@code pids} pid records exist in
- *       {@code records}, then exits with {@code code}: a failure that happens only once its
- *       siblings are provably running.
+ *   <li>{@code fail-after <records> <pids> <code> [<out>...]} -- waits until {@code pids} pid
+ *       records exist in {@code records}, writes each output completely, then exits with {@code
+ *       code}: a failure that happens only once its siblings are provably running.
  * </ul>
  *
  * <p><strong>The watchdog.</strong> Every waiting scenario gives up after {@value
@@ -140,6 +143,13 @@ public final class EngineFake {
                 announce(Path.of(rest.get(0)), rest.get(1));
                 blockForever();
             }
+            case "write-then-hang" -> {
+                for (String out : rest.subList(2, rest.size())) {
+                    writeComplete(Path.of(out));
+                }
+                announce(Path.of(rest.get(0)), rest.get(1));
+                blockForever();
+            }
             case "hang-with-child" -> {
                 partialIfGiven(rest, 2);
                 long child = startChild(rest.get(0), rest.get(1));
@@ -153,6 +163,9 @@ public final class EngineFake {
                 if (!awaitRecords(records, ".pid", Integer.parseInt(rest.get(1)), deadline())) {
                     ERR.println("the pid records never appeared");
                     System.exit(EXIT_PEERS_NEVER_CAME);
+                }
+                for (String out : rest.subList(3, rest.size())) {
+                    writeComplete(Path.of(out));
                 }
                 ERR.println("failing after my siblings started, with " + rest.get(2));
                 System.exit(Integer.parseInt(rest.get(2)));
