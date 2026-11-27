@@ -31,8 +31,11 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -49,9 +52,23 @@ import org.cometgui.tools.process.StartedProcess;
  * launch. Per-module test helpers are this project's convention (P8-1); the hashes are the ones
  * {@code handoffs/PHASE-08-worklog.rst} records, typed out here.
  *
- * <p>Files read outside this module: {@code scratch/phase05/artefacts/v2026.03.0__comet.linux.exe},
- * both K562 mzML and the UniProt proteome under {@code scratch/fixture}. A missing or changed input
- * FAILS the test; nothing skips.
+ * <p>Files read outside this module: {@code scratch/phase05/artefacts/v2026.03.0__comet.linux.exe}
+ * and both K562 mzML under {@code scratch/fixture}; the committed fixture FASTA {@value #FASTA} and
+ * the accession list {@value #ACCESSIONS} that pins it ({@link #subset}); and, for the tests that
+ * cancel a search and for the end-to-end tiers, the whole UniProt proteome under {@code
+ * scratch/fixture} ({@link #proteome}; Phase 16 parts 5b and 5d). A missing or changed input FAILS
+ * the test; nothing skips.
+ *
+ * <p>{@link #subset} is <strong>the identified-only cut -- NOT FOR RATES</strong>: the first
+ * {@value #CUT_RECORDS} records of the committed FASTA, in its order and byte for byte, whose
+ * accession the list marks {@value #KEPT_AS}. Tier 1's ruling of 2026-11-26: a search of it may
+ * prove files, records, parsing, command lines, parameters and counts pinned as regression values;
+ * never a rate of identification, a q-value calibration, a comparison with the acceptance floors or
+ * a golden a user reads, because those proteins were chosen as the ones these spectra identify. A
+ * test that needs a rate searches the whole committed FASTA. The committed file's digest, size and
+ * record count are read from the list's header, not typed here; the cut's digest is typed once in
+ * this module. The workflow module's {@code IdentifiedOnlyCut} is the same few lines; test classes
+ * are not shared across modules (P8-1).
  */
 public final class RealSearch {
 
@@ -86,8 +103,25 @@ public final class RealSearch {
     private static final String PROTEOME_SHA256 =
             "2329a517bec9bd7269f9ce3b9252d8b959ae98bc41405a945c2d6134b284d5a0";
 
-    private static final String SUBSET_SHA256 =
-            "5005d9614b20f944915616201389cc7529d209a0f039278cae29cb356192558f";
+    /** The committed fixture FASTA, relative to the repository root. */
+    public static final String FASTA =
+            "fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta";
+
+    /** The accession list whose header pins the FASTA, relative to the repository root. */
+    public static final String ACCESSIONS = "fixtures/human-k562-subset/accessions.tsv";
+
+    /** What the accession list calls the records the cut is taken from. */
+    public static final String KEPT_AS = "identified";
+
+    /** How many records so marked, from the first, the cut holds. */
+    public static final int CUT_RECORDS = 500;
+
+    /**
+     * The SHA-256 of the identified-only cut: 392,463 bytes, the first record {@code
+     * sp|P22626|ROA2_HUMAN}.
+     */
+    public static final String CUT_SHA256 =
+            "c12a0261c8ae410cbaf7d5060e23a53c7d9a6d7f628d28422f102a09d978088e";
 
     private RealSearch() {}
 
@@ -168,25 +202,84 @@ public final class RealSearch {
     }
 
     /**
-     * The proteome's first 1000 records, held to the validation corpus's subset hash.
+     * The identified-only cut of the committed fixture FASTA -- <strong>NOT FOR RATES</strong> (the
+     * class comment says why) -- written to a file and held to {@link #CUT_SHA256}, after the
+     * committed file is held to the digest, the size and the record count its accession list pins.
      *
      * @param destination where it goes
-     * @return the subset
-     * @throws IOException if it cannot be read or written
+     * @return the cut
+     * @throws IOException if a file cannot be read or written
      */
     public static Path subset(Path destination) throws IOException {
-        Path proteome = proteome(destination.resolveSibling("whole-proteome.fasta"));
-        String text = Files.readString(proteome, StandardCharsets.ISO_8859_1);
-        Files.delete(proteome);
-        int end = -1;
-        for (int record = 0; record < 1000; record++) {
-            end = text.indexOf("\n>", end + 1);
-            assertTrue(end > 0, "the proteome has fewer than 1000 records");
+        Path root = repositoryRoot();
+        Path list = root.resolve(ACCESSIONS);
+        assertTrue(Files.isRegularFile(list), list + " does not exist; it is a committed file");
+        Map<String, String> pins = new LinkedHashMap<>();
+        Set<String> wanted = new HashSet<>();
+        for (String line : Files.readAllLines(list, StandardCharsets.US_ASCII)) {
+            if (line.startsWith("#")) {
+                String[] fields = line.substring(1).strip().split("\t", -1);
+                if (fields.length == 2) {
+                    pins.put(fields[0], fields[1]);
+                }
+            } else {
+                String[] fields = line.split("\t", -1);
+                if (fields.length == 2 && KEPT_AS.equals(fields[1])) {
+                    wanted.add(fields[0]);
+                }
+            }
         }
-        Files.write(
-                destination, (text.substring(0, end) + "\n").getBytes(StandardCharsets.ISO_8859_1));
-        assertEquals(SUBSET_SHA256, sha256(destination), "the first 1000 records");
-        return destination;
+        Path fasta = root.resolve(FASTA);
+        assertTrue(Files.isRegularFile(fasta), fasta + " does not exist; it is a committed file");
+        byte[] committed = Files.readAllBytes(fasta);
+        assertEquals(
+                pins.get("subset-sha256"),
+                sha256(committed),
+                FASTA + " is not the file " + ACCESSIONS + " pins (subset-sha256)");
+        assertEquals(pins.get("subset-bytes"), Integer.toString(committed.length), "subset-bytes");
+        List<String> records = records(committed);
+        assertEquals(
+                pins.get("subset-records"), Integer.toString(records.size()), "subset-records");
+        StringBuilder cut = new StringBuilder();
+        int taken = 0;
+        for (String record : records) {
+            String[] bars = record.split("\\|", 3);
+            assertEquals(3, bars.length, "a header without an accession between bars: " + record);
+            if (taken < CUT_RECORDS && wanted.contains(bars[1])) {
+                cut.append(record);
+                taken++;
+            }
+        }
+        assertEquals(CUT_RECORDS, taken, "records of " + FASTA + " marked " + KEPT_AS);
+        byte[] bytes = cut.toString().getBytes(StandardCharsets.ISO_8859_1);
+        assertEquals(
+                CUT_SHA256,
+                sha256(bytes),
+                "the first " + CUT_RECORDS + " records of " + FASTA + " marked " + KEPT_AS);
+        Files.createDirectories(parentOf(destination));
+        return Files.write(destination, bytes);
+    }
+
+    /** A FASTA's records, each from its header line through the line before the next header. */
+    private static List<String> records(byte[] fasta) {
+        String text = new String(fasta, StandardCharsets.ISO_8859_1);
+        List<String> records = new ArrayList<>();
+        int start = 0;
+        while (start < text.length()) {
+            int next = text.indexOf("\n>", start);
+            int end = next < 0 ? text.length() : next + 1;
+            records.add(text.substring(start, end));
+            start = end;
+        }
+        return records;
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new AssertionError("every Java runtime provides SHA-256", impossible);
+        }
     }
 
     private static Path lfCopy(String fixture, String fetchedSha256, String lfSha256, Path copy)

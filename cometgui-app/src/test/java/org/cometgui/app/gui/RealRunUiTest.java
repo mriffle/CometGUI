@@ -66,18 +66,19 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * A real search through the interface (decision P8-16, {@code R-RUN-01} in the interface): the
  * pinned Comet 2026.03.0 registered with the Tool Manager, the two {@code D-006} K562 files and the
- * proteome's first 1000 records chosen through the interface, Comet's own concatenated decoys, and
- * Run pressed.
+ * identified-only cut of the committed fixture FASTA ({@link RealSearch#subset}, not for rates)
+ * chosen through the interface, Comet's own concatenated decoys, and Run pressed.
  *
  * <ol>
  *   <li>The run: launched off the JavaFX thread through the process service, the stepper moving to
  *       Comet succeeded, the outputs on disk (one {@code -N} base per file, the merged PIN with one
- *       header and 3554 + 2918 = 6472 rows, the numbers unit 4 recorded), the console carrying
- *       Comet's own output, the outcome stated, and no Comet left running. Since Phase 09 a run
- *       includes Percolator: the pinned 3.07.1, staged and probed and offered as an installed
- *       managed build, is the only Percolator here and so the resolved default; it rescores the
- *       merged PIN with no XML option (Limelight conversion is off), writes one PSM row per target
- *       row, and provenance names it and why.
+ *       header and 3543 + 2906 - 1 = 6448 rows: the per-file rows less the one row Comet repeats,
+ *       {@code k562_3_11483_2_3}, which this test finds again and the run records as left out
+ *       ({@code R-CMT-06}, revision 22)), the console carrying Comet's own output, the outcome
+ *       stated, and no Comet left running. Since Phase 09 a run includes Percolator: the pinned
+ *       3.07.1, staged and probed and offered as an installed managed build, is the only Percolator
+ *       here and so the resolved default; it rescores the merged PIN with no XML option (Limelight
+ *       conversion is off), writes one PSM row per target row, and provenance names it and why.
  *   <li>Its results appear in the Results section without a restart (Phase 10 unit 9): the run
  *       listed and opened, the target PSM counts at 0.01, 0.05 and 1 equal to {@link
  *       IndependentCounts} run on the run's own raw {@code outputs/percolator/psms.tsv}, and the
@@ -262,10 +263,23 @@ class RealRunUiTest {
                 List.of(
                         run.resolve("outputs/comet/k562_3.pin"),
                         run.resolve("outputs/comet/k562_4.pin"));
-        assertEquals(List.of(), PinRepeats.in(perFile), "no repeated row on this input");
-        assertEquals(List.of(), PinRepeats.recorded(run), "and the merge records none left out");
-        assertEquals(6472, merged.size() - 1, "3554 + 2918 data rows");
-        assertPercolatorRescored(run, merged);
+        assertEquals(List.of(), PinRepeats.atTwoCharges(perFile), "outside the ruling");
+        List<PinRepeats.Repeat> repeats = PinRepeats.in(perFile);
+        assertEquals(
+                List.of("k562_3_11483_2_3 repeats k562_3_11483_2_1"),
+                PinRepeats.named(repeats),
+                "the one repeated row on this input, found here");
+        assertEquals(
+                PinRepeats.named(repeats),
+                PinRepeats.recorded(run),
+                "the rows the merge recorded as left out, against those found here");
+        assertEquals(3543, dataRows(perFile.get(0)), "K562_3's PIN rows");
+        assertEquals(2906, dataRows(perFile.get(1)), "K562_4's PIN rows");
+        assertEquals(
+                3543 + 2906 - repeats.size(),
+                merged.size() - 1,
+                "the per-file data rows less the repeats (revision 22)");
+        assertPercolatorRescored(run, merged, perFile, repeats);
 
         List<LaunchRecorder.Launch> comets = cometLaunches();
         assertEquals(2, comets.size(), "one Comet per spectrum file");
@@ -557,13 +571,21 @@ class RealRunUiTest {
         assertNoCometAlive();
     }
 
+    /** A PIN's data rows: its lines less the header. */
+    private static long dataRows(Path pin) throws IOException {
+        return Files.readAllLines(pin, StandardCharsets.UTF_8).size() - 1L;
+    }
+
     /**
      * Percolator 3.07.1 -- the only build here, so the resolved default with Limelight conversion
      * off -- rescored the merged PIN: launched once, off the JavaFX thread, with no XML option, one
-     * PSM row per target row of the merged PIN (3285, unit 5's figure, counted here from the PIN as
-     * well), no {@code pout.xml}, and provenance naming the build and why.
+     * PSM row per target row of the merged PIN (1942 + 1578 - 1 = 3519 on the identified-only cut,
+     * counted here from the PINs as well), no {@code pout.xml}, and provenance naming the build and
+     * why.
      */
-    private static void assertPercolatorRescored(Path run, List<String> merged) throws IOException {
+    private static void assertPercolatorRescored(
+            Path run, List<String> merged, List<Path> perFile, List<PinRepeats.Repeat> repeats)
+            throws IOException {
         List<LaunchRecorder.Launch> percolators = percolatorLaunches();
         assertEquals(1, percolators.size(), "one Percolator invocation");
         LaunchRecorder.Launch launch = percolators.get(0);
@@ -575,7 +597,19 @@ class RealRunUiTest {
                 "Percolator reads the merged PIN");
         long targets =
                 merged.stream().skip(1).filter(row -> row.split("\t", 3)[1].equals("1")).count();
-        assertEquals(3285, targets, "the merged PIN's target rows");
+        long summed = 0;
+        for (Path pin : perFile) {
+            summed +=
+                    Files.readAllLines(pin, StandardCharsets.UTF_8).stream()
+                            .skip(1)
+                            .filter(row -> row.split("\t", 3)[1].equals("1"))
+                            .count();
+        }
+        long targetRepeats = repeats.stream().filter(repeat -> !repeat.decoy()).count();
+        assertEquals(1942 + 1578, summed, "the per-file PINs' target rows");
+        assertEquals(
+                summed - targetRepeats, targets, "the merged PIN's target rows: less the repeats");
+        assertEquals(3519, targets, "the merged PIN's target rows");
         List<String> psms =
                 Files.readAllLines(
                         run.resolve("outputs/percolator/psms.tsv"), StandardCharsets.UTF_8);

@@ -99,9 +99,10 @@ import org.cometgui.workflow.state.Plan;
  * RunWiring#port}: {@code WorkflowRunPort}, {@code CometWorkflow}, the engine).
  *
  * <p>Built once by the gate test class and shared by every item: the completed run of the two K562
- * files against the 1000-record subset, with Percolator writing XML for Limelight; its conversion;
- * a refused and a submitted upload of the conversion to the loopback fake; and its two exports,
- * rendered through the read model from the one loaded record.
+ * files against the identified-only cut of the committed fixture FASTA ({@code RealSearch.subset},
+ * not for rates), with Percolator writing XML for Limelight; its conversion; a refused and a
+ * submitted upload of the conversion to the loopback fake; and its two exports, rendered through
+ * the read model from the one loaded record.
  *
  * <p>Files read outside this module: those of {@link RealSearch} and {@link ArtefactMirror} --
  * {@code scratch/fixture/} and {@code scratch/phase05/artefacts/} -- and the converter JAR again

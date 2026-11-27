@@ -286,9 +286,11 @@ class LimelightConversionUiTest {
                                 driver.textOf("limelight-fasta")),
                 () ->
                         assertEquals(
+                                // On the identified-only cut Comet repeats one row; the merge
+                                // leaves it out and gives the converter its copies (R-CMT-06).
                                 "The pepXML directory of the run that searched, which the"
                                         + " converter reads: "
-                                        + run.resolve("outputs/comet"),
+                                        + run.resolve("inputs/pepxml"),
                                 driver.textOf("limelight-pepxml-directory")),
                 () ->
                         assertEquals(

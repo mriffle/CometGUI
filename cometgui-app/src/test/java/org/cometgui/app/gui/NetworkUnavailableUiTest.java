@@ -81,9 +81,10 @@ import org.junit.jupiter.api.io.TempDir;
  *   <li><strong>The network back.</strong> The same Install control, pressed again, installs Comet;
  *       Percolator installs beside it.
  *   <li><strong>No network once both are cached.</strong> The network is taken away again, and a
- *       real search -- the {@code D-006} K562 files and the proteome's first 1000 records, the
- *       Comet and Percolator the Tool Manager just installed -- runs to success from the Run
- *       section, with <strong>not one fetch</strong> after the cut.
+ *       real search -- the {@code D-006} K562 files and the identified-only cut of the committed
+ *       fixture FASTA ({@code RealSearch.subset}, not for rates), the Comet and Percolator the Tool
+ *       Manager just installed -- runs to success from the Run section, with <strong>not one
+ *       fetch</strong> after the cut.
  * </ol>
  *
  * <p><strong>The failure in words.</strong> The specification's scenario wants the failure in
