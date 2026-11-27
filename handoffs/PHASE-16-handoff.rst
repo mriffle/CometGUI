@@ -24,22 +24,82 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-27 07:15, the third orchestrator.** The owner
-   resumed the phase on 2026-11-26 after tier 1's rulings on E5 and on 5a's
-   cut. Accepted: 1, 2, 3, 3b, 4, 4c, **4d** (``ba19ddf``: the PIN merge
-   drops a row Comet repeats, ``R-CMT-06`` revision 22), **5a**
-   (``6d1b2b5``) and **4e** (``d4a8053``: the Limelight XML names the run's
-   files relative to the run). **In progress: 5b** (the cancel tests),
-   brief ``scratch/p16/orch/briefs/u5b.txt``. Next: 5c to 5e, 6 to 16. A
-   fresh session first checks ``git status``, every
-   ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, ``git log`` for
-   ``PHASE-16 unit 5b`` and ``_build/p16u5b/report-draft.txt``, then reads
-   the work log's *Current state*. The rest of this page is the pause record
-   of 2026-11-14 and is replaced at the phase's end.
+   **True now -- 2026-11-27 11:50, the third orchestrator, STOPPED at a
+   unit boundary** (its own context ran short). Accepted: 1, 2, 3, 3b, 4,
+   4c, **4d** (``ba19ddf``), **5a** (``6d1b2b5``), **4e** (``d4a8053``),
+   **5b** (``23d858b``). Nothing running, nothing uncommitted, no injection
+   in place, nothing pushed since ``phase16/raw-trial-1``. **Next: unit 4f**
+   (a failed run's record red on two cores, P16-13), then 5c, 5d, 5e, 6 to
+   16. The section *The third orchestrator, 2026-11-26 to 27* below is the
+   summary; the work log is the proof. Everything after that section is the
+   pause record of 2026-11-14, kept as history: where it says 5a is partial
+   or E5 is open, that is no longer true.
 
 .. contents:: Contents
    :depth: 2
    :local:
+
+The third orchestrator, 2026-11-26 to 27
+========================================
+
+The owner resumed the phase on 2026-11-26 after tier 1's rulings on E5 (the
+PIN merge keeps the first of a repeated PSM row; specification revision 22,
+``R-CMT-06``) and on 5a's cut (it stands for tests that pin files, records
+and counts, never for a rate). Four units were done, one at a time, each
+signed off by the orchestrator's own injections into production code, the
+reactor ``verify`` and every gate harness that reads what changed
+(``hardening`` alone on a quiet tree).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 6 12 82
+
+   * - Unit
+     - Verdict
+     - What, and what was seen
+   * - 4d
+     - Accepted
+     - **Repeated PSM rows dropped at the merge.** ``PinMerger`` leaves out a
+       row repeating an earlier row of its file in label, scan, charge and
+       modified peptide; the merge's event records each and the run says it
+       in plain words; the Limelight converter reads a copy of Comet's
+       pepXML without those hits, so a five-result run converts and its
+       scores are the kept row's (XCorr 0.248 at scan 11483). Every check of
+       the merged PIN brought to the rule strictly; the four pair goldens
+       retaken with review records, each difference reproduced outside the
+       product; the end-to-end scenario back at Comet's default. Four
+       injections red; 14 controls green; matrix, determinism and the
+       acceptance check green, its self-test red as required.
+   * - 5a
+     - Accepted
+     - **The workflow and application tests** search 5a's identified-only
+       cut at five results per spectrum; the page carries tier 1's ruling.
+       Three injections red; 14 controls green.
+   * - 4e
+     - Accepted
+     - **The Limelight XML's absolute paths.** The converter runs in the
+       run's directory and names the run's files relative to it; the FASTA
+       stays absolute (its options, and the absolute path inside the
+       embedded ``comet.params``, are for tier 1). Two injections red; PIT
+       96 of 96; 14 controls green.
+   * - 5b
+     - Accepted
+     - **The cancel tests** search the committed FASTA made to last by one
+       setting (no enzyme rule, one thread): a 29 s window on two cores
+       against a delivery under 0.35 s; ``proteome()`` gone from the
+       workflow; ``cancel-comet`` 500 to 130 ms by the recorded procedure.
+       One injection red in all four classes; 14 controls green.
+
+**For tier 1** (the work log, *Blockers escalated*, the third
+orchestrator's list): the label in the repeat key; the new determinism
+artefact; the pepXML copies recorded in ``events.log`` only; the
+over-filtering margin now 91; the FASTA's absolute path in the uploaded
+file; upstream Percolator 4.00 and 4.00.01 not in the manifest (the
+``pipeline`` control red on it); the phase's test-time growth (about 78 s).
+
+**Found and placed:** a failed run's record is wrong, or its test is, on two
+cores (unit 4f, next); stale ``D-006`` wording in
+``run-performance.sh --help`` (unit 7).
 
 In one paragraph
 ================

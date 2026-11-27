@@ -187,6 +187,13 @@ P16-12 -- a golden or pinned count moved by 4d's drop is retaken in 4d
    and the dropped set is found again independently from the per-file PINs
    and must equal the recorded one. No floor of the acceptance check moves.
 
+P16-13 -- the two-core red in a failed run's record is unit 4f, next
+   Found by unit 5b's agent and not caused by it (red at ``2f96cc8`` too).
+   GitHub's runners have two to four cores, so a release-critical test
+   that is red there is a defect now, not at the runner units. It is a
+   unit of its own, before 5c, because it may be the engine's record and
+   not the test.
+
 **How 4d is briefed, beyond its row and P16-12** (``scratch/p16/orch/briefs/u4d.txt``):
 the PIN's ranks and the pepXML's ``hit_rank`` differ (the dropped row is
 PIN rank 3, the pepXML's 1 and 2 tie), so the row-to-hit correspondence is
@@ -239,31 +246,29 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-27 07:15)
+Current state -- a checkpoint kept true (last written 2026-11-27 11:50)
 =======================================================================
 
-**The phase is RUNNING** under the third orchestrator, resumed by the owner
-on 2026-11-26.
+**The phase is STOPPED at a unit boundary**: the third orchestrator's own
+context ran short (the brief: stop at a unit boundary, bring the log up to
+date, write the handoff and report). Nothing is running, nothing is
+uncommitted, no injection is in place.
 
 **Accepted:** units 1, 2, 3, 3b, 4, 4c, 4d (``ba19ddf``), 5a (``6d1b2b5``),
-**4e** (``d4a8053``).
+4e (``d4a8053``), **5b** (``23d858b``).
 
-**In progress:** unit **5b** (the tests that cancel a search), briefed at
-this commit (brief ``scratch/p16/orch/briefs/u5b.txt``; scratch
-``scratch/p16/u5b/``, logs ``_build/p16u5b/``).
-
-**Next, in order:** 5c, 5d, 5e; 6; 7; 8 to 16.
+**Not started, in order:** **4f** (P16-13, a failed run's record on two
+cores), 5c (brief drafted at ``_build/p16-orch/briefs/u5c.txt``, to be
+brought up to date), 5d, 5e, 6, 7, 8 to 16.
 
 **Pushed by this phase:** one branch, ``phase16/raw-trial-1``, by the first
 orchestrator. Nothing since. No runner run is in flight.
 
-**If you are a fresh session:** check ``git status`` and
-``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` and
-``_build/p16u*/INJECTION-IN-PROGRESS.txt`` first (an injection left in a
-tracked file is restored from ``git`` before anything else); ``git log``
-for ``PHASE-16 unit 5b`` commits and ``_build/p16u5b/report-draft.txt`` for
-how far 5b got. A unit in progress when a session ended is not accepted:
-finish it with one fresh agent told what exists, and sign it off yourself.
+**If you are a fresh session:** check ``git status`` and every
+``INJECTION-IN-PROGRESS.txt`` under ``_build/`` first, then brief 4f from its
+row (one fresh agent, ``scratch/p16/orch/unit-standing.txt`` plus a brief
+under ``scratch/p16/orch/briefs/``), sign it off with ``workflow``,
+``provenanceui``, ``e2e`` and the reactor, and go on with 5c.
 
 How the remaining units are briefed (what the briefs hold beyond the rows)
 --------------------------------------------------------------------------
@@ -366,7 +371,15 @@ gained the artefact ``comet-pepxml-for-converter`` (``244a984``,
 (was 93), no floor moved. **From unit 4e:** the FASTA's absolute path
 stays in ``conversion_program arguments`` (``-f``) and, whatever ``-f``
 holds, in the ``comet.params`` the converter embeds in the uploaded file;
-the measured options are in *Unit 4e*.
+the measured options are in *Unit 4e*. **From unit 5b:** upstream
+Percolator published ``rel-4-00`` and ``rel-4-00-01`` (2026-11-19, -20), not
+in ``manifests/tools.json``, so the ``pipeline`` control's manifest
+verification is red until they are adopted or recorded as not adopted --
+a choice about what the product offers; the cancel tests grew by 1 s
+(the ruling's settings cost one GUI entry); ``cancel-comet``'s threshold
+tightened 500 to 130 ms by the recorded procedure. **The phase's test time
+so far:** about +45 s (4d), +8 s (5a), +24 s (4e), +1 s (5b) on a reactor
+of about 52 minutes.
 
 Design decisions (orchestrator's, recorded before dispatch)
 ===========================================================
@@ -675,6 +688,22 @@ Work units
      - **Accepted 2026-11-27** at ``d4a8053`` for the files inside the run
        directory; the FASTA left absolute, its options for tier 1. See
        *Unit 4e* below.
+   * - 4f
+     - **A failed run's record on two cores** (found at unit 5b; P16-13).
+       ``RealProvenanceGateTest$FailedAndCancelled.failedRun`` is red under
+       ``taskset -c 0-1`` (and at ``2f96cc8``): with four threads on two
+       cores the two Comet invocations run one after the other, ``k562_3``
+       completes, the damaged file fails, and the record marks ``k562_3``'s
+       completed outputs partial. Reproduced on purpose; the rule read
+       (``R-PROC-03``, ``R-PROV`` on a failed stage's outputs); fixed at its
+       cause -- the product if the record is wrong, the test if its rule is
+       -- with a test red on the old code; never a retry or a confinement
+       taken away; the class green 10 times unconfined and 5 times on two
+       cores. **If the requirement does not say which, the unit stops and it
+       goes to tier 1.**
+     - ``R-PROC-03``, ``R-PROV-*``; the flakiness policy; runners have 2 to
+       4 cores
+     - not started; next
    * - 4
      - **Residue B, install and tools.** The probe's message for a non-zero
        exit carries the status; a failed install's reason survives a restart;
@@ -704,7 +733,8 @@ Work units
        the owner here; resumed 2026-11-26. **5a accepted 2026-11-27** at
        ``6d1b2b5``: the second half (workflow and application) on 5a's cut
        at five results per spectrum, after 4d; see *Unit 5a, second half*
-       below.
+       below. **5b accepted 2026-11-27** at ``23d858b`` (*Unit 5b* below).
+       5c, 5d, 5e not started.
    * - 6
      - ``D-016`` **option B and** ``D-017`` **option A.** The added PIT wall
        clock measured before adoption (stop above about fifteen minutes);
@@ -1977,6 +2007,102 @@ to 28.8 s, ``LimelightConverterRealTest`` 27.7 to 41.3 s).
 * Windows and macOS (the platform separator; a relative name across
   Windows drives falls back to absolute, untested): units 9 and 10.
 
+Unit 5b -- the tests that cancel a search (accepted 2026-11-27)
+---------------------------------------------------------------
+
+One fresh agent, one round. Commits ``d19e941``, ``25cf716``, ``3244f48``,
+``6eb6174``, ``9fe7c35``, ``11554ef`` and ``23d858b``; **no production code**.
+Brief ``scratch/p16/orch/briefs/u5b.txt``; report ``_build/p16u5b/REPORT.txt``.
+
+**What landed.** ``RealCancellationTest``, ``RealCancelUiTest`` and the
+cancelled runs of ``ProvenanceSectionUiTest`` and ``RealProvenanceGateTest``
+search the **whole committed FASTA** (held to ``accessions.tsv``'s pins), one
+thread, made to last by **one setting**, ``search_enzyme_number = 0`` (no
+enzyme rule): code-built searches set it on the model, the two GUI tests
+choose it in the Essentials view, and every test holds the ``comet.params``
+Comet was given to it. ``RealComet.proteome()`` is gone;
+``RealSearch.proteome()`` stays for the Tier A and B applications (5d). The
+``provenanceui`` harness no longer requires the proteome. ``cancel-comet``
+searches the fixture's first spectrum file against the committed FASTA,
+cancels on Comet's "Load spectra:" line (before, one second into the
+process, before spectra were loaded) and now also requires the ``run-comet``
+step to end CANCELLED -- without that check the old measurement stayed green
+when Comet had already finished (the agent's LATE injection). ``RealCancelUiTest``
+now also requires Comet's exit status to be non-zero: its stepper shows
+"Cancelled" even when Comet finished.
+
+**The window** (Comet 2026.03.0 run directly, one thread, from "Load
+spectra:" to Comet's own exit, five runs unconfined and five under
+``taskset -c 0-1``): the whole proteome 30.3 to 30.5 s before; the chosen
+setting 29.07 to 29.25 s unconfined and 29.05 to 29.71 s on two cores. The
+tests deliver the cancel 0 to 11 ms (code-built) and 281 to 347 ms (GUI)
+after the trigger, so the shortest window is 84 times the slowest delivery.
+At one thread the confinement changes nothing.
+
+**The** ``cancel-comet`` **threshold**, taken again by the recorded procedure
+(two full runs of the suite, the rule over the slower): **500 to 130 ms**,
+tighter; only that row's baseline was retaken, with a ``retaken`` record
+(date, commit, load, why).
+
+**Rule 6 is not met, and I accept it.** The four classes take 92.6 s against
+91.6 s (+1.0 s, four runs each): each GUI test makes one more Essentials
+choice, and the ruling requires the search to last *by settings*, which in
+a GUI test is an entry. The only one-entry alternative measured
+(semi-specific) gives a 12.4 s window and costs the same entry. Recorded
+for tier 1 with the phase's other test-time growth.
+
+**What I ran and saw**, at ``23d858b``.
+
+* The diff's shape and the two helpers; the threshold row against its rule.
+* **Injection M1, into production code** (``StepContext.requestCancellation``
+  marks the step cancelled and asks no running invocation to stop; the
+  injection file written first, the anchor gone, ``sha256sum -c`` FAILED
+  while in, restored and OK): ``RealCancellationTest`` 1 run, 1 red
+  ("expected: <CANCELLED> but was: <SUCCEEDED>"); then the application's
+  three classes: ``RealProvenanceGateTest.cancelledRun`` (4 failures),
+  ``ProvenanceSectionUiTest.aCancelledRun`` (4 failures) and
+  ``RealCancelUiTest`` ("Comet's exit status: stopped by the cancellation
+  ... expected: not equal but was: <0>"), all red. (A first attempt at this
+  injection did not apply; I stopped the test run it had started before it
+  reported anything, and made the injection again by line.)
+* ``run-performance.sh --check-doc``: OK; ``--self-test``: OK, 35 cases;
+  ``--part fixture --only cancel-comet`` on my own fixture copy: PASS, five
+  samples, median 45.8 ms (38.9 to 56.3) against 130 ms.
+* ``bash scripts/dev-verify.sh --since 2f96cc8 --verify`` (the whole
+  reactor): BUILD SUCCESS in 51 min 56 s; domain 1239, provenance 709,
+  process 286, results 1312, tools 1185, install 1090, params-comet 2123,
+  params-percolator 68, workflow 1073, ui 849, app 601 (91 opt-in skipped),
+  archtests 40; 0 failures.
+* ``bash scripts/verify-all-gates.sh --only
+  workflow,percolator,provenanceui,limelight,pdv,results,shell,paramui,e2e,docs,traceability,flakiness,quality``,
+  beside that verify: **13 passed, 0 failed, 3023 s** -- workflow 110,
+  percolator 109, provenanceui 96, limelight 130, pdv 107, results 100, shell
+  30, paramui 87, e2e 50, docs 1, traceability 8 (with the performance
+  data's self-test), flakiness 44, quality 42, each at its floor; the shared
+  directories unchanged. I did not run ``pipeline`` (its one red is the
+  upstream release below, which the agent saw and I confirmed at the
+  source).
+* ``--only hardening`` alone on a quiet tree: **35 of 35, 596 s** (its
+  "no polite stop" control still red on its defect).
+
+**Found, and where it goes.**
+
+* ``RealProvenanceGateTest$FailedAndCancelled.failedRun`` **is red on two
+  CPUs**, at ``2f96cc8`` too (the agent's runs under ``taskset -c 0-1``): with
+  four threads on two cores the engine runs the two Comet invocations one
+  after the other, ``k562_3`` completes, the damaged file fails, and the
+  record marks ``k562_3``'s completed outputs partial. A two-core runner
+  would see it. **Unit 4f** (P16-13).
+* **Upstream Percolator published** ``rel-4-00`` **(2026-11-19) and**
+  ``rel-4-00-01`` **(2026-11-20)**, which ``manifests/tools.json`` does not
+  record, so the ``pipeline`` control's real manifest verification is red
+  (``R-TEST-08`` (c), as designed). I confirmed the two releases on the
+  GitHub API. Adopting them, or recording them as not adopted with a reason,
+  is a choice about what the product offers: **for tier 1**. Until then the
+  ``pipeline`` control is red for a reason outside the tree.
+* ``run-performance.sh --help`` still says "D-006's CI fixture is OPEN":
+  unit 7, with the other stale ``D-006`` wording.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -2104,3 +2230,32 @@ Escalated with the pause handoff, 2026-11-12. None is answered here.
    ``docs/feasibility``; ``scripts/dev-verify.sh`` points a changed shell
    script at ``verify-shell-gates.sh``, which is the application-shell gate
    (both the unit 2 agent's findings, not checked by me).
+
+
+Escalated by the third orchestrator, 2026-11-27, at its stop. None blocks
+the next unit; none is answered here.
+
+#. **The repeat key holds the label** (unit 4d). ``R-CMT-06`` names file,
+   scan, charge and modified peptide; with ``decoy_search = 2`` a target and
+   a decoy of one spectrum can share all four (``K562_3`` scan 11442,
+   ``IEIEIK``) and both are kept, as condition 2's "a decoy row" reads. The
+   requirement's words may want the label. Also: a ``SpecId`` Comet did not
+   write is never a repeat.
+#. **The determinism data gained an artefact** (``244a984``, ``ba19ddf``),
+   ``comet-pepxml-for-converter``, compared with ``comet-pepxml``'s three
+   tolerated fields; it touches a check tier 1 signed off in Phase 15.
+#. **The merge's pepXML copies are in** ``events.log`` **only**, not in
+   ``provenance.json``'s file list, so the Provenance section's disk check
+   does not re-verify them; the conversion does.
+#. **The over-filtering margin is 91 PSMs**, was 93 (``psms-above-1pct``
+   with five results on the committed file; the drop changed the counts).
+   No floor moved.
+#. **The FASTA's absolute path reaches the Limelight server** (unit 4e):
+   in ``conversion_program arguments`` (``-f``) and, whatever ``-f`` holds,
+   in the ``comet.params`` the converter embeds, whose ``database_name`` the
+   product requires absolute. The measured options are in *Unit 4e*.
+#. **Upstream Percolator 4.00 and 4.00.01** (2026-11-19, -20) are not in
+   ``manifests/tools.json``; the ``pipeline`` control is red on them until
+   they are adopted or recorded as not adopted.
+#. **The phase's test time** grows by about 78 s so far (4d 45, 5a 8, 4e 24,
+   5b 1) on a reactor of about 52 minutes; each is measured in its unit.
