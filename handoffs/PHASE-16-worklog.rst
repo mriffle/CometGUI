@@ -2464,8 +2464,8 @@ cores):
   ``PercolatorXmlPsmsTest`` 5 of 12 red, "expected: <3903> but was:
   <3902>", "<6638> ... <6637>", "<6630> ... <6629>"; ``WeightsSummary``'s
   mean absolute weight scaled by 1.001 -- ``WeightsSummaryIndependentTest``
-  7 of 7 red ("lnrSp mean |w| ==> expected: <0.3606666666666667> but was:
-  <0.3610273333333333>"). (``WeightsExportTest``, 10, stayed green under the
+  7 of 7 red (``lnrSp mean |w| ==> expected: <0.3606666666666667> but
+  was: <0.3610273333333333>``). (``WeightsExportTest``, 10, stayed green under the
   second: it does not export the mean.)
 * ``--only pdv,limelight,results,workflow`` (four at once): **4 passed, 0
   failed, 1183 s** -- pdv 107 controls, limelight 130, results 100,
