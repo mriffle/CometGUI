@@ -1696,12 +1696,193 @@ counts: 6,638 PIN rows (3,903 target, 2,735 decoy), 1,117 PSMs and 666 of
        CometGUI's synthetic PIN, not K562
      - no
 
-These move **only if the Phase 00 outputs are made again** against the
-subset; left alone, they still describe a search of the whole proteome. But a
-CI runner has no ``scratch/scientific-path``, and its content cannot be
-committed, so a job that runs these tests has to make it -- and then it is
-made from whatever FASTA the job has. That choice belongs to the unit that
-moves the tests.
+The table above is the inventory as it stood before the change, with the
+values of the search of the whole proteome. On 2026-11-27 every digest and
+count in it was taken again from the new files (Phase 16 unit 5c, commits
+``15c13fb`` to ``588530e``), and the gate harnesses that quote them with it
+(see "Gate harnesses" below). ``scratch/fixture/UP000005640_9606.fasta`` is
+no longer read by any of these tests; the end-to-end tiers and the
+validation corpus that still read it are other parts' (see "Where the FASTA
+is named: the seams").
+
+**The counts, old and new.** Each new value was counted twice: by the
+product's own reader, in the test that pins it (which passes only when the
+reader gives that value), and by a plain count of the file (``awk`` and
+Python over the text, ``scratch/p16/u5c/bin/counts.py`` and ``join.py``,
+which first gave every old value from the old files). The two agree on every
+row.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 20 20 26
+
+   * - What is counted
+     - 2026-08-29
+     - 2026-11-27 (both counts)
+     - Pinned by
+   * - pepXML ``_3``: queries, hits, ``mod_aminoacid_mass``,
+       ``alternative_protein``, ``modification_info``
+     - 728, 3,638, 1,956, 489, 1,454
+     - 728, 3,631, 1,943, 319, 1,462
+     - ``PepXmlSearchHitReaderRealFileTest``
+   * - pepXML ``_4``: the same
+     - 607, 3,032, 1,766, 326, 1,268
+     - 607, 3,007, 1,767, 243, 1,285
+     - the same
+   * - PIN rows ``_3`` (target, decoy)
+     - 3,638 (2,130, 1,508)
+     - 3,631 (2,130, 1,501)
+     - ``PercolatorXmlPsmsTest``
+   * - PIN rows ``_4`` (target, decoy)
+     - 3,032 (1,767, 1,265)
+     - 3,007 (1,773, 1,234)
+     - the same
+   * - ties where ``hit_rank`` is not the position (``_3``, ``_4``)
+     - 81, 99
+     - 82, 90
+     - ``PepXmlSearchHitReaderRealFileTest``
+   * - hits whose protein set differs (``_3``, ``_4``)
+     - 31, 12
+     - 10, 2
+     - the same
+   * - target PSMs at q 0 / 0.005 / 0.01 / 0.05 / 1
+     - 0 / 982 / 1,026 / 1,171 / 3,897
+     - 0 / 1,113 / 1,117 / 1,203 / 3,903
+     - ``RealK562``, ``K562Outputs``, ``ResultsFixtures``
+   * - decoy PSMs, the same cut-offs
+     - 0 / 4 / 9 / 57 / 2,773
+     - 0 / 4 / 10 / 59 / 2,735
+     - the same
+   * - target peptides, the same cut-offs
+     - 0 / 567 / 603 / 681 / 2,985
+     - 0 / 663 / 666 / 714 / 2,891
+     - the same
+   * - decoy peptides, the same cut-offs
+     - 0 / 2 / 5 / 33 / 2,359
+     - 0 / 2 / 5 / 35 / 2,237
+     - the same
+   * - ``psms.target.txt`` rows of six fields, of seven to sixteen
+     - 3,596, 301
+     - 3,688, 215
+     - ``ResultTableReaderOffsetsTest``
+   * - Percolator XML PSMs; ``-Z`` PSMs and decoys; concatenated PSMs and
+       decoys
+     - 3,897; 6,670 and 2,773; 6,670 and 2,780
+     - 3,903; 6,638 and 2,735; 6,630 and 2,723
+     - ``PercolatorXmlPsmsTest``
+   * - Limelight XML: PSMs, peptides, bytes
+     - 3,897, 2,985, 12,797,113
+     - 3,903, 2,891, 11,239,398
+     - ``LimelightConverterRealTest``, ``LimelightXmlJudgeTest``
+   * - schema errors of the two corrupted copies; ``truncated.xml``'s failing
+       line
+     - 7,794 and 7,795; 114,132
+     - 7,806 and 7,807; 109,521
+     - ``LimelightXmlJudgeTest``
+   * - mzTab rows; values the fidelity suite compares
+     - 6,670; 13,340
+     - 6,638; 13,276
+     - ``K562FidelityTest``, ``PdvMzTabsFidelityTest``
+   * - rows naming more than one protein (both tables)
+     - 402
+     - 289
+     - ``verify-pdv-gates.sh`` control 6c
+   * - weights: the three top ranks; ``lnrSp``'s mean absolute weight and
+       standard deviation
+     - ``lnrSp`` first; 0.33633, 0.07919
+     - ``lnrSp``, ``lnExpect``, ``Mass``; 0.36067, 0.06220
+     - ``WeightsSummaryIndependentTest``, ``WEIGHTS-SUMMARY.txt``
+
+Percolator 3.07.1 and 3.09 give the same tables, and their weights files are
+byte for byte the same. Every file a test pins by SHA-256 has the digest in
+``_build/p16u5c/new.SHA256SUMS`` (25 digests in the changed tests, all of the
+new files; none of the old).
+
+**The successors, and the rule each was chosen by.** A test that named one
+PSM of the old files names, in the new files, the PSM its own rule picks.
+Every value it types was read again from the new files, not from a failure
+message.
+
+* ``UnrepresentableTest``: "the first ``_3`` row of the target table", since
+  its injections are made in copies of ``_3``'s pepXML and mzML. Old
+  ``..._3_11367_2_1``; new ``..._3_11800_3_1`` (``K.IQVHYYEDGNVQLVSHK.D``,
+  two proteins, unmodified, five hits).
+* ``PdvMzTabExporterRealTest.theFirstTargetPsm``: "the first row of the
+  target table", both files. New ``..._4_10162_3_1``
+  (``R.SLGVDMDDKDDAHYAVQAR.R``), so its spectrum is ``ms_run[2]``'s first
+  entry.
+* ``PdvMzTabRealPdvTest.everySampledRowIsSelectable``: the first spectrum in
+  the target table whose five hits are all targets (old ``_3`` 11288 z4, new
+  ``_3`` 11626 z2); the first target row (new ``_4`` 10162 z3); the doubly
+  modified ``_4`` 10175 z5 (unchanged); the first and the last decoy rows (old
+  ``_4`` 10599 z3 and ``_3`` 11738 z2; new ``_3`` 11293 z2 and ``_3``
+  11901 z2), and, because both of those are now ``_3``'s, the first decoy row
+  of ``_4`` (9976 z2), so that decoys of both files are still sampled.
+* ``PdvControllerRealPdvTest``: the other spectrum is the first ``_3`` row
+  (11800 z3); the shared spectrum is the first ``_3`` spectrum in the target
+  table with five target PSMs whose ranks 1 and 2 carry no modification and
+  another of whose ranks carries exactly one, an oxidised methionine -- the
+  properties the test's constants exercise. Old 11288 z4 (rank 3, residue 2);
+  new 11707 z3 (rank 4, ``KLPSSFPAGM[15.9949]DVDK``, residue 10).
+* ``PdvFiguresRealTest`` keeps scan 11367 z2 (``FNLTYVSHDGDDK``), which is
+  still Comet's first hit for that scan; its comment no longer calls it
+  Percolator's top PSM (it is now the 31st target row).
+* The pepXML reader's tests: the tied pair is the first query whose hits 3
+  and 4 tie at rank 3 as one peptide oxidised on different residues, followed
+  by another peptide at rank 4 (old 11262 z3, new 11367 z2); "two scans" is
+  the query after 11483 (11485 z2); the hand-checked residues are the first
+  variable and static ones in the file (scan 11189 hit 3, M2; scan 11190 hit
+  1, C10), since none of the first query's hits is modified now.
+* The mzTab decoy rows of ``PdvMzTabExporterRealTest``: the last decoy row
+  (``_3`` 11901 z2 rank 5) and the first decoy row of ``_4`` (9976 z2).
+
+**What a clean clone needs before the script runs.** With the fixture
+fetched, a clean clone still lacks the tools: the script uses Phase 00's
+extractions under ``scratch/`` and provisions none of them. Each is checked
+at step 0 and its absence, or another version's banner, ends the script with
+exit 2 naming it (``PREREQUISITE MISSING: ...``).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 46 24
+
+   * - Tool and version
+     - Where the script looks
+     - Override
+   * - Comet 2026.02.2 (``Comet version "2026.02 rev. 2 (6edec91)"``)
+     - ``scratch/upstream/comet.linux.exe``
+     - ``COMET``
+   * - Percolator 3.07.1
+     - ``scratch/percolator/3.07.1-linux-x86_64/usr/bin/percolator``, and its
+       ``usr/share/xml/percolator/xml-pout-1-5/percolator_out.xsd`` beside it
+     - ``PERC_371`` (the schema has none: it is always read from the default
+       directory)
+   * - Percolator 3.09.0 (the wrapper; the binary needs the Boost libraries
+       of the CentOS build it came from)
+     - ``scratch/percolator/3.09/run-percolator-3.09.sh``
+     - ``PERC_309``
+   * - Percolator 3.07.1, the ``noxml`` build
+     - ``scratch/windows/linuxcontrol/noxml/usr/bin/percolator``
+     - ``PERC_NOXML``
+   * - the project JDK
+     - ``tools/env.sh``, then ``java`` on ``PATH``
+     - none
+   * - the converter v2.8.1 JAR
+     - fetched by the script from its GitHub release, held to its SHA-256
+     - none
+   * - the two spectrum files
+     - fetched by checksum into ``scratch/fixture`` (``--spectra-only``), or
+       already there with ``--skip-fetch``
+     - ``FIXTURE_DIR``
+
+``python3`` and ``curl`` must be on ``PATH``. The output directory is
+``RUN_ROOT`` (default ``scratch/scientific-path``). Providing these tools on
+a CI runner is Phase 16 unit 7's, not this part's.
+
+The script refuses a FASTA other than the committed one unless given
+``--any-fasta``, because ``fixture-fasta.sh describe --fasta`` refuses it:
+the committed FASTA less one record (3,697 records) failed on its SHA-256,
+its size and its accession list, and the script exited 2 (``REFUSED``).
 
 Goldens, baselines and data
 ---------------------------
@@ -1759,13 +1940,24 @@ Each lists the scratch files it needs and stops when one is missing.
        ``UP000005640_9606\.fasta: not declared as an input`` (line 1534)
      - path, text
    * - ``scripts/verify-limelight-gates.sh``
-     - the three fixture files and the Phase 00 pepXML files
+     - the three fixture files and eight of Phase 00's outputs, by name; it
+       quotes none of their values (read 2026-11-27)
      - path
    * - ``scripts/verify-pdv-gates.sh``
-     - the same; expected diagnostics quoting Phase 00's scores for PSM
-       ``..._K562_3_11367_2_1`` (``0.00112905``, ``2.37114``,
-       ``9.27998e-07``) and ``..._11460_3_2``
-     - path; counts if Phase 00's outputs are made again
+     - the same; expected diagnostics quoting Phase 00's PSMs, scores and
+       counts. Moved 2026-11-27 (unit 5c): each is the first failure the
+       check reports on the new files, by the rule the old one was -- 6a and
+       6b the first mzTab row (``..._K562_4_10162_3_1``: ``0.000835527``,
+       ``2.63919``, ``1.20337e-07``), 6c 6,638 rows of which 289 name several
+       proteins, 6d the first row with a cysteine (``_4`` 10175 z5, residue
+       2), 6e 3,903 targets and 2,735 decoys, 7a ``ms_run[2]:index=10162``
+       beyond 3,007 entries, 7b the first charge disagreement
+       (``ms_run[2]:index=238``), 7c the first row sharing an earlier row's
+       spectrum (``..._3_11460_3_2``, ``index=9``), 8a and 8b
+       ``UnrepresentableTest``'s PSM (``..._3_11800_3_1``). Computed by
+       ``scratch/p16/u5c/bin/pdvsim.py``, which first gave every old string
+       from the old files
+     - moved
    * - ``scripts/verify-param-gates.sh``
      - ``CORPUS_SPECTRA`` and ``CORPUS_PROTEOME``
      - path
@@ -1776,11 +1968,18 @@ Each lists the scratch files it needs and stops when one is missing.
      - path
    * - ``scripts/verify-test-gates.sh``, ``scripts/verify-workflow-gates.sh``
      - require ``scratch/fixture`` to exist; the first also requires Phase
-       00's Percolator outputs
+       00's Percolator outputs (five files of ``percolator-3.07.1``, by
+       name; it quotes none of their values)
      - path
    * - ``scripts/verify-results-gates.sh``
-     - Phase 00's Percolator outputs
-     - only if they are made again
+     - Phase 00's Percolator outputs; controls 7a and 7b quote ``lnrSp``'s
+       standard deviation and mean absolute weight. Moved 2026-11-27 (unit
+       5c) to the new weights' (``0.06219503374243174`` against
+       ``0.07617304860207008``; ``0.3606666666666667``), computed by
+       ``scratch/p16/u5c/bin/weights_injections.py``, which first gave the old
+       strings from the old file; 7b's rank (1, 21) and 7c's (``Charge1``, 18,
+       19) are unchanged
+     - moved
    * - ``scripts/verify-hardening-gates.sh``
      - the text of a CI stub it injects into
      - text
