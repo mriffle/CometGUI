@@ -818,7 +818,8 @@ class RealPercolatorRunTest {
                 IndependentTableCount.at(withLimelight3071.out().resolve("psms.tsv"), cutoff);
         System.out.printf(
                 Locale.ROOT,
-                "RealPercolatorRunTest finalise-results 3.07.1 target PSMs at 0.01: %s;"
+                "RealPercolatorRunTest finalise-results 3.07.1 target PSMs at 0.01 (rows of the"
+                        + " identified-only cut, a regression count, never a rate): %s;"
                         + " details %s%n",
                 psms,
                 RunEvidence.finished(
