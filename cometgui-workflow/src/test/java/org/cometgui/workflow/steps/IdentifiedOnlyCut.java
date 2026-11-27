@@ -35,17 +35,18 @@ import java.util.Set;
 
 /**
  * The cut of the committed fixture FASTA ({@code D-006}, {@code D-018}; {@code
- * docs/developer/test_fixtures.rst}) this module's tests of repeated PSM rows search: <strong>the
- * first {@value #RECORDS} records the accession list marks {@value #KEPT_AS} -- identified proteins
- * only, NOT FOR RATES.</strong>
+ * docs/developer/test_fixtures.rst}) this module's real-binary tests search, through {@link
+ * RealComet#subset} or directly: <strong>the first {@value #RECORDS} records the accession list
+ * marks {@value #KEPT_AS} -- identified proteins only, NOT FOR RATES.</strong>
  *
  * <p>Tier 1's ruling of 2026-11-26: a search of this cut may prove files, records, parsing, command
  * lines, parameters and counts pinned as regression values; never a rate of identification, a
  * q-value calibration, a comparison with the acceptance floors or a golden a user reads. A search
  * of identified proteins alone is the over-filtered search the fixture's acceptance check exists to
- * refuse. It is used here because it holds {@code P38159} and {@code Q96E39}, whose peptide Comet
- * lists twice for scan 11483 of {@code K562_3} with five results per spectrum (Phase 14's {@code
- * E5}), and because it is the cut unit 5a measured and the tools and parameter modules search.
+ * refuse. It is used here because it is the cut unit 5a measured and the tools and parameter
+ * modules search, and because it holds {@code P38159} and {@code Q96E39}, whose peptide Comet lists
+ * twice for scan 11483 of {@code K562_3} with five results per spectrum (Phase 14's {@code E5}), so
+ * the tests that convert at five results exercise the merge's leaving that row out.
  *
  * <p>The same few lines as {@code cometgui-tools}' {@code FixtureFasta} (test classes are not
  * published, design decision P8-1): the committed file is held to the SHA-256, size and record

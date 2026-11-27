@@ -53,9 +53,10 @@ import org.cometgui.provenance.json.JsonReader;
 import org.cometgui.provenance.json.JsonValue;
 
 /**
- * The real inputs of the real-binary tests, each staged from the gitignored {@code D-006} local
- * fixture and held to its SHA-256 (design decision P8-6). A missing or changed input FAILS the test
- * that needs it, naming how to refill it; nothing skips.
+ * The real inputs of the real-binary tests, each held to its SHA-256 (design decision P8-6): the
+ * binaries and the spectra staged from the gitignored {@code D-006} local fixture and mirror, the
+ * FASTA cut from the committed fixture. A missing or changed input FAILS the test that needs it,
+ * naming how to refill it; nothing skips.
  *
  * <ul>
  *   <li>The Comet binaries, from {@code scratch/phase05/artefacts}, held both to the SHA-256 {@code
@@ -63,8 +64,14 @@ import org.cometgui.provenance.json.JsonValue;
  *       manifest edited to match a different binary is noticed too.
  *   <li>The two K562 mzML of {@code scratch/fixture}, held to the hashes they were fetched by, and
  *       their LF-repaired private copies held to {@code a562f6e6...} and {@code 602aad75...}.
- *   <li>The UniProt proteome, held to its hash, and its first 1000 records held to the validation
- *       corpus's subset hash {@code 5005d961...}.
+ *   <li>{@link #subset}: {@link IdentifiedOnlyCut}, the first 500 records of the committed fixture
+ *       FASTA that its accession list marks {@code identified} -- <strong>identified proteins only,
+ *       NOT FOR RATES</strong> (tier 1's ruling of 2026-11-26): a search of it proves files,
+ *       records, parsing, command lines, parameters and counts pinned as regression values, never a
+ *       rate of identification, a q-value calibration, a comparison with the acceptance floors or a
+ *       golden a user reads. A test that needs a rate searches the whole committed FASTA.
+ *   <li>The whole UniProt proteome of {@code scratch/fixture}, held to its hash, for the one test
+ *       that needs a search long enough to cancel ({@link #proteome()}; Phase 16 part 5b).
  * </ul>
  *
  * <p>Phase 00's {@code .pep.xml}/{@code .pin} leftovers in {@code scratch/fixture} are never read
@@ -106,12 +113,12 @@ final class RealComet {
     static final String PROTEOME_SHA256 =
             "2329a517bec9bd7269f9ce3b9252d8b959ae98bc41405a945c2d6134b284d5a0";
 
-    static final String SUBSET_SHA256 =
-            "5005d9614b20f944915616201389cc7529d209a0f039278cae29cb356192558f";
-
-    /** The subset with a reversed {@code DECOY_} record after each record. */
+    /**
+     * {@link #subset} with a reversed {@code DECOY_} record after each record: 1,000 records, 500
+     * of them decoys, the first decoy {@code DECOY_sp|P22626|ROA2_HUMAN}.
+     */
     static final String DECOY_SHA256 =
-            "ff098f19bba637aa33a736a01ad59cf35911292c9fb7598324ed02a7d5b07a99";
+            "1030b29dd80c3d6248fba69cf05509aece28cde0da3a695bb0bc5e5480df3d77";
 
     static final BuildIdentity BUILD =
             BuildIdentity.of("0.1.0-test", "0".repeat(40), Instant.parse("2026-10-06T00:00:00Z"));
@@ -272,28 +279,28 @@ final class RealComet {
         return proteome;
     }
 
-    /** The proteome's first 1000 records, held to the corpus's subset hash. */
+    /**
+     * The FASTA these real-binary tests search: {@link IdentifiedOnlyCut}'s cut of the committed
+     * fixture FASTA, held to {@link IdentifiedOnlyCut#CUT_SHA256} after the committed file is held
+     * to its accession list's pins. <strong>Identified proteins only, NOT FOR RATES</strong>: a
+     * count from it is a regression value, never a measure of how well the search identifies.
+     *
+     * @param destination where the cut goes
+     * @return the destination
+     */
     static Path subset(Path destination) throws IOException {
-        String text = Files.readString(proteome(), StandardCharsets.ISO_8859_1);
-        int end = -1;
-        for (int record = 0; record < 1000; record++) {
-            end = text.indexOf("\n>", end + 1);
-            assertTrue(end > 0, "the proteome has fewer than 1000 records");
-        }
         Files.createDirectories(parentOf(destination));
-        Files.write(
-                destination, (text.substring(0, end) + "\n").getBytes(StandardCharsets.ISO_8859_1));
-        assertEquals(SUBSET_SHA256, sha256(destination), "the first 1000 records");
-        return destination;
+        return IdentifiedOnlyCut.cut(destination);
     }
 
-    /** The subset with a reversed {@code DECOY_} record after each record. */
+    /** {@link #subset} with a reversed {@code DECOY_} record after each record. */
     static Path decoySubset(Path destination) throws IOException {
         Path targets = subset(destination.resolveSibling("targets-for-decoys.fasta"));
         String text = Files.readString(targets, StandardCharsets.ISO_8859_1);
         Files.delete(targets);
         StringBuilder out = new StringBuilder();
-        for (String chunk : text.split(">", -1)) {
+        // A record begins where a line begins with '>': a '>' inside a header does not begin one.
+        for (String chunk : ("\n" + text).split("\n>", -1)) {
             if (chunk.isEmpty()) {
                 continue;
             }

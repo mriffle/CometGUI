@@ -111,11 +111,11 @@ class RealStepTest {
                     RunEvidence.listing(prepared.layout().cometOutputDirectory()));
             Map<String, String> validated =
                     RunEvidence.finished(prepared.layout(), EngineStep.VALIDATE_COMET_OUTPUTS);
-            RunEvidence.assertDetail(validated, "outputs.comet-01.targets", "3492");
-            RunEvidence.assertDetail(validated, "outputs.comet-01.decoys", "3497");
+            RunEvidence.assertDetail(validated, "outputs.comet-01.targets", "3478");
+            RunEvidence.assertDetail(validated, "outputs.comet-01.decoys", "3458");
             RunEvidence.assertDetail(validated, "outputs.comet-01.decoy-spectrum-queries", "728");
-            RunEvidence.assertDetail(validated, "outputs.comet-02.targets", "2829");
-            RunEvidence.assertDetail(validated, "outputs.comet-02.decoys", "2850");
+            RunEvidence.assertDetail(validated, "outputs.comet-02.targets", "2810");
+            RunEvidence.assertDetail(validated, "outputs.comet-02.decoys", "2803");
             RunEvidence.assertDetail(validated, "outputs.comet-02.decoy-spectrum-queries", "607");
             long decoyRecords =
                     RunEvidence.manifest(prepared.layout()).files().stream()
@@ -172,7 +172,7 @@ class RealStepTest {
             assertEquals(
                     "the PIN file "
                             + pin
-                            + " holds 1807 target rows and no decoy row (Label -1), so Percolator"
+                            + " holds 1942 target rows and no decoy row (Label -1), so Percolator"
                             + " would have no negative examples; the decoy configuration was"
                             + " decoy_search = 1 (Comet's internal decoys, concatenated),"
                             + " decoy_prefix = \"DECOY_\"",
@@ -259,7 +259,25 @@ class RealStepTest {
             assertEquals(StepState.SUCCEEDED, retry.states().get(EngineStep.RUN_COMET));
             assertEquals(StepState.SUCCEEDED, retry.states().get(EngineStep.MERGE_PIN));
             assertEquals(4, project.runner().launchesOf(staged.comet()).size());
-            assertEquals(6472, RunEvidence.pinRows(merged));
+            List<Path> pins =
+                    List.of(
+                            prepared.layout().pinFile("k562_3"),
+                            prepared.layout().pinFile("k562_4"));
+            List<String> repeats = RepeatedPinRows.in(pins);
+            assertEquals(
+                    List.of("k562_3_11483_2_3 repeats k562_3_11483_2_1"),
+                    repeats,
+                    "the one row Comet repeats on the identified-only cut, found here");
+            assertEquals(
+                    repeats,
+                    RunEvidence.recordedRepeats(prepared.layout()),
+                    "the rows the retry's merge recorded as left out");
+            assertEquals(3543, RunEvidence.pinRows(pins.get(0)));
+            assertEquals(2906, RunEvidence.pinRows(pins.get(1)));
+            assertEquals(
+                    3543 + 2906 - repeats.size(),
+                    RunEvidence.pinRows(merged),
+                    "the per-file rows less the repeats (revision 22)");
             assertEquals(1, RunEvidence.headerLines(merged));
             assertEquals(mergedBefore, RealComet.sha256(merged), "merged again, identically");
             assertEquals(pinBefore, RealComet.sha256(pin), "searched again, identically");
@@ -314,7 +332,7 @@ class RealStepTest {
             assertEquals(
                     "the PIN file "
                             + prepared.layout().pinFile("k562_3")
-                            + " holds 118 target rows and no decoy row (Label -1), so Percolator"
+                            + " holds 523 target rows and no decoy row (Label -1), so Percolator"
                             + " would have no negative examples; the decoy configuration was"
                             + " decoy_search = 1 (Comet's internal decoys, concatenated),"
                             + " decoy_prefix = \"DECOY_\"",

@@ -178,7 +178,7 @@ class RealChangedInputTest {
                     StandardCharsets.US_ASCII,
                     StandardOpenOption.APPEND);
             assertRefusedAndOffered(
-                    searched, searched.fasta(), "fasta", RealComet.SUBSET_SHA256, "database");
+                    searched, searched.fasta(), "fasta", IdentifiedOnlyCut.CUT_SHA256, "database");
         }
     }
 }

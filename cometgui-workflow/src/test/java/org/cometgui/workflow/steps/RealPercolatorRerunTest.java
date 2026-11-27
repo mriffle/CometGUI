@@ -72,13 +72,14 @@ import org.junit.jupiter.api.io.TempDir;
  * against REAL runs through the real engine and the real process service.
  *
  * <p>The scientist's case, as the specification's <em>Stage reruns</em> tells it: a real Comet
- * 2026.03.0 search of the two K562 mzML and the proteome's first 1000 records ({@code decoy_search
- * = 1}, {@code num_threads = 4}), rescored by Percolator 3.09 with Limelight conversion
- * <em>disabled</em> -- the resolved default then. Limelight is then wanted, which needs pout XML,
- * which 3.09 cannot write; the rerun with 3.07.1 and Limelight enabled must make a second run that
- * runs only Percolator, from the first run's preserved merged PIN, and leave the first run exactly
- * as it was. Every build's capabilities are the real probe's verdict, run here; every binary is
- * held to its SHA-256 first ({@link RealPercolator}, {@link RealComet}); a missing fixture fails.
+ * 2026.03.0 search of the two K562 mzML and the identified-only cut of the committed fixture FASTA
+ * ({@link RealComet#subset}, not for rates; {@code decoy_search = 1}, {@code num_threads = 4}),
+ * rescored by Percolator 3.09 with Limelight conversion <em>disabled</em> -- the resolved default
+ * then. Limelight is then wanted, which needs pout XML, which 3.09 cannot write; the rerun with
+ * 3.07.1 and Limelight enabled must make a second run that runs only Percolator, from the first
+ * run's preserved merged PIN, and leave the first run exactly as it was. Every build's capabilities
+ * are the real probe's verdict, run here; every binary is held to its SHA-256 first ({@link
+ * RealPercolator}, {@link RealComet}); a missing fixture fails.
  *
  * <p>Everything asserted is read back from disk -- {@code run.json} through the run store, {@code
  * provenance.json} through {@code ManifestReader}, every file hashed here -- and every expected

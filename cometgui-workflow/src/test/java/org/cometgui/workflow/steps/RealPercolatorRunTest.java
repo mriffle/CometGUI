@@ -81,8 +81,9 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Phase 09 exit gate items 1, 2, 4 (provenance half), 5, 7 and 9, and {@code AC-RES-06}, {@code
  * AC-RES-07} and {@code AC-PRV-10}, against REAL runs through the real engine and the real process
- * service: Comet 2026.03.0 on the two K562 mzML and the proteome's first 1000 records ({@code
- * decoy_search = 1}, {@code num_threads = 4}), then Percolator.
+ * service: Comet 2026.03.0 on the two K562 mzML and the identified-only cut of the committed
+ * fixture FASTA ({@link RealComet#subset}, not for rates; {@code decoy_search = 1}, {@code
+ * num_threads = 4}), then Percolator.
  *
  * <p>Four runs share one project: 3.07.1 with Limelight conversion enabled (the resolved default
  * over {3.09 local, 3.07.1 managed}); 3.09 with Limelight disabled (the resolved default then);
@@ -100,6 +101,10 @@ import org.junit.jupiter.api.io.TempDir;
                 "only the linux/x86-64 Comet and Percolator binaries have ever been executed in"
                         + " this project")
 class RealPercolatorRunTest {
+
+    /** The one row Comet 2026.03.0 repeats on the identified-only cut: scan 11483, charge 2. */
+    private static final List<String> CUT_REPEATS =
+            List.of("k562_3_11483_2_3 repeats k562_3_11483_2_1");
 
     @TempDir private static Path scratch;
 
@@ -439,16 +444,27 @@ class RealPercolatorRunTest {
         Path merged = ran.prepared().layout().mergedPinFile();
         long targets = pinRows(merged, "1");
         long decoys = pinRows(merged, "-1");
-        assertEquals(3285, targets, "1807 + 1478 target rows in the merged PIN");
-        assertEquals(3187, decoys, "1747 + 1440 decoy rows in the merged PIN");
+        List<Path> pins =
+                List.of(
+                        ran.prepared().layout().pinFile("k562_3"),
+                        ran.prepared().layout().pinFile("k562_4"));
+        // Revision 22: the one row Comet repeats on the identified-only cut is a target row; the
+        // merge leaves it out and records it, found again here.
+        assertEquals(List.of(), RepeatedPinRows.atTwoCharges(pins), "outside the ruling");
+        assertEquals(CUT_REPEATS, RepeatedPinRows.in(pins), "the repeats, found here");
+        assertEquals(CUT_REPEATS, RunEvidence.recordedRepeats(ran.prepared().layout()));
+        assertEquals(1942 + 1578, pinRows(pins.get(0), "1") + pinRows(pins.get(1), "1"));
+        assertEquals(1601 + 1328, pinRows(pins.get(0), "-1") + pinRows(pins.get(1), "-1"));
+        assertEquals(1942 + 1578 - 1, targets, "the per-file target rows less the target repeat");
+        assertEquals(1601 + 1328, decoys, "the per-file decoy rows: no decoy repeats");
         long[] psms = tableCounts(out.resolve("psms.tsv"));
         long[] peptides = tableCounts(out.resolve("peptides.tsv"));
         long[] decoyPsms = tableCounts(out.resolve("decoy-psms.tsv"));
         long[] decoyPeptides = tableCounts(out.resolve("decoy-peptides.tsv"));
         assertEquals(targets, psms[0], "one PSM row per target PIN row");
         assertEquals(decoys, decoyPsms[0], "one decoy PSM row per decoy PIN row");
-        assertEquals(2482, peptides[0]);
-        assertEquals(2399, decoyPeptides[0]);
+        assertEquals(2461, peptides[0]);
+        assertEquals(2217, decoyPeptides[0]);
         Map<String, String> parsed =
                 RunEvidence.finished(ran.prepared().layout(), EngineStep.PARSE_PERCOLATOR);
         RunEvidence.assertDetail(parsed, "tables.percolator-psms.rows", Long.toString(psms[0]));
@@ -472,8 +488,8 @@ class RealPercolatorRunTest {
                 parsed, "pout.namespace", "http://per-colator.com/percolator_out/15");
         Map<String, String> ran2 =
                 RunEvidence.finished(ran.prepared().layout(), EngineStep.RUN_PERCOLATOR);
-        RunEvidence.assertDetail(ran2, "pin.targets", "3285");
-        RunEvidence.assertDetail(ran2, "pin.decoys", "3187");
+        RunEvidence.assertDetail(ran2, "pin.targets", "3519");
+        RunEvidence.assertDetail(ran2, "pin.decoys", "2929");
 
         List<String> argv = ran.recordedArgv();
         int x = argv.indexOf("-X");
@@ -604,8 +620,8 @@ class RealPercolatorRunTest {
                 settings.get(PercolatorProvenance.POUT_XML));
         Map<String, String> parsed =
                 RunEvidence.finished(ran.prepared().layout(), EngineStep.PARSE_PERCOLATOR);
-        RunEvidence.assertDetail(parsed, "tables.percolator-psms.rows", "3285");
-        RunEvidence.assertDetail(parsed, "tables.percolator-decoy-psms.rows", "3187");
+        RunEvidence.assertDetail(parsed, "tables.percolator-psms.rows", "3519");
+        RunEvidence.assertDetail(parsed, "tables.percolator-decoy-psms.rows", "2929");
         RunEvidence.assertDetail(parsed, "weights.splits", "3");
         RunEvidence.assertDetail(parsed, "pout.status", "not requested");
         System.out.printf(Locale.ROOT, "RealPercolatorRunTest 3.09 recorded argv %s%n", argv);
@@ -716,13 +732,12 @@ class RealPercolatorRunTest {
     }
 
     /**
-     * {@code finalise-results} in the four real runs. Measured on 2026-10-09: this search -- the
-     * two K562 files against only the proteome's first 1000 records -- leaves no row of any table
-     * at or below 0.01 (the smallest q-value of the target PSMs is 0.018648, of the target peptides
-     * 0.0274), so at the default filters every real table counts 0 passing and every row failing.
-     * The comparison with the independent count still catches swapped categories and a cutoff of
-     * 0.0187 or above, but it cannot tell 0.01 from a smaller cutoff; {@code FinaliseResultsTest}'s
-     * hand-typed table, with rows at 0, 0.005, 0.01 and 0.0100001, is what does.
+     * {@code finalise-results} in the four real runs. The search is of the identified-only cut, so
+     * its tables hold rows on both sides of 0.01: the comparison with the independent count checks
+     * passing and failing rows alike. It is a check of how the tables are read and split, never a
+     * rate -- the cut holds only proteins these spectra identify. {@code FinaliseResultsTest}'s
+     * hand-typed table, with rows at 0, 0.005, 0.01 and 0.0100001, is what tells 0.01 from a nearby
+     * cutoff.
      */
     @Test
     @DisplayName(
@@ -985,19 +1000,20 @@ class RealPercolatorRunTest {
         List<Path> pins = List.of(past.layout().pinFile("k562_3"), past.layout().pinFile("k562_4"));
         List<String> repeats = RepeatedPinRows.in(pins);
         assertEquals(
-                198,
+                523 + 380,
                 pinRows(pins.get(0), "1") + pinRows(pins.get(1), "1"),
                 "the per-file PINs' target rows");
-        // Revision 22: Comet 2026.02.2 lists one target candidate twice in this search; the
-        // merge leaves the second out and records it, found again here.
-        assertEquals(1, repeats.size(), () -> "the repeats, found here: " + repeats);
+        // Revision 22: on the identified-only cut Comet 2026.02.2's index search lists no
+        // candidate twice (measured 2026-11-27 here and by unit 5a's awk count of the PINs Comet
+        // wrote run directly); the merge records none, and leaves out nothing.
+        assertEquals(List.of(), repeats, "the repeats, found here");
         assertEquals(repeats, RunEvidence.recordedRepeats(past.layout()));
         assertEquals(0, pinRows(merged, "-1"));
-        assertEquals(197, pinRows(merged, "1"));
+        assertEquals(523 + 380 - repeats.size(), pinRows(merged, "1"));
         assertEquals(
                 "Percolator was not started: the PIN file "
                         + merged
-                        + " holds 197 target rows and no decoy row (Label -1), so Percolator"
+                        + " holds 903 target rows and no decoy row (Label -1), so Percolator"
                         + " would have no negative examples; the decoy configuration was"
                         + " decoy_search = 1 (Comet's internal decoys, concatenated),"
                         + " decoy_prefix = \"DECOY_\"",

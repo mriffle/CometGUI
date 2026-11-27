@@ -70,9 +70,10 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * No PSM identifier of a run holds the run directory (Phase 16 unit 3b), and a run made before that
  * was so still works -- against REAL runs through the real engine and the real process service: the
- * two K562 mzML and the proteome's first 1000 records ({@code decoy_search = 1}), each pinned Comet
- * release (2026.03.0 and 2026.02.2), then Percolator 3.07.1 with Limelight conversion enabled, so
- * the run writes Percolator's four tables and its XML.
+ * two K562 mzML and the identified-only cut of the committed fixture FASTA ({@link
+ * RealComet#subset}, not for rates; {@code decoy_search = 1}), each pinned Comet release (2026.03.0
+ * and 2026.02.2), then Percolator 3.07.1 with Limelight conversion enabled, so the run writes
+ * Percolator's four tables and its XML.
  *
  * <h2>The runs</h2>
  *
@@ -101,6 +102,10 @@ import org.junit.jupiter.api.io.TempDir;
 class RealIdentifiersTest {
 
     private static final List<String> BASES = List.of("k562_3", "k562_4");
+
+    /** The one row each pinned Comet repeats on the identified-only cut: scan 11483, charge 2. */
+    private static final List<String> REPEATS =
+            List.of("k562_3_11483_2_3 repeats k562_3_11483_2_1");
 
     private static final List<String> TABLES =
             List.of("psms.tsv", "peptides.tsv", "decoy-psms.tsv", "decoy-peptides.tsv");
@@ -213,7 +218,7 @@ class RealIdentifiersTest {
                 () -> assertEquals(repeats, RunEvidence.recordedRepeats(layout), "recorded"),
                 () ->
                         assertEquals(
-                                3554 + 2918 - repeats.size(),
+                                3543 + 2906 - repeats.size(),
                                 RunIdentifiers.assertIds(layout.mergedPinFile(), BASES),
                                 "the merged PIN: the per-file rows less the repeats"));
         assertNoIdentifierHoldsADirectory(ran);
@@ -230,12 +235,12 @@ class RealIdentifiersTest {
         assertAll(
                 () ->
                         assertEquals(
-                                3554,
+                                3543,
                                 RunIdentifiers.assertIds(
                                         layout.pinFile("k562_3"), List.of("k562_3"))),
                 () ->
                         assertEquals(
-                                2918,
+                                2906,
                                 RunIdentifiers.assertIds(
                                         layout.pinFile("k562_4"), List.of("k562_4"))),
                 () -> assertTrue(RunIdentifiers.assertIds(ran.percolator("psms.tsv"), BASES) > 0),
@@ -273,22 +278,17 @@ class RealIdentifiersTest {
                     + " every PSMId of the four tables and every psm_id of pout.xml is"
                     + " <base>_<scan>_<charge>_<rank> -- no path separator, no run directory")
     void noIdentifierHoldsADirectoryWithTheNewerComet() throws IOException {
-        assertNoIdentifierHoldsADirectory(newer, List.of());
+        // Both pinned releases list one target candidate twice on the identified-only cut
+        // (measured 2026-11-27 by this test's own count and by unit 5a's awk count of the PINs
+        // Comet wrote run directly); the merge leaves out the second (revision 22).
+        assertNoIdentifierHoldsADirectory(newer, REPEATS);
     }
 
     @Test
     @DisplayName(
             "Comet 2026.02.2 and Percolator 3.07.1: the same, with the other pinned Comet release")
     void noIdentifierHoldsADirectoryWithTheOlderComet() throws IOException {
-        // Comet 2026.02.2 lists three decoy candidates twice on this input (measured 2026-11-26,
-        // both by this test's own count and by scratch/p16/u4d/dups.py on unit 5a's merged PIN);
-        // the merge leaves out the second of each (revision 22).
-        assertNoIdentifierHoldsADirectory(
-                older,
-                List.of(
-                        "k562_3_11705_3_2 repeats k562_3_11705_3_1",
-                        "k562_4_10165_4_2 repeats k562_4_10165_4_1",
-                        "k562_4_10513_3_2 repeats k562_4_10513_3_1"));
+        assertNoIdentifierHoldsADirectory(older, REPEATS);
     }
 
     @Test

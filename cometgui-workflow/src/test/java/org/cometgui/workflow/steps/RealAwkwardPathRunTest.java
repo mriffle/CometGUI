@@ -58,11 +58,12 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>The project, both spectrum files, the database and both executables live under names with
  * spaces, accented Latin, a CJK segment and a circled digit. The run must succeed end to end, the
  * Comet outputs take the files' own natural base names, the merged PIN holds the summed rows of its
- * two sources (counted here), Percolator writes one PSM row per target row of it, and the record
- * names every input by its exact path. <strong>This class fails, never skips, when the JVM's file
- * name encoding is not UTF-8</strong>: in that state the JVM cannot spell these names at all, and a
- * skipped test is a check that cannot go red. The module's surefire fork is given {@code
- * LANG=C.UTF-8} for exactly that reason, as {@code cometgui-process}'s is.
+ * two sources less the rows Comet repeats (both counted here), Percolator writes one PSM row per
+ * target row of it, and the record names every input by its exact path. <strong>This class fails,
+ * never skips, when the JVM's file name encoding is not UTF-8</strong>: in that state the JVM
+ * cannot spell these names at all, and a skipped test is a check that cannot go red. The module's
+ * surefire fork is given {@code LANG=C.UTF-8} for exactly that reason, as {@code
+ * cometgui-process}'s is.
  *
  * <h2>Long paths, and the limits measured on this Comet</h2>
  *
@@ -84,8 +85,9 @@ import org.junit.jupiter.api.io.TempDir;
  * host and is not claimed.
  *
  * <p>Files read outside this module: {@code scratch/phase05/artefacts} (both binaries), {@code
- * scratch/fixture} (both K562 mzML and the proteome), and {@code manifests/tools.json}, as {@link
- * RealComet} and {@link RealPercolator} document.
+ * scratch/fixture} (both K562 mzML), the committed fixture FASTA's identified-only cut ({@link
+ * RealComet#subset}, not for rates) and {@code manifests/tools.json}, as {@link RealComet} and
+ * {@link RealPercolator} document.
  */
 @EnabledOnOs(
         value = OS.LINUX,
@@ -239,7 +241,12 @@ class RealAwkwardPathRunTest {
                                 second,
                                 RunIdentifiers.assertIds(
                                         out.resolve(bases.get(1) + ".pin"), List.of(bases.get(1)))),
-                () -> assertEquals(first + second, RunIdentifiers.assertIds(merged, bases)),
+                () ->
+                        assertEquals(
+                                first + second - repeats.size(),
+                                RunIdentifiers.assertIds(merged, bases),
+                                "every identifier of the merged PIN: the summed rows less the"
+                                        + " repeats"),
                 () -> assertEquals(dataRows(psms), RunIdentifiers.assertIds(psms, bases)),
                 () -> RunIdentifiers.assertIds(percolator.resolve("peptides.tsv"), bases),
                 () -> RunIdentifiers.assertIds(percolator.resolve("decoy-psms.tsv"), bases),

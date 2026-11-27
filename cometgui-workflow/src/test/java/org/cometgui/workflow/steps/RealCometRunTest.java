@@ -69,7 +69,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Phase 08 exit gate items 1, 2, 3 (rows), 6 (integration half) and 9, against ONE real Comet
  * 2026.03.0 run through the engine: the two K562 spectrum files from an input directory proven
- * read-only, the proteome's first 1000 records, {@code decoy_search = 1}, {@code num_threads = 4}.
+ * read-only, the identified-only cut of the committed fixture FASTA ({@link RealComet#subset}, not
+ * for rates), {@code decoy_search = 1}, {@code num_threads = 4}.
  *
  * <p>Everything asserted is read back from disk -- the run directory, {@code events.log} through
  * the event-log reader, {@code provenance.json} through {@code ManifestReader} -- and every
@@ -118,6 +119,13 @@ class RealCometRunTest {
     private static Map<String, String> after;
 
     private static long searchMillis;
+
+    /**
+     * The one row Comet 2026.03.0 repeats on the identified-only cut ({@code R-CMT-06}, revision
+     * 22): scan 11483 of K562_3 at charge 2, rank 3 repeating rank 1.
+     */
+    private static final List<String> REPEATS =
+            List.of("k562_3_11483_2_3 repeats k562_3_11483_2_1");
 
     @BeforeAll
     static void runTheRealSearch()
@@ -232,11 +240,11 @@ class RealCometRunTest {
                 RunEvidence.finished(layout(), EngineStep.VALIDATE_COMET_OUTPUTS);
         RunEvidence.assertDetail(validated, "state", "succeeded");
         RunEvidence.assertDetail(validated, "outputs.comet-01.spectrum-queries", "728");
-        RunEvidence.assertDetail(validated, "outputs.comet-01.targets", "1807");
-        RunEvidence.assertDetail(validated, "outputs.comet-01.decoys", "1747");
+        RunEvidence.assertDetail(validated, "outputs.comet-01.targets", "1942");
+        RunEvidence.assertDetail(validated, "outputs.comet-01.decoys", "1601");
         RunEvidence.assertDetail(validated, "outputs.comet-02.spectrum-queries", "607");
-        RunEvidence.assertDetail(validated, "outputs.comet-02.targets", "1478");
-        RunEvidence.assertDetail(validated, "outputs.comet-02.decoys", "1440");
+        RunEvidence.assertDetail(validated, "outputs.comet-02.targets", "1578");
+        RunEvidence.assertDetail(validated, "outputs.comet-02.decoys", "1328");
         assertTrue(Files.isRegularFile(layout().mergedPinFile()));
         assertEquals(List.of("comet.params"), RunEvidence.listing(layout().parametersDirectory()));
         assertEquals(
@@ -257,10 +265,10 @@ class RealCometRunTest {
             "every SpecId of both real PINs and of the merged PIN is <base>_<scan>_<charge>_<rank>:"
                     + " no path separator, nothing of the run directory")
     void specIdsHoldNoDirectory() throws IOException {
-        assertEquals(3554, RunIdentifiers.assertIds(layout().pinFile("k562_3"), List.of("k562_3")));
-        assertEquals(2918, RunIdentifiers.assertIds(layout().pinFile("k562_4"), List.of("k562_4")));
+        assertEquals(3543, RunIdentifiers.assertIds(layout().pinFile("k562_3"), List.of("k562_3")));
+        assertEquals(2906, RunIdentifiers.assertIds(layout().pinFile("k562_4"), List.of("k562_4")));
         assertEquals(
-                6472,
+                3543 + 2906 - REPEATS.size(),
                 RunIdentifiers.assertIds(layout().mergedPinFile(), List.of("k562_3", "k562_4")));
         assertEquals(
                 "k562_3_11188_2_1", RunIdentifiers.firstColumn(layout().pinFile("k562_3")).get(0));
@@ -302,15 +310,20 @@ class RealCometRunTest {
 
     @Test
     @DisplayName(
-            "gate 3: the merged real PIN has exactly one header and 3554 + 2918 = 6472 data rows,"
-                    + " none of them a repeat, and the merge is recorded in its stage.finished"
+            "gate 3: the merged real PIN has exactly one header and 3543 + 2906 - 1 = 6448 data"
+                    + " rows -- the per-file rows less the one row Comet repeats, found here and"
+                    + " recorded as left out -- and the merge is recorded in its stage.finished"
                     + " event")
     void gate3MergedPinHasOneHeaderAndTheSummedRows() throws IOException {
         Path merged = layout().mergedPinFile();
         assertEquals(1, RunEvidence.headerLines(merged));
-        assertEquals(3554, RunEvidence.pinRows(layout().pinFile("k562_3")));
-        assertEquals(2918, RunEvidence.pinRows(layout().pinFile("k562_4")));
-        assertEquals(6472, RunEvidence.pinRows(merged));
+        List<Path> pins = List.of(layout().pinFile("k562_3"), layout().pinFile("k562_4"));
+        assertEquals(List.of(), RepeatedPinRows.atTwoCharges(pins), "outside the ruling");
+        assertEquals(REPEATS, RepeatedPinRows.in(pins), "the repeats, found here");
+        assertEquals(REPEATS, RunEvidence.recordedRepeats(layout()), "the repeats, recorded");
+        assertEquals(3543, RunEvidence.pinRows(layout().pinFile("k562_3")));
+        assertEquals(2906, RunEvidence.pinRows(layout().pinFile("k562_4")));
+        assertEquals(3543 + 2906 - REPEATS.size(), RunEvidence.pinRows(merged));
         assertEquals(
                 Files.readAllLines(layout().pinFile("k562_3"), StandardCharsets.ISO_8859_1).get(0),
                 Files.readAllLines(merged, StandardCharsets.ISO_8859_1).get(0));
@@ -319,18 +332,12 @@ class RealCometRunTest {
         RunEvidence.assertDetail(merge, "state", "succeeded");
         RunEvidence.assertDetail(
                 merge, "merge.input-01.file", layout().pinFile("k562_3").toString());
-        RunEvidence.assertDetail(merge, "merge.input-01.rows", "3554");
+        RunEvidence.assertDetail(merge, "merge.input-01.rows", "3543");
         RunEvidence.assertDetail(
                 merge, "merge.input-02.file", layout().pinFile("k562_4").toString());
-        RunEvidence.assertDetail(merge, "merge.input-02.rows", "2918");
-        RunEvidence.assertDetail(merge, "merge.total-rows", "6472");
-        // Revision 22: this input holds no repeated row, found here, and the merge records zero.
-        assertEquals(
-                List.of(),
-                RepeatedPinRows.in(
-                        List.of(layout().pinFile("k562_3"), layout().pinFile("k562_4"))));
-        assertEquals(List.of(), RunEvidence.recordedRepeats(layout()));
-        RunEvidence.assertDetail(merge, RepeatedRows.DROPPED_ROWS, "0");
+        RunEvidence.assertDetail(merge, "merge.input-02.rows", "2906");
+        RunEvidence.assertDetail(merge, "merge.total-rows", "6448");
+        RunEvidence.assertDetail(merge, RepeatedRows.DROPPED_ROWS, "1");
         RunEvidence.assertDetail(merge, "merge.output", merged.toString());
         RunEvidence.assertDetail(merge, "merge.sha256", RealComet.sha256(merged));
     }

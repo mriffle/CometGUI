@@ -125,7 +125,7 @@ class RealDecoyBlockTest {
                 "the run cannot start:\n- [decoy.none_anywhere] decoy_search = 0 (no internal"
                         + " decoys) and "
                         + targets
-                        + " holds no entry whose accession begins with DECOY_ (0 of 1000"
+                        + " holds no entry whose accession begins with DECOY_ (0 of 500"
                         + " records): Percolator would have no negative examples; set decoy_search"
                         + " to 1 or 2 so that Comet makes decoys, or choose a FASTA whose decoys"
                         + " begin with DECOY_");
@@ -139,8 +139,8 @@ class RealDecoyBlockTest {
         String doubled =
                 " and "
                         + decoys
-                        + " already holds 1000 entries whose accession begins with DECOY_ (1000"
-                        + " of 2000 records; the first is DECOY_sp|A0A075B6H9|LV469_HUMAN): Comet"
+                        + " already holds 500 entries whose accession begins with DECOY_ (500"
+                        + " of 1000 records; the first is DECOY_sp|P22626|ROA2_HUMAN): Comet"
                         + " would make decoys of those decoys too, so decoys would be counted"
                         + " twice; set decoy_search to 0 to use the FASTA's own decoys, or choose a"
                         + " FASTA of targets only";
@@ -196,7 +196,7 @@ class RealDecoyBlockTest {
                 "the run cannot start:\n- [decoy.double_decoys] decoy_search = 1 (Comet's internal"
                         + " decoys, concatenated) and "
                         + changing
-                        + " already holds 1 entry whose accession begins with DECOY_ (1 of 1001"
+                        + " already holds 1 entry whose accession begins with DECOY_ (1 of 501"
                         + " records; the first is DECOY_sp|P00000|LATE_DECOY): Comet would make"
                         + " decoys of those decoys too, so decoys would be counted twice; set"
                         + " decoy_search to 0 to use the FASTA's own decoys, or choose a FASTA of"

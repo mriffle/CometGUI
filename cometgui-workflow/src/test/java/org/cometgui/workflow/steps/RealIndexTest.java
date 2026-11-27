@@ -164,10 +164,10 @@ class RealIndexTest {
             // Measured: a fragment-ion index search finds far fewer PSMs than the FASTA search.
             Map<String, String> validated =
                     RunEvidence.finished(first.layout(), EngineStep.VALIDATE_COMET_OUTPUTS);
-            RunEvidence.assertDetail(validated, "outputs.comet-01.targets", "118");
-            RunEvidence.assertDetail(validated, "outputs.comet-01.decoys", "96");
-            RunEvidence.assertDetail(validated, "outputs.comet-02.targets", "80");
-            RunEvidence.assertDetail(validated, "outputs.comet-02.decoys", "48");
+            RunEvidence.assertDetail(validated, "outputs.comet-01.targets", "523");
+            RunEvidence.assertDetail(validated, "outputs.comet-01.decoys", "84");
+            RunEvidence.assertDetail(validated, "outputs.comet-02.targets", "379");
+            RunEvidence.assertDetail(validated, "outputs.comet-02.decoys", "50");
             ProvenanceManifest manifest = RunEvidence.manifest(first.layout());
             List<ToolRecord> tools = RunEvidence.tools(manifest, CometWorkflow.TOOL_NAME);
             assertEquals(
@@ -238,7 +238,7 @@ class RealIndexTest {
         // A peptide index, so index_search_type = 0: Comet 2026.02.2's default 1 asks for a
         // fragment-ion index, which the index rules rightly call a contradiction. (A fragment-ion
         // v4 index built with decoy_search = 1 is no use here: measured, Comet 2026.02.2's
-        // search of it writes 118 target rows and no decoy row, which R-DEC-04 refuses.)
+        // search of it writes 523 target rows and no decoy row, which R-DEC-04 refuses.)
         CometParameters olderModel =
                 RealComet.model(RealComet.OLDER, fasta, DecoySource.COMET_INTERNAL_CONCATENATED, 4)
                         .withText("index_search_type", "0", ValueOrigin.USER);
@@ -322,8 +322,8 @@ class RealIndexTest {
             assertEquals(DatabaseDelivery.PARAMETER_FILE, identity.databaseDelivery());
             Map<String, String> validated =
                     RunEvidence.finished(accepted.layout(), EngineStep.VALIDATE_COMET_OUTPUTS);
-            RunEvidence.assertDetail(validated, "outputs.comet-01.targets", "1807");
-            RunEvidence.assertDetail(validated, "outputs.comet-01.decoys", "1747");
+            RunEvidence.assertDetail(validated, "outputs.comet-01.targets", "1942");
+            RunEvidence.assertDetail(validated, "outputs.comet-01.decoys", "1601");
         }
     }
 

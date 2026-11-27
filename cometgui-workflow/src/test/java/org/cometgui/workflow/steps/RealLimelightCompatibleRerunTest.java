@@ -100,16 +100,17 @@ import org.xml.sax.SAXException;
  * against REAL runs through the real engine, the real process service and the real converter: the
  * specification's <em>Second E2E scenario</em> below the interface.
  *
- * <p>A real Comet 2026.03.0 search of the two K562 mzML and the proteome's first 1000 records,
- * rescored by Percolator 3.09 -- the registered local binary {@code scratch/percolator/3.09}, the
- * only way 3.09 runs on Linux -- with Limelight conversion <em>enabled</em>. 3.09 cannot write pout
- * XML, so: the run's compatibility, read from its own record, says it is not convertible and why,
- * and offers the compatible rerun labelled with the version Phase 09's resolution returns here
- * (3.07.1, managed); a conversion of it is refused before any process starts; the rerun is invoked
- * through Phase 09's one path ({@link PercolatorRerun}, via {@link
- * PercolatorRerun#compatibleChoice}); the derived run's Percolator is 3.07.1 and wrote pout XML;
- * and its conversion through {@link LimelightConversions} -- the REAL pinned converter v2.8.1 -- is
- * a valid Limelight XML holding every target PSM of the derived run's own table.
+ * <p>A real Comet 2026.03.0 search of the two K562 mzML and the identified-only cut of the
+ * committed fixture FASTA ({@link RealComet#subset}, not for rates), rescored by Percolator 3.09 --
+ * the registered local binary {@code scratch/percolator/3.09}, the only way 3.09 runs on Linux --
+ * with Limelight conversion <em>enabled</em>. 3.09 cannot write pout XML, so: the run's
+ * compatibility, read from its own record, says it is not convertible and why, and offers the
+ * compatible rerun labelled with the version Phase 09's resolution returns here (3.07.1, managed);
+ * a conversion of it is refused before any process starts; the rerun is invoked through Phase 09's
+ * one path ({@link PercolatorRerun}, via {@link PercolatorRerun#compatibleChoice}); the derived
+ * run's Percolator is 3.07.1 and wrote pout XML; and its conversion through {@link
+ * LimelightConversions} -- the REAL pinned converter v2.8.1 -- is a valid Limelight XML holding
+ * every target PSM of the derived run's own table.
  *
  * <p>Everything is judged here: the Limelight XML against the {@code limelight-xml.xsd} read out of
  * the pinned JAR by this test, its {@code psm} elements counted by this test's own StAX reader, the

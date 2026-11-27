@@ -80,7 +80,6 @@ import org.cometgui.workflow.limelight.LimelightConversions;
 import org.cometgui.workflow.limelight.LimelightConverted;
 import org.cometgui.workflow.limelight.LimelightProvisioning;
 import org.cometgui.workflow.limelight.LimelightReadiness;
-import org.cometgui.workflow.state.EngineStep;
 import org.cometgui.workflow.storage.LimelightSettings;
 import org.cometgui.workflow.storage.LimelightSettingsStore;
 import org.junit.jupiter.api.AfterAll;
@@ -94,10 +93,11 @@ import org.xml.sax.SAXException;
 
 /**
  * Phase 12 gate item 1 and {@code AC-LL-02}, and gate item 5's model half, against a REAL CometGUI
- * run: Comet 2026.03.0 on the two K562 mzML and the proteome's first 1000 records ({@code
- * decoy_search = 1}), then Percolator 3.07.1 with Limelight conversion enabled, through the real
- * engine and the real process service -- the inputs of {@code RealPercolatorRunTest} -- then the
- * REAL pinned converter v2.8.1 through {@link LimelightConversions}, twice.
+ * run: Comet 2026.03.0 on the two K562 mzML and the identified-only cut of the committed fixture
+ * FASTA ({@link RealComet#subset}, not for rates; {@code decoy_search = 1}), then Percolator 3.07.1
+ * with Limelight conversion enabled, through the real engine and the real process service -- the
+ * inputs of {@code RealPercolatorRunTest} -- then the REAL pinned converter v2.8.1 through {@link
+ * LimelightConversions}, twice.
  *
  * <p>Everything asserted is computed here independently: the Limelight XML is validated by this
  * test against the {@code limelight-xml.xsd} it reads out of the pinned JAR itself; its {@code psm}
@@ -388,9 +388,9 @@ class RealLimelightConversionTest {
     @DisplayName(
             "gate 1, AC-LL-02: the real run's real conversion is a valid Limelight XML holding"
                     + " every target PSM of the run's own table, checksummed into provenance with"
-                    + " this test's own MD5 and SHA-256, -q 0.01 and -d <run>/outputs/comet; the"
-                    + " run's PSM ids hold no directory, so the converter is given the run's own"
-                    + " Percolator XML")
+                    + " this test's own MD5 and SHA-256, -q 0.01 and -d <run>/inputs/pepxml (the"
+                    + " merge's copies without the one row Comet repeats); the run's PSM ids hold"
+                    + " no directory, so the converter is given the run's own Percolator XML")
     void gate1ARealConversion() throws IOException, SAXException {
         assertEquals(
                 AttemptOutcome.SUCCEEDED, result.outcome(), () -> result.failures().toString());
@@ -431,10 +431,14 @@ class RealLimelightConversionTest {
                                         "comet-params",
                                         "percolator-xml",
                                         "pepxml",
+                                        "pepxml-for-converter",
                                         "pepxml",
+                                        "pepxml-for-converter",
                                         "fasta"),
                                 roles,
-                                "no copy of the Percolator XML is made or recorded"),
+                                "no copy of the Percolator XML is made or recorded; Comet's"
+                                        + " pepXML and the merge's copy without the left-out"
+                                        + " row, for each file"),
                 () ->
                         assertTrue(
                                 !Files.exists(layout.limelightWorkDirectory())
@@ -453,27 +457,29 @@ class RealLimelightConversionTest {
                                 adjacent(
                                         argv,
                                         "-d",
-                                        layout.root().resolve("outputs/comet").toString()),
-                                argv::toString),
+                                        layout.root().resolve("inputs/pepxml").toString()),
+                                () ->
+                                        "the converter is given the merge's copies, not Comet's"
+                                                + " own directory: "
+                                                + argv),
                 () ->
                         assertEquals(
-                                List.of(),
+                                List.of("k562_3_11483_2_3 repeats k562_3_11483_2_1"),
                                 RepeatedPinRows.in(
                                         List.of(
                                                 layout.pinFile("k562_3"),
                                                 layout.pinFile("k562_4"))),
-                                "this input holds no repeated row, found here"),
+                                "the one row Comet repeats on the identified-only cut, found here"),
                 () ->
                         assertEquals(
-                                "0",
-                                RunEvidence.finished(layout, EngineStep.MERGE_PIN)
-                                        .get(RepeatedRows.DROPPED_ROWS),
-                                "a merge that leaves out nothing records zero (revision 22)"),
+                                List.of("k562_3_11483_2_3 repeats k562_3_11483_2_1"),
+                                RunEvidence.recordedRepeats(layout),
+                                "the merge records exactly that row as left out (revision 22)"),
                 () ->
-                        assertFalse(
-                                Files.exists(RepeatedRows.directory(layout)),
-                                "and writes no copy of Comet's pepXML: the converter is given"
-                                        + " Comet's own directory"),
+                        assertEquals(
+                                List.of("k562_3.pep.xml", "k562_4.pep.xml"),
+                                RunEvidence.listing(RepeatedRows.directory(layout)),
+                                "and writes a copy of each Comet pepXML for the converter"),
                 () -> assertEquals("2.8.1", payload.get("tool.version")),
                 () -> assertEquals(CONVERTER_SHA256, payload.get("converter.jar.sha256")),
                 () -> assertEquals(digest(jar, "MD5"), payload.get("converter.jar.md5")),
