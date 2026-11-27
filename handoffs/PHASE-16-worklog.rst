@@ -278,24 +278,11 @@ holds the brief's *Build economy* section verbatim (compared by program).
 the ``pipeline`` control green, specification revision 24, the two
 placements above.
 
-**In progress:** unit 5c. **Round 1** (one fresh agent, 18:44-19:12)
-stopped with its context short, at a clean point: commits ``06ac58a``
-(script and fetcher), ``15c13fb``, ``029c929``, ``f7ff2b4``, ``3079e8d``,
-``30a0019``; report ``_build/p16u5c/REPORT.txt``. The script, run against
-the committed FASTA, met **no** ``R-CMT-06`` repeat (counted independently
-by revision 23's key), so tier 1's drop ruling did not apply; no
-too-few-negatives warning at five results. The new outputs are in
-``scratch/scientific-path/``, the old ones renamed once to
-``scratch/scientific-path.whole-proteome/`` (2026-11-27T18:49:08Z). Six
-``cometgui-tools`` tests still red, the harnesses, the list of tests that
-need the outputs, the census and the reactor remain. **Round 2** dispatched
-to one fresh agent with ``scratch/p16/orch/briefs/u5c-2.txt``, which holds
-my ruling on the successor of "Percolator's best PSM": the rule the
-original was chosen by; the first row of ``psms.target.txt``
-(``_4 10162_3_1``) where the test reads both files, the first ``K562_3`` row
-(``11800_3_1``) where it reads only ``K562_3``'s; a property the test
-exercises must survive in the successor or the test stops. Placed by me:
-providing the script's tools on a runner is **unit 7**'s.
+**Accepted by me:** **5c** (``da3022c``, two rounds; see *Unit 5c*). The
+old whole-proteome outputs are removed.
+
+**In progress:** unit 5d, brief ``scratch/p16/orch/briefs/u5d.txt``. Then
+5e, 6 to 16.
 
 The fourth orchestrator's checkpoint, kept as history:
 
@@ -818,7 +805,8 @@ Work units
        ``6d1b2b5``: the second half (workflow and application) on 5a's cut
        at five results per spectrum, after 4d; see *Unit 5a, second half*
        below. **5b accepted 2026-11-27** at ``23d858b`` (*Unit 5b* below).
-       5c, 5d, 5e not started.
+       **5c accepted 2026-11-27** at ``da3022c``, two rounds (*Unit 5c*
+       below). 5d, 5e not started.
    * - 6
      - ``D-016`` **option B and** ``D-017`` **option A.** The added PIT wall
        clock measured before adoption (stop above about fifteen minutes);
@@ -2393,6 +2381,129 @@ log that say it is red on Percolator 4.00 are history.
 **For unit 12** (the agent's note): ``docs/percolator.rst`` calls 3.09 "the
 newest"; it should say the newest CometGUI offers, and that 4.00 and 4.00.1
 exist upstream and are not offered in this release.
+
+Unit 5c -- Phase 00's search outputs made again against the committed FASTA (accepted 2026-11-27)
+----------------------------------------------------------------------------------------------------
+
+Two fresh agents, one after the other. **Round 1** (18:44-19:12) stopped
+with its context short at a clean point: ``06ac58a`` (the script and the
+fetcher), ``15c13fb`` (tools pins, six tests red), ``029c929`` (results,
+``PROVENANCE.txt``, ``WEIGHTS-SUMMARY.txt``), ``f7ff2b4`` (the page),
+``3079e8d`` (ui), ``30a0019`` (workflow, app); report
+``_build/p16u5c/REPORT.txt``. **Round 2** (19:13-21:30, brief
+``scratch/p16/orch/briefs/u5c-2.txt``) finished it: ``8b59c3a`` (the six
+tests' successors), ``4b598cb`` (the pdv and results harnesses),
+``5cdd6b7`` and ``588530e`` (the words), ``a32a7ae`` (the page),
+``0a9409a`` (two pins its gate run found), ``da3022c`` (the list of tests
+that need the outputs); report ``_build/p16u5c/REPORT-2.txt``. Nothing
+rejected. No production Java changed.
+
+**What landed.** ``run_scientific_path.sh`` searches the committed FASTA
+(``bd252b62...``, 3,698 records), held to the accession list by
+``fixture-fasta.sh describe --fasta``; any other FASTA refused (exit 2)
+unless ``--any-fasta``; the spectra checked by SHA-256 even with
+``--skip-fetch``; each tool's version banner checked; step 1 fetches the
+spectra only (``fetch_ephemeral_input.py --spectra-only``: UniProt's
+``current_release`` no longer serves the pinned proteome). Tool versions,
+``comet.params`` (only ``database_name`` replaced, as before;
+``num_output_lines = 5``) and steps unchanged. The outputs were made again
+once (exit 0): 6,638 PIN rows (3,903 target, 2,735 decoy); 1,117 of 3,903
+PSMs and 666 of 2,891 peptides at 1%. **No** ``R-CMT-06`` **repeat** in
+either PIN by revision 23's key, and none at two charges, so tier 1's drop
+ruling did not apply and the script drops nothing (its header says so, and
+that converter v2.8.1 would refuse a run with one). No too-few-negatives
+warning at five results. Every pinned digest and count in the five modules
+and in the ``pdv`` and ``results`` harnesses taken from the new files, each
+count by the product's reader and an independent count (the page's table).
+The old outputs renamed once to ``scratch/scientific-path.whole-proteome/``
+(18:49:08Z) and kept until now. **34 test classes fail, and none skips,
+without** ``scratch/scientific-path`` (tools 17, results 7, ui 2, workflow
+4, app 4), listed with their counts in ``test_fixtures.rst``; on a runner
+``maven-verify.sh`` would meet all 34. A remade directory matches the
+tables' digests, not the XML files' (dates and paths).
+
+**Successors** (the agent's choices, by each original's rule):
+``UnrepresentableTest`` and ``PdvControllerRealPdvTest``'s ``OTHER`` read
+only ``K562_3``'s files: ``_3 11800_3_1``; ``PdvMzTabExporterRealTest`` and
+pdv controls 6a, 6b, 7a: the first row of ``psms.target.txt``,
+``_4 10162_3_1``. **Two the agent put to me, confirmed:**
+``PdvControllerRealPdvTest``'s shared spectrum (no rule written beyond the
+properties it exercises; the first ``_3`` spectrum with five target PSMs,
+ranks 1 and 2 unmodified and one other rank carrying exactly one oxidised
+M: ``11707 z3``) -- confirmed, because those properties are what the
+constants test and the old choice satisfied the same rule; and the added
+``_4`` decoy row in ``PdvMzTabRealPdvTest`` (the first and last decoy rows
+are now both ``_3``'s) -- confirmed, a sample added and none removed.
+``LimelightUploadLeakTest``'s bound (more than 12,000,000 bytes, under the
+old 12,797,113-byte file) became "more than the file's own size", which
+is stronger.
+
+**What I ran and saw myself** (at ``da3022c``; host load 1.5-7 on 64
+cores):
+
+* The diff: the script and fetcher in full; the harness diffs in full
+  (``verify-pdv-gates.sh`` 6a-6e, 7a-7c, 8a, 8b, 5b; ``verify-results-gates.sh``
+  7a, 7b -- 7a's two values are in the ratio sqrt(3/2), the sample and the
+  population SD over three splits, as the control intends); the test diffs
+  of the upload, leak, export-table and limelight-port tests and
+  ``CanonicalScenario`` (a comment). No assertion removed or made a range.
+* ``sha256sum -c`` of all 95 new outputs against
+  ``_build/p16u5c/new.SHA256SUMS``: OK. My own counts (awk): 3,903 target
+  PSMs, 1,117 at q <= 0.01; 2,891 peptides, 666; 2,735 decoy PSMs, 10; the
+  first row ``_4 10162_3_1`` (2.63919, 0.000835527, 1.20337e-07). My own
+  repeat count (Python, revision 23's key, flanks stripped): 3,631 and
+  3,007 rows, 0 repeats, 0 at two charges.
+* **The refusal:** the committed FASTA with one residue changed (one byte),
+  ``FASTA=`` that copy, ``--skip-fetch``: ``describe: FAILED ...``,
+  ``REFUSED``, exit 2.
+* ``verify-test-gates.sh`` quotes none of the moved values (``git grep``
+  of the old counts and scores: nothing), so ``--only tests`` was not run.
+* **Injections, production code** (``_build/p16-orch/INJECTION-IN-PROGRESS.txt``
+  first; ``sha256sum -c`` FAILED while in, OK restored):
+  ``PercolatorXmlPsms.psmIds()`` dropping the last id -- 
+  ``PercolatorXmlPsmsTest`` 5 of 12 red, "expected: <3903> but was:
+  <3902>", "<6638> ... <6637>", "<6630> ... <6629>"; ``WeightsSummary``'s
+  mean absolute weight scaled by 1.001 -- ``WeightsSummaryIndependentTest``
+  7 of 7 red ("lnrSp mean |w| ==> expected: <0.3606666666666667> but was:
+  <0.3610273333333333>"). (``WeightsExportTest``, 10, stayed green under the
+  second: it does not export the mean.)
+* ``--only pdv,limelight,results,workflow`` (four at once): **4 passed, 0
+  failed, 1183 s** -- pdv 107 controls, limelight 130, results 100,
+  workflow 110 (the agent's counts).
+* ``dev-verify.sh --verify --since a0afc6e`` (the whole reactor):
+  exit 0, BUILD SUCCESS, 49:05 min; from the Surefire reports (tests,
+  failed, skipped): domain 1213/0/0, provenance 708/0/2, process 285/0/0,
+  results 1311/0/0, tools 1185/0/1, install 1090/0/2, params-comet
+  2118/0/0, params-percolator 68/0/0, workflow 1071/0/0, ui 843/0/0, app
+  601/0/91 (the opt-in end-to-end classes), archtests 40/0/0.
+
+The agent's own runs also covered shell, paramui, percolator, provenanceui
+and e2e (50) after the last change they read; I did not repeat them (the
+only change they read since is a comment in ``CanonicalScenario``).
+**Test time:** about 20-30 s removed (the Limelight classes read a 12%
+smaller XML); none added.
+
+**Placed by me:**
+
+* the three production comments still quoting Phase 00's old counts
+  (``ResultStores.java:46``, ``LimelightQValueCutoff.java:37``,
+  ``PercolatorXmlPsms.java:47-49``) -- **unit 5e**, the words;
+* ``test_fixtures.rst`` cites the independent counters under
+  ``scratch/p16/u5c/bin/``, which is not in the repository -- **unit 5e**
+  commits them where the page can point (or describes each so it can be
+  redone), with whatever the ``quality`` control asks of a committed
+  script;
+* ``verify-test-gates.sh``'s preflight checks only
+  ``scratch/scientific-path/percolator-3.07.1`` though the tests read
+  ``comet/``, ``limelight/``, ``corrupt/`` and ``percolator-3.09`` too --
+  **unit 7**, with the tools a runner needs to run the script (already
+  placed there);
+* the pdv, limelight and e2e harnesses still requiring
+  ``scratch/fixture/UP000005640_9606.fasta`` -- **unit 5e**'s no-proteome
+  proof, as its row already says.
+
+**Accepted 2026-11-27 at** ``da3022c``. ``scratch/scientific-path.whole-proteome/``
+removed by me after acceptance (22:45), so nothing can still read it.
 
 The outage (2026-11-13)
 -----------------------
