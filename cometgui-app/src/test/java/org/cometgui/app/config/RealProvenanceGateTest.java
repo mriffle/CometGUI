@@ -64,6 +64,8 @@ import org.cometgui.workflow.provenance.ProvenanceReader;
 import org.cometgui.workflow.provenance.ProvenanceView;
 import org.cometgui.workflow.provenance.RecordState;
 import org.cometgui.workflow.provenance.WarningSource;
+import org.cometgui.workflow.state.EngineStep;
+import org.cometgui.workflow.state.StepState;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -71,6 +73,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -745,7 +748,8 @@ class RealProvenanceGateTest {
         @Test
         @DisplayName(
                 "a damaged spectrum file Comet aborts on: the run is failed, its stage shows the"
-                        + " exit status, and its partial outputs are marked partial")
+                        + " exit status, and every output of the failed Comet step is marked partial,"
+                        + " whatever its own invocation's status")
         void failedRun()
                 throws IOException,
                         InterruptedException,
@@ -762,7 +766,8 @@ class RealProvenanceGateTest {
                             List.of(world.spectra().get(0), damaged),
                             Optional.empty());
             assertEquals(AttemptOutcome.FAILED, ended.result().outcome());
-            assertOpensAndShows(ended.directory(), "failed", "damaged", 134);
+            assertOpensAndShows(
+                    ended, List.of(world.spectra().get(0), damaged), "failed", "damaged", 134);
         }
 
         @Test
@@ -796,18 +801,30 @@ class RealProvenanceGateTest {
                             Optional.of(cancelWhenSearching));
             assertEquals(AttemptOutcome.CANCELLED, ended.result().outcome());
             RealSearch.assertLastingIn(ended.directory().resolve("parameters/comet.params"));
-            assertOpensAndShows(ended.directory(), "cancelled", "k562_3", null);
+            assertOpensAndShows(
+                    ended, List.of(world.spectra().get(0)), "cancelled", "k562_3", null);
         }
 
         /**
          * The run's record opens through the read model, sealed, with the status; the Comet stage
-         * of the named input has that status and a non-zero exit (the given one when known); the
-         * outputs of every Comet stage that did not complete -- that one's at least -- and no other
-         * file are marked partial in the record, in the view and in the warnings; and this test's
-         * own digests of each partial file equal the record's.
+         * of the named input has that status and a non-zero exit (the given one when known), and
+         * every other Comet stage its own recorded status and exit -- completed with exit 0 if it
+         * finished before the named one ended it, cancelled with a non-zero exit if it was still
+         * searching -- in the record and in the timeline. What is partial follows from the
+         * <em>step</em>, not from any invocation ({@code R-PROV-01}, specification revision 24):
+         * {@code run-comet} did not succeed, so every Comet output on disk for the searched files,
+         * and no other file, is marked partial in the record, in the view and in the warnings,
+         * whichever order the invocations ran in (on fewer than eight cores they run one at a time;
+         * {@code R-CMT-05}); and this test's own digests of each partial file equal the record's.
          */
-        private void assertOpensAndShows(Path run, String status, String stem, Integer exitCode)
+        private void assertOpensAndShows(
+                GateWorld.Ended ended,
+                List<Path> searched,
+                String status,
+                String stem,
+                Integer exitCode)
                 throws IOException {
+            Path run = ended.directory();
             Map<String, Object> record = recordOf(run);
             LoadedRun loaded = reader().load(run);
             ProvenanceView view = loaded.view();
@@ -851,19 +868,59 @@ class RealProvenanceGateTest {
                             .filter(warning -> warning.source() == WarningSource.PARTIAL_FILE)
                             .map(ProvenanceView.Warning::subject)
                             .toList();
-            // The rule, stage by stage: a Comet invocation that did not complete leaves its two
-            // outputs partial; one that completed leaves them complete. With two files, the
-            // engine stops a sibling still searching when one fails, so the sibling is cancelled.
+            // The rule is the step's (R-PROV-01, revision 24): run-comet did not succeed, so every
+            // output it left -- the pepXML and the PIN of each searched file, whole or not, found
+            // on disk by this test -- is partial, whatever its own invocation's status. Each
+            // invocation's status and exit are its own: with two files, one that finished before
+            // the other failed is completed (exit 0), one still searching is cancelled.
+            StepState step = ended.result().states().get(EngineStep.RUN_COMET);
             List<String> expected = new ArrayList<>();
+            if (step != StepState.SUCCEEDED) {
+                for (Path spectrum : searched) {
+                    String base = fileName(spectrum.toString()).replace(".mzML", "");
+                    Map<String, String> outputs = new LinkedHashMap<>();
+                    outputs.put("pepxml", base + ".pep.xml");
+                    outputs.put("pin", base + ".pin");
+                    for (Map.Entry<String, String> output : outputs.entrySet()) {
+                        if (Files.isRegularFile(
+                                run.resolve("outputs/comet").resolve(output.getValue()))) {
+                            expected.add("output " + output.getKey() + " " + output.getValue());
+                        }
+                    }
+                }
+            }
             List<String> stages = new ArrayList<>();
-            for (Map<String, Object> comet : toolsNamed(record, "comet")) {
+            List<Map<String, Object>> comets = toolsNamed(record, "comet");
+            for (Map<String, Object> comet : comets) {
                 List<String> argv = strings(object(comet.get("execution")), "argv");
-                String searched = fileName(argv.get(argv.size() - 1)).replace(".mzML", "");
-                String ended = string(object(comet.get("execution")), "status");
-                stages.add(searched + " " + ended);
-                if (!"completed".equals(ended)) {
-                    expected.add("output pepxml " + searched + ".pep.xml");
-                    expected.add("output pin " + searched + ".pin");
+                String searchedFile = fileName(argv.get(argv.size() - 1)).replace(".mzML", "");
+                stages.add(searchedFile + " " + string(object(comet.get("execution")), "status"));
+            }
+            List<Executable> invocations = new ArrayList<>();
+            for (int index = 0; index < comets.size(); index++) {
+                Map<String, Object> own = object(comets.get(index).get("execution"));
+                ProvenanceView.Execution shown = view.timeline().executions().get(index);
+                String ownStatus = string(own, "status");
+                long ownExit = number(own, "exitCode");
+                String which = stages.get(index);
+                invocations.add(
+                        () -> assertEquals(ownStatus, shown.status(), which + ": the timeline"));
+                invocations.add(
+                        () -> assertEquals(ownExit, shown.exitCode(), which + ": the timeline"));
+                if (!which.startsWith(stem + " ")) {
+                    invocations.add(
+                            () ->
+                                    assertTrue(
+                                            ("completed".equals(ownStatus) && ownExit == 0)
+                                                    || ("cancelled".equals(ownStatus)
+                                                            && ownExit != 0),
+                                            which
+                                                    + " exit "
+                                                    + ownExit
+                                                    + ": a sibling of the "
+                                                    + status
+                                                    + " stage either completed with exit 0 or"
+                                                    + " was cancelled"));
                 }
             }
             assertAll(
@@ -871,6 +928,16 @@ class RealProvenanceGateTest {
                     () -> assertEquals(RecordState.SEALED, view.summary().recordState()),
                     () -> assertEquals(status, string(object(record.get("run")), "status")),
                     () -> assertEquals(status, view.summary().status(), "the summary"),
+                    () ->
+                            assertEquals(
+                                    "failed".equals(status)
+                                            ? StepState.FAILED
+                                            : StepState.CANCELLED,
+                                    step,
+                                    "run-comet, as the engine ended it"),
+                    () ->
+                            assertEquals(
+                                    searched.size(), comets.size(), "a Comet per file: " + stages),
                     () -> assertEquals(status, string(execution, "status"), "the Comet stage"),
                     () -> assertNotEquals(0L, number(execution, "exitCode"), "its exit"),
                     () -> {
@@ -897,8 +964,17 @@ class RealProvenanceGateTest {
                                                     "output pepxml " + stem + ".pep.xml",
                                                     "output pin " + stem + ".pin")),
                                     "the stage that ended " + status + ": " + stages),
-                    () -> assertEquals(expected, partial, "partial in the record: " + stages),
-                    () -> assertEquals(expected, shownPartial, "partial in the view: " + stages),
+                    () -> assertAll("each invocation's own status and exit", invocations),
+                    () ->
+                            assertEquals(
+                                    expected,
+                                    partial,
+                                    "partial in the record: " + stages + "; run-comet " + step),
+                    () ->
+                            assertEquals(
+                                    expected,
+                                    shownPartial,
+                                    "partial in the view: " + stages + "; run-comet " + step),
                     () ->
                             assertEquals(
                                     expected.size(),
