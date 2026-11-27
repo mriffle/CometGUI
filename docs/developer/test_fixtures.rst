@@ -72,11 +72,27 @@ fetched by checksum for long. The subset is 18% of its size, is committed, and
 Comet searches it in 2.6 s a file where the whole proteome takes 9.3 s (four
 threads, this host).
 
-**Only some tests read it yet.** The real-binary tests of ``cometgui-tools``
-and ``cometgui-params-comet`` search a cut of it since 2026-11-13
-(:ref:`dev-test-fixtures-moved`). Every other test still reads
-``scratch/fixture/UP000005640_9606.fasta``; :ref:`dev-test-fixtures-touches`
-is the list of them, as it stood before anything was moved.
+**The fixture directory.** ``bash scripts/fixtures/fetch-fixture.sh`` makes
+it, in ``scratch/fixture-ci`` by default (gitignored; never under
+``fixtures/``): the two spectrum files fetched from the pinned commit and kept
+as served, and a copy of the committed FASTA, each checked -- the spectra
+against the fetcher's pins as served and, with their carriage returns removed,
+against the LF pins every reader holds its copy to; the FASTA against the
+digest its accession list pins and as ``fixture-fasta.sh describe`` checks it.
+It refuses, naming the file, a checksum mismatch, a missing file, an altered
+FASTA and any other ``*.mzML`` or ``*.fasta`` beside them, and never fetches
+the proteome; ``fetch-fixture.sh verify`` checks a directory without the
+network and ``fetch-fixture.sh self-test`` shows each refusal red offline (11
+cases, about 8 s). The version matrix and its goldens, the determinism and
+performance suites' fixture parts, the end-to-end tiers and the acceptance
+check all read this directory since 2026-11-27 (Phase 16 unit 5d).
+
+**What else reads the FASTA.** The real-binary tests of ``cometgui-tools`` and
+``cometgui-params-comet`` search a cut of the committed file since 2026-11-13
+(:ref:`dev-test-fixtures-moved`), and the tests that cancel a search and Phase
+00's outputs moved after them. :ref:`dev-test-fixtures-touches` is the list of
+everything, as it stood before anything was moved, with what has moved
+marked.
 
 .. warning::
 
@@ -456,9 +472,15 @@ floor instead. What the warning costs was measured: the committed file's
 one-result-per-spectrum runs report 1087--1092 PSMs and 637--644 peptides at
 1%, against 1051--1075 and 620--623 for the whole proteome.
 
-This is a consequence of the owner's decision that an agent can measure and
-cannot accept on the owner's behalf. **It is put to tier 1 with the floors**
-(``handoffs/PHASE-16-worklog.rst``, P16-4).
+This is a consequence of the owner's decision to trim the FASTA, and the
+owner accepted it (``DECISIONS.rst``, ``D-020``, option A, 2026-11-12: *"yes,
+it is acceptable"*). The fixture's one-result-per-spectrum runs carry the
+warning because a search that reports one result for each of 1,338 spectra
+against a FASTA a fifth the size of the proteome gives Percolator fewer than
+106 decoys to learn from; Percolator trains anyway, and the decoy count is held
+to its floor instead. The committed FASTA stands as it is, and the check goes
+on printing the warning wherever Percolator gives it without grading it (on
+2026-11-27: 97 decoy PSMs in each ``top1`` run, a note in the summary).
 
 .. _dev-test-fixtures-check:
 
@@ -662,16 +684,11 @@ tools or the product changed, and that is what has to be explained.
 How to run it
 -------------
 
-The check needs a directory holding the three files. Until the fixture is
-fetched by one script (a later unit), make one from the local fixture::
+The check needs a directory holding the three files: the fixture directory
+(:ref:`dev-test-fixtures-what`)::
 
-    mkdir -p _build/fixture
-    cp scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML \
-       scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML \
-       fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta \
-       _build/fixture/
-
-    bash scripts/fixtures/check-fixture.sh _build/fixture --offline
+    bash scripts/fixtures/fetch-fixture.sh
+    bash scripts/fixtures/check-fixture.sh scratch/fixture-ci --offline
 
 It prints one block for each pair in each configuration and ends::
 
@@ -719,7 +736,7 @@ a FASTA or a checkout that is not the pinned bytes -- having searched nothing;
 What its red looks like
 -----------------------
 
-``bash scripts/fixtures/check-fixture.sh --self-test _build/fixture --offline``
+``bash scripts/fixtures/check-fixture.sh --self-test scratch/fixture-ci --offline``
 proves the check can fail. It first runs 50 cases that search nothing
 (``--self-test-grading`` runs these alone, in a second): 38 graded over
 constructed measurements -- each floor one below, a failed attempt, a missing
@@ -2080,14 +2097,21 @@ Goldens, baselines and data
        (four)
      - every value of a pair run over fixture digest ``8b704dcb...``; the
        text names ``scratch/fixture`` and the proteome
-     - all of it: the new digest is ``1d530d5b...``, so four new goldens
+     - all of it: the new digest is ``1d530d5b...``, so four new goldens.
+       Done 2026-11-27 (unit 5d): taken by the recorded procedure over the
+       fixture directory, the old four removed in the same commit; the matrix
+       over the old fixture at that commit still gave the old values exactly
    * - ``cometgui-app/src/test/resources/goldens/comet-*_percolator-*/REVIEW.json``
        (four)
      - the review record of each golden, by the golden's SHA-256
-     - a new record for each (``R-TEST-07``)
+     - a new record for each (``R-TEST-07``). Done 2026-11-27 (unit 5d):
+       each explains every difference -- the rows gone with their proteins,
+       the candidates that moved into the freed places, the PIN features that
+       depend on the database, Percolator's retraining -- and unit 4d's drop;
+       the old golden's records are removed with it (history at ``5aacc37``)
    * - ``cometgui-app/src/test/resources/goldens/percolator-*/`` (three)
      - goldens over the synthetic PIN, digest ``a6ab6336...``
-     - no
+     - no; checked 2026-11-27: the matrix's candidates for them equal them
    * - ``scripts/perf/performance-data.json``
      - for this host's profile, the thresholds of ``percolator-fixture``
        (4.5 s, from a median of 2.14 s) and ``cancel-comet`` (500 ms, from
@@ -2096,10 +2120,13 @@ Goldens, baselines and data
      - counts; ``cancel-comet``: **duration**
    * - ``scripts/matrix/determinism-data.json``
      - the runs and the tolerance; no value from a search
-     - no
+     - no; unchanged (2026-11-27)
    * - ``scripts/matrix/matrix-data.json``
      - advisories for the differences between versions' pair results
-     - check: the differing keys may change
+     - check: the differing keys may change. Checked 2026-11-27 (unit 5d):
+       both pair advisories still match what the matrix observes and their
+       words still hold (the same PIN row counts across Comet releases, the
+       same decoy counts at 1% across Percolators); nothing added or removed
    * - ``docs/traceability-map.toml``
      - two commands written with ``COMETGUI_MATRIX_FIXTURE=<fixture dir>``;
        notes saying the runs were over the local fixture
@@ -2120,7 +2147,8 @@ Each lists the scratch files it needs and stops when one is missing.
    * - ``scripts/verify-e2e-gates.sh``
      - the three fixture files (lines 202--204); the expected diagnostic
        ``UP000005640_9606\.fasta: not declared as an input`` (line 1534)
-     - path, text
+     - moved 2026-11-27 (unit 5d): the fixture directory's three files, and
+       the same diagnostic for ``uniprot-human-2026_02-k562-subset\.fasta``
    * - ``scripts/verify-limelight-gates.sh``
      - the three fixture files and eight of Phase 00's outputs, by name; it
        quotes none of their values (read 2026-11-27)
@@ -2193,7 +2221,8 @@ CI steps and the suites' own messages
        ``scripts/perf/performance.py``, ``run-performance.sh``
      - refusal messages and usage naming ``scratch/fixture`` as the local
        fixture
-     - text
+     - moved 2026-11-27 (unit 5d): they name ``fetch-fixture.sh`` and
+       ``scratch/fixture-ci``, as do the three JUnit classes' refusals
 
 Documents
 ---------

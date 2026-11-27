@@ -1273,7 +1273,7 @@ note = "Still open: the GUI tests have not been audited item by item against the
 [[ac."AC-TST-06".evidence]]
 kind = "test"
 class = "org.cometgui.app.e2e.tiera.TierACanonicalScenarioTest"
-note = "Phase 14 units 2, 2b, 3 (R-TEST-03, R-TEST-05): the canonical scenario, steps 1-30, in-process from an empty tool cache through provenance recomputation and relaunch, two real spectrum files with per-file -N and PIN merge, entered only through the UI's controls. Opt-in (-Dcometgui.e2e=true), Linux, D-006 local fixture, network to the tools' GitHub release URLs. Departures recorded in docs/developer/e2e_harness.rst (E1, E2; E5 settled by specification revision 22, the scenario at Comet's default of five results)."
+note = "Phase 14 units 2, 2b, 3 (R-TEST-03, R-TEST-05): the canonical scenario, steps 1-30, in-process from an empty tool cache through provenance recomputation and relaunch, two real spectrum files with per-file -N and PIN merge, entered only through the UI's controls. Opt-in (-Dcometgui.e2e=true), Linux, the test fixture (scripts/fixtures/fetch-fixture.sh, scratch/fixture-ci; D-006 local fixture until Phase 16 unit 5d), network to the tools' GitHub release URLs. Departures recorded in docs/developer/e2e_harness.rst (E1, E2; E5 settled by specification revision 22, the scenario at Comet's default of five results)."
 
 [[ac."AC-TST-06".evidence]]
 kind = "check"
@@ -1335,7 +1335,7 @@ kind = "check"
 command = "COMETGUI_MATRIX_FIXTURE=<fixture dir> bash scripts/matrix/run-matrix.sh --part pairs"
 file = "scripts/matrix/run-matrix.sh"
 contains = "--part tools|pairs|all"
-note = "Phase 15 unit 6 (R-TEST-07). Every offered (Comet, Percolator) pair on Linux x86-64 run end to end over a named real-spectra fixture through the product's run port, exact invariants asserted and every derived value compared with goldens keyed by tool pair, fixture digest and platform, each covered by a reviewed explanation (scripts/matrix/check_goldens.py, run by scripts/ci/traceability.sh). Run locally only, over the D-006 LOCAL fixture: GREEN at the unit 6 sign-off (2026-11-06), 11 RUN-PASSED, 0 RUN-FAILED."
+note = "Phase 15 unit 6 (R-TEST-07). Every offered (Comet, Percolator) pair on Linux x86-64 run end to end over a named real-spectra fixture through the product's run port, exact invariants asserted and every derived value compared with goldens keyed by tool pair, fixture digest and platform, each covered by a reviewed explanation (scripts/matrix/check_goldens.py, run by scripts/ci/traceability.sh). Run locally only, over the D-006 LOCAL fixture: GREEN at the unit 6 sign-off (2026-11-06), 11 RUN-PASSED, 0 RUN-FAILED. Since Phase 16 unit 5d (2026-11-27) the fixture dir is the one fixture, made by bash scripts/fixtures/fetch-fixture.sh (scratch/fixture-ci: the two K562 mzML by checksum and the committed FASTA, digest 1d530d5b...), and the goldens are keyed by it: GREEN over it, 11 RUN-PASSED, 0 RUN-FAILED."
 
 [[ac."AC-TST-10".evidence]]
 kind = "test"
@@ -1348,7 +1348,7 @@ kind = "check"
 command = "COMETGUI_MATRIX_FIXTURE=<fixture dir> bash scripts/matrix/run-matrix.sh --part determinism"
 file = "scripts/matrix/run-matrix.sh"
 contains = "--part determinism|determinism-synthetic"
-note = "Phase 15 unit 7 (gate item 3): the pinned real-data run repeated N = 3 per pair, plus thread-count variations and a seed control, every artefact compared under the written tolerance (no numeric tolerance anywhere). GREEN over the D-006 local fixture at the unit 7 sign-off (2026-11-06); the synthetic half runs in the nightly."
+note = "Phase 15 unit 7 (gate item 3): the pinned real-data run repeated N = 3 per pair, plus thread-count variations and a seed control, every artefact compared under the written tolerance (no numeric tolerance anywhere). GREEN over the D-006 local fixture at the unit 7 sign-off (2026-11-06); the synthetic half runs in the nightly. Since Phase 16 unit 5d (2026-11-27) over the one fixture fetch-fixture.sh makes (scratch/fixture-ci): GREEN, 231 s."
 
 [[ac."AC-TST-10".evidence]]
 kind = "test"
