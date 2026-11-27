@@ -115,7 +115,16 @@ class LimelightUploadLeakTest {
 
             assertInstanceOf(Submitted.class, submitted.outcome());
             assertInstanceOf(Refused.class, refused.outcome());
-            assertTrue(fake.rawTraffic().length > 12_000_000, "the key did travel to the fake");
+            // The whole of Phase 00's limelight.xml (11,239,398 bytes since the search of the
+            // committed FASTA; 12,797,113 before) went to the fake, and the key with it.
+            long size = Files.size(world.file());
+            assertTrue(
+                    fake.rawTraffic().length > size,
+                    () ->
+                            "the key did travel to the fake: "
+                                    + fake.rawTraffic().length
+                                    + " bytes of traffic for a file of "
+                                    + size);
         }
 
         List<Path> files = everyFile(root);

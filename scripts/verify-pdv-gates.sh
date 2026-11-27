@@ -1319,9 +1319,10 @@ control_5b() {
     begin_control "5b" "item 5 [NEW]: the controller sends the NEXT row's reference"
     # PDV answers 200 selected for the neighbouring row, so neither the control
     # API nor the GUI test can see it; the in-JVM observer of the real PDV reads
-    # which row it drew.
+    # which row it drew.  The first selection is the test's OTHER PSM, _3's
+    # 11800_3_1: row 2, since the mzTab's first two rows are _4's.
     inject_and_run "the selection sent one row on" "${CONTROLLER}" "${TOOLS}" "${SEL_OBSERVED}" regex \
-        'message: PDV drew nothing on row 0 within PT1M; seen: \[PDVOBS displayed.row=1[^0-9]' \
+        'message: PDV drew nothing on row 2 within PT1M; seen: \[PDVOBS displayed.row=3[^0-9]' \
         '                                        + URLEncoder.encode(sending.ref(), StandardCharsets.UTF_8),' \
         '                                        + URLEncoder.encode(
                                                 sending.ref()
