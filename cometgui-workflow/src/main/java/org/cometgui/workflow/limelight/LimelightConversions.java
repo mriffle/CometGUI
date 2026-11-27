@@ -64,6 +64,7 @@ import org.cometgui.tools.limelight.LimelightConversionException;
 import org.cometgui.tools.limelight.LimelightConversionRequest;
 import org.cometgui.tools.limelight.LimelightConverter;
 import org.cometgui.tools.limelight.LimelightConverterIdentity;
+import org.cometgui.tools.limelight.LimelightWorkingDirectory;
 import org.cometgui.tools.limelight.PepXmlSet;
 import org.cometgui.tools.limelight.PercolatorXmlPsms;
 import org.cometgui.tools.percolator.PercolatorOption;
@@ -116,8 +117,13 @@ import org.cometgui.workflow.storage.LimelightSettingsStore;
  *   <li>The conversion request is built ({@link LimelightConversionRequest}, whose rules refuse a
  *       decoy choice the Percolator XML contradicts), and the converter runs through {@link
  *       LimelightConverter} on the bundled Java runtime, over the process service, as a logged
- *       stage ({@code logs/limelight-converter.log}). A {@value #CONVERTING} event is written
- *       before the process starts.
+ *       stage ({@code logs/limelight-converter.log}). It runs in the run's own directory and is
+ *       given every file under it -- and, for a Percolator rerun, under the run it was derived from
+ *       -- relative to there ({@link LimelightWorkingDirectory}), because it copies its argument
+ *       array into the Limelight XML a scientist uploads (Phase 16 unit 4e); the FASTA, outside the
+ *       run, keeps its absolute path. A {@value #CONVERTING} event is written before the process
+ *       starts, with the argument array as the converter was given it and the working directory;
+ *       each input's absolute path is recorded beside them.
  *   <li>The output is judged by its content, never by the exit status (P12-3). A file that passed
  *       is hashed (MD5 and SHA-256, one pass), recorded in a {@value #CONVERTED} event and made
  *       read-only; a conversion that failed leaves nothing at the output path and records a {@value
@@ -629,13 +635,20 @@ public final class LimelightConversions {
             recorded.put(key + "sha256", input.hashes().sha256());
         }
         recorded.put(OUTPUT_PATH, target.toString());
+        LimelightWorkingDirectory where =
+                LimelightWorkingDirectory.ofRun(
+                        run.root(),
+                        identity.isDerived()
+                                ? List.of(searchedRun(run, identity).root())
+                                : List.of());
         ConverterLaunch launch =
                 new ConverterLaunch(
                         processes, clock, redactor, sink, run, converter.jar(), recorded);
         LimelightConversion conversion;
         try {
             conversion =
-                    new LimelightConverter(launch, timeout, java, converter.jar()).convert(request);
+                    new LimelightConverter(launch, timeout, java, converter.jar())
+                            .convert(request, where);
         } catch (IOException failed) {
             throw failed(launch, failed, target);
         }

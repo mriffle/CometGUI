@@ -575,12 +575,13 @@ final class LimelightFixtures {
                                     .events()
                                     .size()
                             : 0);
-            Path given = Path.of(after(argv, "-p"));
+            // As the real converter does: a relative path is resolved where it runs.
+            Path given = command.workingDirectory().resolve(after(argv, "-p"));
             givenPout.add(Files.readString(given, StandardCharsets.UTF_8));
             if (writes == Writes.CANNOT_START) {
                 throw new IOException("the stand-in for the converter cannot be started");
             }
-            Path out = Path.of(after(argv, "-o"));
+            Path out = command.workingDirectory().resolve(after(argv, "-o"));
             listener.onStandardError("Error printing runtime information.");
             listener.onStandardOutput("Reading comet params into memory... Done.");
             if (writes == Writes.HANGS) {

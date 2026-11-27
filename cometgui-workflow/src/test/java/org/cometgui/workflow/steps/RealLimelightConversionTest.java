@@ -30,6 +30,7 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HexFormat;
@@ -38,6 +39,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import javax.xml.XMLConstants;
@@ -71,6 +73,8 @@ import org.cometgui.provenance.events.ProvenanceEvent;
 import org.cometgui.provenance.events.ProvenanceEventLogReader;
 import org.cometgui.provenance.events.ProvenanceEventType;
 import org.cometgui.tools.api.JavaRuntime;
+import org.cometgui.tools.api.ToolRunOutcome;
+import org.cometgui.tools.api.ToolRunner;
 import org.cometgui.tools.limelight.LimelightConverter;
 import org.cometgui.workflow.engine.ReuseRefusedException;
 import org.cometgui.workflow.engine.RunRequest;
@@ -139,6 +143,16 @@ class RealLimelightConversionTest {
 
     private static byte[] viewStateBefore;
 
+    private static Path fastaFile;
+
+    private static PreparedRun alone;
+
+    private static RunResult aloneResult;
+
+    private static LimelightConverted aloneConverted;
+
+    private static Path asBefore;
+
     @BeforeAll
     static void searchRescoreAndConvert()
             throws IOException, InterruptedException, RunBlockedException, ReuseRefusedException {
@@ -147,6 +161,7 @@ class RealLimelightConversionTest {
         Path inputs = Files.createDirectories(root.resolve("inputs"));
         List<Path> spectra = RealComet.spectra(inputs);
         Path fasta = RealComet.subset(inputs.resolve("subset.fasta"));
+        fastaFile = fasta;
         Path percolator = RealPercolator.stage3071(root.resolve("bin/percolator-3.07.1"));
         Set<ToolCapability> probed = RealPercolator.probe("3.07.1", percolator);
         ToolOffer offer =
@@ -214,6 +229,64 @@ class RealLimelightConversionTest {
         second =
                 conversions.convert(
                         layout, identity, LimelightSettingsStore.read(layout), Optional.empty());
+
+        // Phase 16 unit 4e. The first run's files converted as the product converted them
+        // before: every path absolute, the converter in its JAR's directory.
+        asBefore = convertAsBefore(root, layout, fasta);
+        // And a run of K562_4 alone (five results, the same cut), whose merge leaves nothing
+        // out, so the converter is given Comet's own outputs/comet and no copy.
+        alone =
+                project.prepare(
+                        new SearchRequest(
+                                        RealComet.model(
+                                                RealComet.NEWER,
+                                                fasta,
+                                                DecoySource.COMET_INTERNAL_CONCATENATED,
+                                                4),
+                                        List.of(spectra.get(1)),
+                                        RealComet.selection(RealComet.NEWER, comet),
+                                        IndexMode.NONE)
+                                .withPercolator(choice));
+        aloneResult = project.run(alone);
+        aloneConverted =
+                conversions.convert(
+                        alone.layout(),
+                        project.store().read(alone.layout()).identity(),
+                        LimelightSettingsStore.read(alone.layout()),
+                        Optional.empty());
+    }
+
+    /**
+     * The pinned converter given the run's files by their absolute paths and run in its JAR's
+     * directory -- the command the product ran before Phase 16 unit 4e -- writing beside the run.
+     */
+    private static Path convertAsBefore(Path root, RunLayout layout, Path fasta)
+            throws IOException {
+        Path out =
+                Files.createDirectories(root.resolve("converted-as-before"))
+                        .resolve("limelight-1.xml");
+        List<String> arguments =
+                List.of(
+                        "-c",
+                        layout.cometParamsFile().toString(),
+                        "-p",
+                        layout.root().resolve("outputs/percolator/pout.xml").toString(),
+                        "-d",
+                        layout.root().resolve("inputs/pepxml").toString(),
+                        "-f",
+                        fasta.toString(),
+                        "-o",
+                        out.toString(),
+                        "-q",
+                        "0.01");
+        ToolRunOutcome ran =
+                new ToolRunner(project.runner(), Duration.ofMinutes(5))
+                        .run(
+                                JavaRuntime.ofThisApplication()
+                                        .jarCommand(jar, arguments, Map.of("LANG", "C.UTF-8")));
+        assertEquals(0, ran.exitCode().orElse(-1), ran::joinedOutput);
+        assertTrue(Files.isRegularFile(out), ran::joinedOutput);
+        return out;
     }
 
     @AfterAll
@@ -423,7 +496,7 @@ class RealLimelightConversionTest {
                                         + " peptide's -- is <base>_<scan>_<charge>_<rank>"),
                 () ->
                         assertTrue(
-                                adjacent(argv, "-p", poutFile.toString()),
+                                adjacent(argv, "-p", "outputs/percolator/pout.xml"),
                                 () -> "the converter reads the run's own pout.xml: " + argv),
                 () ->
                         assertEquals(
@@ -454,10 +527,7 @@ class RealLimelightConversionTest {
                 () -> assertTrue(adjacent(argv, "-q", "0.01"), argv::toString),
                 () ->
                         assertTrue(
-                                adjacent(
-                                        argv,
-                                        "-d",
-                                        layout.root().resolve("inputs/pepxml").toString()),
+                                adjacent(argv, "-d", "inputs/pepxml"),
                                 () ->
                                         "the converter is given the merge's copies, not Comet's"
                                                 + " own directory: "
@@ -562,5 +632,175 @@ class RealLimelightConversionTest {
                 () ->
                         assertEquals(
                                 "0.05", LimelightSettingsStore.read(layout).qCutoff().argument()));
+    }
+
+    /** The arguments the converter records for a run's files, named relative to the run. */
+    private static String relativeArguments(String pepXml, int conversion, String cutoff) {
+        return "-c parameters/comet.params -p outputs/percolator/pout.xml -d "
+                + pepXml
+                + " -f "
+                + fastaFile
+                + " -o outputs/limelight/limelight-"
+                + conversion
+                + ".xml.partial -q "
+                + cutoff;
+    }
+
+    @Test
+    @DisplayName(
+            "Phase 16 unit 4e: the converter runs in the run's directory and is given the run's"
+                    + " files relative to it, so the conversion_program arguments the REAL"
+                    + " converter writes into the Limelight XML name no directory of this machine"
+                    + " but the FASTA's -- with the merge's copies, and for a run that left"
+                    + " nothing out, Comet's own outputs/comet")
+    void theArgumentsNameTheRunsFilesRelativeToTheRun() throws IOException {
+        RunLayout layout = prepared.layout();
+        RunLayout aloneLayout = alone.layout();
+        ProvenanceEvent converting = events(ProvenanceEventType.LIMELIGHT_CONVERTING).get(0);
+        Map<String, String> payload = converting.payload();
+        List<String> argv = argv(converting);
+        List<String> inputPaths = new ArrayList<>();
+        for (int input = 1; payload.containsKey("input." + input + ".path"); input++) {
+            inputPaths.add(payload.get("input." + input + ".path"));
+        }
+        List<String> aloneArgv =
+                argv(
+                        ProvenanceEventLogReader.recover(
+                                        aloneLayout.eventLogFile(), SecretRedactor.patternsOnly())
+                                .events()
+                                .stream()
+                                .filter(
+                                        event ->
+                                                event.type()
+                                                        == ProvenanceEventType.LIMELIGHT_CONVERTED)
+                                .findFirst()
+                                .orElseThrow());
+        assertAll(
+                () ->
+                        assertEquals(
+                                relativeArguments("inputs/pepxml", 1, "0.01"),
+                                LimelightXmlComparison.attribute(
+                                        first.file(), "conversion_program", "arguments"),
+                                "the first conversion, exactly"),
+                () ->
+                        assertEquals(
+                                relativeArguments("inputs/pepxml", 2, "0.05"),
+                                LimelightXmlComparison.attribute(
+                                        second.file(), "conversion_program", "arguments"),
+                                "the second, at its own cutoff"),
+                () ->
+                        assertEquals(
+                                AttemptOutcome.SUCCEEDED,
+                                aloneResult.outcome(),
+                                () -> aloneResult.failures().toString()),
+                () ->
+                        assertEquals(
+                                List.of(),
+                                RunEvidence.recordedRepeats(aloneLayout),
+                                "K562_4 alone: the merge leaves nothing out"),
+                () ->
+                        assertFalse(
+                                Files.exists(RepeatedRows.directory(aloneLayout)),
+                                "and writes no copy"),
+                () ->
+                        assertEquals(
+                                relativeArguments("outputs/comet", 1, "0.01"),
+                                LimelightXmlComparison.attribute(
+                                        aloneConverted.file(), "conversion_program", "arguments"),
+                                "a run whose merge left nothing out: Comet's own directory"),
+                () ->
+                        assertEquals(
+                                layout.root().toString(),
+                                payload.get("process.working-directory"),
+                                "the converter ran in the run's directory"),
+                () ->
+                        assertEquals(
+                                List.of(
+                                        "-c",
+                                        "parameters/comet.params",
+                                        "-p",
+                                        "outputs/percolator/pout.xml",
+                                        "-d",
+                                        "inputs/pepxml",
+                                        "-f",
+                                        fastaFile.toString(),
+                                        "-o",
+                                        "outputs/limelight/limelight-1.xml.partial",
+                                        "-q",
+                                        "0.01"),
+                                argv.subList(3, argv.size()),
+                                "the record keeps the argument array exactly as it ran"),
+                () ->
+                        assertEquals(
+                                List.of(jar.toString(), "-jar"),
+                                List.of(argv.get(2), argv.get(1)),
+                                "after the launcher, -jar and the JAR's absolute path"),
+                () -> assertEquals("outputs/comet", aloneArgv.get(aloneArgv.indexOf("-d") + 1)),
+                () ->
+                        assertEquals(
+                                List.of(
+                                        layout.cometParamsFile().toString(),
+                                        layout.root()
+                                                .resolve("outputs/percolator/pout.xml")
+                                                .toString(),
+                                        layout.pepXmlFile("k562_3").toString(),
+                                        layout.root()
+                                                .resolve("inputs/pepxml/k562_3.pep.xml")
+                                                .toString(),
+                                        layout.pepXmlFile("k562_4").toString(),
+                                        layout.root()
+                                                .resolve("inputs/pepxml/k562_4.pep.xml")
+                                                .toString(),
+                                        fastaFile.toString()),
+                                inputPaths,
+                                "and every input by its absolute path"),
+                () ->
+                        assertEquals(
+                                layout.root()
+                                        .resolve("outputs/limelight/limelight-1.xml")
+                                        .toString(),
+                                payload.get("output.path")),
+                () ->
+                        assertFalse(
+                                Files.readString(first.file(), StandardCharsets.UTF_8)
+                                        .contains(layout.root().getParent().toString()),
+                                "the project's runs directory is nowhere in the file"),
+                () ->
+                        assertFalse(
+                                Files.readString(aloneConverted.file(), StandardCharsets.UTF_8)
+                                        .contains(aloneLayout.root().getParent().toString()),
+                                "nor in the other run's"));
+    }
+
+    @Test
+    @DisplayName(
+            "Phase 16 unit 4e: element by element, the file is the one the REAL converter writes"
+                    + " from absolute paths in its JAR's directory, but for conversion_program's"
+                    + " arguments and conversion date")
+    void otherwiseTheFileIsTheOneAbsolutePathsWrite() throws IOException {
+        Set<String> differences = LimelightXmlComparison.differences(first.file(), asBefore);
+        String before =
+                LimelightXmlComparison.attribute(asBefore, "conversion_program", "arguments");
+        assertAll(
+                () ->
+                        assertEquals(
+                                new TreeSet<>(
+                                        List.of(
+                                                "/limelight_input/conversion_program@arguments",
+                                                "/limelight_input/conversion_program"
+                                                        + "@conversion_date")),
+                                new TreeSet<>(differences),
+                                () -> "what differs: " + differences),
+                () ->
+                        assertTrue(
+                                LimelightXmlComparison.elementCount(asBefore) > 10_000,
+                                "a whole file is compared"),
+                () ->
+                        assertTrue(
+                                before.contains(prepared.layout().root().toString()),
+                                () ->
+                                        "the comparison's own control: given absolute paths, the"
+                                                + " converter records the run's directory: "
+                                                + before));
     }
 }

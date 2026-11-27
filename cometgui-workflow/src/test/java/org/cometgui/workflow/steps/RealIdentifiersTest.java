@@ -475,7 +475,44 @@ class RealIdentifiersTest {
                                 RunIdentifiers.poutIds(earlier.percolator("pout.xml"))
                                         .get(0)
                                         .startsWith(earlier.layout().cometOutputDirectory() + "/"),
-                                "the earlier run's own Percolator XML is not rewritten"));
+                                "the earlier run's own Percolator XML is not rewritten"),
+                () ->
+                        assertEquals(
+                                arguments("outputs/percolator/pout.xml", presentRecord),
+                                LimelightXmlComparison.attribute(
+                                        present.file(), "conversion_program", "arguments"),
+                                "Phase 16 unit 4e: the run's files named relative to the run"),
+                () ->
+                        assertEquals(
+                                arguments(
+                                        "results/limelight/limelight-1.xml.pout.xml", beforeRecord),
+                                LimelightXmlComparison.attribute(
+                                        before.file(), "conversion_program", "arguments"),
+                                "Phase 16 unit 4e: and the earlier run's copy of its Percolator"
+                                        + " XML, made in its own results/limelight, likewise"),
+                () ->
+                        assertEquals(
+                                earlier.layout().root().toString(),
+                                beforeRecord.get(LimelightConversions.WORKING_DIRECTORY)));
+    }
+
+    /**
+     * The arguments the converter records for a run's conversion: its files relative to the run,
+     * the merge's copies of the pepXML (each pinned Comet repeats a row on the cut), the FASTA as
+     * the conversion recorded it.
+     */
+    private static String arguments(String pout, Map<String, String> record) {
+        String fasta = null;
+        for (int input = 1; record.containsKey("input." + input + ".role"); input++) {
+            if ("fasta".equals(record.get("input." + input + ".role"))) {
+                fasta = record.get("input." + input + ".path");
+            }
+        }
+        return "-c parameters/comet.params -p "
+                + pout
+                + " -d inputs/pepxml -f "
+                + fasta
+                + " -o outputs/limelight/limelight-1.xml.partial -q 0.01";
     }
 
     @Test

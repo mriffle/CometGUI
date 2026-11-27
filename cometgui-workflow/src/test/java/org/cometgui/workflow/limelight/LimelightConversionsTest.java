@@ -264,21 +264,23 @@ class LimelightConversionsTest {
         LimelightConverted converted = world.convert(LimelightSettings.DEFAULTS);
 
         Path copy = layout.root().resolve("results/limelight/limelight-1.xml.pout.xml");
+        // Phase 16 unit 4e: run in the run's directory, the run's files named relative to it;
+        // the FASTA, outside the run, absolute.
         List<String> expectedArgv =
                 List.of(
                         JavaRuntimeOfThisTest.LAUNCHER,
                         "-jar",
                         world.jar().toString(),
                         "-c",
-                        layout.cometParamsFile().toString(),
+                        "parameters/comet.params",
                         "-p",
-                        copy.toString(),
+                        "results/limelight/limelight-1.xml.pout.xml",
                         "-d",
-                        layout.root().resolve("outputs/comet").toString(),
+                        "outputs/comet",
                         "-f",
                         world.run().fasta().toString(),
                         "-o",
-                        LimelightConverter.stagingPath(file).toString(),
+                        "outputs/limelight/limelight-1.xml.partial",
                         "-q",
                         "0.01");
         List<ProvenanceEvent> events = world.run().events();
@@ -323,6 +325,31 @@ class LimelightConversionsTest {
                 () -> assertEquals(expectedArgv, argv(done)),
                 () -> assertEquals(expectedArgv, argv(started)),
                 () -> assertEquals(expectedArgv, converted.argv()),
+                () ->
+                        assertEquals(
+                                layout.root(),
+                                world.converter().conversions().get(0).workingDirectory(),
+                                "the converter runs in the run's directory"),
+                () ->
+                        assertEquals(
+                                layout.root().toString(),
+                                started.payload().get("process.working-directory")),
+                () ->
+                        assertEquals(
+                                layout.root().toString(), payload.get("process.working-directory")),
+                () ->
+                        assertEquals(
+                                List.of(
+                                        layout.cometParamsFile().toString(),
+                                        layout.root()
+                                                .resolve("outputs/percolator/pout.xml")
+                                                .toString(),
+                                        copy.toString(),
+                                        layout.pepXmlFile("k562_3").toString(),
+                                        layout.pepXmlFile("k562_4").toString(),
+                                        world.run().fasta().toString()),
+                                List.copyOf(LimelightFixtures.inputs(started).keySet()),
+                                "every input is still recorded by its absolute path"),
                 () ->
                         assertTrue(
                                 given.contains("p:psm_id=\"k562_3_101_2_1\"")
@@ -842,7 +869,8 @@ class LimelightConversionsTest {
         ProvenanceEvent started =
                 world.run().events(ProvenanceEventType.LIMELIGHT_CONVERTING).get(0);
         List<String> argv = LimelightFixtures.argv(started);
-        assertEquals(directory.toString(), ScriptedConverter.after(argv, "-d"));
+        assertEquals("inputs/pepxml", ScriptedConverter.after(argv, "-d"));
+        assertEquals(directory, layout.root().resolve(ScriptedConverter.after(argv, "-d")));
         Map<String, String> inputs = LimelightFixtures.inputs(started);
         Map<String, String> pepXml = new TreeMap<>();
         for (Map.Entry<String, String> input : inputs.entrySet()) {
@@ -1260,8 +1288,22 @@ class LimelightConversionsTest {
         assertAll(
                 () ->
                         assertEquals(
-                                world.run().layout().cometOutputDirectory().toString(),
-                                ScriptedConverter.after(argv, "-d")),
+                                "../"
+                                        + world.run().layout().root().getFileName()
+                                        + "/outputs/comet",
+                                ScriptedConverter.after(argv, "-d"),
+                                "the run it was derived from, beside it, named from the rerun's"
+                                        + " own directory"),
+                () ->
+                        assertEquals(
+                                derived.layout().root(),
+                                world.converter().conversions().get(0).workingDirectory()),
+                () ->
+                        assertEquals(
+                                "results/limelight/limelight-1.xml.pout.xml",
+                                ScriptedConverter.after(argv, "-p"),
+                                "the copy of the rerun's own Percolator XML, in its own"
+                                        + " directory (this fixture's ids carry a directory)"),
                 () ->
                         assertEquals(
                                 derived.layout()

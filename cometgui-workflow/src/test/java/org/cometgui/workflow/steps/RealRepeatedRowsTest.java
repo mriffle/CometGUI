@@ -516,8 +516,11 @@ class RealRepeatedRowsTest {
         ProvenanceEvent converting = converting(layout);
         List<String> argv = RealLimelightConversionTest.argv(converting);
         assertTrue(
-                RealLimelightConversionTest.adjacent(argv, "-d", directory.toString()),
-                () -> "-d " + directory + " in " + argv);
+                RealLimelightConversionTest.adjacent(argv, "-d", "inputs/pepxml"),
+                () -> "-d inputs/pepxml, the copy in " + directory + ", in " + argv);
+        assertEquals(
+                layout.root().toString(),
+                converting.payload().get(LimelightConversions.WORKING_DIRECTORY));
         assertEquals(
                 List.of(
                         "comet-params",
@@ -560,11 +563,29 @@ class RealRepeatedRowsTest {
         assertFalse(
                 Files.exists(outcome.rerunLayout().root().resolve("inputs/pepxml")),
                 "the rerun makes no copy of its own");
+        ProvenanceEvent converting = converting(outcome.rerunLayout());
+        String sourceCopy =
+                "../" + outcome.prepared().layout().root().getFileName() + "/inputs/pepxml";
         assertTrue(
                 RealLimelightConversionTest.adjacent(
-                        RealLimelightConversionTest.argv(converting(outcome.rerunLayout())),
-                        "-d",
-                        directory.toString()));
+                        RealLimelightConversionTest.argv(converting), "-d", sourceCopy),
+                () ->
+                        "the searched run's copy "
+                                + directory
+                                + ", named from the rerun's own directory: "
+                                + RealLimelightConversionTest.argv(converting));
+        assertEquals(
+                outcome.rerunLayout().root().toString(),
+                converting.payload().get(LimelightConversions.WORKING_DIRECTORY));
+        assertEquals(
+                "-c parameters/comet.params -p outputs/percolator/pout.xml -d "
+                        + sourceCopy
+                        + " -f "
+                        + fasta(converting)
+                        + " -o outputs/limelight/limelight-1.xml.partial -q 0.01",
+                LimelightXmlComparison.attribute(
+                        outcome.rerunLimelight().required(), "conversion_program", "arguments"),
+                "Phase 16 unit 4e: the rerun's Limelight XML names no directory but the FASTA's");
         assertScores(outcome.rerunLimelight().required());
         System.out.println(
                 "RealRepeatedRowsTest: Comet " + release + " took " + outcome.seconds() + " s");
@@ -579,6 +600,18 @@ class RealRepeatedRowsTest {
         }
         assertEquals(1, found.size(), "one conversion");
         return found.get(0);
+    }
+
+    /** The FASTA a conversion recorded it was given. */
+    private static String fasta(ProvenanceEvent event) {
+        Map<String, String> payload = event.payload();
+        int count = Integer.parseInt(payload.get(LimelightConversions.INPUT_COUNT));
+        for (int index = 1; index <= count; index++) {
+            if ("fasta".equals(payload.get("input." + index + ".role"))) {
+                return payload.get("input." + index + ".path");
+            }
+        }
+        throw new AssertionError("no FASTA recorded: " + payload);
     }
 
     private static List<String> inputs(ProvenanceEvent event) {

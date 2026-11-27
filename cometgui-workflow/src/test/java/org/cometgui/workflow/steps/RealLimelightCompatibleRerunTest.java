@@ -525,7 +525,23 @@ class RealLimelightCompatibleRerunTest {
                                 original.layout().cometOutputDirectory(),
                                 LimelightConversions.searchedRun(layout, derivedIdentity)
                                         .cometOutputDirectory(),
-                                "the pepXML the conversion read are the source run's"));
+                                "the pepXML the conversion read are the source run's"),
+                () ->
+                        assertTrue(
+                                Files.isDirectory(RepeatedRows.directory(original.layout())),
+                                "the source run's merge left out a row and wrote its copies"),
+                () ->
+                        assertEquals(
+                                "-c parameters/comet.params -p outputs/percolator/pout.xml -d ../"
+                                        + original.layout().root().getFileName()
+                                        + "/inputs/pepxml -f "
+                                        + derivedIdentity.fasta().path()
+                                        + " -o outputs/limelight/limelight-1.xml.partial -q 0.01",
+                                LimelightXmlComparison.attribute(
+                                        file, "conversion_program", "arguments"),
+                                "Phase 16 unit 4e: run in the derived run's directory, the"
+                                        + " converter names its files, and the source run's"
+                                        + " beside it, relative to there"));
         System.out.printf(
                 Locale.ROOT,
                 "RealLimelightCompatibleRerunTest gate 4: %s, %d psm = %d target rows, Comet"
