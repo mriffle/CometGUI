@@ -222,24 +222,37 @@ workflow, percolator, provenanceui, limelight, pdv, results, shell, paramui,
 e2e, hardening (alone), docs, traceability, flakiness, quality; the
 ``git grep`` census of what still names the proteome, by owning part.
 
-Current state -- a checkpoint kept true (last written 2026-11-27 02:10)
+**How 4e is briefed** (``scratch/p16/orch/briefs/u4e.txt``, 2026-11-27): the
+finding as measured (every argument in ``conversion_program arguments`` is
+an absolute path: ``-c``, ``-p``, ``-d``, ``-f``, ``-o``), and four things
+established before any change -- what the converter writes there, whether
+it resolves relative arguments against its working directory for every
+option, which rule governs the attribute and what provenance must keep
+(the full absolute argument array stays recorded), and the options for the
+FASTA outside the run directory with their measured cost. Acceptance: no
+absolute path for any file inside the run directory, a test reading the
+real converter's XML exactly and red on the old code; **a choice for the
+FASTA that changes what the product stores, copies or shows is not the
+unit's** -- it records the options for tier 1; every conversion path still
+works on real binaries; nothing else in the XML changes. Checks: the
+reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
+provenanceui, shell, paramui, percolator, hardening (alone), docs,
+traceability, flakiness, quality.
+
+Current state -- a checkpoint kept true (last written 2026-11-27 03:25)
 =======================================================================
 
 **The phase is RUNNING** under the third orchestrator, resumed by the owner
 on 2026-11-26.
 
-**Accepted:** units 1, 2, 3, 3b, 4, 4c, **4d** (``ba19ddf``). **Unit 5a:
-PARTIAL** -- the tools and params-comet half is signed off; the workflow and
-application half is next.
+**Accepted:** units 1, 2, 3, 3b, 4, 4c, 4d (``ba19ddf``), **5a**
+(``6d1b2b5``).
 
-**In progress:** the second half of **5a** (brief
-``scratch/p16/orch/briefs/u5a2.txt``): the agent reported done at
-``6d1b2b5`` on 2026-11-27 02:00 (``_build/p16u5a2/REPORT.txt``); **my
-sign-off is running** (logs ``_build/p16-orch/u5a2/``). Not accepted until
-its entry is written below.
+**In progress:** unit **4e** (the Limelight XML's absolute paths, P16-11),
+briefed at this commit (brief ``scratch/p16/orch/briefs/u4e.txt``; scratch
+``scratch/p16/u4e/``, logs ``_build/p16u4e/``).
 
-**Next, in order:** **4e** (the Limelight XML's absolute paths, P16-11);
-5b, 5c, 5d, 5e; 6; 7; 8 to 16.
+**Next, in order:** 5b, 5c, 5d, 5e; 6; 7; 8 to 16.
 
 **Pushed by this phase:** one branch, ``phase16/raw-trial-1``, by the first
 orchestrator. Nothing since. No runner run is in flight.
@@ -248,10 +261,9 @@ orchestrator. Nothing since. No runner run is in flight.
 ``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` and
 ``_build/p16u*/INJECTION-IN-PROGRESS.txt`` first (an injection left in a
 tracked file is restored from ``git`` before anything else); ``git log``
-for ``PHASE-16 unit 5a`` commits after this one and
-``_build/p16u5a2/report-draft.txt`` for how far the second half got. A unit
-in progress when a session ended is not accepted: finish it with one fresh
-agent told what exists, and sign it off yourself.
+for ``PHASE-16 unit 4e`` commits and ``_build/p16u4e/report-draft.txt`` for
+how far 4e got. A unit in progress when a session ended is not accepted:
+finish it with one fresh agent told what exists, and sign it off yourself.
 
 How the remaining units are briefed (what the briefs hold beyond the rows)
 --------------------------------------------------------------------------
@@ -653,7 +665,7 @@ Work units
        a run made before still converts. Signed off with ``limelight`` and
        ``e2e``.
      - Tier 1's ruling of 2026-11-26 (placement)
-     - not started; after the second half of 5a
+     - in progress (dispatched 2026-11-27)
    * - 4
      - **Residue B, install and tools.** The probe's message for a non-zero
        exit carries the status; a failed install's reason survives a restart;
@@ -680,10 +692,10 @@ Work units
        PARTIAL, 2026-11-14** -- the tools and params-comet half landed and
        is signed off at ``581a659``; the workflow and application half is
        not dispatched (*Unit 5a* below). 5b to 5e not started. Paused by
-       the owner here; resumed 2026-11-26. **The second half of 5a** runs
-       after 4d, on 5a's cut and at five results per spectrum, under tier
-       1's conditions (*Resume -- the third orchestrator*), and replaces the
-       page's warning on the cut with tier 1's ruling.
+       the owner here; resumed 2026-11-26. **5a accepted 2026-11-27** at
+       ``6d1b2b5``: the second half (workflow and application) on 5a's cut
+       at five results per spectrum, after 4d; see *Unit 5a, second half*
+       below.
    * - 6
      - ``D-016`` **option B and** ``D-017`` **option A.** The added PIT wall
        clock measured before adoption (stop above about fifteen minutes);
@@ -1768,6 +1780,102 @@ records only).
   to the converter beside.
 * The dated inventory in ``test_fixtures.rst`` and one dated sentence in
   ``comet_parameter_schema.rst`` still name the old cut's digest: 5e.
+
+Unit 5a, second half -- the workflow and application seams (accepted 2026-11-27; 5a accepted)
+---------------------------------------------------------------------------------------------
+
+One fresh agent, one round. Commits ``6f41396`` (workflow), ``d10d47c``
+(application), ``d3d2a13`` (a diagnostic line labelled), ``4a2a955`` (the
+``percolator``, ``provenanceui`` and ``workflow`` harnesses) and ``6d1b2b5``
+(``docs/developer/test_fixtures.rst``); 25 files, +545 -240, **no production
+code**. Brief ``scratch/p16/orch/briefs/u5a2.txt``; the agent's report at
+``_build/p16u5a2/REPORT.txt``.
+
+**What landed.** Everything behind ``RealComet.subset`` (17 workflow
+classes, the workflow's ``IndexHeaders``, ``RealComet.decoySubset`` with the
+line-start split) and ``RealSearch.subset`` (10 application classes) searches
+5a's cut, at five results per spectrum; the workflow's cut is 4d's
+``IdentifiedOnlyCut``, the application's its one copy in ``RealSearch``, and
+both helpers' documentation says *identified proteins only, NOT FOR RATES*.
+``subset()`` no longer reads the whole proteome anywhere; ``proteome()`` and
+its users are untouched (5b). The page's warning is replaced by tier 1's
+ruling of 2026-11-26 (what the cut is, what it may and must never be used
+for, why), and *Not moved* names the parts that own the rest.
+
+**The pinned values taken again** (the agent's table; both Comet releases
+run directly, each independent script first reproducing the old value on
+the old input): per-file PIN rows 3,554 / 2,918 to 3,543 / 2,906; merged
+6,472 to 3,543 + 2,906 - 1 = 6,448 (the one repeat, ``k562_3_11483_2_3``,
+found by the tests' own code and equal to the run's record); merged targets
+/ decoys 3,285 / 3,187 to 3,519 / 2,929; Percolator's peptides 2,482 / 2,399
+to 2,461 / 2,217; the index searches' rows; ``separateDecoys`` 3,492 to
+3,478; the decoy messages' "500 of 1000"; the target-decoy FASTA's digest
+``1030b29d...``. The harnesses' expected words follow (control 1a 3,519,
+control 5 903, control 3b line 3,544). No bound was changed; the spectrum
+queries (728, 607) did not move; no peptide at two charges for one scan.
+
+**Rate-like assertions** (tier 1's rule 2), the agent's list, read by me:
+the finalise-results and Results-section checks compare the product's
+counts with an independent count of the same file at a cut-off, which is
+counting, and pin nothing; the q cut-offs and ``--testFDR`` are parameter
+values; the pinned counts are regression values. None needs a rate, so
+none was moved to the whole committed FASTA. No figure from the cut is
+cited as how well CometGUI identifies.
+
+**Worth knowing** (the agent's findings, checked against the diff):
+``RealAwkwardPathRunTest`` still held merged to summed and passed only
+because the old input repeated nothing; it now subtracts the repeats.
+``RealPercolatorRunTest`` gate 5 (2026.02.2's index search without decoys)
+repeats nothing on the cut, so the drop is no longer exercised in an index
+search (it is in five other tests). Two retaken values cannot go red: the
+line-start split (``Q6NTF7`` is not in the cut) and ``IndexHeaders``'
+peptide count and protein name (no test reads them).
+
+**What I ran and saw**, at ``6d1b2b5`` (``HEAD`` then ``eaead9c``, which
+adds a checkpoint only).
+
+* The diff: the two helpers in full, the harness changes, the page.
+* **Three injections into production code the moved tests exercise**, each
+  with ``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` written first, the
+  anchor gone and ``sha256sum -c`` FAILED while in, restored and OK:
+
+  * K1, ``FastaDecoyRule`` states one record too many in its double-decoy
+    finding, and K2, ``CometPinValidator`` one target row too few in its
+    no-decoy refusal (in together; independent messages):
+    ``RealDecoyBlockTest`` 3 run, 2 red; ``RealPercolatorRunTest`` 12 run, 1
+    red -- "expected: <Percolator was not started: the PIN file ... holds
+    903 target rows and no decoy row ...".
+  * K3, ``ResultTableReader`` skips the first data row:
+    ``RealRunUiTest`` 6 run, 1 red -- "the counts at the default 0.01 ==>
+    expected: <[3519, 802, 2717, 0]> but was: <[3518, 801, 2717, 0]>".
+
+* ``bash scripts/dev-verify.sh --since 5dc438c --verify`` (the whole
+  reactor): BUILD SUCCESS in 51 min 33 s; domain 1239, provenance 709,
+  process 286, results 1312, tools 1173, install 1090, params-comet 2123,
+  params-percolator 68, workflow 1071, ui 849, app 601 (91 opt-in skipped),
+  archtests 40; 0 failures.
+* ``bash scripts/verify-all-gates.sh --only
+  workflow,percolator,provenanceui,limelight,pdv,results,shell,paramui,e2e,docs,traceability,flakiness,quality``,
+  beside that verify: **13 passed, 0 failed, 3042 s** -- workflow 110,
+  percolator 109, provenanceui 96, limelight 130, pdv 107, results 100, shell
+  30, paramui 87, e2e 50, docs 1, traceability 8, flakiness 44, quality 42,
+  each at its floor; the four shared directories unchanged.
+* ``--only hardening`` alone on a quiet tree: **35 of 35, 589 s**.
+* Not run by me: PIT (no production Java changed).
+
+**Cost** (the agent's, two runs each in a ``git archive`` copy, nothing else
+running): workflow's 17 classes 254.8 to 258.3 s (+1.4%), the application's
+10 classes 393.0 to 397.6 s (+1.2%) -- Percolator is slower on the cut and a
+converting run now writes the merge's copies. The build grows by about 8 s.
+Within the ruling that fixes the cut nothing removes it; recorded on the page.
+
+**Carried, and where.**
+
+* ``verify-limelight-gates.sh`` and ``verify-pdv-gates.sh`` still require the
+  proteome for their Phase 00-output tests: 5c.
+* The dated digest in ``comet_parameter_schema.rst`` and the dated inventory
+  in ``test_fixtures.rst``; ``CometIndexCommandTest``'s invented path that
+  names the proteome's file: 5e (its census must allow or rename it).
 
 The outage (2026-11-13)
 -----------------------
