@@ -2114,10 +2114,15 @@ Goldens, baselines and data
      - no; checked 2026-11-27: the matrix's candidates for them equal them
    * - ``scripts/perf/performance-data.json``
      - for this host's profile, the thresholds of ``percolator-fixture``
-       (4.5 s, from a median of 2.14 s) and ``cancel-comet`` (500 ms, from
-       94.1 ms), and the recorded baseline; ``comet-fixture`` is
-       informational
-     - counts; ``cancel-comet``: **duration**
+       (5.0 s, from a median of 2.52 s over ``1d530d5b...``) and
+       ``cancel-comet`` (130 ms, from 58.7 ms; unit 5b), and the recorded
+       baseline; ``comet-fixture`` is informational
+     - counts; ``cancel-comet``: **duration**. Done 2026-11-28 (unit 5d
+       round 2): ``percolator-fixture``, ``comet-fixture`` and
+       ``gui-heap-peak`` taken again by the recorded procedure from one full
+       run over the fixture directory (``percolator-fixture`` from 4.5 s,
+       approved by the owner on 2026-11-28; ``gui-heap-peak`` tightened from
+       16 to 9.7 MiB), each with ``retaken``; ``cancel-comet`` unchanged
    * - ``scripts/matrix/determinism-data.json``
      - the runs and the tolerance; no value from a search
      - no; unchanged (2026-11-27)

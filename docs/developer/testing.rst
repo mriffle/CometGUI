@@ -1909,7 +1909,8 @@ Performance -- gate item 4
 
 **How to run it.** ::
 
-    COMETGUI_MATRIX_FIXTURE=scratch/fixture bash scripts/perf/run-performance.sh   # all nine
+    bash scripts/fixtures/fetch-fixture.sh                        # the fixture directory, once
+    COMETGUI_MATRIX_FIXTURE=scratch/fixture-ci bash scripts/perf/run-performance.sh   # all nine
     bash scripts/perf/run-performance.sh --part no-spectra        # what the nightly runs
     bash scripts/perf/run-performance.sh --part no-spectra --quick   # fewer repeats, same thresholds
     bash scripts/perf/run-performance.sh --only hash-throughput   # one measurement
@@ -2334,7 +2335,8 @@ was later raised and the injection re-made at 1.2 s.
   nodes holding them, in ``FiredEvents.events``), and the three more live
   column headers a repeat are held as the targets of those recorded events
   (the same heap-dump search). The ``gui-heap-peak`` baseline and threshold
-  in the table above were measured before the fix and are unchanged.
+  in the table above were taken again after the fix, in Phase 16 unit 5d
+  round 2 (below): 9.7 MiB, replacing the 16 MiB that allowed for the creep.
 * ``cancel-comet``: Comet 2026.03.0 ends on the first signal (about 90 ms from
   Cancel to gone); the cancellation injection (wait up to 3 s for the tool to
   finish first) observed 1.6 s because the fixture's search finished inside the
@@ -2356,10 +2358,39 @@ was later raised and the injection re-made at 1.2 s.
   because a later step of the run was what got cancelled (the attempt still
   ended ``CANCELLED``). The check that the ``run-comet``
   step ended ``CANCELLED`` is red on that, 2 of 2.
+* ``percolator-fixture``, ``gui-heap-peak`` and ``comet-fixture``: *taken
+  again in Phase 16 (unit 5d round 2)*, 2026-11-28, when unit 5d made the
+  named fixture the fixture directory (the two K562 files and the committed
+  trimmed FASTA, fixture digest ``1d530d5b...``) instead of the whole
+  proteome. One full run of the suite at ``ea5f82d`` (531 s; the host's load
+  average 3.3 on average and 10.3 at most, this container's CPUs busy 1.81;
+  every measurement PASS or INFO against the data as it then stood), and
+  ``propose`` over it. ``percolator-fixture``: median 2.52 s, slowest
+  2.58 s; the rule gives 5.04 s, recorded rounded down as 5.0 s. That is
+  looser than the 4.5 s it replaces, so it went to the owner, who approved
+  it on 2026-11-28. The rise comes from the new input, not the product: at
+  one commit (``fd42159``, 2026-11-27) Percolator's median was 2.50 and
+  2.52 s over the new fixture and 2.34 s over the old, and no product code
+  changed between those runs and this one. ``gui-heap-peak``: median
+  4.85 MiB, slowest 5.35 MiB; the rule gives 9.71 MiB, recorded as 9.7 MiB,
+  tighter than the 16 MiB it replaces. With 32 of the 64 cores kept busy by
+  a stand-in co-tenant (load average 25.9, CPUs busy 33.8) five repeats
+  read 3.71 to 5.89 MiB, clear of the figure, so it was not raised; three
+  ``--quick`` runs on the quiet host (how the ``pipeline`` control grades
+  it) read medians of 3.91, 4.03 and 3.95 MiB. ``comet-fixture``
+  (informational): 2.43 s, against 4.00 s over the proteome. ``retaken`` in
+  the data says when, at which commit and under what load; ``cancel-comet``,
+  whose input did not change, and every other row are unchanged. Shown red
+  at the new values: ``PercolatorSteps.RunPercolator`` parking 4 s after
+  Percolator exits, 6.53 s against 5.0 s (N=2); and ``DiskResultStore``
+  keeping a 4 MiB array alive for every open table, 12.0 MiB against
+  9.7 MiB (N=2), a regression the old 16 MiB would have passed. Both were
+  green again once restored (2.50 s; 3.84 MiB).
 
 **What it does not cover.** The dedicated runner (above): no threshold here has
 been measured on one. Linux x86-64 only. The fixture part over one fixture (the
-``D-006`` local one) and one pair (Comet 2026.03.0, Percolator 3.07.1, the
+fixture directory, ``COMETGUI_MATRIX_FIXTURE=scratch/fixture-ci``, made by
+``scripts/fixtures/fetch-fixture.sh``) and one pair (Comet 2026.03.0, Percolator 3.07.1, the
 product's choice for a Limelight-enabled run); it has never run on a CI runner.
 The startup is headless (Monocle, software rendering); a desktop with a GPU and
 a window manager is not measured. The results tables are the synthetic large
