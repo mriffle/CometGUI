@@ -168,15 +168,17 @@ class PepXmlSearchHitReaderRealFileTest {
     void handChecked() throws IOException {
         Recorder recorder = read(K562Run.pepXml());
         PepXmlSearchSummary summary = recorder.summaries().get(0);
-        // Comet records the absolute paths the script ran with: under this checkout's root.
-        Path root = UpstreamArtefacts.repositoryRoot();
+        // Comet records the absolute paths the script ran with: under the scratch directory it
+        // ran in. That is this checkout's scratch/ followed to where it really is -- in a gate
+        // harness's sandbox, scratch/ is a symbolic link to the working tree's, and the search
+        // ran there, not under the sandbox.
+        Path scratch = UpstreamArtefacts.repositoryRoot().resolve("scratch").toRealPath();
         assertEquals(
-                root.resolve("scratch/scientific-path/mzml-lf/20100614_Velos1_TaGe_SA_K562_3.mzML")
+                scratch.resolve("scientific-path/mzml-lf/20100614_Velos1_TaGe_SA_K562_3.mzML")
                         .toString(),
                 summary.input());
         assertEquals(
-                root.resolve("scratch/scientific-path/comet/20100614_Velos1_TaGe_SA_K562_3")
-                        .toString(),
+                scratch.resolve("scientific-path/comet/20100614_Velos1_TaGe_SA_K562_3").toString(),
                 summary.outputBase());
         assertEquals("2026.02 rev. 2 (6edec91)", summary.searchEngineVersion());
         assertEquals(
