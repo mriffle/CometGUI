@@ -2138,8 +2138,8 @@ rationale, a value looser than its ceiling, or a baseline median beyond it.
    * - (e)
      - ``comet-fixture``: Comet's execution time over the named fixture (the run-comet step)
      - 5
-     - 4.00 s
-     - 3.96 s to 4.12 s
+     - 2.43 s
+     - 2.30 s to 2.47 s
      - informational: informational: the specification gives Comet's execution time no threshold; it is Comet's, not CometGUI's
      - --
    * - (f)
@@ -2159,10 +2159,10 @@ rationale, a value looser than its ceiling, or a baseline median beyond it.
    * - (g)
      - ``gui-heap-peak``: peak retained GUI heap above the baseline while the large tables are used
      - 5
-     - 4.93 MiB
-     - 3.63 MiB to 6.26 MiB
-     - at most 16.0 MiB: about three times the median (4.93 MiB) and 1.7 times the slowest sample of two full runs (9.30 MiB; the peak creeps by about 0.6 MiB per run opened, see the findings); a quarter of the documented 64 MB budget, so a store that keeps rows on the heap is red whatever the noise of a collection.
-     - ResultStores.IN_MEMORY_ROW_LIMIT raised to 10 000 000, so the large tables are held on the heap (observed 909 MiB, N=2)
+     - 4.85 MiB
+     - 3.56 MiB to 5.35 MiB
+     - at most 9.70 MiB: twice the median (4.85 MiB) and 1.8 times the slowest sample (5.35 MiB) of a full run on 2026-11-28 at ea5f82d: the rule's 9.71 MiB, rounded down. With 32 of the 64 cores kept busy by a stand-in co-tenant (load average 25.9 on average, this container's CPUs busy 33.8) five repeats read 3.71 to 5.89 MiB; a quarter above that slowest is 7.4 MiB, under the rule's figure, so no raise was needed. It no longer allows for a creep per run opened, as the 16 MiB it replaces did: that was a leak, fixed in Phase 16 unit 3. About a sixth of the documented 64 MB budget, so a store that keeps rows on the heap, or a few MiB kept alive for every open table, is red whatever the noise of a collection.
+     - DiskResultStore keeps a 4 MiB array alive for every open table (two per run opened), so the retained heap lies between this threshold and the 16 MiB it replaces (observed 12.0 MiB, N=2)
    * - (h)
      - ``cancel-fake-tool``: Cancel to the process tree gone: the stand-in Percolator and its child
      - 15
