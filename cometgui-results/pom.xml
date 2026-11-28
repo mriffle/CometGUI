@@ -20,9 +20,22 @@
     parent POM's critical target list, and this module compiles real classes there from phase 09
     unit 4 on, so its own switch is turned on; scripts/build.sh requires it once such a class
     exists.  Nothing else about PIT changes here.
+
+    THE CORE COVERAGE GATE IS ON IN THIS MODULE (D-017, decided by the owner
+    on 2026-11-12, option A; Phase 16 unit 6).  Reading and filtering
+    Percolator's results is core domain logic, so the parent POM's
+    coverage-check-core rule - 90% line and 85% branch over the whole module
+    bundle - applies here as it does in cometgui-domain.  Measured on the day it
+    was switched on: 98.1% line (1875/1911), 95.4% branch (746/782).
+    scripts/build.sh fails a module compiling org/cometgui/results classes with
+    this switch off (COVERAGE_GATED_PREFIXES), and scripts/verify-test-gates.sh's
+    control 9 shows the rule red on this module at about 0.875 of its lines.
+    Setting it back to true to make a build pass is a weakening of a gate and is
+    rejected at sign-off.
   -->
   <properties>
     <cometgui.mutation.skip>false</cometgui.mutation.skip>
+    <cometgui.coverage.core.skip>false</cometgui.coverage.core.skip>
   </properties>
 
   <!--

@@ -329,7 +329,9 @@ Coverage -- JaCoCo
 ------------------
 
 :Threshold: **>= 90% line and >= 85% branch** (``BUNDLE``) on core domain,
-   parameter and provenance logic; **>= 80% line** (``PACKAGE``, matching
+   parameter and provenance logic -- which, by the owner's ``D-017``
+   (2026-11-12), includes the workflow engine and the results model; **>= 80%
+   line** (``PACKAGE``, matching
    ``org.cometgui.ui.viewmodel*``) on view-model and presenter logic.
 :Where the numbers come from: ``specification.rst``, *Testing Strategy /
    Coverage* -- "core domain, parameter and provenance logic >= 90% line and
@@ -339,14 +341,24 @@ Coverage -- JaCoCo
 :Configured in: ``pom.xml`` (``jacoco-maven-plugin`` 0.8.15), two ``check``
    executions, ``haltOnFailure=true``, **no** ``<excludes>``.
 :Switched on per module: ``cometgui.coverage.core.skip=false`` in
-   ``cometgui-domain``, ``cometgui-provenance``, ``cometgui-params-comet`` and
-   ``cometgui-params-percolator``; ``cometgui.coverage.viewmodel.skip=false``
-   in ``cometgui-ui``.
+   ``cometgui-domain``, ``cometgui-provenance``, ``cometgui-params-comet``,
+   ``cometgui-params-percolator``, ``cometgui-results`` and
+   ``cometgui-workflow`` (the last two since Phase 16 unit 6, ``D-017``);
+   ``cometgui.coverage.viewmodel.skip=false`` in ``cometgui-ui``. The
+   build's evidence census fails a module that compiles classes under
+   ``org/cometgui/{domain,params,provenance,results,workflow}`` with its core
+   switch off (``COVERAGE_GATED_PREFIXES`` in ``scripts/build.sh``, ``OFF``).
 :Runs with: ``bash scripts/build.sh --only gates``.
 
-Adapter, install, workflow and app modules have no numeric rule, because the
+Adapter, install and app modules have no numeric rule, because the
 specification gives them none. That is a deliberate absence, not an oversight,
-and the phase that fills a module owns turning its threshold on.
+and the phase that fills a module owns turning its threshold on. Whether the
+workflow and results modules were core domain logic was such a question, left
+open from Phase 02 to Phase 15; the owner answered it on 2026-11-12 (``D-017``,
+option A: *"yes"*). Measured by ``mvn -pl cometgui-results,cometgui-workflow
+-am verify`` on the day the rule was switched on (Phase 16 unit 6):
+``cometgui-workflow`` 97.3% line (7008/7199) and 94.5% branch (2118/2241),
+``cometgui-results`` 98.1% line (1875/1911) and 95.4% branch (746/782).
 
 Measured on 2026-08-29: ``cometgui-domain line 100.0% (35/35) branch 100.0%
 (24/24)``, ``cometgui-ui line 100.0% (1/1)``. Every other gated module is
@@ -2985,13 +2997,26 @@ pass is worse than no aggregator at all.
        import, the census failing rather than every rule passing vacuously.
 
    * - JaCoCo
-     - An untested but genuinely branchy class added to a gated package; and
-       an untested class in ``org.cometgui.ui.viewmodel``.
+     - An untested but genuinely branchy class added to a gated package; an
+       untested class in ``org.cometgui.ui.viewmodel``; and (control 9,
+       ``D-017``) an untested class sized from the sandbox's own report to
+       take ``cometgui-results`` and then ``cometgui-workflow`` to about
+       0.875 of their lines -- a ratio their configuration before ``D-017``
+       accepted -- graded over control C's own ``jacoco.exec`` by ``verify
+       -DskipTests`` with ``-am``; then the same module with its core switch
+       removed from its POM, through the evidence census.
      - ``Rule violated for bundle cometgui-domain: lines covered ratio is
        0.74, but expected minimum is 0.90``, with ``branches covered ratio is
        0.70, but expected minimum is 0.85``; and, for the view-model,
        ``Rule violated for package org.cometgui.ui.viewmodel: lines covered
-       ratio is 0.00, but expected minimum is 0.80``.
+       ratio is 0.00, but expected minimum is 0.80``. Control 9: ``Rule
+       violated for bundle cometgui-results: lines covered ratio is 0.87, but
+       expected minimum is 0.90`` and the same for ``cometgui-workflow``
+       (matched by shape, 0.85 to 0.89); exit 0 with
+       ``-Dcometgui.coverage.core.skip=true``, the switch as it was before;
+       ``OFF      cometgui-workflow compiles org/cometgui/workflow/...`` with
+       the switch removed; and ``All coverage checks have been met.`` once the
+       class is gone.
 
    * - PIT
      - A covered class whose test asserts nothing (control 6); and, graded by
@@ -3290,7 +3315,14 @@ real PIT runs of ``cometgui-domain`` in the sandbox, with ``bash
 scripts/build.sh --gates-pit-root <sandbox> --gates-pit-modules
 cometgui-domain``. Control 5 runs after control C, so that it sizes its
 injection from the sandbox's own ``cometgui-ui`` ``jacoco.xml``, never the
-working tree's; a missing report is a harness error.
+working tree's; a missing report is a harness error. Control 9 (Phase 16 unit
+6, ``D-017``) runs straight after C for the same reason and grades C's own
+measurement: its ``verify -DskipTests`` runs re-run JaCoCo's report and check
+over C's ``jacoco.exec`` of ``cometgui-results`` and ``cometgui-workflow``
+with the untested class compiled in, instead of re-running the workflow
+module's eight-minute suite to measure again what C measured; a missing
+``jacoco.exec`` makes JaCoCo skip the check, and the red the control requires
+then does not appear.
 
 On 2026-08-29 the nine controls graded 123 individual
 checks in 4 m 58 s. Phase 02 added a tenth, ``shell``
@@ -5312,14 +5344,15 @@ is named, the row says so.
        graded: PIT over them ran more than 2 h 45 min unfinished, against a
        15-minute allowance (`Mutation -- PIT`_). ``workflow.state`` is graded.
 
-   * - Coverage rules beyond the five modules that have one
-     - not decided by any phase
+   * - Coverage rules beyond the seven modules that have one
+     - by design (the specification gives adapters no number)
      - The 90/85 rule is on in ``cometgui-domain``, ``-provenance``,
-       ``-params-comet`` and ``-params-percolator``, the view-model rule in
-       ``cometgui-ui``. The specification gives adapters no number; whether
-       ``cometgui-results`` (q-value filtering) and ``cometgui-workflow``
-       count as core domain logic was left by ``cometgui-workflow/pom.xml``
-       to "the phase that adds the engine" and is recorded nowhere since.
+       ``-params-comet``, ``-params-percolator``, ``-results`` and
+       ``-workflow`` (the last two by ``D-017``, Phase 16 unit 6), the
+       view-model rule in ``cometgui-ui``. ``cometgui-process``,
+       ``-tools``, ``-install`` and ``-app`` have no numeric rule; the
+       first three are held by the mutation gate and the per-class coverage
+       census instead.
 
    * - Release acceptance on real installer artefacts
      - Phase 16

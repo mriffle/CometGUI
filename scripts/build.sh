@@ -726,13 +726,18 @@ module_opts_in() {
 }
 
 # The package prefixes the coverage gate covers, from the specification's
-# sentence "core domain, parameter and provenance logic".  They are named here
-# and not derived from the POMs on purpose: this check exists to catch a POM
-# whose switch was turned off, so it must not read its answer from the POMs.
+# sentence "core domain, parameter and provenance logic" -- and, since the
+# owner's D-017 (2026-11-12, option A), the workflow engine and the results
+# model, which are core domain logic held to the same 90% line / 85% branch.
+# They are named here and not derived from the POMs on purpose: this check
+# exists to catch a POM whose switch was turned off, so it must not read its
+# answer from the POMs.
 readonly COVERAGE_GATED_PREFIXES=(
     org/cometgui/domain
     org/cometgui/params
     org/cometgui/provenance
+    org/cometgui/results
+    org/cometgui/workflow
 )
 
 stage_gates() {

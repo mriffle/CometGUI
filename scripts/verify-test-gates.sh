@@ -41,6 +41,12 @@
 #      that defect present, a module that was never built, or whose
 #      evidence predates its sources, is reported beside it, not
 #      silently accepted
+#   9  The core coverage gate holds cometgui-results and cometgui-workflow
+#      at 90% line / 85% branch (D-017): each module put at about 0.875 of
+#      its lines -- a ratio its old configuration accepted -- is red,
+#      naming the module, the counter and the ratio; green with its switch
+#      as it was before D-017; OFF in the evidence census with the switch
+#      removed from its POM; and green once the class is gone   AC-TST-02
 #   M  scripts/build.sh's mutation grading, as the owner decided it on
 #      2026-11-05, over real PIT runs of cometgui-domain graded through
 #      --gates-pit-root: a package below 80% inside a module above it is
@@ -52,9 +58,11 @@
 #   S  The harness itself: a control whose defect was NOT injected is
 #      reported as a harness failure, not as a pass
 #
-# ORDER.  0, 1, 2, 3, 4, 6, C, 7, 8, then 5 and M, then S.  Control 5 runs
+# ORDER.  0, 1, 2, 3, 4, 6, C, 9, 7, 8, then 5 and M, then S.  Control 5 runs
 # after C because C's whole-sandbox build is what gives it a cometgui-ui
-# jacoco.xml of this run's own to size from (Phase 15).
+# jacoco.xml of this run's own to size from (Phase 15); control 9 straight
+# after C for the same reason, and because it grades C's own jacoco.exec of
+# the two modules (Phase 16 unit 6).
 #
 # WHERE IT WORKS.  Never in the working tree.  It builds a copy of the modules,
 # POMs and rule sets under _build/test-gate-sandbox/ and damages that, so a
@@ -158,7 +166,7 @@ Usage:
   bash scripts/${SCRIPT_NAME} [-h|--help]
   bash scripts/${SCRIPT_NAME} --preflight   check every precondition below and
                                             stop, running no Maven at all
-  bash scripts/${SCRIPT_NAME} --census-only run controls C, 7, 8 and S alone:
+  bash scripts/${SCRIPT_NAME} --census-only run controls C, 9, 7, 8 and S alone:
                                             the evidence census in
                                             scripts/build.sh, for checking a
                                             change to it.  NOT the gate:
@@ -836,6 +844,19 @@ lines_to_break_ratio() {
     printf '%d\n' "${doubled}"
 }
 
+# ratio_injection <covered> <total> <target per mille>
+# How many uncovered lines to add so that a bundle of <covered> covered lines
+# out of <total> falls to about <target>/1000 -- not merely below a threshold,
+# but to a chosen point between two of them, which is what control 9 needs: a
+# module the old configuration accepted and the raised one refuses.  Rounded
+# up, so the ratio lands at or just under the target.
+ratio_injection() {
+    local covered="$1" total="$2" target="$3" lines
+    lines=$(( (covered * 1000 + target - 1) / target - total ))
+    [ "${lines}" -gt 0 ] || die "HARNESS ERROR: a bundle at ${covered}/${total} is already at or below ${target}/1000; there is nothing to inject."
+    printf '%d\n' "${lines}"
+}
+
 # mutations_to_break_score <killed> <threshold percent>
 # The same arithmetic for the mutation gate.  With every existing mutation
 # killed, a score of K/(K+S) falls below t% as soon as S > K*(100-t)/t, so the
@@ -1283,6 +1304,124 @@ control_census_picture() {
     else
         record_fail "--gates-census-root did not refuse the working tree from both directories (exit ${rc} from the repository, ${rc2} from elsewhere; logs: ${LOGS#"${ROOT}/"}/C-refuses-working-tree*.log)"
     fi
+}
+
+# assert_core_check_said <label> <log> <module> <expected words>
+# What the coverage-check-core execution printed for ONE module, between its
+# own "--- jacoco...:check (coverage-check-core) @ <module> ---" line and the
+# next plugin's.  A plain search of the log is not enough: every module the
+# -am reactor builds runs the same execution and prints the same words.
+assert_core_check_said() {
+    local label="$1" log="$2" module="$3" expected="$4" said
+    said="$(awk -v header="(coverage-check-core) @ ${module} ---" '
+        index($0, header) { inside = 1; next }
+        inside && / --- / { exit }
+        inside { print }' "${log}")"
+    if printf '%s\n' "${said}" | grep -qF -- "${expected}"; then
+        record_pass "${label}"
+        printf '         %s\n' "$(printf '%s\n' "${said}" | grep -F -- "${expected}" | head -1 | cut -c1-160)"
+    else
+        record_fail "${label}: ${module}'s coverage-check-core did not say '${expected}' in ${log#"${ROOT}/"}"
+    fi
+}
+
+control_core_logic_modules() {
+    banner "9  coverage: cometgui-results and cometgui-workflow held to 90% line / 85% branch as core domain logic (D-017)"
+    # D-017 (2026-11-12): the owner made both modules core domain logic, so the
+    # BUNDLE rule control 4 proves on cometgui-domain is switched on in their
+    # POMs.  Before that the rule was skipped there and any ratio passed.  This
+    # control puts each module BETWEEN the old configuration and the new one:
+    # an untested class sized from the module's own jacoco.xml (control C's,
+    # this run's measurement of these sources) takes its line ratio to about
+    # 0.875 -- under the 0.90 the raised rule requires and above the branch
+    # bar, so the line counter alone is what fails -- and then requires
+    #
+    #   * the build to fail, naming the module, the counter and the ratio;
+    #   * the same tree to pass with the module's switch put back as it was
+    #     before D-017 (-Dcometgui.coverage.core.skip=true), so it is the
+    #     raised bar, and nothing else, that refuses it;
+    #   * the clean tree to pass once the class is gone.
+    #
+    # THE MEASUREMENT IS CONTROL C'S, NOT A NEW ONE.  Each run is `verify
+    # -DskipTests` with -am (never -pl alone: siblings would resolve from the
+    # stale jars in _build/m2repo): JaCoCo's report and check executions run
+    # over C's jacoco.exec, written by the module's real test run, and over the
+    # classes as they are now, so the injected class -- which no test reaches
+    # whether the suite runs or not -- is in the population and uncovered.
+    # Re-running the workflow module's suite (about 8 minutes) to re-measure
+    # what C measured would prove nothing more.  A missing jacoco.exec cannot
+    # turn this into a pass: JaCoCo then skips the check, and the red the
+    # control requires does not appear.
+    local module package path covered total lines
+    for module in cometgui-results cometgui-workflow; do
+        case "${module}" in
+            cometgui-results) package=org.cometgui.results.d017control ;;
+            cometgui-workflow) package=org.cometgui.workflow.d017control ;;
+        esac
+        path="${module}/src/main/java/$(printf '%s' "${package}" | tr '.' '/')/CoreLogicControl.java"
+        read -r covered total <<<"$(python3 - "$(jacoco_report_of "${module}")" <<'PYTHON'
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+line = [c for c in root.findall("counter") if c.get("type") == "LINE"]
+if not line:
+    raise SystemExit("no bundle LINE counter in %s" % sys.argv[1])
+covered, missed = int(line[0].get("covered")), int(line[0].get("missed"))
+if covered <= 0:
+    raise SystemExit("the bundle covers no lines in %s" % sys.argv[1])
+print(covered, covered + missed)
+PYTHON
+)" || die "HARNESS ERROR: control 9 could not size its injection from ${module}'s jacoco.xml (see above). An injection of guessed size proves nothing."
+        [ -n "${total}" ] || die "HARNESS ERROR: control 9 read no LINE counter for ${module}."
+        [ $(( covered * 100 )) -ge $(( 90 * total )) ] \
+            || die "HARNESS ERROR: ${module} covers ${covered} of ${total} lines, below 90% before anything is injected; control C should already have failed."
+        lines="$(ratio_injection "${covered}" "${total}" 875)"
+        sizing "${module} covers ${covered} of ${total} lines ($(( covered * 1000 / total ))/1000)." \
+               "${lines} uncovered statements are injected, taking it to about $(( covered * 1000 / (total + lines) ))/1000: under the raised 0.90, and a ratio the module's old configuration (no rule) accepted."
+        uncovered_class_source CoreLogicControl "${lines}" | write_generated_class "${path}" "${package}"
+        assert_injected "an untested class in ${module}" "${path}"
+
+        assert_fails_matching "the raised gate rejects ${module} at about 0.875 of its lines" \
+            "Rule violated for bundle ${module}: lines covered ratio is 0\\.8[5-9][0-9]*, but expected minimum is 0\\.90" \
+            "${LOGS}/09-${module}-dirty.log" -pl "${module}" -am verify -DskipTests
+        assert_passes "the same tree passes with ${module}'s switch as it was before D-017" \
+            "${LOGS}/09-${module}-old-switch.log" -pl "${module}" -am verify -DskipTests -Dcometgui.coverage.core.skip=true
+        assert_core_check_said "because the rule is skipped there, as it was before D-017" \
+            "${LOGS}/09-${module}-old-switch.log" "${module}" "Skipping JaCoCo execution because property jacoco.skip is set."
+
+        rm -rf -- "${SANDBOX}/$(dirname -- "${path}")" \
+            "${SANDBOX}/${module}/target/classes/$(printf '%s' "${package}" | tr '.' '/')"
+        assert_removed "an untested class in ${module}" "${path}"
+
+        # The switch itself: with it gone from the module's POM, the rule is
+        # skipped and every build passes, so the evidence census must say so
+        # (COVERAGE_GATED_PREFIXES in scripts/build.sh).  Before the clean run
+        # below, which rebuilds the module's evidence after the POM is
+        # restored, so no later control finds it STALE.
+        python3 - "${SANDBOX}/${module}/pom.xml" <<'PYTHON'
+import sys
+
+path = sys.argv[1]
+with open(path, encoding="utf-8") as handle:
+    text = handle.read()
+switch = "    <cometgui.coverage.core.skip>false</cometgui.coverage.core.skip>\n"
+if text.count(switch) != 1:
+    raise SystemExit("%s does not switch the core coverage gate on exactly once" % path)
+with open(path, "w", encoding="utf-8") as handle:
+    handle.write(text.replace(switch, "", 1))
+PYTHON
+        assert_modified "${module}'s core coverage switch removed" "${module}/pom.xml"
+        assert_census_fails "scripts/build.sh's evidence census rejects ${module} with its core coverage switch removed" \
+            "^   OFF      ${module} compiles org/cometgui/" \
+            "${LOGS}/09-${module}-switch-off-census.log"
+        restore_from_tree "${module}/pom.xml"
+
+        assert_passes "${module} passes the raised gate once the class is gone" \
+            "${LOGS}/09-${module}-clean.log" -pl "${module}" -am verify -DskipTests
+        assert_core_check_said "and it was the raised rule that ran there over ${module}, not a skip" \
+            "${LOGS}/09-${module}-clean.log" "${module}" "All coverage checks have been met."
+    done
 }
 
 control_unmeasured_coverage() {
@@ -1860,8 +1999,9 @@ main() {
 
     build_sandbox
     if [ "${CENSUS_ONLY}" -eq 1 ]; then
-        printf '\n--census-only: controls C, 7, 8 and S alone. This is NOT the gate.\n'
+        printf '\n--census-only: controls C, 9, 7, 8 and S alone. This is NOT the gate.\n'
         control_census_picture
+        control_core_logic_modules
         control_unmeasured_coverage
         control_class_left_the_coverage_sample
     elif [ "${MUTATION_ONLY}" -eq 1 ]; then
@@ -1879,6 +2019,9 @@ main() {
         control_untested_class_in_gated_package
         control_unasserted_test
         control_census_picture
+        # Straight after C: control 9 grades C's own measurement of the two
+        # modules D-017 made core domain logic (see that control).
+        control_core_logic_modules
         control_unmeasured_coverage
         control_class_left_the_coverage_sample
         # After C, and only after it: control 5 sizes its injection from the

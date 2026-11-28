@@ -25,15 +25,22 @@
     Setting this back to true to make a build pass is a weakening of a gate and
     is rejected at sign-off; so is removing the package from <targetClasses>.
 
-    cometgui.coverage.core.skip is deliberately NOT set here.  That switch
-    applies the 90% line / 85% branch rule to the whole module bundle, and this
-    module is where phase 08's workflow engine will land; committing the engine
-    to that number is not this phase's call to make.  The coverage of what is
-    here is measured and reported at every build all the same - scripts/build.sh
-    prints it - and the phase that adds the engine owns the decision.
+    THE CORE COVERAGE GATE IS ON IN THIS MODULE (D-017, decided by the owner
+    on 2026-11-12, option A; Phase 16 unit 6).  The workflow engine is core
+    domain logic, so the parent POM's coverage-check-core rule - 90% line and
+    85% branch over the whole module bundle - applies here as it does in
+    cometgui-domain.  Until then the switch was deliberately left unset, the
+    decision left to "the phase that adds the engine", and recorded nowhere.
+    Measured on the day it was switched on: 97.3% line (7008/7199), 94.5%
+    branch (2118/2241).  scripts/build.sh fails a module compiling
+    org/cometgui/workflow classes with this switch off (COVERAGE_GATED_PREFIXES),
+    and scripts/verify-test-gates.sh's control 9 shows the rule red on this
+    module at about 0.875 of its lines.  Setting it back to true to make a
+    build pass is a weakening of a gate and is rejected at sign-off.
   -->
   <properties>
     <cometgui.mutation.skip>false</cometgui.mutation.skip>
+    <cometgui.coverage.core.skip>false</cometgui.coverage.core.skip>
   </properties>
 
   <!--
