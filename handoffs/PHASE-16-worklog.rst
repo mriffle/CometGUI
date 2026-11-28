@@ -246,8 +246,32 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-28, sixth orchestrator)
-=====================================================================================
+Current state -- a checkpoint kept true (last written 2026-11-28, seventh orchestrator)
+=======================================================================================
+
+**The seventh orchestrator** was dispatched by tier 1 on 2026-11-28 at
+``d7f9e3b`` (the brief, *Tier 1's answers -- 2026-11-28, for the seventh
+orchestrator*). What I found, checked myself: ``git status`` clean on
+``main`` at ``d7f9e3b``, equal to ``origin/main``; no Maven, Java,
+``build.sh`` or verify process; no ``INJECTION-IN-PROGRESS.txt`` under
+``_build/``; load average 0.2 on 64 cores; ``scratch/fixture-ci`` and
+``scratch/scientific-path`` present; ``unit-standing.txt`` and
+``briefs/u6.txt`` still hold the brief's *Build economy* section verbatim
+(compared by program).
+
+**Tier 1's rulings for me, and where each lands:**
+``startup-first-window`` stays at 7000 ms (a red on noise goes to tier 1;
+never raised here); STATUS's fixture paragraph is tier 1's; **the**
+``pipeline`` **control's link-check run time is unit 16's** -- it may send
+its GitHub requests with the credential the environment supplies (never
+printed, logged or stored), behaves as today without one, skips no link,
+shortens no list, never counts a rate-limited answer as a pass, and is shown
+red on a planted dead link. Unit 6's one ``--only tests`` run is recorded
+as the proof of 5e's preflight change.
+
+**Unit 6 dispatched** (2026-11-28 19:45) from
+``scratch/p16/orch/briefs/u6.txt``, one fresh agent.
+
 
 **The sixth orchestrator** was dispatched by tier 1 on 2026-11-28 at
 ``eb0ab34`` (the brief, *The owner's answer -- 2026-11-28*). What I found,

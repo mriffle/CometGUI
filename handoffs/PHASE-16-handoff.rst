@@ -24,7 +24,14 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-28 19:40, the sixth orchestrator, STOPPED at a
+   **True now -- 2026-11-28 19:45, the seventh orchestrator, running.**
+   Unit 6 (``D-016`` B, ``D-017`` A) is in progress with one agent, brief
+   ``scratch/p16/orch/briefs/u6.txt``; it is **not accepted**. A successor
+   checks ``git log`` since ``d7f9e3b``, ``_build/p16u6/`` (report, exit
+   files, ``INJECTION-IN-PROGRESS.txt``) and ``ps`` before anything else,
+   then reads the work log's *Current state*.
+
+   **Earlier -- 2026-11-28 19:40, the sixth orchestrator, STOPPED at a
    unit boundary** (its context long after two units). Accepted by it:
    **5d round 2** (``0542f49``: ``percolator-fixture`` 4.5 to 5.0 s by the
    owner's ruling of 2026-11-28, ``gui-heap-peak`` 16 to 9.7 MiB) and
