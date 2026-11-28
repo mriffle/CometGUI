@@ -124,7 +124,9 @@ DIGESTS = {
 }
 DIGEST = re.compile(r"(?<![0-9a-fA-F])(" + "|".join(DIGESTS) + r")", re.IGNORECASE)
 # scratch/fixture as a path, but not scratch/fixture-ci, scratch/fixtures, ...
-OLD_PATH = re.compile(r"scratch[/\\]+fixture(?![\w.-])", re.IGNORECASE)
+# Quotes and braces may break the path in a shell word: "${ROOT}/scratch"/fixture,
+# ${SCRATCH}/fixture, 'scratch'/'fixture'.
+OLD_PATH = re.compile(r"scratch[\"'}]*[/\\]+[\"'{]*fixture(?![\w.-])", re.IGNORECASE)
 # scratch joined to "fixture": "scratch", "fixture" / SCRATCH, "fixture" /
 # resolve("scratch").resolve("fixture") / Path("scratch") / "fixture"
 OLD_JOIN = re.compile(r"scratch[^\n]{0,40}?[\"']fixture[\"']", re.IGNORECASE)
@@ -398,6 +400,9 @@ def self_test(root):
         ("11 a reader dressed as a stub's text outside a stub", "OLD-FIXTURE",
          _append(files, "scripts/verify-limelight-gates.sh",
                  '    --meanwhile "x" ; cp scratch/fixture/k562_3.mzML "${WORK}"\n')),
+        ("12 a harness whose path to scratch/fixture is broken by a quote", "OLD-FIXTURE",
+         _append(files, "scripts/verify-pdv-gates.sh",
+                 'FX="${ROOT}/scratch"/fixture; ls "${FX}" >/dev/null\n')),
     ]
     greens = [
         ("G1 a Java comment naming scratch/fixture (a mention)",

@@ -322,7 +322,7 @@ gate_spec() {
                 "no-proteome: self-test OK --"
                 "H1 a case whose defect was not injected: reported as a HARNESS FAILURE"
             )
-            GATE_FLOOR=18
+            GATE_FLOOR=19
             GATE_UNIT="cases"
             ;;
         pipeline)

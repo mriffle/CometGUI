@@ -134,7 +134,7 @@ Commands
      - Red if any test, script, gate or job reads the whole proteome, a file
        cut from it, an output of a search against it or the old local fixture
        directory; its one allowed exception, ``fixture-fasta.sh verify
-       --source``, is named in it. About 2 s; ``--self-test`` (18 cases, about
+       --source``, is named in it. About 2 s; ``--self-test`` (19 cases, about
        2 s) is the ``proteome`` gate control. See
        :ref:`dev-test-fixtures-limits`.
 
