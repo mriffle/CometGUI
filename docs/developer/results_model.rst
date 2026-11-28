@@ -640,11 +640,14 @@ Without them the run would die inside its sandbox build as a
 pile of results-suite failures after many minutes.
 
 **The real fixtures.** Phase 00's K562 search (Comet 2026.02.2 over the two
-``D-006`` K562 mzML files against the full human reference proteome, then
-Percolator 3.07.1 and 3.09) left its Percolator outputs in
-``scratch/scientific-path/percolator-{3.07.1,3.09}/``: 3897 target PSMs, 2773
-decoy PSMs, 2985 target peptides, 2359 decoy peptides, 3 weight splits of 22
-features; 1026 target PSMs and 603 target peptides at q <= 0.01. ``D-006``:
+``D-006`` K562 mzML files, then Percolator 3.07.1 and 3.09) left its
+Percolator outputs in ``scratch/scientific-path/percolator-{3.07.1,3.09}/``.
+They were made again on 2026-11-27 (Phase 16 unit 5c) against the committed
+fixture FASTA instead of the whole human reference proteome
+(:ref:`dev-test-fixtures-touches`): 3903 target PSMs, 2735 decoy PSMs, 2891
+target peptides, 2237 decoy peptides, 3 weight splits of 22 features; 1117
+target PSMs and 666 target peptides at q <= 0.01 (Percolator 3.07.1; the
+whole proteome's were 3897, 2773, 2985, 2359, and 1026 and 603). ``D-006``:
 CometGUI does not redistribute spectrum or FASTA data, so this output **stays
 in** ``scratch/`` **and is never committed**; the tests hold it to SHA-256s
 pinned in ``org.cometgui.results.testing.RealK562`` (and the app's
@@ -797,7 +800,8 @@ executed on this project's Debian 12 host and nowhere else.
 
 * **Real binaries**: ``RealRunUiTest.theResultsAppear`` (``@EnabledOnOs(LINUX)``)
   runs the real Comet and Percolator 3.07.1 through the interface on the two
-  ``D-006`` K562 files against the proteome's first 1000 records; the run is
+  ``D-006`` K562 files against the committed fixture FASTA's identified-only
+  cut (``RealSearch.subset``, since Phase 16 unit 5a); the run is
   listed and opened without a restart, its counts equal the independent
   counter's on its raw ``psms.tsv``, and ``finalise-results`` is recorded.
   Every other Phase 10 test reads Percolator output that already exists.

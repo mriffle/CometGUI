@@ -670,6 +670,8 @@ value of either starting set that is not Comet's, that it is empty with origin
 agrees with the starting set.
 
 **What empty does, established by running both real binaries** (2026-10-07,
+a dated record: the database named below is the whole proteome, which nothing
+reads since Phase 16 unit 5e,
 the pinned linux x86-64 binaries ``ad93b4cf...`` and ``af515b6e...``; each
 release's own bundled ``comet-q.params`` with ``database_name`` pointed at the
 fixture proteome ``UP000005640_9606.fasta`` and only ``spectral_library_name``
@@ -2776,10 +2778,13 @@ The decoy rules
 ``decoy.double_decoys`` (``decoy_search`` 1 or 2 and any decoy record) are
 errors at ``decoy_search`` and ``database_name``. Their messages, and the two
 combinations that pass, are on the user page :doc:`/decoys`; the tests hold
-the messages hand-typed against the censuses of the real ``D-006`` subset
-(1000 records, no decoy) and of a target-decoy FASTA built from it (2000
-records, 1000 decoys, the first ``DECOY_sp|A0A075B6H9|LV469_HUMAN``), which
-``CometIndexRealBinaryTest`` counts with the real scanner. An undocumented
+the messages hand-typed against the censuses of the real subset -- since
+Phase 16 unit 5a the committed fixture FASTA's identified-only cut (500
+records, no decoy) -- and of a target-decoy FASTA built from it (1000 records,
+500 decoys, the first ``DECOY_sp|P22626|ROA2_HUMAN``), which
+``CometIndexRealBinaryTest`` counts with the real scanner. (Until then: the
+whole proteome's first 1000 records, and 2000 records with 1000 decoys, the
+first ``DECOY_sp|A0A075B6H9|LV469_HUMAN``.) An undocumented
 ``decoy_search`` has no decoy source and is the choice rule's error only.
 
 The index header, measured
@@ -3109,11 +3114,11 @@ with the pinned mirror binaries ``v2026.03.0__comet.linux.exe`` (SHA-256
 the Crux K562 run ``20100614_Velos1_TaGe_SA_K562_3.mzML`` (``D-006``; SHA-256
 ``cbd0c1b3...0bc7``), whose CRLF line endings break its index, so the run uses
 an LF copy (SHA-256 ``a562f6e6...54da``). Neither file is committed; the test
-reads both from ``scratch/fixture/`` and fails, naming the file, when one is
-missing or changed. Refill with ``python3
-scripts/feasibility/fetch_ephemeral_input.py``, which fetches by checksum.
-``scripts/verify-test-gates.sh`` stops at once when ``scratch/fixture`` is
-missing. Each search takes about 0.2 s; the whole corpus, both releases, runs
+reads both from the test fixture directory ``scratch/fixture-ci/`` and
+fails, naming the file, when one is missing or changed. Make it with ``bash
+scripts/fixtures/fetch-fixture.sh``, which fetches by checksum.
+``scripts/verify-test-gates.sh`` stops at once, naming the file, when either
+spectrum file is missing there. Each search takes about 0.2 s; the whole corpus, both releases, runs
 in about 5 s on eight threads.
 
 Recorded per run: the exit code and every line holding ``Warning`` or
@@ -4195,7 +4200,9 @@ the byte-equality test is what ties the bytes it runs to production code.
   "missing.mzML" not found.`` -- the same transcript as 2026.03.0's own
   ``-q`` file. Comet reads the whole file before it looks at the input.
 * **A five-scan search**, each file with five explicit text edits, made in
-  the test and stated there: ``database_name`` the proteome subset,
+  the test and stated there: ``database_name`` the cut of the committed
+  fixture FASTA (``FixtureFasta``; until 2026-11-13 the proteome's first 1000
+  records),
   ``spectral_library_name`` empty, ``scan_range = 11188 11192``,
   ``num_threads = 4``, ``output_txtfile = 1``. The migrated files hold the
   placeholder ``/some/path/db.fasta``, because Comet's own ``-q`` writes it
@@ -4859,8 +4866,9 @@ Run it as ``bash scripts/verify-param-gates.sh`` (about seven and a half
 minutes, a third of it PIT), ``--only 2a,7c,v5g`` for named controls, or
 ``--self-test`` for control ``H`` alone. It needs the gitignored Comet
 mirrors ``scratch/phase05/artefacts`` (2026.03.0 and 2026.02.2) and
-``scratch/phase06/artefacts`` (2024.01.0) and the ``D-006`` inputs under
-``scratch/fixture``, because the module's real-binary tests run them, and
+``scratch/phase06/artefacts`` (2024.01.0) and the ``D-006`` spectra in the
+test fixture directory ``scratch/fixture-ci`` (``fetch-fixture.sh`` makes it),
+because the module's real-binary tests run them, and
 refuses to start (exit 3) without them.
 
 .. _dev-comet-parameter-comet-reads:

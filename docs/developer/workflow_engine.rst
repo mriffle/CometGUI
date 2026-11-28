@@ -765,7 +765,7 @@ do not. The exact refusal texts are on :doc:`../decoys`; for example
 
     the run cannot start:
     - [decoy.none_anywhere] decoy_search = 0 (no internal decoys) and <fasta>
-      holds no entry whose accession begins with DECOY_ (0 of 1000 records): ...
+      holds no entry whose accession begins with DECOY_ (0 of 500 records): ...
 
 **The release default placeholder.** Comet 2026.03.0's ``-q`` output sets
 ``spectral_library_name = /some/path/speclib.file``; measured, that makes
@@ -863,9 +863,10 @@ expected root and names its own input and ``-N`` base (with
 ``decoy_search = 2``, the separate ``<base>.decoy.pep.xml`` too); the PIN
 parses through the one PIN parser and holds both target and decoy rows
 (``R-DEC-04``). A PIN with no decoy row fails the step naming the decoy
-configuration::
+configuration (``RealStepTest``, Comet 2026.03.0 over ``k562_3`` and the
+committed fixture FASTA's identified-only cut)::
 
-    the PIN file <pin> holds 1807 target rows and no decoy row (Label -1), so
+    the PIN file <pin> holds 1942 target rows and no decoy row (Label -1), so
     Percolator would have no negative examples; the decoy configuration was
     decoy_search = 1 (Comet's internal decoys, concatenated), decoy_prefix = "DECOY_"
 
@@ -877,7 +878,9 @@ and the merge recorded (each input and its row count, the total, the output and
 its SHA-256) in the step's ``stage.finished`` event. The total is counted from
 the merged file after it is written and closed, by reading it back, and must
 equal the rows read from the inputs. A merged file that lost or gained a row
-fails the stage, and the file is discarded (the counts here are an example)::
+fails the stage, and the file is discarded (the counts here are an example,
+from a search of the whole proteome's first 1000 records before Phase 16
+unit 5a)::
 
     the merged PIN file <run>/inputs/pin/merged.pin was not written completely:
     6472 data rows were read from the 2 per-file PINs, but the file that was
@@ -899,29 +902,34 @@ Measured, the two-file run
 --------------------------
 
 ``RealCometRunTest`` runs Comet 2026.03.0 once through the engine on the two
-K562 mzML files (from a directory proven read-only) and the UniProt proteome's
-first 1000 records, ``decoy_search = 1``, ``num_threads = 4``:
+K562 mzML files (from a directory proven read-only) and the committed fixture
+FASTA's identified-only cut (its first 500 records the accession list marks
+``identified``; ``RealComet.subset``, not for rates), ``decoy_search = 1``,
+``num_threads = 4``. The counts it pins (Phase 16 unit 5a, taken from the real
+binary):
 
 .. list-table::
    :header-rows: 1
-   :widths: 22 26 26 26
+   :widths: 30 30 40
 
    * - File
      - Spectrum queries
-     - Target / decoy PIN rows
      - PIN data rows
    * - ``k562_3``
      - 728
-     - 1807 / 1747
-     - 3554
+     - 3543
    * - ``k562_4``
      - 607
-     - 1478 / 1440
-     - 2918
+     - 2906
    * - ``merged.pin``
      - --
-     - --
-     - 3554 + 2918 = 6472, under one header
+     - 3543 + 2906 - 1 = 6448, under one header: the one row Comet repeats
+       (``k562_3_11483_2_3`` repeats ``k562_3_11483_2_1``) is dropped
+       (``R-CMT-06``)
+
+Until Phase 16 unit 5a the same test searched the whole proteome's first 1000
+records: 1807 / 1747 and 1478 / 1440 target / decoy rows, 3554 + 2918 = 6472
+(a dated record).
 
 The run directory then holds exactly ``k562_3.pep.xml``, ``k562_3.pin``,
 ``k562_4.pep.xml`` and ``k562_4.pin`` under ``outputs/comet/``,
@@ -1071,11 +1079,14 @@ SHA-256 equal before and after, the order in the event log, and the refusal.
 ``RealPercolatorRunTest`` and ``RealPercolatorRerunTest`` check the recorded
 counts of every real table against an independent count (``split`` and
 ``BigDecimal``, no ``org.cometgui.results`` class), the event order and the
-raw outputs' SHA-256 before and after the step. Measured: the real search
-here (the two K562 files against the proteome's first 1000 records) leaves no
-row of any table at or below 0.01 -- its smallest PSM q-value is 0.018648 --
-so the real counts at the default filters are all ``passing = 0``; the
-hand-typed table is what distinguishes 0.01 from a smaller cutoff.
+raw outputs' SHA-256 before and after the step. Measured before Phase 16
+unit 5a, when the real search here was the two K562 files against the
+proteome's first 1000 records: no row of any table at or below 0.01 -- its
+smallest PSM q-value was 0.018648 -- so the real counts at the default filters
+were all ``passing = 0`` (a dated record). It now searches the identified-only
+cut, which is not for rates, and the counts are checked against the
+independent count whatever they are; the hand-typed table is what
+distinguishes 0.01 from a smaller cutoff.
 
 In the application
 ==================

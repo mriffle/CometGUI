@@ -110,13 +110,16 @@ It refuses to continue (exit 3) and names what is missing. What it needs:
 * **A built tree**: ``tools/env.sh`` and a populated ``_build/m2repo``
   (``bash scripts/build.sh`` once). Every end-to-end Maven command runs
   offline (``-o``).
-* **The** ``D-006`` **local fixture**, gitignored under ``scratch/fixture/``:
-  the two Crux K562 mzML files and the UniProt human proteome. Fetch and
-  verify it by SHA-256 with ``python3 scripts/feasibility/fetch_ephemeral_input.py``.
-  This is the *local* fixture the owner delegated. It is **not** the CI
-  fixture: that half of ``D-006`` is open, and no CI job may use the local one
-  (:ref:`dev-e2e-ci`). ``RealSearch`` checks every file's SHA-256 before use;
-  a missing or changed file fails the test, never skips it.
+* **The test fixture directory**, gitignored, ``scratch/fixture-ci``: the
+  two Crux K562 mzML files, fetched by SHA-256 and kept as served, and a copy
+  of the committed trimmed FASTA (``fixtures/human-k562-subset/``). Make and
+  verify it with ``bash scripts/fixtures/fetch-fixture.sh``
+  (:ref:`dev-test-fixtures`). It is the one fixture, for local testing and CI
+  alike (``D-006`` and ``D-018``, decided 2026-11-12); since Phase 16 unit 5d
+  the tiers read it instead of the old local fixture and the whole proteome,
+  which nothing reads any more. No CI job fetches it yet (:ref:`dev-e2e-ci`).
+  ``RealSearch`` checks every file's SHA-256 before use; a missing or changed
+  file fails the test, never skips it.
 * **Other gitignored inputs**: ``scratch/percolator/3.09/run-percolator-3.09.sh``
   (Percolator 3.09 as a registered local binary, because there is no Linux
   managed build of 3.09; see :ref:`dev-version-capabilities`),
@@ -334,7 +337,8 @@ in the work log:
   only the first is proved (E6).
 
 Numbers from the Tier A run with top-1 output (Phase 14 unit 3, before unit
-4d returned the scenario to Comet's default): merged PIN rows equal the
+4d returned the scenario to Comet's default, and against the whole proteome,
+before Phase 16 unit 5d; a dated record, not taken again): merged PIN rows equal the
 summed rows of its sources; 1201 target PSMs, 1053 at q <= 0.01; Limelight
 XML about 3.5 MB, schema-valid, 1201 PSMs; 28 declared files recomputed; the
 submit key absent from 269 files in 15 encodings.
@@ -744,10 +748,12 @@ harness failure.
 CI, D-006 and D-007
 ===================
 
-**No CI job runs the end-to-end tier** (P14-13). It needs the ``D-006`` local
-fixture, and the CI fixture half of ``D-006`` is open; nothing may present the
-local fixture as the CI fixture. The release steps whose real form needs the
-CI fixture or Phase 16's packaged release artefact remain stubs that exit 70
+**No CI job runs the end-to-end tier** (P14-13). It needs the test fixture
+directory, which the owner chose on 2026-11-12 for local testing and CI alike
+(``D-006``, ``D-018``), but no CI job fetches it yet: wiring it in is Phase 16
+unit 7's, not done, and the stubs' text still says ``D-006`` is open. The
+release steps whose real form needs the fixture on a runner or Phase 16's
+packaged release artefact remain stubs that exit 70
 and name what they wait for, with the local command to run meanwhile:
 ``scripts/ci/release-smoke.sh``, ``release-e2e-canonical.sh``,
 ``release-e2e-limelight.sh``, ``release-e2e-noxml.sh`` and
@@ -790,7 +796,8 @@ below was changed in the product by Phase 14 except E3 and E4.
        ``AC-INS-01`` are therefore not met on those platforms.
    * - CI
      - No CI job runs either tier (:ref:`dev-e2e-ci`); it waits on the
-       ``D-006`` CI fixture and Phase 16's packaged artefact.
+       fixture's CI wiring (Phase 16 unit 7) and Phase 16's packaged
+       artefact.
    * - Smoke test
      - ``smoke-installed.sh`` and its ``--self-test`` are run by hand and by
        no harness or CI job; ``release-smoke.sh`` is a stub. Tier B repeats

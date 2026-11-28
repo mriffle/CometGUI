@@ -153,9 +153,12 @@ Before those are merged for Percolator, the workflow checks each one for both
 target and decoy rows (``R-DEC-04``). A PIN file with no decoy rows -- or with
 no target rows, or no rows at all -- stops the run at the step that validates
 Comet's outputs, with a message naming the decoy configuration rather than a
-Percolator error later. For example::
+Percolator error later. For example, from a real run -- Comet 2026.03.0 on the
+K562 test spectra ``k562_3`` against a 500-record cut of the test fixture's
+FASTA, with the decoy rows then removed from its PIN file (the developer test
+``RealStepTest``, Phase 16)::
 
-    the PIN file <run>/outputs/comet/k562_3.pin holds 1807 target rows and no
+    the PIN file <run>/outputs/comet/k562_3.pin holds 1942 target rows and no
     decoy row (Label -1), so Percolator would have no negative examples; the
     decoy configuration was decoy_search = 1 (Comet's internal decoys,
     concatenated), decoy_prefix = "DECOY_"

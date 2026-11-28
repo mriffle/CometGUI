@@ -606,8 +606,10 @@ does, so nothing is written to the developer's ``~/.compomics`` or ``~/.java``.
 
 **Files the tests read outside their module** (relevant to the ``tests``
 harness sandbox): ``scratch/phase05/artefacts/`` (the PDV 2.7.0 zip, Comet,
-Percolator 3.07.1), ``scratch/fixture/`` (the K562 ``_3``/``_4`` mzML and the
-FASTA), ``scratch/scientific-path/comet/`` and
+Percolator 3.07.1), the test fixture directory ``scratch/fixture-ci/`` (the
+K562 ``_3``/``_4`` mzML; ``bash scripts/fixtures/fetch-fixture.sh`` makes it),
+the committed FASTA under ``fixtures/human-k562-subset/``,
+``scratch/scientific-path/comet/`` and
 ``scratch/scientific-path/percolator-3.07.1/``, ``manifests/tools.json``, the
 X11 and font stacks under ``tools/``, the shim source under ``scripts/``, the
 host's ``gcc`` and ``timeout``, and -- for ``PdvMzTabsFidelityTest`` --

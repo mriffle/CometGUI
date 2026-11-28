@@ -624,10 +624,14 @@ has been run.
        ``matrix.percolator-3.09-writes-no-pout-xml-vs-3.07.1``)
    * - Percolator 3.06.5 / 3.07.1, same Comet search
      - selected PSMs and peptides
-     - Over the D-006 local fixture, 3.06.5 selects a different number of PSMs
-       and peptides at the default 1% cut-off than 3.07.1 (1008 and 1036 PSMs
-       with Comet 2026.02.2; 1013 and 1053 with 2026.03.0). Row counts, decoy
-       counts at the cut-off and the three weight splits are the same.
+     - Over the fixture directory (the K562 pair and the committed trimmed
+       FASTA, digest ``1d530d5b...``; the reviewed goldens of 2026-11-27),
+       3.06.5 selects a different number of PSMs and peptides at the default
+       1% cut-off than 3.07.1 (1099 and 1103 PSMs, 648 and 655 peptides, with
+       Comet 2026.02.2; 1092 and 1093, 646 and 649, with 2026.03.0). Row
+       counts, decoy counts at the cut-off and the three weight splits are the
+       same. (Over the old local fixture, with the whole proteome, the PSMs
+       were 1008 and 1036, and 1013 and 1053.)
        (``matrix.pair-results-differ-by-percolator``)
    * - Comet 2026.02.2 / 2026.03.0, same Percolator
      - scored PSMs

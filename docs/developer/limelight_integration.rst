@@ -695,7 +695,9 @@ harness sandbox): ``scratch/phase05/artefacts/`` (the converter JAR, Comet
 ``scratch/limelight-upload-spike/artefacts/v8.3.1__limelightSubmitImport.jar``,
 ``scratch/scientific-path/`` (``comet/``, ``percolator-3.07.1/``,
 ``limelight/limelight.xml``, ``corrupt/``, ``decoy-chain/``),
-``scratch/fixture/``, ``scratch/percolator/3.07.1-linux-x86_64`` and
+the test fixture directory ``scratch/fixture-ci/`` (the K562 mzML; ``bash
+scripts/fixtures/fetch-fixture.sh`` makes it), the committed FASTA under
+``fixtures/human-k562-subset/``, ``scratch/percolator/3.07.1-linux-x86_64`` and
 ``scratch/percolator/3.09``; ``manifests/tools.json``;
 ``scripts/spikes/limelight_upload_spike/submit-import-wire-v16.xsd``; every
 module's ``src/test`` (the drift test); ``/bin/bash`` and ``/bin/sleep`` (the
