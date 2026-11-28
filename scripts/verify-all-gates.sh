@@ -113,6 +113,7 @@ readonly -a ALL_GATES=(
     depscan
     manifest
     flakiness
+    proteome
     pipeline
     hardening
     quality
@@ -309,6 +310,19 @@ gate_spec() {
                 "H1 a case whose defect was not injected: reported as a HARNESS FAILURE"
             )
             GATE_FLOOR=44
+            GATE_UNIT="cases"
+            ;;
+        proteome)
+            GATE_PHASE="16"
+            GATE_ITEMS="8"
+            GATE_DEFECT="the one fixture (Phase 16 unit 5e; scripts/fixtures/no_proteome.py --self-test; the working tree is only read): readers planted in copies of the tree's text -- a test helper opening the whole proteome by its file name, a helper resolving scratch then \"fixture\", a gate harness requiring the old fixture directory, a script pinning the digest of the proteome's first 1,000 records, a Python script joining SCRATCH and \"fixture\", a job running the one exception (the proof that the committed FASTA rebuilds from its source), a harness running fetch_ephemeral_input.py without --spectra-only, a test running the Limelight spike's converter stage, run_scientific_path.sh no longer replacing comet.params's proteome database_name, a POM handing a test the old fixture and a reader dressed as a CI stub's text outside a stub -- each red on its own rule; a Java comment, a shell comment and a page naming them, and the fixture directory scratch/fixture-ci, each green; the tree green; and, as controls on the grader, a case with its defect not injected and a red with another rule's words, each reported as a HARNESS FAILURE"
+            GATE_SCRIPT="scripts/fixtures/check-no-proteome.sh"
+            GATE_ARGS=(--self-test)
+            GATE_PROOF=(
+                "no-proteome: self-test OK --"
+                "H1 a case whose defect was not injected: reported as a HARNESS FAILURE"
+            )
+            GATE_FLOOR=18
             GATE_UNIT="cases"
             ;;
         pipeline)
@@ -631,6 +645,8 @@ gate_count() {
             sed -n 's/.*manifest-verify: self-test OK -- \([0-9][0-9]*\)\/[0-9][0-9]* cases.*/\1/p' -- "${log}" | head -1 ;;
         flakiness)
             sed -n 's/.*flakiness-check: self-test OK -- \([0-9][0-9]*\)\/[0-9][0-9]* cases.*/\1/p' -- "${log}" | head -1 ;;
+        proteome)
+            sed -n 's/.*no-proteome: self-test OK -- \([0-9][0-9]*\)\/[0-9][0-9]* cases.*/\1/p' -- "${log}" | head -1 ;;
         pipeline)
             sed -n 's/.*workflow(s); \([0-9][0-9]*\) executed on this machine; 0 unexpected.*/\1/p' -- "${log}" | head -1 ;;
         quality)
@@ -671,8 +687,8 @@ usage() {
     cat <<USAGE
 ${SCRIPT_NAME} -- run every falsifiability control the project has and prove
 that every PHASE-01, PHASE-02, PHASE-04, PHASE-05, PHASE-06, PHASE-07,
-PHASE-08, PHASE-09, PHASE-10, PHASE-11, PHASE-12, PHASE-13, PHASE-14 and
-PHASE-15 gate still fails on the defect it exists to catch.
+PHASE-08, PHASE-09, PHASE-10, PHASE-11, PHASE-12, PHASE-13, PHASE-14, PHASE-15
+and PHASE-16 gate still fails on the defect it exists to catch.
 
 Usage:
   bash scripts/${SCRIPT_NAME}                 run every control
@@ -714,7 +730,8 @@ the pipeline control, whose nightly and release runs include the real tool
 manifest verification; network access to github.com and where it redirects for
 the hardening control, whose version matrix installs every offered Linux build
 from its pinned URL; and, for the e2e control,
-the D-006 local fixture under scratch/ and network access to github.com and
+the test fixture directory scratch/fixture-ci (bash
+scripts/fixtures/fetch-fixture.sh makes it) and network access to github.com and
 *.githubusercontent.com, where the tools' pinned release URLs are served.
 
 WHAT IT DOES NOT COVER.  Exit gate item 1 -- "a clean checkout builds and tests
@@ -869,6 +886,10 @@ list_gates() {
     printf '  manifest verification job demonstrably failing when a checksum is altered\n'
     printf '  (the manifest control alone); 6 no release-critical test quarantined (the\n'
     printf '  flakiness policy, enforced).\n'
+    printf '  PHASE-16 item 8, in part: no test, script, gate or job reads the whole\n'
+    printf '  proteome, a file cut from it or the old local fixture directory, the one\n'
+    printf '  exception named (the proteome control).  That the CI jobs search the K562\n'
+    printf '  pair on a runner against reviewed goldens is not proved here.\n'
     printf '  D-001 is the GPL-3.0 licence obligation, a phase deliverable rather than a\n'
     printf '  numbered gate item.  See phases/PHASE-01-build-skeleton.rst,\n'
     printf '  phases/PHASE-02-app-shell.rst, phases/PHASE-04-provenance-core.rst,\n'
@@ -876,8 +897,8 @@ list_gates() {
     printf '  phases/PHASE-07-comet-param-ui.rst, phases/PHASE-08-workflow-comet.rst,\n'
     printf '  phases/PHASE-09-percolator.rst, phases/PHASE-10-results.rst,\n'
     printf '  phases/PHASE-11-pdv.rst, phases/PHASE-12-limelight.rst,\n'
-    printf '  phases/PHASE-13-provenance-ui.rst, phases/PHASE-14-e2e.rst and\n'
-    printf '  phases/PHASE-15-hardening.rst.\n\n'
+    printf '  phases/PHASE-13-provenance-ui.rst, phases/PHASE-14-e2e.rst,\n'
+    printf '  phases/PHASE-15-hardening.rst and phases/PHASE-16-release.rst.\n\n'
 }
 
 # preflight SELECTED...  -- every sub-harness must be there and executable
@@ -1196,7 +1217,7 @@ main() {
     mkdir -p -- "${LOGS}"
 
     printf '===============================================================================\n'
-    printf ' %s -- every PHASE-01, PHASE-02, PHASE-04, PHASE-05, PHASE-06, PHASE-07, PHASE-08, PHASE-09, PHASE-10, PHASE-11, PHASE-12, PHASE-13, PHASE-14 and PHASE-15 gate must be seen to fail\n' "${SCRIPT_NAME}"
+    printf ' %s -- every PHASE-01, PHASE-02, PHASE-04, PHASE-05, PHASE-06, PHASE-07, PHASE-08, PHASE-09, PHASE-10, PHASE-11, PHASE-12, PHASE-13, PHASE-14, PHASE-15 and PHASE-16 gate must be seen to fail\n' "${SCRIPT_NAME}"
     printf '===============================================================================\n'
     printf '  repository   %s\n' "${ROOT}"
     printf '  controls     %d of %d\n' "${#selected[@]}" "${#ALL_GATES[@]}"
@@ -1264,7 +1285,7 @@ main() {
     # rather than a wildcard: a missing phase is visible as a missing line.
     local phase items
     printf '\n'
-    for phase in 01 02 04 05 06 07 08 09 10 11 12 13 14 15; do
+    for phase in 01 02 04 05 06 07 08 09 10 11 12 13 14 15 16; do
         items="$(printf '%s\n' "${COVERED[@]}" \
             | sed -n "s/^${phase} //p" | tr ',' '\n' | tr -d ' ' \
             | grep -E '^[0-9]+$' | sort -un | paste -sd, - || true)"
