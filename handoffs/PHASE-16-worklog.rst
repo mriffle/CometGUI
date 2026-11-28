@@ -309,6 +309,23 @@ checked with ``--preflight`` only -- the one ``--only tests`` run is unit
 "every other row" words. Part A (the move and the proof) before part B
 (the words), a commit after each task.
 
+**Accepted by me: 5e** (``37e78e8``, with one repair of mine to its check),
+so **unit 5 is accepted** (*Unit 5e*). Tier 1 should read: the
+``startup-first-window`` figure (*Unit 5d, round 2*) and the two notes for
+it under *Unit 5e*.
+
+**STOPPED at a unit boundary** (2026-11-28 19:40), my own context being
+long after two units: nothing running, nothing uncommitted, no injection in
+place, ``scratch/fixture`` back in place, nothing pushed. **A successor's
+first job: unit 6** (``D-016`` B, ``D-017`` A), brief brought up to date at
+``scratch/p16/orch/briefs/u6.txt`` (copy in ``_build/p16-orch/briefs/``;
+the 2026-11-12 draft kept as ``u6.2026-11-12.txt``): read it against unit
+6's row and this log's *Unit 5e* first. Its one ``--only tests`` run also
+proves 5e's preflight change. Then 7 (which takes tier 1's not-adopted
+wording, ``verify-test-gates.sh``'s preflight over Phase 00's outputs, the
+runner tools for the feasibility script, the ``tests`` control red without
+``fixtures/``, and the stub exemption of the ``proteome`` check), 8 to 16.
+
 **The fifth orchestrator** was dispatched by tier 1 on 2026-11-27 at
 ``c212a63`` (the brief, *Tier 1's answers -- 2026-11-27, for the fifth
 orchestrator*). What I found, checked myself: ``git status`` clean on
@@ -883,7 +900,9 @@ Work units
        below). **5d PARTIAL, 2026-11-28**: tasks 1-3, 5, 6 accepted at
        ``7153130``; task 4 (the performance baseline) with tier 1 (*Unit
        5d* below). **5d accepted 2026-11-28** at ``0542f49``: round 2, task
-       4 by the owner's ruling (*Unit 5d, round 2* below). 5e not started.
+       4 by the owner's ruling (*Unit 5d, round 2* below). **5e accepted
+       2026-11-28** at ``37e78e8`` (*Unit 5e* below). **Unit 5 is
+       accepted.**
    * - 6
      - ``D-016`` **option B and** ``D-017`` **option A.** The added PIT wall
        clock measured before adoption (stop above about fifteen minutes);
@@ -2763,6 +2782,100 @@ GitHub's rate limit; 24 min in mine.
 
 **Accepted 2026-11-28 at** ``0542f49``. **Unit 5d is accepted.**
 
+Unit 5e -- the words, and the proof that nothing is left (accepted 2026-11-28; unit 5 accepted)
+-------------------------------------------------------------------------------------------------
+
+One fresh agent, one round, brief ``scratch/p16/orch/briefs/u5e.txt``;
+report ``_build/p16u5e/REPORT.txt``. Commits ``5f98fb1`` (every reader of
+the old fixture moved), ``5c62133`` (the check and its control),
+``4dd8826`` (three production comments), ``699ded9`` (``testing.rst``;
+``cancel-comet``'s ``retaken.why``, words only), ``f012d54`` (the seven
+pages and ``decoys.rst``), ``769a9db`` (the counters; ``test_fixtures.rst``);
+one repair of mine, ``37e78e8`` (below). Nothing rejected.
+
+**What landed.** Census at ``306c588``: 160 hits in 61 files, classified
+READS or MENTIONS (``_build/p16u5e/census-before.txt``); after, no READS
+(``census-after.txt``). Every reader moved to ``scratch/fixture-ci``:
+``RealSearch`` (``spectra()`` delegates to 5d's ``fixtureSpectra``),
+``CometAdapterRealBinaryTest``, ``K562Run``, ``RealCometSearch``,
+``RealComet``, ``PdvMzTabsFidelityTest``, ``corpus.json``; the harness
+lists and preconditions of limelight, pdv, percolator, provenance-ui
+(control 4a untouched), param, test and workflow -- moved, not removed, each
+naming the missing file and ``fetch-fixture.sh``; ``run_scientific_path.sh``'s
+default. Same bytes (the spectra's SHA-256 identical in both directories);
+no golden, digest or count moved; no assertion line changed in any Java
+file. **The check**: ``scripts/fixtures/check-no-proteome.sh`` /
+``no_proteome.py``, registered additively as the ``verify-all-gates.sh``
+control ``proteome`` (PHASE-16 item 8, in part; about 2 s): every text file
+read as code but named MENTIONS classes; red on the proteome's name, four
+digests, the old fixture as a path or joined, the exception run anywhere,
+and indirect readers; its ``--self-test`` plants readers and includes the
+real tree, which must be green; red on ``306c588`` (51 readers). Words:
+``testing.rst`` (the fixture directory, ``D-020`` stated, the review-record
+rule as ``check_goldens.py`` applies it, dated digests marked), the seven
+pages and ``decoys.rst`` (its "1807 target rows" retaken as 1942 from
+``RealStepTest``'s run, named), the comments, the counters committed under
+``scripts/fixtures/counters/`` (each rerun; one figure 2 ulp from Java's,
+said on the page), ``test_fixtures.rst``'s closing section. ``verify-test-gates.sh``'s
+preflight now requires the two spectrum files in ``scratch/fixture-ci``;
+only ``--preflight`` was run -- **unit 6's** ``--only tests`` **run is its
+proof**.
+
+**What I ran and saw myself** (load 1.3-64 on 64 cores; the 64 a burst
+during the gate run):
+
+* The diff: the gate registration (additive; its floor), the
+  ``test``/``workflow`` preconditions, the check's rules and self-test
+  cases; no ``assert`` line changed in 22 Java files (93 + / 105 -).
+* **My injections against the check** (recorded first; ``sha256sum -c``
+  OK restored): ``Path.of("scratch/" + "fixture", ...)`` and
+  ``Path.of("scratch", "fixture", ...)`` in ``RealComet`` -- RED
+  ``OLD-FIXTURE``; a pdv-harness line ``D=scratch/fixture; [ -f
+  "$D/UP000005640_9606.fasta" ]`` -- RED ``PROTEOME``;
+  ``FX="${ROOT}/scratch"/fixture; ls "$FX"`` -- **GREEN: the check let a
+  real reader through.** **Repaired by me** (``37e78e8``): ``OLD_PATH``
+  allows quotes and braces inside the path (``scratch["'}]*[/\\]+["'{]*fixture``,
+  still not ``fixture-ci``); a twelfth planted reader in the self-test
+  (that shape, in the pdv harness); the control's floor 18 to 19 and
+  ``testing.rst``'s count. After it: the tree green (2159 files, 0
+  readers), the self-test 19/19, and my same injection RED ``OLD-FIXTURE``
+  at ``verify-pdv-gates.sh:200``.
+* With ``scratch/fixture`` moved aside (``scratch/fixture.aside-orch``,
+  17:40Z to 19:29:31Z) and ``scratch/fixture-ci`` present:
+  ``dev-verify.sh --verify --since 306c588``, the whole reactor: rc 0,
+  BUILD SUCCESS, 2911 s; Surefire (tests/failed/skipped) domain 1213/0/0,
+  provenance 708/0/2, process 285/0/0, results 1311/0/0, tools 1185/0/1,
+  install 1090/0/2, params-comet 2118/0/0, params-percolator 68/0/0,
+  workflow 1071/0/0, ui 843/0/0, app 614/0/91, archtests 40/0/0 -- equal to
+  5d's in every module.
+* ``--only proteome,flakiness,docs,traceability,quality,shell,params,paramui,workflow,percolator,results,pdv,limelight,provenanceui,e2e``:
+  **15 passed, 0 failed, 2966 s** (proteome 19, flakiness 44, docs 1,
+  traceability 8, quality 42, shell 30, params 109, paramui 87, workflow
+  110, percolator 109, results 100, pdv 107, limelight 130, provenanceui
+  96, e2e 50).
+* ``--only hardening`` alone, nothing touched: **35 of 35**, 603 s.
+* ``verify-test-gates.sh --preflight``: "every precondition holds".
+* ``scratch/fixture`` renamed back after the last run; tree clean; no
+  injection file.
+
+**Test time:** none added (same counts, same bytes); the ``proteome``
+control adds about 2 s to ``verify-all-gates.sh``.
+
+**Placed by me, from this unit:**
+
+* the check exempts a CI stub's printed ``--waits-for``/``--meanwhile``
+  text by its shape, and ``verify-hardening-gates.sh:751`` copies that
+  text -- **unit 7**, which rewrites the stubs: drop the exemption when the
+  stubs no longer say ``D-006`` is open or name ``scratch/fixture``;
+* ``verify-test-gates.sh``'s changed precondition -- proved by **unit 6**'s
+  one ``--only tests`` run (its brief says so);
+* **for tier 1:** ``STATUS.rst`` and ``DECISIONS.rst`` still describe the
+  local fixture as the whole proteome (``UP000005640``); ``scratch/fixture``
+  itself is now read by nothing but ``fixture-fasta.sh verify --source``
+  (the proteome); its two mzML files are unused.
+
+**Accepted 2026-11-28 at** ``37e78e8``. **Unit 5 (5a to 5e) is accepted.**
+
 The outage (2026-11-13)
 -----------------------
 
@@ -3014,3 +3127,19 @@ it** (the brief: a question for tier 1 stops the orchestrator).
    change). Task 4 is done as one retake after the ruling, by a fresh
    agent.
 
+
+Raised by the sixth orchestrator, 2026-11-28, for tier 1. None blocks the
+next unit; none is answered here.
+
+#. **``startup-first-window``** -- the recorded rule over the 2026-11-28
+   full run gives 7062.9 ms against its threshold of 7000 ms (median
+   3531 ms, slowest 3748 ms). Its input did not change, so it was not
+   retaken and nothing about it changed; it passed. The owner's ruling says
+   a threshold the procedure would loosen comes back to tier 1, so it is
+   reported here (*Unit 5d, round 2*).
+#. **``STATUS.rst`` and ``DECISIONS.rst``** still describe the local
+   fixture as the whole proteome; since unit 5e nothing reads it but
+   ``fixture-fasta.sh verify --source`` (*Unit 5e*).
+#. **The** ``pipeline`` **control** now takes 24 to 37 minutes, most of it
+   the documentation link check waiting out GitHub's rate limit (not a
+   failure).

@@ -24,18 +24,17 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-28 15:35, the sixth orchestrator, running.**
-   **Unit 5d is accepted** (round 2 at ``0542f49``: ``percolator-fixture``
-   4.5 to 5.0 s by the owner's ruling of 2026-11-28, ``gui-heap-peak`` 16
-   to 9.7 MiB; work log, *Unit 5d, round 2*). **Unit 5e** (brief
-   ``scratch/p16/orch/briefs/u5e.txt``) has reported (``5f98fb1`` ..
-   ``769a9db``; an orchestrator repair ``37e78e8``); my sign-off runs are
-   in progress, and it is not accepted until its sign-off is in the work
-   log. **If you find** ``scratch/fixture.aside-orch``, **rename it back to**
-   ``scratch/fixture`` once no Maven or gate process is alive. A successor checks ``git log``,
-   ``_build/p16u5e/`` and every ``INJECTION-IN-PROGRESS.txt`` first, and
-   that ``scratch/fixture`` is not left renamed to
-   ``scratch/fixture.aside-5e``. Then 6 to 16.
+   **True now -- 2026-11-28 19:40, the sixth orchestrator, STOPPED at a
+   unit boundary** (its context long after two units). Accepted by it:
+   **5d round 2** (``0542f49``: ``percolator-fixture`` 4.5 to 5.0 s by the
+   owner's ruling of 2026-11-28, ``gui-heap-peak`` 16 to 9.7 MiB) and
+   **5e** (``37e78e8``: nothing reads ``scratch/fixture`` or the whole
+   proteome; the ``proteome`` control). **Unit 5 is accepted.** Nothing
+   running, nothing uncommitted, no injection in place, ``scratch/fixture``
+   in place, nothing pushed. **Next: unit 6** (brief
+   ``scratch/p16/orch/briefs/u6.txt``), then 7 to 16. Three notes for tier
+   1 at the end of the work log's *Blockers escalated*. Read the work
+   log's *Current state*.
 
    **Earlier -- 2026-11-28 03:00, the fifth orchestrator, STOPPED on a
    question for tier 1.** Accepted by it: **5c** (``da3022c``). **5d
