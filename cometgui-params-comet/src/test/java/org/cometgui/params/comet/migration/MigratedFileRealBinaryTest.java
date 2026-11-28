@@ -95,11 +95,11 @@ import org.junit.jupiter.params.provider.MethodSource;
  * index_search_type = 1}, must add exactly Comet 2026.03.0's "is ignored" warning: what migration
  * spared every search.
  *
- * <p>The spectra are a local input that is never committed ({@code D-006}), read from {@code
- * scratch/fixture/} and held to the SHA-256s the validation corpus records; refill them with {@code
- * python3 scripts/feasibility/fetch_ephemeral_input.py}. The database is cut from the committed
- * fixture FASTA ({@link FixtureFasta}). Missing or changed inputs FAIL this test; nothing is
- * skipped.
+ * <p>The spectra are a local input that is never committed ({@code D-006}), read from the test
+ * fixture directory {@code scratch/fixture-ci/} and held to the SHA-256s the validation corpus
+ * records; make it with {@code bash scripts/fixtures/fetch-fixture.sh}. The database is cut from
+ * the committed fixture FASTA ({@link FixtureFasta}). Missing or changed inputs FAIL this test;
+ * nothing is skipped.
  */
 @EnabledOnOs(
         value = OS.LINUX,
@@ -167,9 +167,8 @@ class MigratedFileRealBinaryTest {
         assertTrue(
                 Files.isRegularFile(path),
                 file
-                        + " does not exist. It is a local, gitignored input (D-006); refill it with"
-                        + " python3 scripts/feasibility/fetch_ephemeral_input.py, which fetches by"
-                        + " checksum.");
+                        + " does not exist. It is a local, gitignored input (D-006); make it with"
+                        + " bash scripts/fixtures/fetch-fixture.sh, which fetches by checksum.");
         byte[] bytes = Files.readAllBytes(path);
         assertEquals(sha256, sha256(bytes), file + " is not the pinned file");
         return bytes;

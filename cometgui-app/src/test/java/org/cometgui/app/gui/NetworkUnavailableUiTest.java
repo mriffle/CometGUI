@@ -101,8 +101,8 @@ import org.junit.jupiter.api.io.TempDir;
  * loopback connection through the real {@code HttpDownloader}.
  *
  * <p>Files read outside this module: {@code scratch/phase05/artefacts} (as {@code
- * ToolManagerInstallUiTest}), {@code scratch/fixture} and {@code manifests/tools.json} (as {@link
- * RealSearch}). Their absence is a failure, never a skip.
+ * ToolManagerInstallUiTest}), {@code scratch/fixture-ci} and {@code manifests/tools.json} (as
+ * {@link RealSearch}). Their absence is a failure, never a skip.
  */
 @EnabledOnOs(
         value = OS.LINUX,

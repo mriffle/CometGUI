@@ -34,7 +34,9 @@
 # v2.8.1), the same parameters (scripts/feasibility/comet.params, of which only
 # database_name is replaced, as before; num_output_lines = 5, decoy_search =
 # 1), the same steps.  Step 1 now fetches only the two spectrum files, and
-# checks them by SHA-256 even with --skip-fetch.  See
+# checks them by SHA-256 even with --skip-fetch.  Since Phase 16 unit 5e it
+# reads them from the test fixture directory, scratch/fixture-ci, by default:
+# the same bytes, and nothing reads the old local fixture any more.  See
 # docs/developer/test_fixtures.rst, "Phase 00's search outputs".
 #
 # R-CMT-06 (rev. 23) has the product drop a PIN row that repeats an earlier
@@ -57,7 +59,9 @@
 #   scripts/feasibility/run_scientific_path.sh [--skip-fetch] [--any-fasta]
 #
 #   --skip-fetch  use the two spectrum files already in $FIXTURE_DIR (default
-#                 scratch/fixture); they are still checked by SHA-256
+#                 scratch/fixture-ci, the test fixture directory
+#                 scripts/fixtures/fetch-fixture.sh makes); they are still
+#                 checked by SHA-256
 #   --any-fasta   allow $FASTA to be a file other than the committed fixture
 #                 FASTA (the outputs then match no test's pins)
 #
@@ -78,7 +82,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 
 RUN_ROOT="${RUN_ROOT:-${PROJECT_ROOT}/scratch/scientific-path}"
-FIXTURE_DIR="${FIXTURE_DIR:-${PROJECT_ROOT}/scratch/fixture}"
+FIXTURE_DIR="${FIXTURE_DIR:-${PROJECT_ROOT}/scratch/fixture-ci}"
 
 COMET="${COMET:-${PROJECT_ROOT}/scratch/upstream/comet.linux.exe}"
 PERC_371="${PERC_371:-${PROJECT_ROOT}/scratch/percolator/3.07.1-linux-x86_64/usr/bin/percolator}"

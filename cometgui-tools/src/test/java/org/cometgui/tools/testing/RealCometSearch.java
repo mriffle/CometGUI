@@ -52,7 +52,7 @@ import org.cometgui.tools.process.ProcessService;
 /**
  * A merged PIN made by the REAL Comet path, for the tests that run Percolator on one (design
  * decision P9-13: never a hand-typed PIN): the pinned Comet binary from the mirror, the two K562
- * mzML files of {@code scratch/fixture} with their line endings repaired, the committed fixture
+ * mzML files of {@code scratch/fixture-ci} with their line endings repaired, the committed fixture
  * FASTA's cut ({@link FixtureFasta}), {@code decoy_search = 1}, one {@code -N} search per file
  * through {@link CometSearchCommands} and the process service, then {@link PinMerger}.
  *
@@ -82,20 +82,20 @@ public final class RealCometSearch {
                     "v2026.02.2__comet.linux.exe",
                     "af515b6ed5a17efafff7277a6a9c73cee97e26d38f3c9b2a8da16adaa44e6d9e");
 
-    private static final String MZML_3 = "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML";
+    private static final String MZML_3 = "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML";
     private static final String MZML_3_FETCHED =
             "cbd0c1b37fb990e6f44528278956306754145ff7318ec7f89fed3b4d3c9b0bc7";
     private static final String MZML_3_LF =
             "a562f6e642b2880bece3134c43aa9581124788926bd1b9305c2db0bb506954da";
-    private static final String MZML_4 = "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML";
+    private static final String MZML_4 = "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_4.mzML";
     private static final String MZML_4_FETCHED =
             "d30aa5af4b15e1c927616fce4dacfd68c6249e6cc2b7461913481c12d8408cfa";
     private static final String MZML_4_LF =
             "602aad75e18257feabdb94ece0fa82e19e5f17153eee4fb89875976920855c82";
 
     private static final String REFILL =
-            " It is a local, gitignored input (D-006); refill it with python3"
-                    + " scripts/feasibility/fetch_ephemeral_input.py, which fetches by checksum."
+            " It is a local, gitignored input (D-006); make it with bash"
+                    + " scripts/fixtures/fetch-fixture.sh, which fetches by checksum."
                     + " This test fails rather than skips: a Percolator run on a hand-typed PIN"
                     + " would prove nothing about the real one.";
 

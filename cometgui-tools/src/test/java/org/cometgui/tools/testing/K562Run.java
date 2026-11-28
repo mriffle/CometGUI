@@ -31,14 +31,14 @@ import java.nio.file.Path;
 public final class K562Run {
 
     /** The as-fetched fixture mzML (CRLF line endings), relative to the repository root. */
-    public static final String MZML = "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML";
+    public static final String MZML = "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML";
 
     /** Its SHA-256, as {@link RealCometSearch} and the Phase 11 spike record it. */
     public static final String MZML_SHA256 =
             "cbd0c1b37fb990e6f44528278956306754145ff7318ec7f89fed3b4d3c9b0bc7";
 
     /** The as-fetched {@code _4} fixture mzML, the other file of the same search. */
-    public static final String MZML_4 = "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML";
+    public static final String MZML_4 = "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_4.mzML";
 
     /** Its SHA-256, as {@link RealCometSearch} records it. */
     public static final String MZML_4_SHA256 =
@@ -91,8 +91,7 @@ public final class K562Run {
         return verified(
                 MZML,
                 MZML_SHA256,
-                "refill it with python3 scripts/feasibility/fetch_ephemeral_input.py, which fetches"
-                        + " by checksum");
+                "make it with bash scripts/fixtures/fetch-fixture.sh, which fetches by checksum");
     }
 
     /**
@@ -105,8 +104,7 @@ public final class K562Run {
         return verified(
                 MZML_4,
                 MZML_4_SHA256,
-                "refill it with python3 scripts/feasibility/fetch_ephemeral_input.py, which fetches"
-                        + " by checksum");
+                "make it with bash scripts/fixtures/fetch-fixture.sh, which fetches by checksum");
     }
 
     /**

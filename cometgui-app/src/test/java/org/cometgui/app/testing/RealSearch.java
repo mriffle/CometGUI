@@ -55,13 +55,13 @@ import org.cometgui.tools.process.StartedProcess;
  * launch. Per-module test helpers are this project's convention (P8-1); the hashes are the ones
  * {@code handoffs/PHASE-08-worklog.rst} records, typed out here.
  *
- * <p>Files read outside this module: {@code scratch/phase05/artefacts/v2026.03.0__comet.linux.exe}
- * and both K562 mzML under {@code scratch/fixture}; the committed fixture FASTA {@value #FASTA} and
- * the accession list {@value #ACCESSIONS} that pins it ({@link #subset}, {@link #committed}); and,
- * for the end-to-end tiers, the test fixture directory {@value #FIXTURE_DIRECTORY} that {@code
- * scripts/fixtures/fetch-fixture.sh} makes -- both K562 mzML files as served and a copy of the
- * committed FASTA ({@link #fixtureSpectra}, {@link #fixtureFasta}; Phase 16 part 5d). A missing or
- * changed input FAILS the test; nothing skips.
+ * <p>Files read outside this module: {@code scratch/phase05/artefacts/v2026.03.0__comet.linux.exe};
+ * the committed fixture FASTA {@value #FASTA} and the accession list {@value #ACCESSIONS} that pins
+ * it ({@link #subset}, {@link #committed}); and the test fixture directory {@value
+ * #FIXTURE_DIRECTORY} that {@code scripts/fixtures/fetch-fixture.sh} makes -- both K562 mzML files
+ * as served, which every test reads ({@link #spectra}, {@link #fixtureSpectra}; Phase 16 part 5e),
+ * and a copy of the committed FASTA, which the end-to-end tiers read ({@link #fixtureFasta}; part
+ * 5d). A missing or changed input FAILS the test; nothing skips.
  *
  * <p>The tests that cancel a search search the whole committed FASTA ({@link #committed}) with
  * {@link #LASTING}: a setting that makes Comet search long enough to be caught searching, never a
@@ -90,15 +90,11 @@ public final class RealSearch {
     private static final String MIRRORED_COMET =
             "scratch/phase05/artefacts/v2026.03.0__comet.linux.exe";
 
-    private static final String MZML_3 = "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML";
-
     private static final String MZML_3_FETCHED =
             "cbd0c1b37fb990e6f44528278956306754145ff7318ec7f89fed3b4d3c9b0bc7";
 
     private static final String MZML_3_LF =
             "a562f6e642b2880bece3134c43aa9581124788926bd1b9305c2db0bb506954da";
-
-    private static final String MZML_4 = "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML";
 
     private static final String MZML_4_FETCHED =
             "d30aa5af4b15e1c927616fce4dacfd68c6249e6cc2b7461913481c12d8408cfa";
@@ -207,16 +203,16 @@ public final class RealSearch {
     }
 
     /**
-     * The two K562 spectrum files, LF-repaired into a directory, each held to its hash.
+     * The two K562 spectrum files of the test fixture directory, LF-repaired into a directory, each
+     * held to its hash as served and again after the repair. The same files, read the same way, as
+     * {@link #fixtureSpectra} (Phase 16 part 5e).
      *
      * @param directory where they go
      * @return {@code k562_3.mzML} and {@code k562_4.mzML}
      * @throws IOException if they cannot be read or written
      */
     public static List<Path> spectra(Path directory) throws IOException {
-        return List.of(
-                lfCopy(MZML_3, MZML_3_FETCHED, MZML_3_LF, directory.resolve("k562_3.mzML")),
-                lfCopy(MZML_4, MZML_4_FETCHED, MZML_4_LF, directory.resolve("k562_4.mzML")));
+        return fixtureSpectra(directory);
     }
 
     /**
@@ -457,9 +453,7 @@ public final class RealSearch {
                 Files.isRegularFile(fetched),
                 fetched
                         + " does not exist. It is a local, gitignored input (D-006); refill it"
-                        + (fixture.startsWith(FIXTURE_DIRECTORY)
-                                ? " with bash scripts/fixtures/fetch-fixture.sh."
-                                : " with python3 scripts/feasibility/fetch_ephemeral_input.py."));
+                        + " with bash scripts/fixtures/fetch-fixture.sh.");
         assertEquals(fetchedSha256, sha256(fetched), "the fetched " + fetched);
         byte[] bytes = Files.readAllBytes(fetched);
         ByteArrayOutputStream repaired = new ByteArrayOutputStream(bytes.length);

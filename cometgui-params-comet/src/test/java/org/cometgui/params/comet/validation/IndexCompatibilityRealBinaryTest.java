@@ -177,9 +177,8 @@ class IndexCompatibilityRealBinaryTest {
         assertTrue(
                 Files.isRegularFile(path),
                 file
-                        + " does not exist. It is a local, gitignored input (D-006); refill it with"
-                        + " python3 scripts/feasibility/fetch_ephemeral_input.py, which fetches by"
-                        + " checksum.");
+                        + " does not exist. It is a local, gitignored input (D-006); make it with"
+                        + " bash scripts/fixtures/fetch-fixture.sh, which fetches by checksum.");
         byte[] bytes = Files.readAllBytes(path);
         assertEquals(sha256, sha256(bytes), file + " is not the pinned file");
         return bytes;

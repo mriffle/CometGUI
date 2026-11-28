@@ -92,7 +92,7 @@ import org.junit.jupiter.api.io.TempDir;
  * </ul>
  *
  * <p>Files read outside this module: {@code scratch/phase05/artefacts} (both binaries), {@code
- * scratch/fixture} (both K562 mzML), the committed fixture FASTA's identified-only cut ({@link
+ * scratch/fixture-ci} (both K562 mzML), the committed fixture FASTA's identified-only cut ({@link
  * RealComet#subset}, not for rates), and {@code manifests/tools.json}, as {@link RealComet} and
  * {@link RealPercolator} document -- exactly as {@code RealPercolatorRerunTest}.
  */

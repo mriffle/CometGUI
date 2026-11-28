@@ -181,7 +181,8 @@
 # EXECUTED what it named.
 #
 # WHAT IT NEEDS.  A built tree: tools/ (JDK, Maven), a populated _build/m2repo,
-# and scratch/phase05/artefacts and scratch/fixture.  Offline; writes only under
+# and scratch/phase05/artefacts and the test fixture directory scratch/fixture-ci
+# (bash scripts/fixtures/fetch-fixture.sh makes it).  Offline; writes only under
 # _build/ (and the test JVMs' temporary files inside the sandbox).
 #
 # WHAT IT COSTS.  Measured and printed per control; the total is on the SUMMARY
@@ -295,8 +296,8 @@ Usage:
   bash scripts/${SCRIPT_NAME} -h|--help
 
 It needs a built tree: tools/ (JDK, Maven), a populated _build/m2repo, and
-scratch/phase05/artefacts and scratch/fixture (the pinned Comet binaries and
-the D-006 inputs).  It runs Maven offline, damages only a git-archive sandbox
+scratch/phase05/artefacts and scratch/fixture-ci (the pinned Comet binaries and
+the D-006 spectra; bash scripts/fixtures/fetch-fixture.sh makes the second).  It runs Maven offline, damages only a git-archive sandbox
 under _build/, and writes only under _build/.
 
 Exit status: 0 every control bit; 1 a control failed; 2 misuse; 3 the
@@ -967,7 +968,7 @@ build_sandbox() {
     # The real tests read it through the repository root they find above their
     # working directory, which is the sandbox.  They copy what they use.
     ln -s -- "${ROOT}/scratch" "${SANDBOX}/scratch"
-    [ -d "${SANDBOX}/scratch/phase05/artefacts" ] && [ -d "${SANDBOX}/scratch/fixture" ] \
+    [ -d "${SANDBOX}/scratch/phase05/artefacts" ] && [ -d "${SANDBOX}/scratch/fixture-ci" ] \
         || harness_error "the sandbox's scratch/ symlink does not resolve to the pinned binaries and the D-006 inputs. Every real-binary control would fail for the wrong reason."
     local head dirty
     head="$(cd -- "${ROOT}" && git rev-parse --short HEAD)"
@@ -1575,8 +1576,13 @@ main() {
     . "${ROOT}/tools/env.sh"
     command -v mvn >/dev/null || die "mvn is not on PATH after sourcing tools/env.sh." 3
     [ -d "${M2REPO}/org/cometgui" ] || die "$(rel "${M2REPO}") is not populated; run bash scripts/build.sh first." 3
-    [ -d "${ROOT}/scratch/phase05/artefacts" ] && [ -d "${ROOT}/scratch/fixture" ] \
-        || die "scratch/phase05/artefacts or scratch/fixture is missing. The real-binary gate tests read the pinned Comet binaries and the D-006 inputs from there and FAIL rather than skip without them; refill them as docs/developer/testing.rst describes." 3
+    [ -d "${ROOT}/scratch/phase05/artefacts" ] \
+        || die "scratch/phase05/artefacts is missing. The real-binary gate tests read the pinned Comet binaries from there and FAIL rather than skip without them; refill it as docs/developer/testing.rst describes." 3
+    local spectrum
+    for spectrum in 20100614_Velos1_TaGe_SA_K562_3.mzML 20100614_Velos1_TaGe_SA_K562_4.mzML; do
+        [ -f "${ROOT}/scratch/fixture-ci/${spectrum}" ] \
+            || die "scratch/fixture-ci/${spectrum} is missing. The real-binary gate tests read the D-006 spectra from the test fixture directory and FAIL rather than skip without them; make it with bash scripts/fixtures/fetch-fixture.sh." 3
+    done
 
     local -a selected=()
     if [ "${self_test_only}" -eq 1 ]; then

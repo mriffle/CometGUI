@@ -215,9 +215,9 @@ readonly -a SCRATCH_NEEDED=(
     "scratch/phase05/artefacts/v2.7.0__PDV-2.7.0.zip"
     "scratch/phase05/artefacts/v2026.02.2__comet.linux.exe"
     "scratch/phase05/artefacts/rel-3-07-01__percolator-noxml-ubuntu-portable.zip"
-    "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML"
-    "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML"
-    "scratch/fixture/UP000005640_9606.fasta"
+    "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML"
+    "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_4.mzML"
+    "fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta"
     "scratch/scientific-path/comet/20100614_Velos1_TaGe_SA_K562_3.pep.xml"
     "scratch/scientific-path/comet/20100614_Velos1_TaGe_SA_K562_4.pep.xml"
     "scratch/scientific-path/percolator-3.07.1/psms.target.txt"
@@ -315,8 +315,8 @@ Usage:
 
 It needs a built tree: tools/ (JDK, Maven, the font and X11 stacks), a
 populated _build/m2repo, the PDV, Comet and Percolator artefacts under
-scratch/phase05/artefacts, the K562 fixtures and outputs under scratch/fixture
-and scratch/scientific-path, the host's gcc and /usr/bin/timeout.  It runs
+scratch/phase05/artefacts, the K562 spectra under scratch/fixture-ci (made by
+bash scripts/fixtures/fetch-fixture.sh), the outputs under scratch/scientific-path, the host's gcc and /usr/bin/timeout.  It runs
 Maven offline, damages only a git-archive sandbox under _build/, and writes
 only under _build/.
 
@@ -1758,7 +1758,10 @@ preflight() {
     [ -f "${ROOT}/tools/env.sh" ] || missing+=("tools/env.sh (run bash scripts/build.sh first)")
     [ -d "${M2REPO}/org/cometgui" ] || missing+=("$(rel "${M2REPO}") populated (run bash scripts/build.sh first)")
     for needed in "${SCRATCH_NEEDED[@]}"; do
-        [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (see docs/developer/pdv_integration.rst, 'Files the tests read outside their module')")
+        case "${needed}" in
+            scratch/fixture-ci/*) [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (the test fixture directory: make it with bash scripts/fixtures/fetch-fixture.sh)") ;;
+            *) [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (see docs/developer/pdv_integration.rst, 'Files the tests read outside their module')") ;;
+        esac
     done
     for needed in "${TOOLS_NEEDED[@]}"; do
         [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (the project-local display: bash scripts/feasibility/javafx-smoke.sh then bash scripts/feasibility/javafx-headed-xvfb.sh)")

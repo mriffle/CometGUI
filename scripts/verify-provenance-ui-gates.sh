@@ -247,8 +247,8 @@ readonly -a SCRATCH_NEEDED=(
     "scratch/phase05/artefacts/rel-3-07-01__percolator-noxml-ubuntu-portable.zip"
     "scratch/phase05/artefacts/rel-3-07-01__percolator-noxml-v3-07-linux-amd64.deb"
     "scratch/phase05/artefacts/v2.8.1__cometPercolator2LimelightXML.jar"
-    "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML"
-    "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML"
+    "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML"
+    "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_4.mzML"
 )
 # The committed fixture FASTA and the accession list that pins it: the graded
 # tests search a cut of it (RealSearch.subset; Phase 16 unit 5a) and, for the
@@ -352,7 +352,7 @@ Usage:
 It needs a built tree: tools/ (JDK, Maven, the font and X11 stacks), a
 populated _build/m2repo, the Comet 2026.03.0, Percolator 3.07.1 and converter
 2.8.1 artefacts under scratch/phase05/artefacts, the K562 mzML files under
-scratch/fixture, the committed fixture FASTA, the host's gcc and
+scratch/fixture-ci (bash scripts/fixtures/fetch-fixture.sh), the committed fixture FASTA, the host's gcc and
 /usr/bin/timeout.  It
 runs Maven offline, damages only a git-archive sandbox under _build/, writes
 only under _build/, and contacts no host but this one.  It is not a stage of
@@ -1815,7 +1815,10 @@ preflight() {
     [ -f "${ROOT}/tools/env.sh" ] || missing+=("tools/env.sh (run bash scripts/build.sh first)")
     [ -d "${M2REPO}/org/cometgui" ] || missing+=("$(rel "${M2REPO}") populated (run bash scripts/build.sh first)")
     for needed in "${SCRATCH_NEEDED[@]}"; do
-        [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (see docs/developer/testing.rst, the fixtures the real-run tests read)")
+        case "${needed}" in
+            scratch/fixture-ci/*) [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (the test fixture directory: make it with bash scripts/fixtures/fetch-fixture.sh)") ;;
+            *) [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (see docs/developer/testing.rst, the fixtures the real-run tests read)") ;;
+        esac
     done
     for needed in "${COMMITTED_NEEDED[@]}"; do
         [ -f "${ROOT}/${needed}" ] || missing+=("${needed} (a committed file; restore it from git)")

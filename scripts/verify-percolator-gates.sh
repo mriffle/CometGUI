@@ -178,8 +178,8 @@
 # EXECUTED what it named.
 #
 # WHAT IT NEEDS.  A built tree: tools/ (JDK, Maven, the font stack), a
-# populated _build/m2repo, and scratch/phase05/artefacts, scratch/fixture and
-# scratch/percolator/3.09.  Offline; writes only under _build/.
+# populated _build/m2repo, and scratch/phase05/artefacts, scratch/fixture-ci
+# (bash scripts/fixtures/fetch-fixture.sh makes it) and scratch/percolator/3.09.  Offline; writes only under _build/.
 #
 # WHAT IT COSTS.  Measured and printed per control; the total is on the SUMMARY
 # line.  See docs/developer/testing.rst for the figure measured when it shipped.
@@ -215,8 +215,8 @@ readonly -a SCRATCH_NEEDED=(
     "scratch/phase05/artefacts/rel-3-07-01__percolator-noxml-ubuntu-portable.zip"
     "scratch/phase05/artefacts/v2026.02.2__comet.linux.exe"
     "scratch/percolator/3.09/run-percolator-3.09.sh"
-    "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML"
-    "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML"
+    "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML"
+    "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_4.mzML"
 )
 # The committed fixture FASTA and the accession list that pins it: the real
 # workflow tests search a cut of it (RealComet.subset; Phase 16 unit 5a).  git
@@ -306,9 +306,9 @@ Usage:
   bash scripts/${SCRIPT_NAME} -h|--help
 
 It needs a built tree: tools/ (JDK, Maven, the font stack), a populated
-_build/m2repo, and scratch/phase05/artefacts, scratch/fixture and
-scratch/percolator/3.09 (the pinned binaries, the 3.09 wrapper and the D-006
-inputs).  It runs Maven offline, damages only a git-archive sandbox under
+_build/m2repo, and scratch/phase05/artefacts, scratch/fixture-ci and
+scratch/percolator/3.09 (the pinned binaries, the D-006 spectra -- made by
+bash scripts/fixtures/fetch-fixture.sh -- and the 3.09 wrapper).  It runs Maven offline, damages only a git-archive sandbox under
 _build/, and writes only under _build/.
 
 Exit status: 0 every control bit; 1 a control failed; 2 misuse; 3 the
@@ -1491,7 +1491,7 @@ main() {
     done
     for needed in "${SCRATCH_NEEDED[@]}"; do
         [ -e "${ROOT}/${needed}" ] \
-            || die "${needed} is missing. The real-binary gate tests read the pinned Comet and Percolator binaries, the 3.09 wrapper and the D-006 inputs from scratch/ and FAIL rather than skip without them; refill scratch/ as docs/developer/testing.rst and docs/developer/version_capabilities.rst describe (the 3.09 wrapper: scratch/percolator/3.09/run-percolator-3.09.sh's own header)." 3
+            || die "${needed} is missing. The real-binary gate tests read the pinned Comet and Percolator binaries, the 3.09 wrapper and the D-006 spectra from scratch/ and FAIL rather than skip without them; make the test fixture directory scratch/fixture-ci with bash scripts/fixtures/fetch-fixture.sh, and refill the rest of scratch/ as docs/developer/testing.rst and docs/developer/version_capabilities.rst describe (the 3.09 wrapper: scratch/percolator/3.09/run-percolator-3.09.sh's own header)." 3
     done
     bash "${ROOT}/scripts/fetch-fontstack.sh" --verify >/dev/null \
         || die "the font stack is missing; run bash scripts/fetch-fontstack.sh first. Without it every GUI control fails for the wrong reason." 3

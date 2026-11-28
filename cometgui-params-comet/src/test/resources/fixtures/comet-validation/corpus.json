@@ -1,7 +1,7 @@
 {
   "description": "The Comet 2026.03.0 intake's validation corpus (unit 4). Each case is the release's own comet -q fixture with the base edits and the case's edits -- CONSTRUCTED input -- run as comet -P<case>.params -N<out> <spectra> by each real binary. exit and lines are what the binary did (lines: its Warning and Error lines beyond the release's control run, ${DATABASE} standing for the database path); findings are the validator's verdict for that release. agreement is 'same' when the validator's class (error, warning, clean) equals the binary's, and 'stricter', with a reason, when the validator judges more severely. Replayed by ValidationCorpusTest and ValidationCorpusRealBinaryTest; documented in docs/developer/comet_parameter_schema.rst.",
   "spectra": {
-    "file": "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML",
+    "file": "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML",
     "sha256": "cbd0c1b37fb990e6f44528278956306754145ff7318ec7f89fed3b4d3c9b0bc7",
     "lineFeedSha256": "a562f6e642b2880bece3134c43aa9581124788926bd1b9305c2db0bb506954da"
   },

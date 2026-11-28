@@ -76,13 +76,13 @@ import org.junit.jupiter.params.provider.MethodSource;
  * scores a timeout as not killed).
  *
  * <p>The search reads one local input that is never committed ({@code D-006}): the Crux K562 run
- * {@code scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML}, held to its SHA-256 here. Refill it
- * with {@code python3 scripts/feasibility/fetch_ephemeral_input.py}, which fetches by checksum. The
- * mzML is served with CRLF line endings, which break its index; the test strips them into a private
- * copy and holds the copy to its own SHA-256 too. The database is the cut of the committed fixture
- * FASTA the corpus names ({@link FixtureFasta}), written to a private copy and held to its SHA-256,
- * so each search takes about 0.2 s; the corpus scans five spectra (one case, 1500). Missing or
- * changed inputs FAIL this test; nothing is skipped.
+ * {@code scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML} in the test fixture directory,
+ * held to its SHA-256 here. Make it with {@code bash scripts/fixtures/fetch-fixture.sh}, which
+ * fetches by checksum. The mzML is served with CRLF line endings, which break its index; the test
+ * strips them into a private copy and holds the copy to its own SHA-256 too. The database is the
+ * cut of the committed fixture FASTA the corpus names ({@link FixtureFasta}), written to a private
+ * copy and held to its SHA-256, so each search takes about 0.2 s; the corpus scans five spectra
+ * (one case, 1500). Missing or changed inputs FAIL this test; nothing is skipped.
  */
 @EnabledOnOs(
         value = OS.LINUX,
@@ -127,9 +127,8 @@ class ValidationCorpusRealBinaryTest {
                 Files.isRegularFile(path),
                 file
                         + " does not exist. It is a local, gitignored input (D-006) the validation"
-                        + " corpus searches; refill it with python3"
-                        + " scripts/feasibility/fetch_ephemeral_input.py, which fetches by"
-                        + " checksum.");
+                        + " corpus searches; make it with bash scripts/fixtures/fetch-fixture.sh,"
+                        + " which fetches by checksum.");
         byte[] bytes = Files.readAllBytes(path);
         assertEquals(sha256, sha256(bytes), file + " is not the pinned file");
         return bytes;

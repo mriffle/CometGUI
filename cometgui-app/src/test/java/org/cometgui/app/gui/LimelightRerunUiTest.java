@@ -105,7 +105,7 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <p>Every identifier is a hand-typed literal (P7-5). Files read outside this module: those of
  * {@link RealSearch}, {@link RealPercolators} ({@code scratch/percolator/3.09/}) and {@link
- * ArtefactMirror} ({@code scratch/fixture/}, {@code scratch/phase05/artefacts/}: Comet, the
+ * ArtefactMirror} ({@code scratch/fixture-ci/}, {@code scratch/phase05/artefacts/}: Comet, the
  * Percolator 3.07.1 zip and {@code .deb}, the converter JAR), and {@code manifests/tools.json} on
  * the class path.
  */

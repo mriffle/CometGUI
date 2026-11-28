@@ -62,7 +62,7 @@ import org.junit.jupiter.api.io.TempDir;
  * identifier re-based on the run's absolute {@code -N} base, {@code <run>/outputs/comet/<base>}, as
  * a run made before Phase 16 unit 3b holds them. Both must give the same verdict.
  *
- * <p>Reads outside this module: {@code scratch/fixture/*.mzML}, {@code scratch/scientific-path/
+ * <p>Reads outside this module: {@code scratch/fixture-ci/*.mzML}, {@code scratch/scientific-path/
  * comet/*.pep.xml}, {@code scratch/scientific-path/percolator-3.07.1/psms.*.txt} (each held to its
  * SHA-256) and {@code cometgui-tools/src/test/java/org/cometgui/tools/pdv/fidelity/}. {@code
  * D-006}: every derived file is under the test's temporary directory.
@@ -76,10 +76,10 @@ class PdvMzTabsFidelityTest {
     private static final List<List<String>> INPUTS =
             List.of(
                     List.of(
-                            "scratch/fixture/" + BASE_3 + ".mzML",
+                            "scratch/fixture-ci/" + BASE_3 + ".mzML",
                             "cbd0c1b37fb990e6f44528278956306754145ff7318ec7f89fed3b4d3c9b0bc7"),
                     List.of(
-                            "scratch/fixture/" + BASE_4 + ".mzML",
+                            "scratch/fixture-ci/" + BASE_4 + ".mzML",
                             "d30aa5af4b15e1c927616fce4dacfd68c6249e6cc2b7461913481c12d8408cfa"),
                     List.of(
                             "scratch/scientific-path/comet/" + BASE_3 + ".pep.xml",

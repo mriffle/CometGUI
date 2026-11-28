@@ -241,9 +241,9 @@ readonly -a SCRATCH_NEEDED=(
     "scratch/phase05/artefacts/rel-3-07-01__percolator-noxml-ubuntu-portable.zip"
     "scratch/phase05/artefacts/rel-3-07-01__percolator-noxml-v3-07-linux-amd64.deb"
     "scratch/percolator/3.09"
-    "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML"
-    "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML"
-    "scratch/fixture/UP000005640_9606.fasta"
+    "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML"
+    "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_4.mzML"
+    "fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta"
     "scratch/scientific-path/comet/comet.params"
     "scratch/scientific-path/comet/20100614_Velos1_TaGe_SA_K562_3.pep.xml"
     "scratch/scientific-path/comet/20100614_Velos1_TaGe_SA_K562_4.pep.xml"
@@ -367,8 +367,8 @@ Usage:
 It needs a built tree: tools/ (JDK, Maven, the font and X11 stacks), a
 populated _build/m2repo, the converter, Comet 2026.03.0 and Percolator 3.07.1
 artefacts under scratch/phase05/artefacts, Percolator 3.09 under
-scratch/percolator/3.09, the K562 fixtures and outputs under scratch/fixture
-and scratch/scientific-path, the host's gcc and /usr/bin/timeout.  It runs
+scratch/percolator/3.09, the K562 spectra under scratch/fixture-ci (made by
+bash scripts/fixtures/fetch-fixture.sh), the outputs under scratch/scientific-path, the host's gcc and /usr/bin/timeout.  It runs
 Maven offline, damages only a git-archive sandbox under _build/, writes only
 under _build/, and contacts no host but this one.
 
@@ -1841,7 +1841,10 @@ preflight() {
     [ -f "${ROOT}/tools/env.sh" ] || missing+=("tools/env.sh (run bash scripts/build.sh first)")
     [ -d "${M2REPO}/org/cometgui" ] || missing+=("$(rel "${M2REPO}") populated (run bash scripts/build.sh first)")
     for needed in "${SCRATCH_NEEDED[@]}"; do
-        [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (see docs/developer/limelight_integration.rst, 'Test support and evidence')")
+        case "${needed}" in
+            scratch/fixture-ci/*) [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (the test fixture directory: make it with bash scripts/fixtures/fetch-fixture.sh)") ;;
+            *) [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (see docs/developer/limelight_integration.rst, 'Test support and evidence')") ;;
+        esac
     done
     for needed in "${TOOLS_NEEDED[@]}"; do
         [ -e "${ROOT}/${needed}" ] || missing+=("${needed} (the project-local display: bash scripts/feasibility/javafx-smoke.sh then bash scripts/feasibility/javafx-headed-xvfb.sh)")

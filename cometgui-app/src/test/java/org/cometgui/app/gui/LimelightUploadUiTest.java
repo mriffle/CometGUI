@@ -124,8 +124,8 @@ import org.junit.jupiter.api.io.TempDir;
  * without a session bus, so that the credential store is the session store on any computer and no
  * test key is ever written to a real desktop keyring. Files read outside this module: those of
  * {@link RealSearch}, {@link RealPercolators} and {@link ArtefactMirror} -- {@code
- * scratch/fixture/}, {@code scratch/phase05/artefacts/} -- the converter JAR again for the fake's
- * schema, {@code manifests/tools.json} on the class path, and, for gate 7's walk, the JVM's
+ * scratch/fixture-ci/}, {@code scratch/phase05/artefacts/} -- the converter JAR again for the
+ * fake's schema, {@code manifests/tools.json} on the class path, and, for gate 7's walk, the JVM's
  * temporary directory and the user's home (files written since the class started only).
  */
 @EnabledOnOs(

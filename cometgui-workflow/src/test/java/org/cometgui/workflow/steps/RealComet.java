@@ -62,7 +62,8 @@ import org.cometgui.provenance.json.JsonValue;
  *   <li>The Comet binaries, from {@code scratch/phase05/artefacts}, held both to the SHA-256 {@code
  *       manifests/tools.json} pins for the release and to the same value typed out here, so a
  *       manifest edited to match a different binary is noticed too.
- *   <li>The two K562 mzML of {@code scratch/fixture}, held to the hashes they were fetched by, and
+ *   <li>The two K562 mzML of the test fixture directory {@code scratch/fixture-ci} ({@code
+ *       scripts/fixtures/fetch-fixture.sh} makes it), held to the hashes they were fetched by, and
  *       their LF-repaired private copies held to {@code a562f6e6...} and {@code 602aad75...}.
  *   <li>{@link #subset}: {@link IdentifiedOnlyCut}, the first 500 records of the committed fixture
  *       FASTA that its accession list marks {@code identified} -- <strong>identified proteins only,
@@ -75,9 +76,6 @@ import org.cometgui.provenance.json.JsonValue;
  *       to last by {@link #lasting} -- a search setting, never a larger database (Phase 16 part
  *       5b).
  * </ul>
- *
- * <p>Phase 00's {@code .pep.xml}/{@code .pin} leftovers in {@code scratch/fixture} are never read
- * and never deleted.
  */
 final class RealComet {
 
@@ -94,7 +92,7 @@ final class RealComet {
     static final String OLDER_SHA256 =
             "af515b6ed5a17efafff7277a6a9c73cee97e26d38f3c9b2a8da16adaa44e6d9e";
 
-    static final String MZML_3 = "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML";
+    static final String MZML_3 = "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML";
 
     static final String MZML_3_FETCHED =
             "cbd0c1b37fb990e6f44528278956306754145ff7318ec7f89fed3b4d3c9b0bc7";
@@ -102,7 +100,7 @@ final class RealComet {
     static final String MZML_3_LF =
             "a562f6e642b2880bece3134c43aa9581124788926bd1b9305c2db0bb506954da";
 
-    static final String MZML_4 = "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML";
+    static final String MZML_4 = "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_4.mzML";
 
     static final String MZML_4_FETCHED =
             "d30aa5af4b15e1c927616fce4dacfd68c6249e6cc2b7461913481c12d8408cfa";
@@ -253,8 +251,8 @@ final class RealComet {
         assertTrue(
                 Files.isRegularFile(fetched),
                 fetched
-                        + " does not exist. It is a local, gitignored input (D-006); refill it"
-                        + " with python3 scripts/feasibility/fetch_ephemeral_input.py.");
+                        + " does not exist. It is a local, gitignored input (D-006); make it"
+                        + " with bash scripts/fixtures/fetch-fixture.sh.");
         assertEquals(fetchedSha256, sha256(fetched), "the fetched " + fetched);
         byte[] bytes = Files.readAllBytes(fetched);
         ByteArrayOutputStream repaired = new ByteArrayOutputStream(bytes.length);

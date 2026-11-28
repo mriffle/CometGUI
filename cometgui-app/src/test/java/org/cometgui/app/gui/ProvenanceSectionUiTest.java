@@ -120,7 +120,7 @@ import org.junit.jupiter.api.io.TempDir;
  * </ol>
  *
  * <p>Files read outside this module: those of {@link RealSearch} and {@link RealPercolators} --
- * both K562 mzML files under {@code scratch/fixture/}, the committed fixture FASTA, {@code
+ * both K562 mzML files under {@code scratch/fixture-ci/}, the committed fixture FASTA, {@code
  * scratch/phase05/artefacts/v2026.03.0__comet.linux.exe} and {@code
  * scratch/phase05/artefacts/rel-3-07-01__percolator-noxml-ubuntu-portable.zip}; all already read by
  * the existing GUI tests. Wall time about 45 seconds: one real search of the identified-only cut

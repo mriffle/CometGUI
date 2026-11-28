@@ -132,10 +132,10 @@ import org.junit.jupiter.api.io.TempDir;
  * </ul>
  *
  * <p>Files read outside this module: those of {@link RealSearch}, {@link RealPercolators} and
- * {@link ArtefactMirror} ({@code scratch/fixture/}, {@code scratch/phase05/artefacts/}), and {@link
- * ProjectXvfb}'s ({@code tools/x11-bookworm-20260829/}, {@code tools/fontstack-bookworm-20260829/},
- * {@code scripts/feasibility/gui-spike/xkbcomp-path-shim.c}, compiled with the host's {@code gcc}).
- * Anything missing fails the test, naming it.
+ * {@link ArtefactMirror} ({@code scratch/fixture-ci/}, {@code scratch/phase05/artefacts/}), and
+ * {@link ProjectXvfb}'s ({@code tools/x11-bookworm-20260829/}, {@code
+ * tools/fontstack-bookworm-20260829/}, {@code scripts/feasibility/gui-spike/xkbcomp-path-shim.c},
+ * compiled with the host's {@code gcc}). Anything missing fails the test, naming it.
  */
 @EnabledOnOs(
         value = OS.LINUX,

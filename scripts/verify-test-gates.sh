@@ -175,7 +175,8 @@ It needs a populated ${M2REPO#"${ROOT}/"} and a built tree (run
 bash scripts/build.sh first), the project-local toolchain in tools/, the
 font stack in tools/fontstack-bookworm-20260829, and the gitignored inputs the
 sandbox build's tests read and fail without: scratch/phase05/artefacts,
-scratch/phase06/artefacts, scratch/fixture, scratch/phase10/large (held to the
+scratch/phase06/artefacts, scratch/fixture-ci (made by
+bash scripts/fixtures/fetch-fixture.sh), scratch/phase10/large (held to the
 SHA-256s LargeFixture.java pins), scratch/scientific-path/percolator-3.07.1 and
 the Limelight importer JAR in scratch/limelight-upload-spike/artefacts (held
 to the SHA-256 FakeLimelightServerTest.java pins) -- and, on the host, gcc
@@ -1759,11 +1760,15 @@ preflight() {
     # corpus's real-binary test (ValidationCorpusRealBinaryTest, Comet 2026.03.0
     # intake unit 4) searches them with both Comet releases and fails rather
     # than skips without them.  Its database is a cut of the committed fixture
-    # FASTA since Phase 16 unit 5a (fixtures/, copied into the sandbox); the
-    # workflow's and the application's real-binary tests still cut the whole
-    # proteome from scratch/fixture until the rest of that unit lands.
-    [ -d "${ROOT}/scratch/fixture" ] \
-        || die "scratch/fixture does not exist. cometgui-params-comet's validation-corpus test searches the Crux K562 mzML from there with the real Comet binaries, and the workflow's and the application's real-binary tests read the spectra and the UniProt human proteome from there, and they fail rather than skip without them, so the sandbox build would die before any control ran. The inputs are gitignored (D-006); refill them with python3 scripts/feasibility/fetch_ephemeral_input.py, which fetches by checksum, as docs/developer/comet_parameter_schema.rst (Validation agreed with the real binaries) describes."
+    # FASTA since Phase 16 unit 5a (fixtures/, copied into the sandbox), and
+    # every real-binary test reads the two spectrum files from the test
+    # fixture directory fetch-fixture.sh makes since unit 5e.  Nothing reads
+    # the whole proteome.
+    local spectrum
+    for spectrum in 20100614_Velos1_TaGe_SA_K562_3.mzML 20100614_Velos1_TaGe_SA_K562_4.mzML; do
+        [ -f "${ROOT}/scratch/fixture-ci/${spectrum}" ] \
+            || die "scratch/fixture-ci/${spectrum} does not exist. cometgui-params-comet's validation-corpus test searches the Crux K562 mzML from the test fixture directory with the real Comet binaries, and the tools', the workflow's and the application's real-binary tests read both spectrum files from there, and they fail rather than skip without them, so the sandbox build would die before any control ran. The spectra are gitignored (D-006); make the directory with bash scripts/fixtures/fetch-fixture.sh, which fetches them by checksum (docs/developer/test_fixtures.rst, What the fixture is)."
+    done
     # Phase 10's large results fixture (P10-2): LargeFixture and the results
     # suites in cometgui-results, cometgui-ui and cometgui-app read it and fail
     # rather than skip when it is missing or changed -- so the sandbox build

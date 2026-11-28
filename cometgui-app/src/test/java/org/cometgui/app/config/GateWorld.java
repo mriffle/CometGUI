@@ -105,7 +105,7 @@ import org.cometgui.workflow.state.Plan;
  * the read model from the one loaded record.
  *
  * <p>Files read outside this module: those of {@link RealSearch} and {@link ArtefactMirror} --
- * {@code scratch/fixture/} and {@code scratch/phase05/artefacts/} -- and the converter JAR again
+ * {@code scratch/fixture-ci/} and {@code scratch/phase05/artefacts/} -- and the converter JAR again
  * for the fake's schema; {@code manifests/tools.json} on the class path.
  */
 final class GateWorld {

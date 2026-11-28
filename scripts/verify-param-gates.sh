@@ -176,7 +176,8 @@
 # archive, so they are symlinked: tools/ for the JDK and Maven, .venv/ for the
 # generator self-test's Sphinx and the module's generator agreement test,
 # scratch/ for the real Comet binaries (2026.03.0, 2026.02.2 and 2024.01.0)
-# and the validation corpus's D-006 spectra and proteome (scratch/fixture) the
+# and the validation corpus's D-006 spectra (scratch/fixture-ci, made by
+# bash scripts/fixtures/fetch-fixture.sh) the
 # module's real-binary tests run -- and FAIL, rather than skip, without.
 # Nothing here writes to them.
 #
@@ -233,7 +234,8 @@
 # WHAT IT NEEDS.  A built tree: tools/, .venv/, a populated _build/m2repo, and
 # the gitignored mirrors scratch/phase05/artefacts (Comet 2026.03.0 and
 # 2026.02.2), scratch/phase06/artefacts (Comet 2024.01.0) and the D-006 inputs
-# under scratch/fixture.  Offline; writes only under _build/.
+# under scratch/fixture-ci (bash scripts/fixtures/fetch-fixture.sh makes it).
+# Offline; writes only under _build/.
 #
 # WHAT IT COSTS.  Measured and printed per control; the total is on the
 # SUMMARY line.  The two PIT runs dominate.
@@ -268,7 +270,7 @@ readonly MIRROR_2026_03="scratch/phase05/artefacts/v2026.03.0__comet.linux.exe"
 # The validation corpus's real-binary test searches these: the spectra (D-006,
 # gitignored) against a cut of the committed fixture FASTA, which it holds to
 # the digest the accession list pins (Phase 16 unit 5a; corpus.json names both).
-readonly CORPUS_SPECTRA="scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML"
+readonly CORPUS_SPECTRA="scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML"
 readonly CORPUS_FASTA="fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta"
 readonly CORPUS_ACCESSIONS="fixtures/human-k562-subset/accessions.tsv"
 
@@ -355,7 +357,8 @@ Usage:
 It needs a built tree: tools/, .venv/, a populated _build/m2repo, the
 gitignored Comet mirrors ${MIRROR_2026},
 ${MIRROR_2026_03} and
-${MIRROR_2024}, and the D-006 inputs under scratch/fixture.
+${MIRROR_2024}, and the D-006 spectra under scratch/fixture-ci (made by
+bash scripts/fixtures/fetch-fixture.sh).
 It runs Maven offline, damages only a git-archive sandbox under _build/, and
 writes only under _build/.
 
@@ -2140,7 +2143,7 @@ main() {
             || die "${mirror} does not exist. ${MODULE}'s real-binary tests run it and FAIL rather than skip without it, so PIT (control 9) would score a failing suite. The mirror is gitignored; refill it from the release URL and verify its SHA-256 (manifests/tools.json for 2026.03.0 and 2026.02.2; handoffs/PHASE-06-worklog.rst, unit 6, for 2024.01.0)." 3
     done
     [ -f "${ROOT}/${CORPUS_SPECTRA}" ] \
-        || die "${CORPUS_SPECTRA} does not exist. ${MODULE}'s validation-corpus test searches it with the real Comet binaries and FAILS rather than skips without it, so control v5g and PIT (control 9) could not run. The input is gitignored (D-006); refill it with python3 scripts/feasibility/fetch_ephemeral_input.py, which fetches by checksum." 3
+        || die "${CORPUS_SPECTRA} does not exist. ${MODULE}'s validation-corpus test searches it with the real Comet binaries and FAILS rather than skips without it, so control v5g and PIT (control 9) could not run. The input is gitignored (D-006); make the test fixture directory with bash scripts/fixtures/fetch-fixture.sh, which fetches it by checksum." 3
     local input
     for input in "${CORPUS_FASTA}" "${CORPUS_ACCESSIONS}"; do
         [ -f "${ROOT}/${input}" ] \

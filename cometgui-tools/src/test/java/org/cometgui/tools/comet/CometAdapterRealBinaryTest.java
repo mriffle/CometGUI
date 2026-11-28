@@ -63,14 +63,13 @@ import org.junit.jupiter.api.io.TempDir;
  * searched through {@link CometSearchCommands#databaseOverride}.
  *
  * <p>Inputs, each held to its SHA-256 -- a missing or changed input FAILS this test, nothing skips:
- * the binary from the mirror against the artefact manifest's hash; the two K562 mzML files of
- * {@code scratch/fixture} (never committed, {@code D-006}) against the hashes {@code
- * scripts/feasibility/fetch_ephemeral_input.py} fetches them by, then their CRLF-to-LF repaired
- * private copies against {@code docs/feasibility/scientific-path.rst}'s; the committed fixture
- * FASTA's cut against its hash ({@link FixtureFasta}). The parameter file is the binary's own
- * {@code -q} output with {@code num_threads = 4}, {@code decoy_search = 1} and {@code
- * output_percolatorfile = 1}. Phase 00's {@code .pep.xml}/{@code .pin} leftovers in {@code
- * scratch/fixture} are never read. Each search takes about 1.4 s.
+ * the binary from the mirror against the artefact manifest's hash; the two K562 mzML files of the
+ * test fixture directory {@code scratch/fixture-ci} (never committed, {@code D-006}; {@code
+ * scripts/fixtures/fetch-fixture.sh} makes it) against the hashes they are fetched by, then their
+ * CRLF-to-LF repaired private copies against {@code docs/feasibility/scientific-path.rst}'s; the
+ * committed fixture FASTA's cut against its hash ({@link FixtureFasta}). The parameter file is the
+ * binary's own {@code -q} output with {@code num_threads = 4}, {@code decoy_search = 1} and {@code
+ * output_percolatorfile = 1}. Each search takes about 1.4 s.
  */
 @EnabledOnOs(
         value = OS.LINUX,
@@ -83,7 +82,7 @@ class CometAdapterRealBinaryTest {
     static final String BINARY_SHA256 =
             "ad93b4cf60c2ed7afc2f41b8a3a05567c3938d999f17deb7b3676bc1fa91e7ed";
 
-    static final String MZML_3 = "scratch/fixture/20100614_Velos1_TaGe_SA_K562_3.mzML";
+    static final String MZML_3 = "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML";
 
     static final String MZML_3_FETCHED =
             "cbd0c1b37fb990e6f44528278956306754145ff7318ec7f89fed3b4d3c9b0bc7";
@@ -91,7 +90,7 @@ class CometAdapterRealBinaryTest {
     static final String MZML_3_LF =
             "a562f6e642b2880bece3134c43aa9581124788926bd1b9305c2db0bb506954da";
 
-    static final String MZML_4 = "scratch/fixture/20100614_Velos1_TaGe_SA_K562_4.mzML";
+    static final String MZML_4 = "scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_4.mzML";
 
     static final String MZML_4_FETCHED =
             "d30aa5af4b15e1c927616fce4dacfd68c6249e6cc2b7461913481c12d8408cfa";
@@ -178,8 +177,8 @@ class CometAdapterRealBinaryTest {
         assertTrue(
                 Files.isRegularFile(fetched),
                 fetched
-                        + " does not exist. It is a local, gitignored input (D-006); refill it with"
-                        + " python3 scripts/feasibility/fetch_ephemeral_input.py.");
+                        + " does not exist. It is a local, gitignored input (D-006); make it with"
+                        + " bash scripts/fixtures/fetch-fixture.sh.");
         assertEquals(sha256, UpstreamArtefacts.sha256(fetched), "the fetched " + fetched);
         byte[] bytes = Files.readAllBytes(fetched);
         ByteArrayOutputStream repaired = new ByteArrayOutputStream(bytes.length);

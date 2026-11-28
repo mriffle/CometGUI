@@ -51,7 +51,7 @@ class CometIndexCommandTest {
 
     static final Path CACHE = TestPaths.absolute("projects/p/index-cache/key 1");
 
-    static final Path FASTA = TestPaths.absolute("data/human proteome/UP000005640_9606.fasta");
+    static final Path FASTA = TestPaths.absolute("data/human proteome/human-reference.fasta");
 
     private static CometIndexCommand of(IndexMode mode) {
         return new CometIndexCommand(COMET, PARAMS, mode, CACHE, FASTA);
@@ -66,15 +66,15 @@ class CometIndexCommandTest {
                         "/tools/comet/comet",
                         "-P/projects/p/runs/r 1/parameters/comet.params",
                         "-i",
-                        "-D/projects/p/index-cache/key 1/UP000005640_9606.fasta"),
+                        "-D/projects/p/index-cache/key 1/human-reference.fasta"),
                 index.command().argv());
         assertEquals(CACHE, index.command().workingDirectory());
         assertEquals(Map.of("LANG", "C.UTF-8"), index.command().environment());
         assertEquals(
-                TestPaths.absolute("projects/p/index-cache/key 1/UP000005640_9606.fasta"),
+                TestPaths.absolute("projects/p/index-cache/key 1/human-reference.fasta"),
                 index.databaseLink());
         assertEquals(
-                TestPaths.absolute("projects/p/index-cache/key 1/UP000005640_9606.fasta.idx"),
+                TestPaths.absolute("projects/p/index-cache/key 1/human-reference.fasta.idx"),
                 index.indexFile());
     }
 
@@ -86,7 +86,7 @@ class CometIndexCommandTest {
                         "/tools/comet/comet",
                         "-P/projects/p/runs/r 1/parameters/comet.params",
                         "-j",
-                        "-D/projects/p/index-cache/key 1/UP000005640_9606.fasta"),
+                        "-D/projects/p/index-cache/key 1/human-reference.fasta"),
                 of(IndexMode.PEPTIDE).command().argv());
     }
 
