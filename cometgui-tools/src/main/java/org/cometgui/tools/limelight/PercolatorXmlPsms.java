@@ -44,11 +44,12 @@ import org.cometgui.tools.percolator.PoutDocument;
  * <h2>Decoys, as the real files carry them</h2>
  *
  * <p>Percolator 3.07.1 run with {@code -X} alone writes target PSMs only and <strong>no {@code
- * p:decoy} attribute at all</strong> ({@code percolator-3.07.1/percolator.pout.xml}: 3897 PSMs,
+ * p:decoy} attribute at all</strong> ({@code percolator-3.07.1/percolator.pout.xml}: 3903 PSMs,
  * none carrying it). With {@code -X -Z} every PSM carries {@code p:decoy="true"} or {@code "false"}
- * ({@code decoy-chain/withZ.pout.xml}: 3897 false, 2773 true). A missing attribute is therefore a
- * target. {@link #decoyPsmCount()} is what design decision P12-7 reads at configuration time to
- * decide whether Limelight decoy import can be offered.
+ * ({@code decoy-chain/withZ.pout.xml}: 3903 false, 2735 true; the K562 outputs Phase 16 unit 5c
+ * made against the committed fixture FASTA). A missing attribute is therefore a target. {@link
+ * #decoyPsmCount()} is what design decision P12-7 reads at configuration time to decide whether
+ * Limelight decoy import can be offered.
  *
  * <p>A well-formed document whose element is not {@code percolator_output} in Percolator's
  * namespace is reported by {@link #isPercolatorXml()} as {@code false}, with no PSMs.

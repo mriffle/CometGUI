@@ -43,12 +43,13 @@ public final class ResultStores {
      * 670 MB, 1.9 s to open), and a run opens up to four tables -- target and decoy PSMs and
      * peptides -- at once. At 100 000 rows a table costs about 67 MB and 0.2 s, so four stay near
      * 270 MB, within the default heap of a desktop JVM; the real K562 search's largest table has
-     * 3897 rows. Above the limit the disk store's costs are small beside what the heap would hold:
-     * at 1 000 000 rows a first opening (hash, one indexing pass) takes about 2.2 s, a later one
-     * (hash, check) about 0.7 s, a count 0.01 s, a numeric sort's first use 0.7 s, a text sort's
-     * 2.7 s and a new text filter 1.5 s, while its heap stays flat: it runs that whole sequence in
-     * a 16 MB heap, and its budget test holds it to 64 MB, where reading the table into memory
-     * fails ({@code DiskStoreBudgetTest}).
+     * 3903 rows (its target PSMs, in the outputs Phase 16 unit 5c made against the committed
+     * fixture FASTA). Above the limit the disk store's costs are small beside what the heap would
+     * hold: at 1 000 000 rows a first opening (hash, one indexing pass) takes about 2.2 s, a later
+     * one (hash, check) about 0.7 s, a count 0.01 s, a numeric sort's first use 0.7 s, a text
+     * sort's 2.7 s and a new text filter 1.5 s, while its heap stays flat: it runs that whole
+     * sequence in a 16 MB heap, and its budget test holds it to 64 MB, where reading the table into
+     * memory fails ({@code DiskStoreBudgetTest}).
      */
     public static final long IN_MEMORY_ROW_LIMIT = 100_000;
 

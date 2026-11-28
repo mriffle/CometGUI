@@ -34,9 +34,9 @@ import java.math.BigDecimal;
  *       filterable_psm_annotation_type name="q-value"}. At {@code -q 0.05} that line reads {@code
  *       default_filter_value="0.05"}; nothing else differs except the {@code conversion_program}
  *       element's timestamp and argument list.
- *   <li><strong>It filters nothing.</strong> Every output holds all 3897 {@code psm} and 2985
- *       {@code reported_peptide} elements, whatever the cutoff: it is the default filter a
- *       Limelight viewer starts from, not a filter applied at conversion.
+ *   <li><strong>It filters nothing.</strong> Every output holds every {@code psm} and {@code
+ *       reported_peptide} element of the conversion, whatever the cutoff: it is the default filter
+ *       a Limelight viewer starts from, not a filter applied at conversion.
  *   <li>The reported-peptide {@code q-value} default stays {@code 0.01} at every cutoff, and the
  *       output with no {@code -q} is the output with {@code -q 0.01} -- so the converter's default
  *       is 0.01, and passing it explicitly changes nothing but the recorded arguments.
