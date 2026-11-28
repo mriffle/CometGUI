@@ -70,12 +70,14 @@ Commands
 
    * - ``bash scripts/verify-all-gates.sh``
      - **Prove every gate still fails on the defect it exists to catch.** Runs
-       all twenty-four falsifiability controls and exits non-zero if any
+       all twenty-five falsifiability controls and exits non-zero if any
        control stops biting. The twenty-one before Phase 15 took 91 minutes
        four at a time on the 64-core development host (tier 1, ``c9d037c``,
        2026-11-05; ``tests`` 5454 s of it); Phase 15's three were measured
        alone -- ``manifest`` about 2 s, ``flakiness`` about 40 s,
-       ``hardening`` 603 s -- and all twenty-four have not yet run together.
+       ``hardening`` 603 s -- and the twenty-four took 95 minutes together at
+       the Phase 15 sign-off. Phase 16's ``proteome`` (unit 5e) takes about
+       3 s.
        Serial, at four cores or fewer, it is many hours. Run once per phase,
        at the exit gate, not as routine.
 
@@ -84,7 +86,7 @@ Commands
        four cores or fewer. ``COMETGUI_GATE_JOBS=N`` does the same.
 
    * - ``bash scripts/verify-all-gates.sh --list``
-     - The twenty-four controls, what each injects, and the command that
+     - The twenty-five controls, what each injects, and the command that
        proves it.
 
    * - ``bash scripts/verify-all-gates.sh --only NAME``
@@ -122,7 +124,21 @@ Commands
        ``build.sh``'s ``workflows`` stage. ``--self-test`` (44 cases, about 45
        s) is the ``flakiness`` gate control. See :ref:`dev-testing-flakiness`.
 
-   * - ``COMETGUI_MATRIX_FIXTURE=scratch/fixture bash scripts/matrix/run-matrix.sh``
+   * - ``bash scripts/fixtures/fetch-fixture.sh``
+     - Make the test fixture directory, ``scratch/fixture-ci``: the two K562
+       spectrum files fetched by checksum and a copy of the committed FASTA
+       (:ref:`dev-test-fixtures`). Every test, gate and suite that searches
+       real spectra reads it; nothing reads the whole proteome.
+
+   * - ``bash scripts/fixtures/check-no-proteome.sh``
+     - Red if any test, script, gate or job reads the whole proteome, a file
+       cut from it, an output of a search against it or the old local fixture
+       directory; its one allowed exception, ``fixture-fasta.sh verify
+       --source``, is named in it. About 2 s; ``--self-test`` (18 cases, about
+       2 s) is the ``proteome`` gate control. See
+       :ref:`dev-test-fixtures-limits`.
+
+   * - ``COMETGUI_MATRIX_FIXTURE=scratch/fixture-ci bash scripts/matrix/run-matrix.sh``
      - The version matrix (PHASE-15 gate item 1): every offered build installed
        from upstream and exercised, every pair run over the named fixture, every
        other combination recorded by name. Opt-in; about two minutes. See
@@ -1091,7 +1107,8 @@ Version matrix -- gate item 1 and ``R-TEST-07``
 
 **How to run it.** ::
 
-    COMETGUI_MATRIX_FIXTURE=scratch/fixture bash scripts/matrix/run-matrix.sh   # everything
+    bash scripts/fixtures/fetch-fixture.sh                                         # the fixture, once
+    COMETGUI_MATRIX_FIXTURE=scratch/fixture-ci bash scripts/matrix/run-matrix.sh   # everything
     bash scripts/matrix/run-matrix.sh --part tools     # no spectra: what the nightly runs
     bash scripts/matrix/run-matrix.sh --self-test      # the grading, no Maven, no network
 
@@ -1109,14 +1126,30 @@ named input and nothing else: ``COMETGUI_MATRIX_FIXTURE`` (or ``--fixture``), a
 directory whose ``*.mzML`` files are searched against its one ``*.fasta``.
 There is no default. Without it the pair part is *refused*: its rows are
 ``UNVERIFIED`` with the words "REFUSED ... nothing was searched; this is not a
-pass", and the exit status is 3. ``D-006``'s CI fixture is open, so on a runner
-the ``large-dataset`` job exits 70 through ``stub-lib.sh`` naming ``D-006`` and
-what it would need. Locally, ``scratch/fixture`` is the ``D-006`` local fixture;
-it is never committed and never presented as the CI fixture. The fixture's
+pass", and the exit status is 3. There is one fixture, for local testing and
+CI alike (``D-006`` and ``D-018``, decided by the owner on 2026-11-12): the two
+K562 mzML files and the committed trimmed FASTA, in the directory
+``bash scripts/fixtures/fetch-fixture.sh`` makes, ``scratch/fixture-ci`` by
+default (:ref:`dev-test-fixtures`). The spectra are fetched by checksum and
+never committed. Wiring that fetch into the CI jobs is Phase 16 unit 7's and is
+not done yet: until it is, the ``large-dataset`` job still exits 70 through
+``stub-lib.sh``, and its text still says ``D-006`` is open. The fixture's
 digest -- the SHA-256 of the sorted lines ``<sha256>  <name>`` of the files read
 -- is computed twice, by the JUnit class and by ``matrix.py``, and must agree.
 An mzML that arrived with CR bytes is searched as an LF copy (``D-006``'s
 transit corruption); both digests are recorded.
+
+**Percolator's warning on this fixture (``D-020``).** Where the K562 pair is
+searched with one result per spectrum against the trimmed FASTA -- the
+acceptance check's ``top1`` runs among them -- Percolator prints *"Warning : the number
+of negative samples read is too small to perform a correct classification"*
+and then trains as usual. It prints it when it is given 105 decoy PSMs or
+fewer, and a search reporting one result for each of 1,338 spectra against a
+FASTA a fifth the size of the proteome gives it about 97. The owner accepted
+this on 2026-11-12 (``DECISIONS.rst``, ``D-020``, option A: *"yes, it is
+acceptable"*): the warning is printed wherever Percolator gives it and is not
+graded; the decoy count is held to a floor instead
+(:ref:`dev-test-fixtures-warning`).
 
 **What runs, for each combination offered on this host.**
 
@@ -1184,8 +1217,10 @@ per fixture digest and platform, ``fixture-<digest>.<platform>.json``. A golden
 holds derived results only: counts, the selected-PSM count at the default
 cut-off, decoy counts, the weights split count, and SHA-256 digests of the
 sorted selected identifiers (PSM identifiers without the run directory Comet
-prefixes them with) -- never spectrum or FASTA content. A ``D-006`` CI fixture
-has its own digest and therefore adds goldens beside the local fixture's.
+prefixes them with) -- never spectrum or FASTA content. Because the one
+fixture is used locally and in CI, there is one golden per pair and platform;
+the four over the fixture directory (digest ``1d530d5b...``) replaced the
+four over the old local fixture on 2026-11-27 (Phase 16 unit 5d).
 Every value is compared exactly: two complete runs gave identical values for
 every key, Comet writes byte-identical PINs run to run at 4 threads and
 Percolator byte-identical tables with ``--seed 1``, so nothing the values derive
@@ -1198,8 +1233,11 @@ written ``why``.
 current SHA-256 must appear in the ``REVIEW.json`` beside it, with a date that
 is not in the future, a reviewer and a written explanation of why the
 scientific change is expected that is not a placeholder. A golden whose
-content changes without a new record is red, however small the change; old
-records stay as history. ``check_goldens.py --self-test`` (part of the
+content changes without a new record is red, however small the change. A
+golden's earlier records stay beside it as history while the golden exists,
+but a record naming a golden that no longer exists is red too ("stale"), so a
+removed golden's records go with it: the four removed on 2026-11-27 and their
+records are in git at ``5aacc37``. ``check_goldens.py --self-test`` (part of the
 ``traceability`` control) proves each of those red on a copy and the
 committed tree green. To change a golden: run the matrix, inspect the
 candidates ``python3 scripts/matrix/matrix.py write-goldens --report
@@ -1267,7 +1305,7 @@ Determinism -- gate item 3
 
 **How to run it.** ::
 
-    COMETGUI_MATRIX_FIXTURE=scratch/fixture bash scripts/matrix/run-matrix.sh --part determinism
+    COMETGUI_MATRIX_FIXTURE=scratch/fixture-ci bash scripts/matrix/run-matrix.sh --part determinism
     bash scripts/matrix/run-matrix.sh --part determinism-synthetic   # no spectra: what the nightly runs
     python3 scripts/matrix/determinism.py --self-test                # the comparison, no Maven
     python3 scripts/matrix/determinism.py check-doc                  # this section against the data
@@ -1770,7 +1808,9 @@ red -- and this section to state the data's N.
 .. determinism-tolerance-table-end
 
 
-**Evidence** (2026-11-06, Linux x86-64, 64 cores, on the tree of this unit).
+**Evidence** (2026-11-06, Linux x86-64, 64 cores, on the tree of this unit;
+over the old local fixture, the K562 pair and the whole proteome, which nothing
+reads since Phase 16 unit 5e).
 ``COMETGUI_MATRIX_FIXTURE=scratch/fixture bash scripts/matrix/run-matrix.sh
 --part determinism --offline``: **GREEN** in 360 s (Maven 349 s; the fixture
 runs 293 s of it). N = 3. 28 runs: 12 synthetic (Percolator 3.07.1 and 3.06.5,
@@ -1795,7 +1835,10 @@ that is what this unit adds to that control. Without the fixture, ``--part
 determinism`` ran the synthetic half green and exited 3, ``REFUSED``.
 
 The digests behind "identical" (SHA-256, first 16 hex digits; for a compared
-form, of the lines left after the named fields are removed), the same in
+form, of the lines left after the named fields are removed; of 2026-11-06,
+over the old local fixture, and those of the PINs, ``psms.tsv`` and
+``pout.xml`` of the earlier compared form -- see *Since Phase 16 unit 3b*
+below; a record of that date, not taken again), the same in
 ``repeat-1``, ``repeat-2`` and ``repeat-3`` of the default pair:
 ``weights.txt`` ``a1c7db225fe1b555`` (the file itself; provenance records the
 same), ``merged.pin`` ``1d215d23fae05f7d``, the two PINs ``ebd046c51ecbaf4c``
@@ -1865,8 +1908,10 @@ The same sixteen fixture runs and twelve synthetic runs then grade **GREEN**:
 the control requires`` -- the counts of 2026-11-06.
 
 **What it does not cover.** Linux x86-64 only; macOS and Windows would run the
-same entry point on their runners. One fixture (the ``D-006`` local one: two
-K562 mzML files, the UniProt human proteome) and one host. The ``RESET``
+same entry point on their runners. One fixture (the two K562 mzML files and
+the committed trimmed FASTA, in the fixture directory since Phase 16 unit 5d;
+the evidence above is of the earlier one, with the whole proteome) and one
+host. The ``RESET``
 algorithm, subset training, index search and the fragment-ion index are not
 exercised (the product does not offer them); Percolator 3.09, a local binary on
 Linux, is not part of the suite. The fixture half has never run on a CI runner
@@ -2348,9 +2393,10 @@ was later raised and the injection re-made at 1.2 s.
   of the suite (``propose`` on each), 2026-11-27, gave medians of 51.3 and
   58.7 ms (37.1 to 86.8 ms); five samples with 32 of the 64 cores kept busy by a
   stand-in co-tenant, 38.5 to 47.1 ms. The rule gives 130 ms from the slower
-  run; the threshold is 130 ms, tighter than the 500 ms before, and only this
-  row's baseline was taken again (``retaken`` in the data says when, at which
-  commit and under what load). Shown red: the same injection, 3054 and 3062 ms
+  run; the threshold is 130 ms, tighter than the 500 ms before, and this row's
+  baseline was the only one taken again then (``retaken`` in the data says
+  when, at which commit and under what load); three more were taken again the
+  next day, in unit 5d round 2 (below). Shown red: the same injection, 3054 and 3062 ms
   against 130 ms; and the process service sending no stop at all, 29.7 and
   31.1 s. The unit also found that the measurement could not see a Comet that
   had finished before Cancel reached it: with the cancellation delivered only
@@ -3170,11 +3216,12 @@ pass is worse than no aggregator at all.
        rerun touching Comet's outputs, ``<=`` made ``<`` in the q-value
        filter, the FASTA dropped from provenance, the Limelight final submit
        skipped -- plus a control H on itself. 48 graded checks in 1084 s at
-       unit 9's sign-off; needs network to GitHub and the ``D-006`` local
-       fixture. See :ref:`dev-e2e-gate-harness`.
+       unit 9's sign-off; needs network to GitHub and the test fixture
+       directory (``fetch-fixture.sh``). See :ref:`dev-e2e-gate-harness`.
      - Each failing assertion's own words in the named step, e.g. ``the first
        run's Comet trees, unchanged ... mtime`` for the rerun, and ``...
-       UP000005640_9606.fasta: not declared as an input`` at step 28.
+       uniprot-human-2026_02-k562-subset.fasta: not declared as an input`` at
+       step 28 (the whole proteome's name until Phase 16 unit 5d).
 
    * - Version matrix, mutation grading, determinism, performance and the
        quarantine register (Phase 15, ``hardening``)
@@ -4738,7 +4785,7 @@ parameter value is written verbatim into the archived ``comet.params``, which
 settings through preset names instead.
 
 Linux only (``@EnabledOnOs(LINUX)``): 17 tests, about 26 s. Files it reads
-outside its module: ``scratch/fixture/`` (both K562 mzML files), the committed
+outside its module: ``scratch/fixture-ci/`` (both K562 mzML files), the committed
 fixture FASTA and its accession list under ``fixtures/human-k562-subset/``
 and, under ``scratch/phase05/artefacts/``,
 ``v2026.03.0__comet.linux.exe``,
@@ -5237,16 +5284,20 @@ is named, the row says so.
        ``nightly-performance-fixture.sh`` is a stub. What such a runner
        needs: :ref:`dev-testing-performance`.
 
-   * - Anything over spectra in CI: ``D-006``'s CI fixture is **open**
-     - the owner (``D-006``)
-     - No CI job may use the local fixture. Waiting on it, each a stub that
-       exits 70 naming it: ``nightly-large-dataset.sh`` (the matrix's pair
+   * - Anything over spectra in CI: the fixture is chosen, the CI wiring is
+       **not done**
+     - Phase 16 unit 7
+     - The owner chose the fixture on 2026-11-12 (``D-006``, ``D-018``): the
+       K562 pair and the committed trimmed FASTA, in the directory
+       ``fetch-fixture.sh`` makes. No CI job fetches it yet; each of these is
+       still a stub that exits 70, and its text still says ``D-006`` is open
+       (unit 7 rewrites it): ``nightly-large-dataset.sh`` (the matrix's pair
        runs), ``nightly-determinism-fixture.sh``,
        ``nightly-performance-fixture.sh`` (and the dedicated runner),
        ``nightly-gui-tests.sh`` (and a display), ``nightly-windows-raw.sh``
        (and a Windows runner), and ``release-e2e-canonical.sh``,
        ``release-e2e-limelight.sh`` and ``release-e2e-noxml.sh`` (and Phase
-       16's release artefact). Locally, with the ``D-006`` local fixture,
+       16's release artefact). Locally, with the fixture directory,
        everything here but the Windows RAW test has run on Linux.
 
    * - Thermo RAW

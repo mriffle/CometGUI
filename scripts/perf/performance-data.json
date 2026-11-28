@@ -691,7 +691,7 @@
             "retaken": {
               "recorded": "2026-11-27 08:36:16 UTC",
               "commit": "11554ef",
-              "why": "Phase 16 unit 5b changed what is cancelled (the committed FASTA, one thread, no enzyme rule, cancelled after Load spectra:), so this measurement's baseline and threshold were taken again by the recorded procedure; every other row is the 2026-11-06 baseline",
+              "why": "Phase 16 unit 5b changed what is cancelled (the committed FASTA, one thread, no enzyme rule, cancelled after Load spectra:), so this measurement's baseline and threshold were taken again by the recorded procedure; every other row was then the 2026-11-06 baseline, and percolator-fixture, comet-fixture and gui-heap-peak were taken again on 2026-11-28 (Phase 16 unit 5d round 2)",
               "load": {
                 "wallSeconds": 532.2,
                 "before": {
