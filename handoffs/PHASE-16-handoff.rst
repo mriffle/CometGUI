@@ -27,9 +27,12 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
    **True now -- 2026-11-28 15:35, the sixth orchestrator, running.**
    **Unit 5d is accepted** (round 2 at ``0542f49``: ``percolator-fixture``
    4.5 to 5.0 s by the owner's ruling of 2026-11-28, ``gui-heap-peak`` 16
-   to 9.7 MiB; work log, *Unit 5d, round 2*). **Next: unit 5e** (brief
-   ``scratch/p16/orch/briefs/u5e.txt``); it is not accepted until its
-   sign-off is in the work log. A successor checks ``git log``,
+   to 9.7 MiB; work log, *Unit 5d, round 2*). **Unit 5e** (brief
+   ``scratch/p16/orch/briefs/u5e.txt``) has reported (``5f98fb1`` ..
+   ``769a9db``; an orchestrator repair ``37e78e8``); my sign-off runs are
+   in progress, and it is not accepted until its sign-off is in the work
+   log. **If you find** ``scratch/fixture.aside-orch``, **rename it back to**
+   ``scratch/fixture`` once no Maven or gate process is alive. A successor checks ``git log``,
    ``_build/p16u5e/`` and every ``INJECTION-IN-PROGRESS.txt`` first, and
    that ``scratch/fixture`` is not left renamed to
    ``scratch/fixture.aside-5e``. Then 6 to 16.
