@@ -24,13 +24,15 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-28 13:40, the sixth orchestrator, running.** The
-   owner ruled on 2026-11-28 (``percolator-fixture`` retaken by the
-   recorded procedure, about 5.0 s). **Unit 5d round 2** (task 4 only,
-   brief ``scratch/p16/orch/briefs/u5d-2.txt``) is being dispatched; it is
-   not accepted until its sign-off is in the work log. A successor checks
-   ``git log``, ``_build/p16u5d2/`` and every ``INJECTION-IN-PROGRESS.txt``
-   first. Then 5e, 6 to 16.
+   **True now -- 2026-11-28 15:35, the sixth orchestrator, running.**
+   **Unit 5d is accepted** (round 2 at ``0542f49``: ``percolator-fixture``
+   4.5 to 5.0 s by the owner's ruling of 2026-11-28, ``gui-heap-peak`` 16
+   to 9.7 MiB; work log, *Unit 5d, round 2*). **Next: unit 5e** (brief
+   ``scratch/p16/orch/briefs/u5e.txt``); it is not accepted until its
+   sign-off is in the work log. A successor checks ``git log``,
+   ``_build/p16u5e/`` and every ``INJECTION-IN-PROGRESS.txt`` first, and
+   that ``scratch/fixture`` is not left renamed to
+   ``scratch/fixture.aside-5e``. Then 6 to 16.
 
    **Earlier -- 2026-11-28 03:00, the fifth orchestrator, STOPPED on a
    question for tier 1.** Accepted by it: **5c** (``da3022c``). **5d

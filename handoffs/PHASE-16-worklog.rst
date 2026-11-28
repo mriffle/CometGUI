@@ -295,6 +295,20 @@ the suite's ``--self-test`` and ``--check-doc``, ``docs-build.sh``,
 ``--only traceability,docs``, ``--only pipeline``, and ``--only
 hardening`` alone on a quiet tree.
 
+**Accepted by me: 5d round 2** (``0542f49``), so **unit 5d is accepted**
+(*Unit 5d, round 2*). **Next: 5e**, brief drafted at
+``scratch/p16/orch/briefs/u5e.txt`` (copy in ``_build/p16-orch/briefs/``),
+carrying the placements of *Unit 5c*, *Unit 5d* and *Unit 5d, round 2*:
+every reader of ``scratch/fixture`` moved to the fixture directory and the
+whole old directory moved aside for the proof; a committed check, red on
+planted references; ``verify-test-gates.sh``'s precondition moved and
+checked with ``--preflight`` only -- the one ``--only tests`` run is unit
+6's and covers it; the words of ``testing.rst``, the seven pages and
+``decoys.rst``, the three production comments, the independent counters,
+``test_fixtures.rst``'s closing section, and ``cancel-comet``'s stale
+"every other row" words. Part A (the move and the proof) before part B
+(the words), a commit after each task.
+
 **The fifth orchestrator** was dispatched by tier 1 on 2026-11-27 at
 ``c212a63`` (the brief, *Tier 1's answers -- 2026-11-27, for the fifth
 orchestrator*). What I found, checked myself: ``git status`` clean on
@@ -868,7 +882,8 @@ Work units
        **5c accepted 2026-11-27** at ``da3022c``, two rounds (*Unit 5c*
        below). **5d PARTIAL, 2026-11-28**: tasks 1-3, 5, 6 accepted at
        ``7153130``; task 4 (the performance baseline) with tier 1 (*Unit
-       5d* below). 5e not started.
+       5d* below). **5d accepted 2026-11-28** at ``0542f49``: round 2, task
+       4 by the owner's ruling (*Unit 5d, round 2* below). 5e not started.
    * - 6
      - ``D-016`` **option B and** ``D-017`` **option A.** The added PIT wall
        clock measured before adoption (stop above about fifteen minutes);
@@ -2663,6 +2678,90 @@ FASTA (pair runs 7-10 s from 13-15 s; determinism 231 s from 360 s; e2e
   to touch ``scripts/ci/``, so **tier 1's not-adopted wording lands in
   unit 7** too;
 * task 4 -- after tier 1's ruling, a fresh agent (unit 5d, round 2).
+
+Unit 5d, round 2 -- task 4, the performance retake (accepted 2026-11-28; 5d accepted)
+-------------------------------------------------------------------------------------
+
+One fresh agent, brief ``scratch/p16/orch/briefs/u5d-2.txt`` (the owner's
+ruling of 2026-11-28 and its five conditions verbatim); report
+``_build/p16u5d2/REPORT.txt``. Commits ``62860fb`` (``percolator-fixture``),
+``20922c2`` (``gui-heap-peak``; ``comet-fixture``'s row), ``0542f49`` (the
+words). No production, ``performance.py``, harness or ``scripts/ci/``
+change. Nothing rejected.
+
+**What landed.** One full run at ``ea5f82d`` over ``scratch/fixture-ci``
+(2026-11-28 13:28 UTC, 531 s, load mean 3.3, max 10.3; every row PASS or
+INFO against the data as it stood), ``propose`` over it. **percolator-fixture:
+4.5 to 5.0 s** -- median 2.518 s, slowest 2.584 s, the rule's exact figure
+5.036 s, recorded rounded down; the rationale names the new input (the
+merged PIN of a search against the committed trimmed FASTA, fixture
+``1d530d5b...``), both medians with their dates (2.50 and 2.52 s new and
+2.34 s old, all at ``fd42159`` on 2026-11-27; 2.52 s on 2026-11-28; 2.14 s
+of 2026-11-06), that no product code changed between them (``git diff
+--name-only fd42159 ea5f82d``: documents only), and the owner's approval of
+2026-11-28; ceiling 30 s. **gui-heap-peak: 16 to 9.7 MiB** -- median 4.853,
+slowest 5.353, exact 9.706; noise check with 32 busy loops (load mean 25.9,
+container busy 33.8): 3.71 to 5.89 MiB, a quarter above the slowest is 7.36,
+under the figure, so no raise; three quick runs on the quiet host 3.91,
+4.03, 3.95 MiB. Rows ``percolator-fixture``, ``comet-fixture`` (2.434 s,
+informational) and ``gui-heap-peak`` carry a ``retaken`` block in
+``cancel-comet``'s form; the agent's reds: a 4 s park after Percolator
+exits, 6.53 s (N=2); a 4 MiB array kept per open disk table, 12.0 MiB (N=2),
+which the old 16 MiB would have passed; each green restored.
+``testing.rst``'s performance section and ``test_fixtures.rst``'s row
+updated.
+
+**What I ran and saw myself** (at ``0542f49``; load 0.5-3 on 64 cores):
+
+* The diff, and a program over the data against ``ea5f82d``: ``schema``,
+  ``about``, ``parameters``, ``measurements`` (ceilings, repeats), the
+  profile's ``match`` and description unchanged; **exactly two thresholds
+  changed** (``gui-heap-peak`` 16 to 9.7, ``percolator-fixture`` 4.5 to
+  5.0) and exactly three baseline rows; the baseline's top-level record
+  unchanged. The rule figures recomputed by me from the stored baseline rows:
+  max(5.036, 3.876) and max(9.706, 8.03), so 5.0 and 9.7 round down.
+* **My own injections, production code** (recorded in
+  ``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` first; ``sha256sum -c``
+  FAILED while in, OK restored): a 3 s ``Thread.sleep`` after Percolator's
+  ``context.invoke`` in ``PercolatorSteps.RunPercolator`` and a 5 MiB array
+  kept alive by every ``DiskResultStore``. ``--quick --only
+  percolator-fixture,gui-heap-peak`` over the fixture: **RED**, "median
+  5.60 s over N=2 is over its threshold 5.00 s", "median 14.0 MiB over N=2
+  is over its threshold 9.70 MiB" (13.6-14.3, under the old 16). (My first
+  attempt went red for the wrong reason, "no record": Spotless refused my
+  one-line ``try``; reformatted and rerun -- not counted.) Restored:
+  **GREEN**, 2.56 s and 3.91 MiB.
+* ``run-performance.sh --self-test``: 35 cases OK; ``--check-doc``: OK, 16
+  thresholds, 1 profile.
+* ``--only traceability,docs,pipeline``: **3 passed, 0 failed, 1430 s**;
+  the pipeline's 31 steps ``RESULT ok``, its quick performance step
+  ``gui-heap-peak`` 3.92 MiB against 9.70.
+* ``--only hardening`` alone, nothing touched while it ran: **35 of 35
+  controls**, 600 s.
+
+**Test time:** none added (data and words only). The ``pipeline`` control
+took 37 min in the agent's run, most of it the link check sleeping on
+GitHub's rate limit; 24 min in mine.
+
+**Placed by me, from this unit:**
+
+* ``cancel-comet``'s ``retaken.why`` in the data ("every other row is the
+  2026-11-06 baseline") and ``testing.rst``'s cancel-comet paragraph ("only
+  this row's baseline was taken again"), true when written, stale now --
+  **unit 5e** (words only, no value);
+* ``performance.py``'s self-test ceiling case mutates only the first graded
+  row, so no case names ``percolator-fixture`` (the agent checked the rule
+  on it directly: 30 accepted, 30.1 refused), and the table caption
+  ``doc_table`` renders names only the profile's 2026-11-06 baseline though
+  four rows are retaken -- **unit 16**, with the gate scripts (a stricter
+  self-test, a caption that names retaken rows; nothing loosened);
+* **for tier 1, not changed:** by the same rule ``startup-first-window``
+  would give 7062.9 ms against its 7000 ms (median 3531 ms, slowest
+  3748 ms). It was not retaken -- its input did not change -- and it passed;
+  the ruling says such a threshold comes back to tier 1, so it is reported,
+  not touched.
+
+**Accepted 2026-11-28 at** ``0542f49``. **Unit 5d is accepted.**
 
 The outage (2026-11-13)
 -----------------------
