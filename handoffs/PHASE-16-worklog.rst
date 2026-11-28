@@ -246,8 +246,54 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-27, fifth orchestrator)
+Current state -- a checkpoint kept true (last written 2026-11-28, sixth orchestrator)
 =====================================================================================
+
+**The sixth orchestrator** was dispatched by tier 1 on 2026-11-28 at
+``eb0ab34`` (the brief, *The owner's answer -- 2026-11-28*). What I found,
+checked myself: ``git status`` clean on ``main`` at ``eb0ab34``; no Maven,
+Java, ``build.sh`` or verify process; no ``INJECTION-IN-PROGRESS.txt``
+under ``_build/``; load average 0.7 on 64 cores; ``unit-standing.txt``
+still holds the brief's *Build economy* section verbatim (compared by
+program).
+
+**The owner's ruling of 2026-11-28** (relayed by tier 1): retake
+``percolator-fixture`` by the recorded procedure, at 5.0 s (option A), on
+five conditions -- the procedure exactly (twice the median and 1.5 times
+the slowest, from a full run, through ``propose``; another figure is used
+and reported; never rounded toward looser); a rationale naming the new
+input, both medians with their dates and the owner's approval of
+2026-11-28; red under a Percolator-step delay, green restored; under its
+ceiling, checked by the data's validation; ``gui-heap-peak`` tightened in
+the same retake (16 to about 9.7 MiB, with its noise check and a recorded
+red); ``cancel-comet`` not retaken. Any other threshold the procedure
+would loosen goes back to tier 1.
+
+**How 5d round 2 is briefed** (``scratch/p16/orch/briefs/u5d-2.txt``, copy
+in ``_build/p16-orch/briefs/``): task 4 only, with the five conditions
+verbatim. One fresh full run at the starting commit over
+``scratch/fixture-ci``; every row PASS or INFO against the present data or
+the unit stops. ``propose`` on it; the exact rule figure computed beside
+it and the recorded value **rounded down** to one decimal, because
+``propose`` rounds to nearest. Baseline rows retaken for
+``percolator-fixture``, ``comet-fixture`` and ``gui-heap-peak`` only, each
+with a ``retaken`` block in ``cancel-comet``'s form; every other row,
+threshold and baseline unchanged, and a table for tier 1 of what
+``propose`` gives for each against its present threshold. The
+``gui-heap-peak`` noise check with 32 of 64 cores busy (unit 5b's
+co-tenant script), raised to clear the loaded slowest by a quarter only
+if needed and never to 16 MiB; three quick runs green (the ``pipeline``
+control grades it in quick mode); its recorded red by an injection whose
+retained heap lies **between** the new threshold and 16 MiB, so the
+tightening is shown to bite. No production, ``performance.py`` or harness
+change committed. Words: the performance section of ``testing.rst`` only
+(the table from the data, a retake paragraph like 5b's, the
+``gui-heap-peak`` sentence made true, the fixture directory named in *How
+to run it* and *What it does not cover* -- so 5e need not touch those
+two), and ``test_fixtures.rst``'s ``performance-data.json`` row. Checks:
+the suite's ``--self-test`` and ``--check-doc``, ``docs-build.sh``,
+``--only traceability,docs``, ``--only pipeline``, and ``--only
+hardening`` alone on a quiet tree.
 
 **The fifth orchestrator** was dispatched by tier 1 on 2026-11-27 at
 ``c212a63`` (the brief, *Tier 1's answers -- 2026-11-27, for the fifth
