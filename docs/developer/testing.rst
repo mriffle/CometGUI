@@ -2145,10 +2145,10 @@ rationale, a value looser than its ceiling, or a baseline median beyond it.
    * - (f)
      - ``percolator-fixture``: Percolator's execution time over the named fixture's merged PIN (the run-percolator step)
      - 5
-     - 2.14 s
-     - 2.13 s to 2.21 s
-     - at most 4.50 s: twice the median (2.14 s) and twice the slowest (2.21 s); well under the 30 s a scientist would notice as a slow Percolator step.
-     - PercolatorSteps.RunPercolator parks 3 s after Percolator exits (observed 5.17 s, N=2)
+     - 2.52 s
+     - 2.36 s to 2.58 s
+     - at most 5.00 s: twice the median (2.52 s) and 1.9 times the slowest sample (2.58 s) of a full run on 2026-11-28 at ea5f82d over the fixture directory (fixture digest 1d530d5b...): the rule's 5.04 s, rounded down. The rise is the new input's, not the product's: Percolator now runs over the merged PIN of a search against the committed trimmed FASTA instead of the whole proteome. At one commit, fd42159, on 2026-11-27, the median was 2.50 and 2.52 s over the new fixture and 2.34 s over the old; this run's commit differs from fd42159 only in documentation, so no product code changed between those measurements and this one; the 2026-11-06 baseline over the old fixture read 2.14 s, the rest of the difference being this shared host's day-to-day variation. Replaces 4.5 s; the owner approved the change on 2026-11-28. A sixth of the 30 s at which a scientist would notice a slow Percolator step.
+     - PercolatorSteps.RunPercolator parks 4 s after Percolator exits (observed 6.53 s, N=2)
    * - (f)
      - ``percolator-synthetic``: Percolator's execution time over CometGUI's synthetic PIN
      - 15

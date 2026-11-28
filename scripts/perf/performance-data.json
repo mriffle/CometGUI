@@ -419,12 +419,12 @@
           }
         },
         "percolator-fixture": {
-          "value": 4.5,
-          "rationale": "twice the median (2.14 s) and twice the slowest (2.21 s); well under the 30 s a scientist would notice as a slow Percolator step.",
+          "value": 5.0,
+          "rationale": "twice the median (2.52 s) and 1.9 times the slowest sample (2.58 s) of a full run on 2026-11-28 at ea5f82d over the fixture directory (fixture digest 1d530d5b...): the rule's 5.04 s, rounded down. The rise is the new input's, not the product's: Percolator now runs over the merged PIN of a search against the committed trimmed FASTA instead of the whole proteome. At one commit, fd42159, on 2026-11-27, the median was 2.50 and 2.52 s over the new fixture and 2.34 s over the old; this run's commit differs from fd42159 only in documentation, so no product code changed between those measurements and this one; the 2026-11-06 baseline over the old fixture read 2.14 s, the rest of the difference being this shared host's day-to-day variation. Replaces 4.5 s; the owner approved the change on 2026-11-28. A sixth of the 30 s at which a scientist would notice a slow Percolator step.",
           "shownRed": {
-            "injection": "PercolatorSteps.RunPercolator parks 3 s after Percolator exits",
-            "observed": "5.17 s, N=2",
-            "date": "2026-11-06",
+            "injection": "PercolatorSteps.RunPercolator parks 4 s after Percolator exits",
+            "observed": "6.53 s, N=2",
+            "date": "2026-11-28",
             "mode": "--quick --only"
           }
         },
@@ -590,10 +590,32 @@
           },
           "percolator-fixture": {
             "n": 5,
-            "median": 2.144,
-            "min": 2.13,
-            "max": 2.209,
-            "spreadPercent": 3.7
+            "median": 2.518,
+            "min": 2.359,
+            "max": 2.584,
+            "spreadPercent": 8.9,
+            "retaken": {
+              "recorded": "2026-11-28 13:28:09 UTC",
+              "commit": "ea5f82d",
+              "why": "Phase 16 unit 5d changed the input: the named fixture is now the fixture directory (scratch/fixture-ci, made by fetch-fixture.sh: the two K562 files and the committed trimmed FASTA, fixture digest 1d530d5b...4f26) instead of the whole proteome, so this measurement's baseline and threshold were taken again by the recorded procedure (unit 5d round 2), the threshold's rise approved by the owner on 2026-11-28; comet-fixture's and gui-heap-peak's rows were taken from the same run, and every other row is the 2026-11-06 baseline (cancel-comet: unit 5b's of 2026-11-27)",
+              "load": {
+                "wallSeconds": 530.7,
+                "before": {
+                  "loadavg1": 0.11,
+                  "loadavg5": 0.22,
+                  "cgroupUsageUsec": 735540107179
+                },
+                "after": {
+                  "loadavg1": 2.42,
+                  "loadavg5": 2.57,
+                  "cgroupUsageUsec": 736499881592
+                },
+                "containerCpusBusyMean": 1.81,
+                "loadavg1Max": 10.28,
+                "loadavg1Mean": 3.3,
+                "samples": 55
+              }
+            }
           },
           "percolator-synthetic": {
             "n": 15,
