@@ -85,7 +85,9 @@ the proteome; ``fetch-fixture.sh verify`` checks a directory without the
 network and ``fetch-fixture.sh self-test`` shows each refusal red offline (11
 cases, about 8 s). The version matrix and its goldens, the determinism and
 performance suites' fixture parts, the end-to-end tiers and the acceptance
-check all read this directory since 2026-11-27 (Phase 16 unit 5d).
+check all read this directory since 2026-11-27 (Phase 16 unit 5d), and every
+other test and gate harness that reads the spectra since 2026-11-28 (unit
+5e): nothing reads the old local fixture, ``scratch/fixture``, any more.
 
 **What else reads the FASTA.** The real-binary tests of ``cometgui-tools`` and
 ``cometgui-params-comet`` search a cut of the committed file since 2026-11-13
@@ -1411,7 +1413,12 @@ What the change of FASTA touches
 ================================
 
 Measured before anything was changed, at commit ``33c1108``, and left for the
-unit that moves the tests. Nothing below has been edited, except where a part says it was made again (Phase 00's search outputs, 2026-11-27).
+unit that moves the tests. Nothing below has been edited, except where a part
+says it was made again (Phase 00's search outputs, 2026-11-27) and where a row
+says what was done and when (units 5a to 5e). Since 2026-11-28 (unit 5e)
+``bash scripts/fixtures/check-no-proteome.sh`` proves that nothing the rows
+list still reads the whole proteome or the old local fixture
+(:ref:`dev-test-fixtures-limits`).
 
 How it was searched
 -------------------
@@ -1471,13 +1478,16 @@ Change these and every test behind them follows.
      - ``scratch/fixture/UP000005640_9606.fasta``; its SHA-256
        ``2329a517...``; ``SUBSET_SHA256`` ``5005d961...``, the digest of *the
        proteome's first 1,000 records*, which ``subset()`` cuts
-     - path, digest
+     - path, digest. Spectra: done 2026-11-28 (unit 5e), read from the fixture
+       directory ``scratch/fixture-ci`` (the same bytes, the same pins)
    * - ``cometgui-tools/src/test/java/org/cometgui/tools/testing/RealCometSearch.java``
      - the same three, and the first-1,000 subset it searches
-     - path, digest
+     - path, digest. Spectra: done 2026-11-28 (unit 5e), read from the fixture
+       directory ``scratch/fixture-ci`` (the same bytes, the same pins)
    * - ``cometgui-workflow/src/test/java/org/cometgui/workflow/steps/RealComet.java``
      - the same three; ``proteome()`` and ``subset()``
-     - path, digest
+     - path, digest. Spectra: done 2026-11-28 (unit 5e), read from the fixture
+       directory ``scratch/fixture-ci`` (the same bytes, the same pins)
    * - ``cometgui-tools/src/test/java/org/cometgui/tools/comet/CometIndexRealBinaryTest.java``
      - the same three; a census of 1,000 records and no decoy, and of 2,000
        with 1,000 decoys
@@ -1485,21 +1495,25 @@ Change these and every test behind them follows.
    * - ``cometgui-tools/src/test/java/org/cometgui/tools/comet/CometAdapterRealBinaryTest.java``
      - cuts the first 1,000 records; 1,807 target rows; 728 and 607 spectrum
        queries (the spectra's, not the FASTA's)
-     - digest, counts
+     - digest, counts. Spectra: done 2026-11-28 (unit 5e), read from the fixture
+       directory ``scratch/fixture-ci`` (the same bytes, the same pins)
    * - ``cometgui-tools/src/test/java/org/cometgui/tools/limelight/LimelightFixtures.java``
      - the FASTA's path and SHA-256, given to the converter with Phase 00's
        outputs (below)
      - path, digest
    * - ``cometgui-params-comet/src/test/resources/fixtures/comet-validation/corpus.json``
      - ``database.file``, its SHA-256, ``records: 1000`` and ``subsetSha256``
-     - path, digest
+     - path, digest. Spectra: done 2026-11-28 (unit 5e), ``spectra.file`` names
+       ``scratch/fixture-ci/``
    * - ``cometgui-params-comet/src/test/java/org/cometgui/params/comet/validation/ValidationCorpusRealBinaryTest.java``
      - reads the corpus's FASTA and holds it to those digests; 42 cases, two
        Comet releases, over scans 11188--11192
-     - path; the verdicts must be run again
+     - path; the verdicts must be run again. Spectra: done 2026-11-28 (unit 5e), read from the fixture
+       directory ``scratch/fixture-ci`` (the same bytes, the same pins)
    * - ``cometgui-params-comet/src/test/java/org/cometgui/params/comet/migration/MigratedFileRealBinaryTest.java``
      - the same inputs, held to the corpus's digests
-     - path, digest
+     - path, digest. Spectra: done 2026-11-28 (unit 5e), read from the fixture
+       directory ``scratch/fixture-ci`` (the same bytes, the same pins)
    * - ``cometgui-app/src/test/java/org/cometgui/app/e2e/tiera/TierAApplication.java``,
        ``.../e2e/tierb/TierBApplication.java``
      - stage the whole proteome under the name ``UP000005640_9606.fasta``;
@@ -1654,7 +1668,9 @@ counts: 6,638 PIN rows (3,903 target, 2,735 decoy), 1,117 PSMs and 666 of
        ``scripts/feasibility/comet.params``
      - reads ``${FIXTURE_DIR}/UP000005640_9606.fasta``, requires 20,652
        records; the parameter file names ``/workspace/scratch/fixture/...``
-     - path, counts, if run again
+     - path, counts, if run again. FIXTURE_DIR's default: done 2026-11-28 (unit 5e),
+       ``scratch/fixture-ci``; ``comet.params`` keeps its old line, which the
+       script replaces (``check-no-proteome.sh`` holds it to that)
    * - ``cometgui-tools/src/test/java/org/cometgui/tools/testing/K562Run.java``
      - the two pepXML files and Percolator's target and decoy tables, by
        digest. Read by ``K562FidelityTest``, ``RealPdvFidelityTest``,
@@ -1664,7 +1680,8 @@ counts: 6,638 PIN rows (3,903 target, 2,735 decoy), 1,117 PSMs and 666 of
        ``PepXmlSearchHitReaderRealFileTest`` (728, 3,638, 1,956, 489, 1,454
        and 607, 3,032, 1,766, 326, 1,268), ``MzMlSpectrumReaderTest`` and
        ``PdvMgfWriterTest`` (spectra only)
-     - digest, counts
+     - digest, counts. Spectra: done 2026-11-28 (unit 5e), read from the fixture
+       directory ``scratch/fixture-ci`` (the same bytes, the same pins)
    * - ``cometgui-tools/src/test/java/org/cometgui/tools/limelight/LimelightFixtures.java``
      - twelve paths under ``scratch/scientific-path``. Read by
        ``LimelightConverterRealTest`` (3,897 PSMs), ``LimelightXmlJudgeTest``
@@ -1681,7 +1698,8 @@ counts: 6,638 PIN rows (3,903 target, 2,735 decoy), 1,117 PSMs and 666 of
    * - ``cometgui-workflow/src/test/java/org/cometgui/workflow/pdv/PdvMzTabsFidelityTest.java``
      - the pepXML files and tables by digest; "13340 compared", "6670
        compared"
-     - digest, counts
+     - digest, counts. Spectra: done 2026-11-28 (unit 5e), read from the fixture
+       directory ``scratch/fixture-ci`` (the same bytes, the same pins)
    * - ``cometgui-results/src/test/java/org/cometgui/results/testing/RealK562.java``,
        ``RealK562Test.java``
      - ten Percolator outputs by digest, and their counts at five cut-offs.
@@ -1725,9 +1743,13 @@ is named: the seams").
 **The counts, old and new.** Each new value was counted twice: by the
 product's own reader, in the test that pins it (which passes only when the
 reader gives that value), and by a plain count of the file (``awk`` and
-Python over the text, ``scratch/p16/u5c/bin/counts.py`` and ``join.py``,
-which first gave every old value from the old files). The two agree on every
-row.
+Python over the text, ``scripts/fixtures/counters/counts.py`` and
+``join.py``, which first gave every old value from the old files). The two
+agree on every row. The counters were written in unit 5c and committed in unit
+5e; run once more on 2026-11-28 over ``scratch/scientific-path``, they gave
+every figure in the table below again (``python3 -I
+scripts/fixtures/counters/counts.py scratch/scientific-path``, and the same
+for ``join.py``).
 
 .. list-table::
    :header-rows: 1
@@ -1909,9 +1931,12 @@ Phase 00's outputs or a helper that reads them (``K562Run``, both
 ``LimelightFixtures``, ``LimelightUploadsTest.converted``, ``RealK562``,
 ``ExportTables``, ``ResultStoreContract``, ``ResultsFixtures``,
 ``K562Outputs``) were run in one reactor
-(``scratch/p16/u5c/bin/t3-without-outputs.sh``, plus
-``LimelightUploadLeakTest``), and the directory was put back and checked
-against its digests. Counted from the Surefire reports: **34 classes fail;
+(one ``mvn -o -B -pl cometgui-tools,cometgui-results,cometgui-ui,cometgui-workflow,cometgui-app
+-am test -Dtest=<the 51 classes> -Dsurefire.failIfNoSpecifiedTests=false
+-Dmaven.test.failure.ignore=true`` over the classes of the table below but
+``LimelightUploadLeakTest``, which was run on its own; a recipe that renames a fixture
+directory, so it is described here rather than committed), and the directory
+was put back and checked against its digests. Counted from the Surefire reports: **34 classes fail;
 none skips.** Every failure names the missing file and says the test fails
 rather than skips. "With" is the class's test count with the files present;
 "Without" is what the reports show with them absent -- where a class fails in
@@ -2135,7 +2160,8 @@ Goldens, baselines and data
    * - ``docs/traceability-map.toml``
      - two commands written with ``COMETGUI_MATRIX_FIXTURE=<fixture dir>``;
        notes saying the runs were over the local fixture
-     - text
+     - text. Checked 2026-11-28 (unit 5e): the commands name ``<fixture dir>``
+       and the notes already say since when it is the fixture directory
 
 Gate harnesses
 --------------
@@ -2157,7 +2183,8 @@ Each lists the scratch files it needs and stops when one is missing.
    * - ``scripts/verify-limelight-gates.sh``
      - the three fixture files and eight of Phase 00's outputs, by name; it
        quotes none of their values (read 2026-11-27)
-     - path
+     - path. done 2026-11-28 (unit 5e): the fixture directory's spectra and the
+       committed FASTA; a missing one is named with ``fetch-fixture.sh``
    * - ``scripts/verify-pdv-gates.sh``
      - the same; expected diagnostics quoting Phase 00's PSMs, scores and
        counts. Moved 2026-11-27 (unit 5c): each is the first failure the
@@ -2172,30 +2199,40 @@ Each lists the scratch files it needs and stops when one is missing.
        ``PdvControllerRealPdvTest``'s first selection (``_3`` 11800 z3, row 2,
        so PDV draws row 3), 8a and 8b ``UnrepresentableTest``'s PSM
        (``..._3_11800_3_1``). Computed by
-       ``scratch/p16/u5c/bin/pdvsim.py``, which first gave every old string
-       from the old files
+       ``scripts/fixtures/counters/pdvsim.py`` (``python3 -I
+       scripts/fixtures/counters/pdvsim.py scratch/scientific-path
+       scratch/fixture-ci``), which first gave every old string from the old
+       files and gave 6a, 6b and 7a's again on 2026-11-28
      - moved
    * - ``scripts/verify-param-gates.sh``
      - ``CORPUS_SPECTRA`` and ``CORPUS_PROTEOME``
-     - path
+     - path. done 2026-11-28 (unit 5e): ``CORPUS_SPECTRA`` in the fixture
+       directory (``CORPUS_PROTEOME`` went in unit 5a)
    * - ``scripts/verify-percolator-gates.sh``,
        ``scripts/verify-provenance-ui-gates.sh``
      - the three fixture files; the second also greps for ``input fasta
        subset.fasta``
-     - path
+     - path. done 2026-11-28 (unit 5e): the fixture directory's spectra; the
+       second's control 4a is unit 16's and untouched
    * - ``scripts/verify-test-gates.sh``, ``scripts/verify-workflow-gates.sh``
      - require ``scratch/fixture`` to exist; the first also requires Phase
        00's Percolator outputs (five files of ``percolator-3.07.1``, by
        name; it quotes none of their values)
-     - path
+     - path. done 2026-11-28 (unit 5e): each requires both spectrum files in the
+       fixture directory, naming the missing one and ``fetch-fixture.sh``
    * - ``scripts/verify-results-gates.sh``
      - Phase 00's Percolator outputs; controls 7a and 7b quote ``lnrSp``'s
        standard deviation and mean absolute weight. Moved 2026-11-27 (unit
        5c) to the new weights' (``0.06219503374243174`` against
        ``0.07617304860207008``; ``0.3606666666666667``), computed by
-       ``scratch/p16/u5c/bin/weights_injections.py``, which first gave the old
-       strings from the old file; 7b's rank (1, 21) and 7c's (``Charge1``, 18,
-       19) are unchanged
+       ``scripts/fixtures/counters/weights_injections.py``, which first gave the
+       old strings from the old file; 7b's rank (1, 21) and 7c's (``Charge1``,
+       18, 19) are unchanged. Run again on 2026-11-28 it gives every one of
+       these exactly but 7a's expected value, which it gives as
+       ``0.062195033742431724``, two units in the last place from the
+       ``0.06219503374243174`` Java prints and the harness quotes (its sums are
+       not in Java's order); the ``results`` control grades the harness's
+       string against the real assertion
      - moved
    * - ``scripts/verify-hardening-gates.sh``
      - the text of a CI stub it injects into
@@ -2243,7 +2280,9 @@ Documents
      - commands with ``COMETGUI_MATRIX_FIXTURE=scratch/fixture``; the
        fixture described as the K562 pair and the human proteome; numbers
        from present runs throughout
-     - text
+     - text. done 2026-11-28 (unit 5e): the commands, the fixture, ``D-020``'s
+       warning, the goldens' review records and the CI state made true; dated
+       evidence marked as dated
    * - ``docs/developer/e2e_harness.rst``,
        ``limelight_integration.rst``, ``pdv_integration.rst``,
        ``results_model.rst``, ``workflow_engine.rst``,
@@ -2251,7 +2290,9 @@ Documents
      - name ``scratch/fixture``, the proteome or its first 1,000 records,
        and quote counts (1,201 and 1,053; 3,285 and 3,187; the subset's
        digest)
-     - text
+     - text. done 2026-11-28 (unit 5e): each statement of what the tests read
+       made true; counts quoted as current retaken from the present tests,
+       dated findings marked as dated
    * - ``docs/developer/limelight_upload_spike.rst``,
        ``pdv_mztab_spike.rst``, ``docs/reference/percolator_options.rst``
      - cite Phase 00's outputs
@@ -2266,11 +2307,15 @@ Documents
        ``pdv_mztab_spike.py``
      - the fetcher pins the source; the spikes read Phase 00's outputs
      - no, unless the fetcher is to fetch the source again: its address now
-       serves release 2026_04
+       serves release 2026_04. Since 2026-11-28 (unit 5e)
+       ``check-no-proteome.sh`` exempts these as evidence and is red if any
+       test, script, gate or job runs the part of one that reads the
+       proteome or the old fixture
    * - ``docs/decoys.rst``
      - a user-facing example of a message, quoting "1807 target rows" from
        the search of the first 1,000 records
-     - text, if the example is to stay a real one
+     - text, if the example is to stay a real one. done 2026-11-28 (unit 5e): retaken from ``RealStepTest``'s present
+       run, 1942 target rows
    * - ``docs/developer/tool_registry.rst``, ``manifests/tools.json``
      - the evidence notes of the Comet 2026.03.0 intake (2026-10-04): PIN
        rows and spectrum queries of two partial searches against the whole
@@ -2301,9 +2346,9 @@ What this page does not establish
   never been met, or missed, on a macOS or Windows runner, and Comet's and
   Percolator's counts can differ between platforms; the margins were chosen
   with that in mind and have not been tested against it.
-* **The floors are a proposal** until tier 1 confirms them, and so is the
-  decision to report Percolator's negative-sample warning without failing on
-  it.
+* **The floors were confirmed by tier 1** on 2026-11-12, by running the
+  check, and the owner accepted reporting Percolator's negative-sample warning
+  without failing on it the same day (``D-020``, option A).
 * **The series is one sample at each size.** The background rule is fixed, so
   each size is one particular set of records; another rule would give other
   counts at the same size.
@@ -2312,6 +2357,18 @@ What this page does not establish
   the helpers that read it. A committed file *derived* from the fixture that
   quotes none of those is found only by reading: one such group was, the
   index headers under ``fixtures/comet-index``. There may be another.
-* **Most of the tree has not been moved onto the subset.** Two modules'
-  real-binary tests read it (:ref:`dev-test-fixtures-moved`); no workflow or
-  application test, golden, baseline or CI job does yet.
+* **What the no-proteome check sees.** Since 2026-11-28 (unit 5e) the tree is
+  moved: every test, golden, baseline and gate harness that searches real
+  spectra reads the fixture directory and the committed FASTA, and
+  ``bash scripts/fixtures/check-no-proteome.sh`` (the ``proteome`` control of
+  ``verify-all-gates.sh``; ``--self-test`` shows each planted reader red) is
+  red on any test, script, gate or job that reads the whole proteome
+  (``UP000005640_9606.fasta``), a file cut from it or an output of a search
+  against it by a digest that identifies it, or the old local fixture
+  directory. Its one allowed exception, ``fixture-fasta.sh verify --source``,
+  is named in it. It reads text, by a stated rule -- code is a reader,
+  comments and the named classes of record (documentation, the FASTA's
+  derivation, dated records, Phase 00's and the spikes' evidence, a CI stub's
+  printed text) are mentions -- so a reader handed the proteome's path from
+  outside the tree, or a cut of it pinned nowhere under another name, is not
+  seen. No CI job fetches the fixture yet: that is unit 7's.
