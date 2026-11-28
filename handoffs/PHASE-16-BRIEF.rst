@@ -732,3 +732,37 @@ open. None of it was the owner's to decide.
    scripts, or earlier if a unit already touches that control.
 #. **Test time** (about 80 s added so far on a reactor of about 52
    minutes) is acceptable. Keep reporting it per unit.
+
+.. _p16b-owner-1128:
+
+The owner's answer -- 2026-11-28: the ``percolator-fixture`` threshold
+======================================================================
+
+The fifth orchestrator accepted unit 5c and unit 5d's tasks 1-3, 5 and 6.
+It stopped on task 4, the performance baseline. On the new fixture,
+Percolator's median time is 2.50 s, against 2.34 s on the old one the same
+day. ``testing.rst``'s recorded procedure gives 5.0 s, but the threshold
+is 4.5 s. Raising it loosens a threshold, so tier 1 put the question to the
+owner.
+
+**The owner's ruling, 2026-11-28: retake ``percolator-fixture`` by the
+recorded procedure, at 5.0 s** (option A). Conditions:
+
+#. Use the procedure exactly as ``testing.rst`` records it: twice the median
+   and one and a half times the slowest sample, from a full run on the
+   profile's host, through ``performance.py propose``. If that run gives a
+   figure other than 5.0 s, use the procedure's figure and report it. Do not
+   round toward looser.
+#. The threshold's rationale says the rise comes from the new input (the
+   committed fixture), not from the product, gives both medians with their
+   dates, and says the owner approved the change on 2026-11-28.
+#. Show it red under an injection (a delay in the Percolator step large
+   enough to cross the new threshold), then green when restored.
+#. It stays under its ``ceiling``, and the data's own validation checks
+   that.
+#. The same single retake tightens ``gui-heap-peak`` (16 MiB to about
+   9.7 MiB, by the same procedure, with its noise check and a recorded red).
+   ``cancel-comet`` is not retaken, because its input did not change.
+
+This ruling covers only this threshold, for this cause. Any other threshold
+that the procedure would loosen comes back to tier 1.

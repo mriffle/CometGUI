@@ -3,8 +3,10 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-11-27
-:Updated by: Main orchestrator, session 13 (2026-11-27, later: the fourth
+:Updated: 2026-11-28
+:Updated by: Main orchestrator, session 13 (2026-11-28: 5c and most of
+   5d accepted; the owner allowed ``percolator-fixture`` to be retaken by
+   the procedure; a sixth orchestrator dispatched. 2026-11-27, later: the fourth
    orchestrator accepted units 4f and 4g and stopped at a unit boundary;
    tier 1 ruled on what it left open and dispatched a **fifth**
    orchestrator, first job unit 5c. Earlier: **the owner
@@ -34,9 +36,10 @@ Project Status
    cancel tests on the committed FASTA), and stopped on 2026-11-27, its
    context short. A fourth orchestrator accepted units 4f (provenance of a
    failed step, revision 24) and 4g (Percolator 4.00 not adopted) and
-   stopped the same day. **A fifth phase orchestrator is running**, from
-   the brief's *Tier 1's answers -- 2026-11-27, for the fifth
-   orchestrator*; its first job is unit 5c.
+   stopped the same day. A fifth accepted 5c and most of 5d, and stopped on
+   a threshold question, which the owner answered on 2026-11-28. **A sixth
+   phase orchestrator is running**, from the brief's *The owner's answer --
+   2026-11-28*; its first job is 5d's task 4.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -605,7 +608,9 @@ Phase board
        dispatched, first job unit 4d. **2026-11-27:** 4d, 5a's second half,
        4e and 5b accepted by tier 2; a fourth orchestrator dispatched, first
        job 4f; the owner's questions answered; 4f and 4g accepted; a fifth
-       orchestrator dispatched, first job 5c. **2026-11-14: PAUSED after unit 5a**,
+       orchestrator dispatched, first job 5c. **2026-11-28:** 5c and 5d (bar
+       task 4) accepted; the owner ruled on task 4's threshold; a sixth
+       orchestrator dispatched. **2026-11-14: PAUSED after unit 5a**,
        at ``df568b0``. 5a is PARTIAL
        (tools and Comet-parameter tests moved to a cut of the committed
        FASTA; workflow and application tests not, pending tier 1's ruling
@@ -5133,6 +5138,20 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-28
+     - 16
+     - **Unit 5c accepted; unit 5d accepted except task 4; the owner ruled on
+       task 4.** 5c (at ``da3022c``) remade Phase 00's outputs against the
+       committed FASTA (1,117 of 3,903 PSMs, 666 peptides at 1%; no
+       repeated row met). 5d tasks 1-3, 5 and 6 (at ``7153130``): one
+       fixture made by ``fetch-fixture.sh``, and the four pair goldens
+       retaken with review records. Task 4 stopped because on the new input
+       the recorded procedure would raise ``percolator-fixture`` from 4.5 s
+       to 5.0 s. **The owner ruled 2026-11-28: retake it by the procedure**
+       (brief, *The owner's answer -- 2026-11-28*), with a rationale naming
+       the new input and a recorded red. The fifth orchestrator stopped on
+       the question; ``main`` pushed at ``4ca8009``. A sixth orchestrator
+       dispatched; first job 5d's task 4.
    * - 2026-11-27
      - 16
      - **Units 4f and 4g accepted by tier 2; a fifth orchestrator
