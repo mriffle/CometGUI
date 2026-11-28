@@ -24,12 +24,14 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-27 22:50, the fifth orchestrator: 5c accepted**
-   (``da3022c``; Phase 00's outputs made again against the committed FASTA;
-   the old ones removed). **Unit 5d in progress** (brief
-   ``scratch/p16/orch/briefs/u5d.txt``).
-   A fresh session finishes 5d first: its commits against the brief, any
-   ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, and the work log's
+   **True now -- 2026-11-28 03:00, the fifth orchestrator, STOPPED on a
+   question for tier 1.** Accepted by it: **5c** (``da3022c``). **5d
+   PARTIAL**: tasks 1-3, 5, 6 accepted at ``7153130``; task 4 (the
+   performance baseline: the recorded rule would loosen
+   ``percolator-fixture`` 4.5 s to 5.0 s) waits for tier 1's ruling (work
+   log, *Blockers escalated*, the fifth orchestrator). Nothing running,
+   nothing uncommitted, no injection in place, nothing pushed. Next: 5d
+   round 2 on the ruling, then 5e, 6 to 16. Read the work log's
    *Current state*. The rest of this note is the fourth orchestrator's.
 
    **The fourth orchestrator, 2026-11-27 18:40, STOPPED at a

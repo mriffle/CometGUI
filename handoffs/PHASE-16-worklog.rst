@@ -281,8 +281,22 @@ placements above.
 **Accepted by me:** **5c** (``da3022c``, two rounds; see *Unit 5c*). The
 old whole-proteome outputs are removed.
 
-**In progress:** unit 5d, brief ``scratch/p16/orch/briefs/u5d.txt``. Then
-5e, 6 to 16.
+**5d PARTIAL** (2026-11-28): tasks 1, 2, 3, 5, 6 accepted at ``7153130``
+(the one fixture ``scratch/fixture-ci`` from ``scripts/fixtures/fetch-fixture.sh``,
+digest ``1d530d5b...``; the four pair goldens retaken with review records;
+the tiers and suites read it). **Task 4, the performance baseline, is with
+tier 1**: the recorded rule would loosen ``percolator-fixture`` from 4.5 s
+to 5.0 s (*Blockers escalated*, the fifth orchestrator). Nothing of it is
+committed and nothing is red.
+
+**STOPPED** (2026-11-28 03:00), on that question, at a unit boundary:
+nothing running, nothing uncommitted, no injection in place, nothing
+pushed. **A successor's first job**: on tier 1's ruling, dispatch 5d
+round 2 (task 4 only, by the ruling; then ``--only hardening`` alone and
+the performance suite's own checks) and sign it off; then 5e (its brief
+must carry the placements in *Unit 5c* and *Unit 5d*), 6, 7 (which takes
+tier 1's not-adopted wording as the first unit touching ``scripts/ci/``)
+to 16.
 
 The fourth orchestrator's checkpoint, kept as history:
 
@@ -806,7 +820,9 @@ Work units
        at five results per spectrum, after 4d; see *Unit 5a, second half*
        below. **5b accepted 2026-11-27** at ``23d858b`` (*Unit 5b* below).
        **5c accepted 2026-11-27** at ``da3022c``, two rounds (*Unit 5c*
-       below). 5d, 5e not started.
+       below). **5d PARTIAL, 2026-11-28**: tasks 1-3, 5, 6 accepted at
+       ``7153130``; task 4 (the performance baseline) with tier 1 (*Unit
+       5d* below). 5e not started.
    * - 6
      - ``D-016`` **option B and** ``D-017`` **option A.** The added PIT wall
        clock measured before adoption (stop above about fifteen minutes);
@@ -2505,6 +2521,103 @@ smaller XML); none added.
 **Accepted 2026-11-27 at** ``da3022c``. ``scratch/scientific-path.whole-proteome/``
 removed by me after acceptance (22:45), so nothing can still read it.
 
+Unit 5d -- one fixture, its fetch, and what is graded against it (PARTIAL, 2026-11-28)
+--------------------------------------------------------------------------------------
+
+One fresh agent, one round, brief ``scratch/p16/orch/briefs/u5d.txt``;
+report ``_build/p16u5d/REPORT.txt``. Commits ``829d762`` (the fetch
+script), ``7e370c5`` (the tiers, ``verify-e2e-gates.sh``, the suites'
+refusal messages), ``e0d8325`` (three messages wrapped), ``fd42159`` (the
+four pair goldens and their review records), ``7153130`` (the page and
+``traceability-map.toml``). **Tasks 1, 2, 3, 5 and 6 are accepted at**
+``7153130``. **Task 4 -- the performance baseline and the fixture's
+thresholds -- is stopped and with tier 1** (*Blockers escalated*, the fifth
+orchestrator): nothing of it is committed; ``performance-data.json`` is as
+it was, and every measurement passes against it today.
+
+**What landed.** ``scripts/fixtures/fetch-fixture.sh`` (with
+``fetch_fixture.py``; ``fetch``, ``verify``, ``self-test``) makes the one
+fixture directory, ``scratch/fixture-ci`` by default and never under
+``fixtures/``: the two K562 mzML files fetched by SHA-256 from the pinned
+crux-toolkit commit through ``fetch_ephemeral_input.py --spectra-only``
+(its pins stay the only copy), kept as served (the fixture digest and
+every reader's pin are over the served bytes; each reader makes its own LF
+copy), and the committed FASTA copied beside them and held to the
+accession list. Fixture digest ``1d530d5b...4f26``, as the inventory
+predicted. The Tier A and Tier B applications, ``verify-e2e-gates.sh``
+(its control 5p's expected diagnostic now names the trimmed FASTA, its
+meaning kept), the matrix, the determinism suite and the performance runs
+read it; their refusal messages name the fetch script, not "D-006 is
+open". **The four pair goldens** were taken once over the new fixture and
+the old ones removed in the same commit; each review record explains every
+difference by the change of FASTA (4,293-4,294 rows gone: candidates whose
+proteins left, 8 targets listed again as decoys, one I/L twin; 4,255 new:
+those 9 and candidates moved into the freed places; 2,374 common rows with
+identical XCorr) and unit 4d's drop (two target repeats dropped by both
+Comets); a control run over the old fixture at the same commit gave the
+old goldens exactly. PSMs at 1% rose (e.g. 03.0/3.07.1 1,054 to 1,093);
+merged PIN rows 6,629. The synthetic-PIN goldens did not move. The matrix
+advisories still hold. ``test_fixtures.rst`` says ``D-020`` was decided
+(option A) and why the warning appears. P16-12's strict merge check
+unchanged and green in every pair run.
+
+**What I ran and saw myself** (at ``7153130``; load 2-3 on 64 cores):
+
+* The diff: the goldens' and records' diffs, the harness, the suites'
+  messages, the fetch script's interface and its self-test cases.
+* **My own fetch** into ``_build/p16-orch/5d/fx`` from the network (two
+  downloads, 11,098,328 and 9,416,326 bytes, 0.6-0.7 s each): exit 0,
+  fixture digest ``1d530d5b...4f26``; both mzML files byte-identical to
+  ``scratch/fixture-ci``'s; the FASTA identical to the committed one.
+  ``fetch-fixture.sh self-test`` on it: exit 0, 12 cases ok.
+* ``check_goldens.py``: "OK -- 7 golden file(s), every one covered by a
+  reviewed explanation".
+* **Injection, production code** (``PinMerger``: the repeat drop disabled,
+  ``if (repeat.isPresent() && repeat.get() == null)``; recorded in
+  ``INJECTION-IN-PROGRESS.txt`` first; ``sha256sum -c`` FAILED while in,
+  OK restored): ``run-matrix.sh --part pairs`` over my fixture **RED**,
+  RUN-FAILED 4 of 4 pairs, "the merged PIN holds exactly the rows of the
+  per-file PINs less the repeats the run recorded, found again here ...
+  expected: <[20100614_Velos1_TaGe_SA_K562_3_11483_2_3 repeats ...". Restored:
+  ``--part all`` **GREEN**, RUN-PASSED 11, RUN-FAILED 0.
+* ``--only e2e,traceability,docs``: e2e **50 controls** passed (1257 s;
+  its 5p log names ``uniprot-human-2026_02-k562-subset.fasta``),
+  traceability passed (the review rule over the new goldens); docs failed
+  on **my own** work-log edit (a heading underline one short), fixed, and
+  ``docs-build.sh`` green after it.
+* ``dev-verify.sh --verify --since 8629ae7`` alone (the whole reactor):
+  exit 0, 48:49 min; Surefire (tests, failed, skipped): domain 1213/0/0,
+  provenance 708/0/2, process 285/0/0, results 1311/0/0, tools 1185/0/1,
+  install 1090/0/2, params-comet 2118/0/0, params-percolator 68/0/0,
+  workflow 1071/0/0, ui 843/0/0, app 614/0/91, archtests 40/0/0.
+* ``--only hardening`` alone: the first run went red on control C because
+  **I** edited the handoff while it ran ("the working tree changed during
+  the run"); rerun untouched: **35 of 35 controls**, 594 s, load 1.9-2.8.
+
+The agent's own batch also covered flakiness, quality, workflow, results,
+percolator, pdv, limelight, provenanceui and pipeline (12 of 12) at
+``7153130``; I did not repeat them. The matrix is faster on the trimmed
+FASTA (pair runs 7-10 s from 13-15 s; determinism 231 s from 360 s; e2e
+1257-1283 s from 1348 s); no reactor test moved.
+
+**Placed by me, from this unit:**
+
+* ``testing.rst``'s stale text (the run commands with
+  ``COMETGUI_MATRIX_FIXTURE=scratch/fixture``; "a D-006 CI fixture adds
+  goldens beside the local fixture's"; "D-006's CI fixture is open") --
+  **unit 5e**;
+* ``testing.rst`` says old review records stay as history, while
+  ``check_goldens.py`` refuses a record naming a removed golden (the agent
+  followed the checker; the old records are in git at ``5aacc37``) --
+  **unit 5e** brings the words to the checker; tier 1 should read it;
+* the GUI tests' ``RealSearch.spectra`` still reads ``scratch/fixture``'s
+  (identical) mzML files -- **unit 5e**, with the no-proteome proof;
+* the ``scripts/ci`` stubs and ``nightly.yml`` that still say ``D-006`` is
+  open -- **unit 7**, which wires the fixture into CI and is the first unit
+  to touch ``scripts/ci/``, so **tier 1's not-adopted wording lands in
+  unit 7** too;
+* task 4 -- after tier 1's ruling, a fresh agent (unit 5d, round 2).
+
 The outage (2026-11-13)
 -----------------------
 
@@ -2717,3 +2830,42 @@ owner's answers -- 2026-11-27*), and where each is placed:
    new and never loosened to accept both, and CasanovoGUI's notices kept.
    Tier 1: the brief's "(13)" and this log's numbering differ; I read it
    as the licence-audit unit.
+
+
+Escalated by the fifth orchestrator, 2026-11-28. **The phase is stopped on
+it** (the brief: a question for tier 1 stops the orchestrator).
+
+#. **Unit 5d, task 4: the** ``percolator-fixture`` **threshold, where two
+   rules disagree.** Over the new fixture Percolator takes about 7% longer
+   than over the old one (2.501 s and 2.518 s median in two full runs at
+   ``fd42159``, slowest samples 2.568 s and 2.526 s; the old fixture the
+   same day 2.343 s; baseline of 2026-11-06 2.144 s). The recorded
+   procedure (``testing.rst``, *How a threshold is set*: "at least twice the
+   median *and* one and a half times the slowest sample") gives **5.0 s**
+   (5.04 s); the threshold is **4.5 s**. Retaking it by the procedure
+   loosens it, which no unit may do; keeping it puts it below the
+   procedure's own minimum (1.8 times the new median), which the procedure
+   forbids for noise. Nothing is red today: every measurement passes
+   against the present data. The options:
+
+   * **A -- retake by the recorded procedure: 5.0 s**, with the baseline
+     and every fixture-dependent threshold retaken in the same run, the new
+     value shown red by an injection, and the rationale stating that the
+     rise follows the change of input (Percolator on the trimmed FASTA's
+     PIN), not of the product. It stays far inside its ceiling.
+   * **B -- keep 4.5 s** and retake only the baseline: no threshold
+     loosened, but tighter than the noise rule allows on this shared host
+     (risk: a red on a loaded run that is noise, not a regression).
+
+   **My recommendation: A.** The brief's split row asks for "the
+   percolator-fixture threshold by the recorded procedure", the rise is
+   the input's, and the ceiling still bounds it. It is not mine to loosen
+   a threshold, so it waits for tier 1.
+
+   The same retake would tighten ``gui-heap-peak`` (16 MiB to about
+   9.7 MiB by the rule; it also needs the loaded-host noise check, a
+   recorded red at the new value and the rationale that no longer cites
+   unit 3's creep); ``cancel-comet`` does not move (its input did not
+   change). Task 4 is done as one retake after the ruling, by a fresh
+   agent.
+
