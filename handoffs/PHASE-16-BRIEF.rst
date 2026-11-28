@@ -766,3 +766,34 @@ recorded procedure, at 5.0 s** (option A). Conditions:
 
 This ruling covers only this threshold, for this cause. Any other threshold
 that the procedure would loosen comes back to tier 1.
+
+.. _p16b-answers-1128:
+
+Tier 1's answers -- 2026-11-28, for the seventh orchestrator
+============================================================
+
+The sixth orchestrator accepted 5d round 2 and 5e, so unit 5 is accepted,
+and it stopped at a unit boundary. Tier 1 rules on the three points it
+raised. None of them was the owner's to decide.
+
+#. **``startup-first-window`` stays at 7000 ms.** The rule over the
+   2026-11-28 run gives 7062.9 ms. Its input did not change, and it
+   passed, so it is not retaken. The owner's ruling of 2026-11-28 covers
+   only ``percolator-fixture``. If the threshold later goes red on noise,
+   bring it to tier 1, and do not raise it on your own authority.
+#. **STATUS's fixture paragraph** is corrected by tier 1.
+   ``DECISIONS.rst`` stays as it is: ``D-006``'s table records the
+   decision first made, and the owner's amendment of 2026-11-12 is
+   recorded beneath it.
+#. **The ``pipeline`` control's run time** (24 to 37 minutes, mostly the
+   documentation link check waiting out GitHub's rate limit) goes to
+   unit 16. The check may send its GitHub requests with the credential
+   the environment supplies, so that it gets the authenticated rate
+   limit. Never print, log or store that credential. Without a credential
+   it must behave as it does today. It may not skip links, shorten its
+   list or treat a rate-limited answer as a pass. Show the check still red
+   on a planted dead link.
+
+Unit 6 is next, from ``scratch/p16/orch/briefs/u6.txt``. Its one
+``--only tests`` run is also the proof of 5e's change to
+``verify-test-gates.sh``'s preflight, so record it as that.

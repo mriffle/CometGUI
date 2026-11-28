@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-11-28
-:Updated by: Main orchestrator, session 13 (2026-11-28: 5c and most of
+:Updated by: Main orchestrator, session 13 (2026-11-28, later: unit 5
+   accepted in full; a seventh orchestrator dispatched, first job unit 6.
+   Earlier 2026-11-28: 5c and most of
    5d accepted; the owner allowed ``percolator-fixture`` to be retaken by
    the procedure; a sixth orchestrator dispatched. 2026-11-27, later: the fourth
    orchestrator accepted units 4f and 4g and stopped at a unit boundary;
@@ -37,9 +39,9 @@ Project Status
    context short. A fourth orchestrator accepted units 4f (provenance of a
    failed step, revision 24) and 4g (Percolator 4.00 not adopted) and
    stopped the same day. A fifth accepted 5c and most of 5d, and stopped on
-   a threshold question, which the owner answered on 2026-11-28. **A sixth
-   phase orchestrator is running**, from the brief's *The owner's answer --
-   2026-11-28*; its first job is 5d's task 4.
+   a threshold question, which the owner answered on 2026-11-28. A sixth accepted
+   the rest of unit 5 on 2026-11-28 and stopped for context. **A seventh
+   phase orchestrator is running**; its first job is unit 6.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -282,9 +284,17 @@ survive a restart; check that it did.
 
 * ``tools/`` and ``.venv`` -- the toolchain (``. tools/env.sh``).
 * ``_build/m2repo`` -- Maven's repository; the phase's checks run offline.
-* ``scratch/fixture/`` -- the two K562 mzML files and the whole proteome.
-  The spectra are refetched by checksum if lost (``D-006``); the proteome is
-  needed only to prove the committed FASTA can be rebuilt.
+* ``scratch/fixture-ci/`` -- the one test fixture since unit 5d: the two
+  K562 mzML files, made by ``scripts/fixtures/fetch-fixture.sh`` and
+  refetched by checksum if lost (``D-006``). Every test reads it, and the
+  committed FASTA, ``fixtures/``.
+* ``scratch/fixture/`` -- the whole proteome (``UP000005640``) and an older
+  copy of the same two mzML files. Since unit 5e nothing reads it except
+  ``fixture-fasta.sh verify --source``, which proves the committed FASTA can
+  be rebuilt from the proteome; the ``proteome`` control refuses any other
+  reader. Its mzML files are unused. (``DECISIONS.rst``'s ``D-006`` table
+  names the proteome as the decision first made; the owner's amendment of
+  2026-11-12, recorded beneath it, replaced it with the committed FASTA.)
 * ``scratch/phase05/artefacts``, ``scratch/phase06/artefacts``,
   ``scratch/percolator/3.09``, ``scratch/scientific-path``,
   ``scratch/limelight-upload-spike/artefacts`` -- as the Phase 14 and 15
@@ -5138,6 +5148,34 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-28
+     - 16
+     - **Unit 5 accepted in full by tier 2.**
+
+       * 5d round 2 (``0542f49``) retook ``percolator-fixture`` at 5.0 s
+         under the owner's ruling (median 2.518 s, slowest 2.584 s; the
+         rule's 5.036 s rounded down) and tightened ``gui-heap-peak`` from
+         16 to 9.7 MiB. Both were shown red by injection.
+       * 5e (``37e78e8``): nothing reads the old fixture or the whole
+         proteome, and a new ``proteome`` control holds that. The sixth
+         orchestrator found the control let a quoted shell path through,
+         and repaired it.
+
+       The sixth orchestrator stopped at a unit boundary, its context long;
+       ``main`` pushed at ``c7fd599``. **Tier 1's rulings** on its three
+       points, none the owner's:
+
+       * ``startup-first-window`` stays at 7000 ms. The rule would give
+         7062.9 ms, but its input did not change and it passes, so nothing
+         is retaken and nothing is loosened.
+       * STATUS's fixture paragraph is corrected. ``DECISIONS.rst``
+         already records the owner's amendment beneath ``D-006``.
+       * The ``pipeline`` control's 24 to 37 minutes, mostly the link check
+         waiting on GitHub's rate limit, goes to unit 16. It may use the
+         environment's credential for GitHub requests, never printed or
+         stored, but it may not skip or shorten the check.
+
+       A seventh orchestrator dispatched; first job unit 6.
    * - 2026-11-28
      - 16
      - **Unit 5c accepted; unit 5d accepted except task 4; the owner ruled on
