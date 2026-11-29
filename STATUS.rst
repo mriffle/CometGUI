@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-11-29
-:Updated by: Main orchestrator, session 13 (2026-11-29: unit 6 PARTIAL;
+:Updated by: Main orchestrator, session 13 (2026-11-29, later: unit 6b
+   accepted; an eighth orchestrator dispatched, first job unit 6 round 2.
+   Earlier 2026-11-29: unit 6 PARTIAL;
    the owner chose to re-measure ``D-016`` with the fast tests; unit 6b
    confirmed. 2026-11-28, later: unit 5
    accepted in full; a seventh orchestrator dispatched, first job unit 6.
@@ -42,10 +44,11 @@ Project Status
    failed step, revision 24) and 4g (Percolator 4.00 not adopted) and
    stopped the same day. A fifth accepted 5c and most of 5d, and stopped on
    a threshold question, which the owner answered on 2026-11-28. A sixth accepted
-   the rest of unit 5 on 2026-11-28 and stopped for context. **A seventh
-   phase orchestrator is running.** Unit 6 is PARTIAL (``D-017`` done;
-   ``D-016`` being re-measured with the fast tests, the owner's answer of
-   2026-11-29), and unit 6b (an ``Error`` thrown by a step) is next.
+   the rest of unit 5 on 2026-11-28 and stopped for context. A seventh did
+   unit 6 (PARTIAL: ``D-017`` done) and unit 6b (an ``Error`` thrown by
+   a step), and stopped for context. **An eighth phase orchestrator is
+   running**; its first job is unit 6 round 2, ``D-016``'s re-measure with
+   the fast tests (the owner's answer of 2026-11-29).
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5152,6 +5155,19 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-29
+     - 16
+     - **Unit 6b accepted by tier 2 at ``b13f890``.** A step that throws an
+       ``Error`` now ends the run as failed instead of leaving it
+       "running" forever. The step is concluded as for an exception, with
+       its outputs ``partial`` under ``R-PROV-01`` revision 24, and the
+       ``Error`` is then rethrown to the worker's handler, so it is not
+       lost. ``StepErrorTest`` has 5 tests, all red on the old code. The
+       seventh orchestrator's injection turned them 5 of 5 red. It stopped
+       at a unit boundary, its context long; ``main`` pushed at
+       ``71fbe1e``. ``D-016``'s re-measure (unit 6 round 2) is briefed and
+       not yet dispatched. An eighth orchestrator dispatched; first job
+       unit 6 round 2.
    * - 2026-11-29
      - 16
      - **Unit 6 PARTIAL; the owner answered on ``D-016``'s cost.**
