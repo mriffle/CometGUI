@@ -117,7 +117,8 @@ It refuses to continue (exit 3) and names what is missing. What it needs:
   (:ref:`dev-test-fixtures`). It is the one fixture, for local testing and CI
   alike (``D-006`` and ``D-018``, decided 2026-11-12); since Phase 16 unit 5d
   the tiers read it instead of the old local fixture and the whole proteome,
-  which nothing reads any more. No CI job fetches it yet (:ref:`dev-e2e-ci`).
+  which nothing reads any more. Since Phase 16 unit 7b four nightly jobs fetch
+  it on a runner, but no job runs either tier yet (:ref:`dev-e2e-ci`).
   ``RealSearch`` checks every file's SHA-256 before use; a missing or changed
   file fails the test, never skips it.
 * **Other gitignored inputs**: ``scratch/percolator/3.09/run-percolator-3.09.sh``
@@ -748,12 +749,16 @@ harness failure.
 CI, D-006 and D-007
 ===================
 
-**No CI job runs the end-to-end tier** (P14-13). It needs the test fixture
-directory, which the owner chose on 2026-11-12 for local testing and CI alike
-(``D-006``, ``D-018``), but no CI job fetches it yet: wiring it in is Phase 16
-unit 7's, not done, and the stubs' text still says ``D-006`` is open. The
-release steps whose real form needs the fixture on a runner or Phase 16's
-packaged release artefact remain stubs that exit 70
+**No CI job runs the end-to-end tier** (P14-13). Its data is no longer the
+reason: the test fixture directory, which the owner chose on 2026-11-12 for
+local testing and CI alike (``D-006``, ``D-018``), is fetched on a runner by
+``scripts/fixtures/fetch-fixture.sh`` since Phase 16 unit 7b, as the nightly's
+fixture jobs do (:ref:`dev-test-fixtures-ci`). What a runner lacks is read from
+the tests: a display (both tiers draw on the project-local Xvfb closure,
+``ProjectXvfb``, which no CI step provisions), a Percolator 3.09 binary for
+the no-XML scenarios (``RealPercolators.WRAPPER_309``, staged by hand under
+``scratch/percolator/3.09``), and for Tier B and the release steps Phase 16's
+packaged release artefact. The steps remain stubs that exit 70
 and name what they wait for, with the local command to run meanwhile:
 ``scripts/ci/release-smoke.sh``, ``release-e2e-canonical.sh``,
 ``release-e2e-limelight.sh``, ``release-e2e-noxml.sh`` and
@@ -795,9 +800,10 @@ below was changed in the product by Phase 14 except E3 and E4.
        not unpack macOS or Windows installers yet. ``AC-TST-07`` and
        ``AC-INS-01`` are therefore not met on those platforms.
    * - CI
-     - No CI job runs either tier (:ref:`dev-e2e-ci`); it waits on the
-       fixture's CI wiring (Phase 16 unit 7) and Phase 16's packaged
-       artefact.
+     - No CI job runs either tier (:ref:`dev-e2e-ci`); it waits on a
+       display on the runner, a Percolator 3.09 binary there and Phase 16's
+       packaged artefact. The fixture is fetched on a runner since Phase 16
+       unit 7b.
    * - Smoke test
      - ``smoke-installed.sh`` and its ``--self-test`` are run by hand and by
        no harness or CI job; ``release-smoke.sh`` is a stub. Tier B repeats

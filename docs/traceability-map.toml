@@ -1295,7 +1295,7 @@ note = "Phase 14 unit 7, Linux x86-64 only: the no-XML scenario against the inst
 [[ac."AC-TST-07".evidence]]
 kind = "planned"
 phase = "16"
-note = "Not met on macOS or Windows: their packaging configuration has never been executed, and no CI runner runs Tier B (D-006's CI fixture is open). Phase 16 closes it on every tier-1 platform."
+note = "Not met on macOS or Windows: their packaging configuration has never been executed, and no CI runner runs Tier B (it needs a display on the runner and the packaged artefact; the test fixture is fetched on a runner since Phase 16 unit 7b). Phase 16 closes it on every tier-1 platform."
 
 [[ac."AC-TST-08".evidence]]
 kind = "test"
@@ -1359,7 +1359,7 @@ note = "Phase 15 unit 7: the real-data determinism runs. Opt-in (-Dcometgui.matr
 [[ac."AC-TST-10".evidence]]
 kind = "planned"
 phase = "15"
-note = "The NIGHTLY half is not met. D-006's CI fixture is open, so the real-data nightly jobs -- nightly-large-dataset.sh, nightly-determinism-fixture.sh, nightly-performance-fixture.sh -- are stubs that exit 70 naming D-006; no real-data regression has run on a CI runner, and Phase 15 is not pushed, so even its no-spectra nightly jobs have not run on GitHub. Linux x86-64 only."
+note = "The NIGHTLY half is not met yet. Since Phase 16 unit 7b the real-data nightly jobs -- nightly-large-dataset.sh, nightly-determinism-fixture.sh, nightly-performance-fixture.sh and nightly-fixture-acceptance.sh -- fetch the test fixture on the runner and run their real work over it (the performance one red there by design: no runner profile); none is recorded as run on a CI runner yet (the Phase 16 work log records runner runs). Linux x86-64 only."
 
 [[ac."AC-TST-11".evidence]]
 kind = "planned"

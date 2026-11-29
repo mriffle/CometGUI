@@ -819,6 +819,139 @@ check, its attribution file and this page have to be brought up to date, and
 every golden keyed by the fixture's digest has to be reviewed again
 (``R-TEST-07``).
 
+.. _dev-test-fixtures-ci:
+
+The fixture in CI
+=================
+
+Since 2026-11-29 (Phase 16 unit 7b) the nightly jobs that waited on ``D-006``
+run on the fixture. Each fetches it in its own checkout, under every condition
+``D-006`` sets for the spectra:
+
+* ``bash scripts/fixtures/fetch-fixture.sh --dest _build/ci-fixture`` -- the
+  two K562 files by SHA-256 from the pinned ``crux-toolkit`` commit, kept as
+  served, each also held, with its carriage returns removed, to the LF pin
+  every reader searches (the CRLF defence); the committed FASTA copied beside
+  them and held to the digest its accession list pins. A mismatch, a missing
+  file or an extra ``*.mzML`` or ``*.fasta`` is refused, exit 1, before
+  anything is searched. A file already there whose checksum differs is
+  downloaded again and checked, never used.
+* never the whole proteome; ``_build/`` is gitignored, nothing fetched is
+  committed, and no nightly job uploads an artefact (``check-workflows.py``
+  allows the upload action only in the two platform workflows);
+* the job's real work is then given that directory by name (``--fixture``),
+  so ``COMETGUI_MATRIX_FIXTURE`` is not read and no job can be pointed at
+  another directory.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 40 40
+
+   * - Job (step)
+     - What it runs after the fetch
+     - Threads and forks, at two and four cores
+   * - ``large-dataset`` (``nightly-large-dataset.sh``)
+     - ``run-matrix.sh --part pairs``: every offered pair installed by the
+       Tool Manager and run through the workflow, each ``RUN-PASSED`` only
+       against its reviewed golden for the fixture's digest
+     - Maven one test JVM at a time (``forkCount`` 1, ``reuseForks`` false,
+       no ``-T``), the pairs one after another, at any core count. Comet
+       ``num_threads`` 4, fixed by ``VersionMatrixPairs`` so the search is
+       configured alike on every host (four threads on two cores, or one a
+       core); Percolator its own default, 3
+   * - ``determinism-fixture`` (``nightly-determinism-fixture.sh``)
+     - ``run-matrix.sh --part determinism``: both halves, every
+       configuration of ``determinism-data.json``
+     - Serial, as above. The thread counts are the suite's subject, not a
+       fallback: Comet 4, 1 and 0 ("every core": 2 or 4), Percolator 3 and
+       1 (8 in the synthetic half only)
+   * - ``performance-fixture`` (``nightly-performance-fixture.sh``)
+     - ``run-performance.sh --self-test``, then ``--part fixture``, graded
+       against the runner's profile: exit 4 on any runner without one, every
+       GitHub-hosted runner among them
+     - Serial, as above. Measured as a user runs it: the product's default
+       Comet ``num_threads`` 0 (2 or 4), Percolator 3; the cancelled search
+       one Comet thread
+   * - ``fixture-acceptance`` (``nightly-fixture-acceptance.sh``)
+     - ``check-fixture.sh DIR --require-committed``, then ``check-fixture.sh
+       --self-test DIR`` whatever the first gave; exits with the check's
+       status if it was not 0, else the self-test's
+     - Serial, as above; Comet 4 (the matrix's configuration)
+
+**Why the acceptance check has a job of its own.** Tier 1 confirmed the floors
+on condition that whatever runs the check in CI keeps the self-test that is red
+on the identified proteins alone, because only ``psms-above-1pct`` catches
+over-filtering, by a margin of about 90 PSMs. A job that fails at its first red
+step would hide the self-test behind a red check, and a red pair golden
+behind either; in its own job the check is graded on its own every night and
+its self-test always runs. It is the most expensive of the four (below).
+
+**Measured on this host**, each step run as a runner runs it -- in a ``git
+archive`` of ``HEAD`` with ``tools/``, ``.venv/`` and ``_build/m2repo`` linked
+in and no ``scratch/`` -- confined with ``taskset -c 0-3`` and ``taskset -c 0-1``, the spectra
+downloaded each time:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 14 46
+
+   * - Step
+     - 4 cores
+     - 2 cores
+     - What it reported
+   * - ``nightly-large-dataset.sh``
+     - 149 s
+     - 173 s
+     - ``RUN-PASSED 4  RUN-FAILED 0  UNAVAILABLE 14  UNVERIFIED 43``,
+       ``VERDICT GREEN``
+   * - ``nightly-determinism-fixture.sh``
+     - 332 s
+     - 397 s
+     - ``VERDICT GREEN -- every repeat and variation agrees within the
+       documented tolerance; every control differs``
+   * - ``nightly-performance-fixture.sh``
+     - 172 s
+     - 201 s
+     - exit 4: "no recorded profile matches this host (... cpus 4, the
+       profile's 64)" (``cpus 2`` at two cores), every value measured and
+       reported
+   * - ``nightly-fixture-acceptance.sh``
+     - 449 s
+     - 525 s
+     - the check ``ok 60  RED 0``, ``VERDICT GREEN``; ``self-test OK``
+
+Each was also shown red, in a sandbox copy, on a defect of its own:
+
+* a pair golden's ``psms.tsv.passingDefaultCutoff`` raised by one
+  (``large-dataset``): exit 1, ``RUN-FAILED`` on that pair, "expected 1094,
+  observed 1093", and the review rule's refusal of an unreviewed golden;
+* the CRLF defence removed from ``VersionMatrixPairs``
+  (``determinism-fixture``): exit 1, every fixture run's Comet ``exited with
+  code 249`` (the corruption ``D-006`` records), "no successful baseline ...
+  nothing compared", the synthetic half green;
+* the fetcher's SHA-256 pin for ``_K562_4.mzML`` altered
+  (``performance-fixture``): exit 1 in 1 s, the download refused ("checksum
+  mismatch; the file has been deleted") and ``fetch-fixture: REFUSED``,
+  nothing measured. A present file with one byte changed is no such defect:
+  the fetcher downloads it again and checks the new copy;
+* one residue of the committed FASTA changed (``fixture-acceptance``): exit 1
+  in 2 s, ``fetch-fixture: REFUSED`` naming the FASTA and both digests,
+  nothing searched.
+
+**What a runner run must still show.** Every number above is from this host.
+The goldens and the floors were taken on Linux x86-64 here; whether a hosted
+runner gives the same values is shown only by a run there, recorded in the
+Phase 16 work log. A red against a golden or a floor on a runner is a finding,
+recorded with its counts; no golden is regenerated and no floor moves to make
+it green (``R-TEST-07``; tier 1's conditions on the floors).
+
+**What the GUI suites still lack on a runner.** ``nightly-gui-tests.sh`` stays a
+stub that exits 70: the fixture is fetchable, but both end-to-end tiers draw on
+the project-local Xvfb closure, which no CI step provisions; both no-XML
+scenarios register a Percolator 3.09 binary staged by hand under
+``scratch/percolator/3.09``; and Tier B needs the packaged archive
+(:ref:`dev-e2e-ci`).
+
 .. _dev-test-fixtures-moved:
 
 What has been moved, and what moving it found
@@ -1524,7 +1657,8 @@ Change these and every test behind them follows.
        ``MatrixSupport.java``
      - no path: the fixture is the named input. Three refusal messages say
        "D-006's CI fixture is OPEN; locally, scratch/fixture"
-     - text
+     - text. done 2026-11-27 (unit 5d): they name ``fetch-fixture.sh`` and
+       ``scratch/fixture-ci``
 
 Tests behind the seams
 ----------------------
@@ -2101,7 +2235,8 @@ The other 17 classes that name them pass without them:
 pull-request pipeline's ``maven-verify.sh`` (``scripts/build.sh --only
 build``) runs these modules' Surefire suites, so on a runner the 34 classes
 above fail. The nightly "GUI suites" job (``scripts/ci/nightly-gui-tests.sh``,
-which names ``D-006``'s CI fixture and exits 70 today) would include
+a stub that exits 70 waiting for a display on the runner, Percolator 3.09 and
+the packaged archive since unit 7b) would include
 ``ResultsCountsUiTest``, ``ResultsExportUiTest`` and ``ResultsWeightsUiTest``.
 A job that runs them has to make the directory first with
 ``run_scientific_path.sh`` and the tools listed above; a remade directory
@@ -2242,7 +2377,9 @@ Each lists the scratch files it needs and stops when one is missing.
      - moved
    * - ``scripts/verify-hardening-gates.sh``
      - the text of a CI stub it injects into
-     - text
+     - text. done 2026-11-29 (unit 7b): controls K and Ka read
+       ``nightly-windows-raw.sh``, the one PHASE-15 stub left, whose text
+       names neither ``D-006`` nor the old fixture
 
 CI steps and the suites' own messages
 -------------------------------------
@@ -2261,10 +2398,21 @@ CI steps and the suites' own messages
        ``release-e2e-limelight.sh``, ``release-e2e-noxml.sh``
      - stubs that exit 70 saying ``D-006``'s CI fixture is open and
        ``scratch/fixture`` is not it
-     - text, then real work (a later unit)
+     - text, then real work. done 2026-11-29 (unit 7b): the first three are
+       real -- each fetches the fixture directory into the job's own
+       ``_build/ci-fixture`` with ``fetch-fixture.sh`` and runs the matrix's
+       pairs, the determinism suite or the performance suite's fixture part
+       over it -- and a new step, ``nightly-fixture-acceptance.sh``, runs the
+       acceptance check with ``--require-committed`` and its self-test
+       (:ref:`dev-test-fixtures-ci`). The other five stay stubs that exit 70,
+       each saying what it waits for now: a display on the runner,
+       Percolator 3.09 or the packaged archive (``nightly-gui-tests.sh``, the
+       three ``release-e2e-*``), or the RAW smoke test through the product
+       (``nightly-windows-raw.sh``, unit 11); none names ``D-006`` as open
    * - ``.github/workflows/nightly.yml``
      - three comments saying no fixture exists on a runner
-     - text
+     - text. done 2026-11-29 (unit 7b), with a toolchain step in each
+       fixture job and the ``fixture-acceptance`` job
    * - ``scripts/matrix/matrix.py``, ``determinism.py``, ``run-matrix.sh``,
        ``scripts/perf/performance.py``, ``run-performance.sh``
      - refusal messages and usage naming ``scratch/fixture`` as the local
@@ -2374,7 +2522,14 @@ What this page does not establish
   directory. Its one allowed exception, ``fixture-fasta.sh verify --source``,
   is named in it. It reads text, by a stated rule -- code is a reader,
   comments and the named classes of record (documentation, the FASTA's
-  derivation, dated records, Phase 00's and the spikes' evidence, a CI stub's
-  printed text) are mentions -- so a reader handed the proteome's path from
-  outside the tree, or a cut of it pinned nowhere under another name, is not
-  seen. No CI job fetches the fixture yet: that is unit 7's.
+  derivation, dated records, Phase 00's and the spikes' evidence) are
+  mentions -- so a reader handed the proteome's path from outside the tree, or
+  a cut of it pinned nowhere under another name, is not seen. A CI stub's
+  printed text was exempt too until 2026-11-29 (unit 7b), when no stub named
+  the old fixture any more; it is read as code since.
+* **What the CI jobs have not shown yet.** Since 2026-11-29 (unit 7b) the
+  nightly's ``large-dataset``, ``determinism-fixture``,
+  ``performance-fixture`` and ``fixture-acceptance`` jobs fetch the fixture
+  on a runner (:ref:`dev-test-fixtures-ci`). Whether a hosted runner gives
+  the goldens' values and clears the floors is known only from a run there;
+  until one is recorded in the Phase 16 work log, it is not established.

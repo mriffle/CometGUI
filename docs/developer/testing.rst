@@ -219,17 +219,19 @@ everything that needs spectra.
 
    * - Nightly / scientific regression
      - Larger real data, version matrices, determinism, performance.
-     - **Real where no spectra are needed; waiting on** ``D-006`` **where they
-       are.** Real: the tool manifest (:ref:`dev-manifest-verify`), the
-       matrix's tools part, determinism's synthetic half and the performance
-       suite's no-spectra part -- the last red by design on any runner
-       without a profile, every GitHub runner among them
-       (:ref:`dev-testing-performance`).
-       Stubs that exit 70: the large dataset, the fixture halves of
-       determinism and performance, the GUI tests, the Windows RAW test and
-       the Limelight sandbox (``D-007``); see `What is not tested yet`_.
-       Phase 15's work is not pushed yet, so GitHub's scheduled nightly
-       still runs the stubs of ``fabbbcf``.
+     - **Real, over the test fixture where spectra are needed** (since
+       Phase 16 unit 7b). Real: the tool manifest
+       (:ref:`dev-manifest-verify`), the matrix's tools part and its pair
+       runs (the ``large-dataset`` job), both halves of determinism, both
+       parts of performance -- red by design on any runner without a
+       profile, every GitHub runner among them
+       (:ref:`dev-testing-performance`) -- and the fixture's acceptance check
+       with its self-test. Each job that needs spectra fetches the fixture on
+       the runner (:ref:`dev-test-fixtures-ci`).
+       Stubs that exit 70: the GUI tests (a display, Percolator 3.09, the
+       packaged archive), the Windows RAW test (Phase 16 unit 11) and the
+       Limelight sandbox (``D-007``); see `What is not tested yet`_.
+       What GitHub has run is in `CI definitions`_.
 
    * - Release acceptance
      - The exact installer and package artefacts that will be published.
@@ -237,8 +239,8 @@ everything that needs spectra.
        the tool manifest, the documentation build and the SBOM are real
        release steps; packaging, checksums, the smoke test, the three
        end-to-end steps, signing and publishing are stubs waiting for
-       Phase 16's release artefact and, for the end-to-end steps, ``D-006``'s
-       CI fixture.
+       Phase 16's release artefact and, for the end-to-end steps, a display
+       on the runner (the fixture is fetchable there since Phase 16 unit 7b).
 
 Two rules from ``CONTRIBUTING.rst`` apply to every test anyone adds:
 
@@ -942,6 +944,17 @@ byte-for-byte the same before and after, and a listing of every other
 working-tree file (path, size, time) differed only in a file edited by hand
 during the run.
 
+**The fixture steps** (Phase 16 unit 7b). Four nightly steps --
+``nightly-large-dataset.sh``, ``nightly-determinism-fixture.sh``,
+``nightly-performance-fixture.sh`` and ``nightly-fixture-acceptance.sh`` --
+each fetch the test fixture into their checkout's own ``_build/ci-fixture``
+with ``scripts/fixtures/fetch-fixture.sh`` before their real work, so in the
+local run they fetch into the sandbox's ``_build/``, never the linked
+``scratch/``: the first downloads the two spectrum files (20.5 MB) and the
+later ones find them and verify them. On a runner each job fetches its own.
+What each runs, its thread settings at two and four cores and its measured
+time are in :ref:`dev-test-fixtures-ci`.
+
 .. _dev-manifest-verify:
 
 Tool manifest verification -- ``R-TEST-08``
@@ -1116,8 +1129,8 @@ Version matrix -- gate item 1 and ``R-TEST-07``
 :Runs with: ``bash scripts/matrix/run-matrix.sh`` -- the one entry point; the
    nightly's ``version-matrix`` job (``scripts/ci/nightly-version-matrix.sh``,
    ``--part tools``) and ``large-dataset`` job
-   (``scripts/ci/nightly-large-dataset.sh``, ``--part pairs``, waiting on
-   ``D-006``).
+   (``scripts/ci/nightly-large-dataset.sh``, ``--part pairs``, over the test
+   fixture it fetches; :ref:`dev-test-fixtures-ci`).
 
 **How to run it.** ::
 
@@ -1145,9 +1158,9 @@ CI alike (``D-006`` and ``D-018``, decided by the owner on 2026-11-12): the two
 K562 mzML files and the committed trimmed FASTA, in the directory
 ``bash scripts/fixtures/fetch-fixture.sh`` makes, ``scratch/fixture-ci`` by
 default (:ref:`dev-test-fixtures`). The spectra are fetched by checksum and
-never committed. Wiring that fetch into the CI jobs is Phase 16 unit 7's and is
-not done yet: until it is, the ``large-dataset`` job still exits 70 through
-``stub-lib.sh``, and its text still says ``D-006`` is open. The fixture's
+never committed. Since Phase 16 unit 7b the ``large-dataset`` job fetches that
+directory on the runner, into its own ``_build/ci-fixture``, and runs the pair
+part over it (:ref:`dev-test-fixtures-ci`). The fixture's
 digest -- the SHA-256 of the sorted lines ``<sha256>  <name>`` of the files read
 -- is computed twice, by the JUnit class and by ``matrix.py``, and must agree.
 An mzML that arrived with CR bytes is searched as an LF copy (``D-006``'s
@@ -1283,7 +1296,9 @@ cases, among them each of the derivation's reds.
 rows are ``UNVERIFIED`` until a runner of that platform runs the same entry
 point; the Comet ``-p``/``-q`` fixtures exist only for ``linux-x86-64``, so a
 first run elsewhere would fail on "no committed fixture" until captured there.
-The pair runs have never run on a CI runner (``D-006``).
+The pair runs have not yet been seen on a CI runner: the ``large-dataset`` job
+that runs them there exists since Phase 16 unit 7b, and a runner's result is
+recorded in the Phase 16 work log, not here.
 
 .. _dev-testing-determinism:
 
@@ -1315,7 +1330,8 @@ Determinism -- gate item 3
    halves) or ``--part determinism-synthetic`` (no spectra); the nightly's
    ``determinism`` job (``scripts/ci/nightly-determinism.sh``, the synthetic
    half, real) and ``determinism-fixture`` job
-   (``scripts/ci/nightly-determinism-fixture.sh``, waiting on ``D-006``).
+   (``scripts/ci/nightly-determinism-fixture.sh``, both halves, over the test
+   fixture it fetches; :ref:`dev-test-fixtures-ci`).
 
 **How to run it.** ::
 
@@ -1928,8 +1944,9 @@ the evidence above is of the earlier one, with the whole proteome) and one
 host. The ``RESET``
 algorithm, subset training, index search and the fragment-ion index are not
 exercised (the product does not offer them); Percolator 3.09, a local binary on
-Linux, is not part of the suite. The fixture half has never run on a CI runner
-(``D-006``).
+Linux, is not part of the suite. The fixture half has not yet been seen on a
+CI runner (its job runs there since Phase 16 unit 7b; the result is the Phase
+16 work log's).
 
 .. _dev-testing-performance:
 
@@ -1964,7 +1981,8 @@ Performance -- gate item 4
 :Runs with: ``bash scripts/perf/run-performance.sh`` -- the one entry point; the
    nightly's ``performance`` job (``scripts/ci/nightly-performance.sh``,
    ``--part no-spectra``) and ``performance-fixture`` job
-   (``scripts/ci/nightly-performance-fixture.sh``, waiting on ``D-006``).
+   (``scripts/ci/nightly-performance-fixture.sh``, over the test fixture it
+   fetches; :ref:`dev-test-fixtures-ci`).
 
 **How to run it.** ::
 
@@ -2088,7 +2106,7 @@ also match the host.
 a real Comet search take the version matrix's one named input,
 ``COMETGUI_MATRIX_FIXTURE``; there is no default, and without it they are
 ``REFUSED``. Everything else generates its own data at run time and deletes it,
-so the ``no-spectra`` part needs nothing ``D-006`` governs.
+so the ``no-spectra`` part needs no spectra at all.
 
 **How a threshold is set.** From a full run on the profile's host
 (``performance.py propose --report DIR --name NAME`` applies the rule and
@@ -2281,8 +2299,9 @@ project's Debian 12 font stack, headless Monocle. Load while it ran: the host's
    * **the same software stack** as the profile records: the project-local JDK
      and font stack (``tools/env.sh``), the same kernel line, and a local disk
      with room for the 3.5 GB work directory;
-   * **the named fixture** for the fixture part, which waits on ``D-006``'s CI
-     half like every spectra-needing job;
+   * **the test fixture** for the fixture part, which the
+     ``performance-fixture`` job fetches itself (``fetch-fixture.sh``) since
+     Phase 16 unit 7b;
    * **its own stored baseline**: a profile in ``performance-data.json``, made
      from at least three full runs on that runner on different days (``propose``
      on each; the thresholds from the slowest), reviewed like a golden, each
@@ -2297,8 +2316,9 @@ project's Debian 12 font stack, headless Monocle. Load while it ran: the host's
 by design:** a GitHub-hosted runner (2 or 4 shared cores) matches no profile,
 so after measuring and reporting everything the step exits 4, ``NO BASELINE FOR
 THIS RUNNER PROFILE``. It turns green when a dedicated runner and its profile
-exist. The ``performance-fixture`` job (``nightly-performance-fixture.sh``) is a
-stub naming ``D-006`` and the dedicated runner, exit 70, until both exist. The
+exist. The ``performance-fixture`` job (``nightly-performance-fixture.sh``) is
+real since Phase 16 unit 7b: it fetches the test fixture and measures the
+fixture part, full repeats, and is red there for the same reason, exit 4. The
 ``pipeline`` control runs the nightly step on this host with
 ``COMETGUI_PERFORMANCE_QUICK=1`` (set by ``run-pipeline-locally.sh``): every
 ``no-spectra`` measurement, two to ten repeats instead of five to thirty, the
@@ -3088,7 +3108,9 @@ pass is worse than no aggregator at all.
        step whose work is not done *is* a stub, and each must exit 70 rather
        than 0. Since Phase 15 the ``hardening`` control's census also requires
        every PHASE-15 stub to say it waits for ``D-006`` or a runner, and
-       shows that red twice (:ref:`dev-hardening-falsifiability`).
+       shows that red twice (:ref:`dev-hardening-falsifiability`); since
+       Phase 16 unit 7b the one PHASE-15 stub left is
+       ``nightly-windows-raw.sh``, which waits for a runner.
      - A stub that exited 0 fails ``run-pipeline-locally.sh``, which classifies
        each step before running it -- in its own ``git archive HEAD`` checkout,
        never the working tree, since Phase 15 unit 10.
@@ -5089,14 +5111,18 @@ injection is proved by its digest and its anchor.
        ``check-workflows.py --list-steps`` and classified exactly as
        ``run-pipeline-locally.sh`` classifies it; every stub run in an empty
        environment; every PHASE-15 stub required to wait on ``D-006`` or a
-       runner. Then ``--waits-for`` removed from ``nightly-large-dataset.sh``,
+       runner. Then ``--waits-for`` removed from ``nightly-windows-raw.sh``
+       (``nightly-large-dataset.sh`` until Phase 16 unit 7b made it real),
        and ``nightly-determinism.sh`` made a PHASE-15 stub.
      - ``census: OK`` -- on 2026-11-07, 36 step scripts in five workflows, 22
        real and 14 stubs, four of them PHASE-15's (the large dataset, the
        determinism and performance fixture halves, the Windows RAW test); then
        ``census: RED -- scripts/ci/nightly-large-dataset.sh is a PHASE-15
        stub ... that does not say it waits for D-006 or a runner``, and the
-       same for ``nightly-determinism.sh``.
+       same for ``nightly-determinism.sh``. Since 2026-11-29 (Phase 16 unit
+       7b) the census requires ``nightly-windows-raw.sh`` to be a stub and
+       ``nightly-large-dataset.sh`` real, and Ka is red naming
+       ``nightly-windows-raw.sh``.
    * - ``1a``, ``1c``, ``1b``
      - Item 1. ``run-matrix.sh --part tools --offline``, clean (the bytecode
        baseline); ``matrix.py``'s manifest reader skipping Percolator 3.06.5
@@ -5158,7 +5184,8 @@ exit 2, not the 1 its verdict means`` rather than a pass. The field rename
 replaced it.
 
 What it does not cover: spectra (the fixture halves of the matrix, determinism
-and performance are their own suites' and wait for ``D-006``'s CI fixture);
+and performance are their own suites' and their own nightly jobs', which fetch
+the test fixture since Phase 16 unit 7b);
 macOS and Windows; the dedicated performance runner; the fourteen other
 performance measurements, whose reds unit 8 recorded one by one.
 
@@ -5323,28 +5350,30 @@ is named, the row says so.
      - None exists, so PHASE-15 gate item 4's "on the dedicated runner" half
        is unverifiable; the one profile is this shared host. The nightly
        ``performance`` job is red by design on any runner without a profile,
-       every GitHub runner among them (exit 4), and
-       ``nightly-performance-fixture.sh`` is a stub. What such a runner
-       needs: :ref:`dev-testing-performance`.
+       every GitHub runner among them (exit 4), and so is
+       ``nightly-performance-fixture.sh``, real since Phase 16 unit 7b. What
+       such a runner needs: :ref:`dev-testing-performance`.
 
-   * - Anything over spectra in CI: the fixture is chosen, the CI wiring is
-       **not done**
-     - Phase 16 unit 7
+   * - Spectra in CI: wired, **not yet seen on a runner**
+     - Phase 16 unit 7b (wiring); a runner run
      - The owner chose the fixture on 2026-11-12 (``D-006``, ``D-018``): the
        K562 pair and the committed trimmed FASTA, in the directory
-       ``fetch-fixture.sh`` makes. No CI job fetches it yet; each of these is
-       still a stub that exits 70, and its text still says ``D-006`` is open
-       (unit 7 rewrites it): ``nightly-large-dataset.sh`` (the matrix's pair
-       runs), ``nightly-determinism-fixture.sh``,
-       ``nightly-performance-fixture.sh`` (and the dedicated runner),
-       ``nightly-gui-tests.sh`` (and a display), ``nightly-windows-raw.sh``
-       (and a Windows runner), and ``release-e2e-canonical.sh``,
-       ``release-e2e-limelight.sh`` and ``release-e2e-noxml.sh`` (and Phase
-       16's release artefact). Locally, with the fixture directory,
+       ``fetch-fixture.sh`` makes. Since unit 7b the nightly's
+       ``large-dataset``, ``determinism-fixture``, ``performance-fixture``
+       and ``fixture-acceptance`` jobs fetch it on the runner and run their
+       real work (:ref:`dev-test-fixtures-ci`); a runner's result is the
+       Phase 16 work log's. Still stubs that exit 70, none waiting on
+       ``D-006``: ``nightly-gui-tests.sh`` (a display, Percolator 3.09 and
+       the packaged archive), ``nightly-windows-raw.sh`` (unit 11's smoke
+       test through the product on a Windows runner), and
+       ``release-e2e-canonical.sh``, ``release-e2e-limelight.sh`` and
+       ``release-e2e-noxml.sh`` (Phase 16's release artefact and a display;
+       the last also Percolator 3.09). Locally, with the fixture directory,
        everything here but the Windows RAW test has run on Linux.
 
    * - Thermo RAW
-     - none recorded; needs a Windows runner and a RAW fixture (``D-006``)
+     - none recorded through the product; needs Phase 16 unit 11 (the RAW
+       file is ``D-019``'s, read by bare tools on a Windows runner in unit 1)
      - Comet reads RAW only on Windows. The matrix records the Windows smoke
        test ``UNVERIFIED`` (``AC-TST-11``, "when that feature ships") and
        ``nightly-windows-raw.sh`` is a stub.
