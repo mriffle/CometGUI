@@ -501,6 +501,29 @@ An attempt, from start to finish
    other ready step. Each step that succeeds has its fingerprint recorded in
    ``run.json``. A step that fails stops new steps from starting; steps
    already running finish.
+
+   A step fails however its validation or work ends abnormally: a
+   ``StepFailedException``, an ``IOException``, any ``RuntimeException`` --
+   and an **unexpected error**, a Java ``Error`` such as an
+   ``AssertionError``, a ``StackOverflowError`` or a ``NoClassDefFoundError``.
+   An unexpected error fails the step and the run exactly as an exception
+   does: the step is concluded, its files hashed and every output it left
+   recorded ``partial`` (``R-PROV-01``), it ends ``FAILED`` (``CANCELLED`` if
+   the run was being cancelled), nothing downstream starts, and the attempt
+   is finalised. Its failure message says so in plain words and names the
+   error -- ``merge-pin failed with an unexpected error:
+   java.lang.AssertionError: <its message>`` -- in the result's failures, the
+   ``message`` of the step's ``stage.finished`` and the run window. The error
+   is then **rethrown** on the step's worker thread once the step is
+   concluded, so it reaches that thread's uncaught-exception handler with its
+   stack trace, as a JVM-level error would anywhere else; it is reported, not
+   absorbed. Before Phase 16's unit 6b an ``Error`` escaped the worker before
+   the step was concluded: the step stayed ``RUNNING`` and the run never
+   finished. ``StepErrorTest`` forces one from a step's work and from its
+   validation, and compares the whole record -- states, each step's path,
+   the event log, ``provenance.json``, ``run.json`` and the rerun preview --
+   with that of a ``RuntimeException`` thrown at the same point, failing and
+   after a cancellation: only the message differs.
 #. **Finalisation**, whether the attempt succeeded, failed or was cancelled.
    **The outcome is decided after the seal.** ``provenance.json`` is written
    atomically by the redacting manifest writer and ``provenance.rst`` is

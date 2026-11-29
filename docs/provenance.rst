@@ -284,7 +284,10 @@ nothing was found to warn about.
        succeed is marked partial (what that means is under `Inputs and
        outputs`_).
    * - step failure
-     - The message a failed or cancelled step left, naming the step.
+     - The message a failed or cancelled step left, naming the step. A step
+       stopped by an error inside CometGUI itself, rather than by a tool or
+       your files, says that it *failed with an unexpected error* and names
+       the error; the run is failed and recorded like any other failed run.
    * - partial file
      - A listed file that is not complete (see `Inputs and outputs`_).
    * - version advisory
