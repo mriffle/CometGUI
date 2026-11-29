@@ -24,7 +24,16 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-29 03:40, the seventh orchestrator, STOPPED at a
+   **True now -- 2026-11-29 03:35, the eighth orchestrator, RUNNING.**
+   Unit 6 round 2 (``D-016`` re-measured with the fast tests) is
+   dispatched from ``scratch/p16/orch/briefs/u6-2.txt``; nothing of it is
+   accepted. If this session ends, a successor finishes round 2 first:
+   check ``git log``, ``ps`` for Maven or PIT,
+   ``_build/p16u6r2/INJECTION-IN-PROGRESS.txt`` and
+   ``_build/p16u6r2/*.exit`` (a log without its exit file was killed),
+   then 7 to 16. Read the work log's *Current state*.
+
+   **Earlier -- 2026-11-29 03:40, the seventh orchestrator, STOPPED at a
    unit boundary** (its context long after two units). Tier 1 answered
    (``aa4158f``): ``D-016`` re-measured with the fast tests in unit 6
    round 2; 6b confirmed. Accepted by it: **6** PARTIAL (``D-017`` at

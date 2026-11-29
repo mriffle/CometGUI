@@ -253,8 +253,32 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-29, seventh orchestrator)
-=======================================================================================
+Current state -- a checkpoint kept true (last written 2026-11-29, eighth orchestrator)
+======================================================================================
+
+**The eighth orchestrator** was dispatched by tier 1 on 2026-11-29 at
+``3b8a994``. What I found, checked myself: ``git status`` clean on
+``main`` at ``3b8a994``; no Maven, Java, ``build.sh`` or verify process;
+no ``INJECTION-IN-PROGRESS.txt`` under ``_build/``;
+``/tmp/cometgui-*-probe-*`` empty; load average 0.5 on 64 cores;
+``unit-standing.txt``, ``briefs/u6-2.txt`` and ``briefs/u7.txt`` still
+hold the brief's *Build economy* section verbatim (compared by program).
+Tier 1's instruction: 6 round 2 first; on its condition 5, commit nothing
+of PIT, record the figures and go on with 7 (tier 1 takes them to the
+owner); no third configuration. Then 7 (its brief brought up to date
+first), 8 to 16, each placement carried into its unit's brief, and every
+brief naming ``handoffs/PHASE-16-BRIEF.rst`` and the section it cites by
+full title, or copying its conditions in (6b's lesson).
+
+**6 round 2 dispatched** (2026-11-29 03:35) from
+``scratch/p16/orch/briefs/u6-2.txt`` (copy in ``_build/p16-orch/briefs/``),
+brought up to date by me: tier 1's six conditions copied in verbatim from
+the brief's section *The owner's answer and tier 1's rulings --
+2026-11-29, for the seventh orchestrator*; the build's own thread rule
+stated (``nproc``/2, cap 16, floor 4: 16 threads here, 4 under
+``taskset -c 0-3``); if the 16-thread run is already over the bound the
+agent stops and reports, with no computed figure for the taskset case.
+
 
 **The seventh orchestrator** was dispatched by tier 1 on 2026-11-28 at
 ``d7f9e3b`` (the brief, *Tier 1's answers -- 2026-11-28, for the seventh
