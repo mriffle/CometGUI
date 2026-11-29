@@ -219,7 +219,10 @@ declare -a COVERED=()
 #                and a 40-character one (honoured).  hardening: 35 on 2026-11-07, phase 15 unit 10's first
 #                shipping count.  pipeline: 24 when first floored; 31 on
 #                2026-11-07, raised by phase 15 unit 10 to the count every
-#                run since unit 8 has graded.)
+#                run since unit 8 has graded; 37 on 2026-11-29, when phase 16
+#                unit 7b added six run steps to nightly.yml (a toolchain step
+#                to each of three fixture jobs, a font stack step to one, and
+#                the fixture-acceptance job's toolchain and check).)
 #   GATE_UNIT    what that number counts, for the summary line
 #
 # gate_count NAME LOG echoes the number of controls the harness reported, or
@@ -321,7 +324,7 @@ gate_spec() {
         proteome)
             GATE_PHASE="16"
             GATE_ITEMS="8"
-            GATE_DEFECT="the one fixture (Phase 16 unit 5e; scripts/fixtures/no_proteome.py --self-test; the working tree is only read): readers planted in copies of the tree's text -- a test helper opening the whole proteome by its file name, a helper resolving scratch then \"fixture\", a gate harness requiring the old fixture directory, a script pinning the digest of the proteome's first 1,000 records, a Python script joining SCRATCH and \"fixture\", a job running the one exception (the proof that the committed FASTA rebuilds from its source), a harness running fetch_ephemeral_input.py without --spectra-only, a test running the Limelight spike's converter stage, run_scientific_path.sh no longer replacing comet.params's proteome database_name, a POM handing a test the old fixture and a reader dressed as a CI stub's text outside a stub -- each red on its own rule; a Java comment, a shell comment and a page naming them, and the fixture directory scratch/fixture-ci, each green; the tree green; and, as controls on the grader, a case with its defect not injected and a red with another rule's words, each reported as a HARNESS FAILURE"
+            GATE_DEFECT="the one fixture (Phase 16 unit 5e; scripts/fixtures/no_proteome.py --self-test; the working tree is only read): readers planted in copies of the tree's text -- a test helper opening the whole proteome by its file name, a helper resolving scratch then \"fixture\", a gate harness requiring the old fixture directory, a script pinning the digest of the proteome's first 1,000 records, a Python script joining SCRATCH and \"fixture\", a job running the one exception (the proof that the committed FASTA rebuilds from its source), a harness running fetch_ephemeral_input.py without --spectra-only, a test running the Limelight spike's converter stage, run_scientific_path.sh no longer replacing comet.params's proteome database_name, a POM handing a test the old fixture and a CI stub's printed text naming the old fixture (no longer exempt since Phase 16 unit 7b) -- each red on its own rule; a Java comment, a shell comment and a page naming them, and the fixture directory scratch/fixture-ci, each green; the tree green; and, as controls on the grader, a case with its defect not injected and a red with another rule's words, each reported as a HARNESS FAILURE"
             GATE_SCRIPT="scripts/fixtures/check-no-proteome.sh"
             GATE_ARGS=(--self-test)
             GATE_PROOF=(
@@ -333,7 +336,7 @@ gate_spec() {
             ;;
         pipeline)
             GATE_ITEMS="6"
-            GATE_DEFECT="none injected: every nightly and release step whose work belongs to a later phase is a stub, and each MUST exit 70 rather than 0 -- the silent pass this phase was told not to ship; every real step MUST exit 0, among them, since Phase 15 unit 5, the real tool manifest verification, which downloads every pinned artefact (about 170 MB, twice: nightly and release) and reads the GitHub releases listings, so it needs the network and is red whenever upstream has changed, and, since Phase 15 unit 7, the determinism suite's synthetic half (every offered Percolator installed from upstream and run twelve times over the synthetic PIN), and, since Phase 15 unit 8, the performance suite's spectra-free half in its quick mode (COMETGUI_PERFORMANCE_QUICK=1: every measurement, fewer repeats, graded against this host's runner profile; 374 s measured as a step of this control); since Phase 15 unit 10 every step runs in a git archive of HEAD, _build/ci-pipeline-sandbox, the checkout a runner would make, never in the working tree"
+            GATE_DEFECT="none injected: every nightly and release step whose work belongs to a later phase is a stub, and each MUST exit 70 rather than 0 -- the silent pass this phase was told not to ship; every real step MUST exit 0, among them, since Phase 15 unit 5, the real tool manifest verification, which downloads every pinned artefact (about 170 MB, twice: nightly and release) and reads the GitHub releases listings, so it needs the network and is red whenever upstream has changed, and, since Phase 15 unit 7, the determinism suite's synthetic half (every offered Percolator installed from upstream and run twelve times over the synthetic PIN), and, since Phase 15 unit 8, the performance suite's spectra-free half in its quick mode (COMETGUI_PERFORMANCE_QUICK=1: every measurement, fewer repeats, graded against this host's runner profile; 374 s measured as a step of this control), and, since Phase 16 unit 7b, the fixture halves of the version matrix, determinism and performance and the fixture acceptance check with its self-test, each over the test fixture fetched by checksum into the sandbox's own _build/ci-fixture; since Phase 15 unit 10 every step runs in a git archive of HEAD, _build/ci-pipeline-sandbox, the checkout a runner would make, never in the working tree"
             GATE_SCRIPT="scripts/ci/run-pipeline-locally.sh"
             GATE_ARGS=(nightly release)
             GATE_PROOF=(
@@ -341,7 +344,7 @@ gate_spec() {
                 "OK -- every executed step behaved as its classification requires."
                 "runs from its root, never from the working tree."
             )
-            GATE_FLOOR=31
+            GATE_FLOOR=37
             GATE_UNIT="steps executed and classified"
             ;;
         hardening)

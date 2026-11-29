@@ -20,14 +20,15 @@
 #      manifest and the product name recorded by name as UNAVAILABLE (with its
 #      decision) or UNVERIFIED (with what a runner of that platform would run).
 # The (Comet, Percolator) pair runs need spectra and are NOT run here: they
-# are scripts/ci/nightly-large-dataset.sh's, its own job, waiting on D-006.
+# are scripts/ci/nightly-large-dataset.sh's, its own job, which fetches the
+# test fixture (D-006) on the runner.
 # In this job's report they are UNVERIFIED, "not exercised by this
 # invocation", and that is not a failure of this job: it was not asked to.
 #
 # It needs the project toolchain (JDK and Maven, scripts/ci/toolchain.sh), which
 # nightly.yml's version-matrix job provisions first, and the network: GitHub's
 # release hosts for the artefacts (P15-5b) and Maven's repository for the
-# build's dependencies.  It never depends on the D-006 local fixture.
+# build's dependencies.  It reads no spectra and fetches no fixture.
 #
 # Report: _build/version-matrix/matrix-report.{json,txt}.
 #

@@ -29,7 +29,7 @@
 #
 # Comet's and Percolator's times over real spectra and Cancel during a real
 # Comet search are scripts/ci/nightly-performance-fixture.sh's, its own job,
-# waiting on D-006's CI fixture.
+# which fetches the test fixture (D-006) on the runner.
 #
 # COMETGUI_PERFORMANCE_QUICK=1 runs --quick: fewer repeats of every
 # measurement, the same sizes and the same thresholds.  The pipeline control

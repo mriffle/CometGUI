@@ -7,7 +7,7 @@
 # verification that every managed tool URL and checksum in the manifest is
 # still reachable and unchanged (R-TEST-08).
 #
-# MOST OF IT IS A STUB TODAY, AND EVERY STUB EXITS 70, NOT 0.
+# WHAT IS STILL A STUB EXITS 70, NOT 0 (THREE JOBS SINCE PHASE 16 UNIT 7B).
 # PHASE-01's job is to install the pipeline before the work it drives exists;
 # the phase document permits nightly steps to be stubs "that fail loudly rather
 # than silently passing".  scripts/ci/stub-lib.sh is what makes that literal:
@@ -27,9 +27,17 @@
 # (scripts/ci/check-workflows.sh refuses both).  Phase 15 replaces them one
 # at a time: the tool manifest verification (R-TEST-08) is real since unit 5,
 # the version matrix since unit 6, determinism since unit 7 and performance
-# since unit 8 (the fixture half of each waits on D-006; performance is also
-# red on every runner with no recorded profile, which is every GitHub-hosted
-# runner until a dedicated one exists).
+# since unit 8.  Their fixture halves are real since Phase 16 unit 7b: each of
+# those jobs fetches the test fixture (D-006, decided 2026-11-12) on the
+# runner with scripts/fixtures/fetch-fixture.sh -- the two K562 mzML files by
+# SHA-256 from the pinned crux-toolkit commit, the CRLF defence applied, the
+# committed FASTA copied beside them; never the whole proteome, never
+# committed, never uploaded -- and the fixture-acceptance job runs the trimmed
+# FASTA's acceptance check with its self-test.  Performance stays red on every
+# runner with no recorded profile, which is every GitHub-hosted runner until a
+# dedicated one exists.  What is still a stub: the GUI suites (a display, a
+# Percolator 3.09 binary and the packaged archive), the Windows RAW test
+# (Phase 16 unit 11) and the Limelight sandbox (D-007).
 #
 # scripts/ci/run-pipeline-locally.sh runs every step below on this machine and
 # requires each stub to fail and each real step to pass.
@@ -93,17 +101,23 @@ jobs:
         run: bash scripts/ci/nightly-version-matrix.sh
 
   large-dataset:
-    # The version matrix's fixture half: every (Comet, Percolator) pair run over
-    # a real dataset against version-keyed goldens.  It takes its fixture as ONE
-    # named input, COMETGUI_MATRIX_FIXTURE, and none exists on a runner: D-006's
-    # CI fixture is OPEN, so the step exits 70 through stub-lib.sh, naming what
-    # it waits for and what it would need -- red, in its own job, never green.
-    name: "Nightly (Linux): large dataset (waits on D-006's CI fixture)"
+    # PHASE-15 gate item 1's fixture half, real on the fixture since Phase 16
+    # unit 7b (PHASE-16 gate item 8): the test fixture fetched by checksum into
+    # the job's _build/ci-fixture, then every (Comet, Percolator) pair offered
+    # here installed by the product's Tool Manager and run through its workflow
+    # over it, each RUN-PASSED only against its reviewed golden for the
+    # fixture's digest (R-TEST-07).  A red against a golden is a finding, never
+    # a reason to regenerate one.  Serial; Comet's four threads are fixed by
+    # the matrix on every runner.
+    name: "Nightly (Linux): large dataset (gate item 1, the test fixture)"
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - name: Check out the repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Project-local JDK and Maven (no setup-java)
+        run: bash scripts/ci/toolchain.sh
 
       - name: Larger real dataset regression
         run: bash scripts/ci/nightly-large-dataset.sh
@@ -132,17 +146,21 @@ jobs:
         run: bash scripts/ci/nightly-determinism.sh
 
   determinism-fixture:
-    # The determinism suite's fixture half: the whole Comet -> Percolator run
-    # repeated over a real dataset for every offered pair.  It takes the version
-    # matrix's one named input, COMETGUI_MATRIX_FIXTURE, and none exists on a
-    # runner: D-006's CI fixture is OPEN, so the step exits 70 through
-    # stub-lib.sh, naming what it waits for -- red, in its own job, never green.
-    name: "Nightly (Linux): determinism over a dataset (waits on D-006's CI fixture)"
+    # PHASE-15 gate item 3's fixture half, real on the fixture since Phase 16
+    # unit 7b: the test fixture fetched by checksum into the job's
+    # _build/ci-fixture, then the whole Comet -> Percolator run repeated over it
+    # for every offered pair, varied in thread count and -- the control -- in
+    # seed, every artefact compared with the documented tolerance (both halves;
+    # the synthetic one is also the determinism job's).  Serial.
+    name: "Nightly (Linux): determinism over the test fixture (gate item 3)"
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - name: Check out the repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Project-local JDK and Maven (no setup-java)
+        run: bash scripts/ci/toolchain.sh
 
       - name: Determinism comparisons over a real dataset
         run: bash scripts/ci/nightly-determinism-fixture.sh
@@ -177,24 +195,60 @@ jobs:
         run: bash scripts/ci/nightly-performance.sh
 
   performance-fixture:
-    # The performance suite's fixture part: Comet's (informational) and
-    # Percolator's execution time over a real dataset and Cancel during a real
-    # Comet search.  It takes the version matrix's one named input,
-    # COMETGUI_MATRIX_FIXTURE, and none exists on a runner: D-006's CI fixture
-    # is OPEN, so the step exits 70 through stub-lib.sh, naming what it waits
-    # for -- red, in its own job, never green.
-    name: "Nightly (Linux): performance over a dataset (waits on D-006's CI fixture)"
+    # PHASE-15 gate item 4's fixture part, real on the fixture since Phase 16
+    # unit 7b: the test fixture fetched by checksum into the job's
+    # _build/ci-fixture, then Comet's (informational) and Percolator's
+    # execution time over it and Cancel during a real Comet search, measured
+    # through the product and graded against THIS RUNNER'S PROFILE.  RED ON
+    # GITHUB-HOSTED RUNNERS, BY DESIGN, exactly as the performance job: no
+    # profile is recorded for a shared 2-4 core runner, so after measuring and
+    # reporting everything the step exits 4, "no baseline for this runner
+    # profile".  Serial.
+    name: "Nightly (Linux): performance over the test fixture (gate item 4; red until a dedicated runner's profile exists)"
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - name: Check out the repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
 
+      - name: Project-local JDK and Maven (no setup-java)
+        run: bash scripts/ci/toolchain.sh
+
+      - name: Project-local font stack for the headless JavaFX tests
+        run: bash scripts/ci/fontstack.sh
+
       - name: Performance metrics over a real dataset
         run: bash scripts/ci/nightly-performance-fixture.sh
 
+  fixture-acceptance:
+    # PHASE-16 gate item 8, Phase 16 unit 7b: the trimmed FASTA's acceptance
+    # check on a runner -- the test fixture fetched by checksum into the job's
+    # _build/ci-fixture, the K562 pair searched against the committed FASTA
+    # (--require-committed) for every offered pair, each criterion graded
+    # against the floors in scripts/fixtures/fixture-acceptance.json -- and its
+    # self-test, which must see the over-filtered FASTA (the identified proteins
+    # alone) red on psms-above-1pct: tier 1 requires the self-test wherever the
+    # check runs in CI, so the one criterion's margin is watched.  Both always
+    # run.  A red here is a finding about this runner; no floor moves.  Serial.
+    name: "Nightly (Linux): fixture acceptance check and its self-test (PHASE-16 gate item 8)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Project-local JDK and Maven (no setup-java)
+        run: bash scripts/ci/toolchain.sh
+
+      - name: Fixture acceptance check and its self-test
+        run: bash scripts/ci/nightly-fixture-acceptance.sh
+
   gui-tests:
-    name: "Nightly (Linux): GUI suites (waits on D-006's CI fixture and a display)"
+    # A stub, exit 70: the test fixture is fetchable on a runner, but the GUI
+    # suites also need a display (the project-local Xvfb closure, which no CI
+    # step provisions), a Percolator 3.09 binary for the no-XML scenarios
+    # (staged by hand on this machine) and, for Tier B, the packaged archive.
+    name: "Nightly (Linux): GUI suites (waits on a display, Percolator 3.09 and the packaged archive)"
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -252,7 +306,9 @@ jobs:
     # stub.  It is named rather
     # than omitted because the specification requires the Windows Thermo RAW
     # search test in the nightly pipeline, and a later phase should switch it on
-    # rather than discover it was never written.  PHASE-15 owns the RAW test.
+    # rather than discover it was never written.  PHASE-15 owns the RAW test;
+    # its smoke test through the product is Phase 16 unit 11's (D-019 chose
+    # the RAW file).
     name: Nightly (Windows RAW search)
     runs-on: windows-latest
     timeout-minutes: 180

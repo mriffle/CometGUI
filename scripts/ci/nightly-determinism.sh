@@ -20,7 +20,8 @@
 # the control differs where it must; 1 red.
 #
 # The Comet -> Percolator half needs spectra and runs in its own nightly job,
-# scripts/ci/nightly-determinism-fixture.sh, which waits on D-006's CI fixture.
+# scripts/ci/nightly-determinism-fixture.sh, which fetches the test fixture
+# (D-006) on the runner.
 #
 # Cost (measured 2026-11-06 on the 64-core reference host, warm Maven
 # repository): 29 to 56 s in all, most of it Maven's start and compilation; six runs

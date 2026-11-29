@@ -5,47 +5,66 @@
 # SPDX-License-Identifier: GPL-3.0-only (see LICENSE at the repository root)
 #
 # nightly-performance-fixture.sh -- the performance suite's fixture part:
-# Comet's execution time (informational) and Percolator's over a real dataset,
-# and Cancel during a real Comet search, through the product's run port
-# (PHASE-15 exit gate item 4; Phase 15 unit 8; P15-4).
+# Comet's execution time (informational) and Percolator's over the test
+# fixture, and Cancel during a real Comet search, through the product's run
+# port (PHASE-15 exit gate item 4; Phase 15 unit 8; made real on the fixture
+# by Phase 16 unit 7b, PHASE-16 exit gate item 8).
 #
-# THE FIXTURE IS ONE NAMED INPUT: COMETGUI_MATRIX_FIXTURE, a directory of
-# *.mzML and one *.fasta -- the version matrix's.  There is no default, and on a
-# runner there is no fixture: D-006's CI half is OPEN, and the local fixture
-# under scratch/fixture is NOT the CI fixture.
+# What it runs, in the job's own checkout:
+#   1. bash scripts/perf/run-performance.sh --self-test -- the grading over
+#      constructed measurements, no Maven, no network;
+#   2. bash scripts/fixtures/fetch-fixture.sh --dest _build/ci-fixture -- the
+#      two K562 mzML files by SHA-256 from the pinned crux-toolkit commit, kept
+#      as served and held, with their carriage returns removed, to the LF pins
+#      every reader searches (the CRLF defence, D-006), and a copy of the
+#      committed FASTA held to its pinned digest; any mismatch is refused,
+#      exit 1, before anything is measured.  Never the whole proteome; nothing
+#      fetched is committed or uploaded;
+#   3. bash scripts/perf/run-performance.sh --part fixture --fixture
+#      _build/ci-fixture -- comet-fixture, percolator-fixture and cancel-comet
+#      measured and graded against THIS RUNNER'S PROFILE in
+#      scripts/perf/performance-data.json.  COMETGUI_MATRIX_FIXTURE is not read.
 #
-# NOT CONFIGURED (COMETGUI_MATRIX_FIXTURE empty -- on every runner today): this
-# step says so, names what it waits for and what the job would need, and exits
-# 70 through scripts/ci/stub-lib.sh, in its own job, never green.
+# RED ON GITHUB-HOSTED RUNNERS, BY DESIGN, as the no-spectra job is: no
+# profile is recorded for a shared 2-4 core runner, so after measuring and
+# reporting every value the step exits 4, "no baseline for this runner
+# profile" -- never a pass on thresholds measured elsewhere.  It turns green
+# only on a runner whose profile has been recorded from a full run there
+# (docs/developer/testing.rst, "Performance"); nobody invents one.
 #
-# CONFIGURED: it runs  bash scripts/perf/run-performance.sh --part fixture  and
-# exits with its status -- which on a runner with no recorded profile is 4, "no
-# baseline for this runner profile", for the same reason as the no-spectra
-# job's (scripts/ci/nightly-performance.sh).
+# COMETGUI_PERFORMANCE_QUICK=1 (set by scripts/ci/run-pipeline-locally.sh,
+# never by a runner) passes --quick: fewer repeats, the same sizes and
+# thresholds.
 #
-# As for nightly-large-dataset.sh: this file references stub-lib.sh, so the
-# pipeline control classifies it as a stub and expects 70; whoever wires the
-# D-006 fixture into the job moves the not-configured branch out in the same
-# change.
+# Concurrency (the same on every runner; nothing here chooses by core count):
+# serial throughout -- one test JVM at a time (forkCount 1, reuseForks false;
+# no -T), one measurement after another.  The searches are measured as a
+# user gets them: comet-fixture and percolator-fixture with the product's
+# default parameters (Comet num_threads 0, "every core": 2 on a 2-core runner,
+# 4 on a 4-core one; Percolator its own default, 3), cancel-comet with one
+# Comet thread (PerformanceFixture); nothing else of this job runs beside them.
+#
+# Network: the pinned crux-toolkit commit (the spectra), the Comet and
+# Percolator artefacts' pinned upstream URLs, and Maven's repository.
+# Report: _build/performance/performance-report.{txt,json}.
+# Exit status: 0 green on a recorded profile; 1 red (a refused fixture or a
+# threshold missed); 2 misuse; 3 the fixture part refused; 4 no baseline for
+# this runner profile; 7 the grading self-test failed.
 
 set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 
-[ "$#" -eq 0 ] || { printf 'nightly-performance-fixture.sh: takes no arguments; the fixture is COMETGUI_MATRIX_FIXTURE\n' >&2; exit 2; }
+[ "$#" -eq 0 ] || { printf 'nightly-performance-fixture.sh: takes no arguments\n' >&2; exit 2; }
 
-if [ -z "${COMETGUI_MATRIX_FIXTURE:-}" ]; then
-    exec bash "${SCRIPT_DIR}/stub-lib.sh" \
-        --script "nightly-performance-fixture.sh" \
-        --phase  "PHASE-15" \
-        --installed-by "PHASE-15" \
-        --owns   "measure Comet's (informational) and Percolator's execution time over a real dataset and Cancel during a real Comet search, against this runner's profile (scripts/perf/run-performance.sh --part fixture)" \
-        --spec   "specification.rst, Performance and resource tests; PHASE-15 exit gate item 4" \
-        --waits-for "D-006's CI fixture set (DECISIONS.rst, D-006: that half is OPEN). COMETGUI_MATRIX_FIXTURE is empty, so nothing was searched; the local fixture under scratch/fixture is NOT the CI fixture and no CI job may use it" \
-        --waits-for "a dedicated performance runner with a recorded profile in scripts/perf/performance-data.json; on any other runner the configured step exits 4, no baseline for this runner profile" \
-        --ci-needs "COMETGUI_MATRIX_FIXTURE naming a directory of *.mzML and one *.fasta, fetched by checksum before this step, under a licence the owner has accepted for CI use, from a host the owner names; about two minutes measured on the 64-core reference host" \
-        --meanwhile "COMETGUI_MATRIX_FIXTURE=scratch/fixture bash scripts/perf/run-performance.sh --part fixture -- on this machine" \
-        --completed-by "the owner decides D-006's CI half and the fixture is fetched into the job (configuration: the configured branch of this script is already written)"
-fi
+declare -a MODE=()
+case "${COMETGUI_PERFORMANCE_QUICK:-}" in
+    "") ;;
+    1) MODE=(--quick) ;;
+    *) printf 'nightly-performance-fixture.sh: COMETGUI_PERFORMANCE_QUICK is 1 or unset, not %s\n' "${COMETGUI_PERFORMANCE_QUICK}" >&2; exit 2 ;;
+esac
 
-exec bash "${ROOT}/scripts/perf/run-performance.sh" --part fixture
+FIXTURE="${ROOT}/_build/ci-fixture"
+bash "${ROOT}/scripts/perf/run-performance.sh" --self-test
+bash "${ROOT}/scripts/fixtures/fetch-fixture.sh" --dest "${FIXTURE}"
+exec bash "${ROOT}/scripts/perf/run-performance.sh" --part fixture --fixture "${FIXTURE}" "${MODE[@]}"

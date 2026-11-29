@@ -6,55 +6,56 @@
 #
 # nightly-large-dataset.sh -- the version matrix's fixture half: the whole
 # Comet -> Percolator workflow for every (Comet, Percolator) pair the product
-# offers on this host, over a real dataset, against version-keyed goldens
-# (PHASE-15 exit gate item 1, R-TEST-07, AC-TST-10; Phase 15 unit 6; P15-4).
+# offers on this host, over the test fixture, against the reviewed goldens
+# for that fixture's digest (PHASE-15 exit gate item 1, R-TEST-07, AC-TST-10;
+# Phase 15 unit 6; made real on the fixture by Phase 16 unit 7b, PHASE-16 exit
+# gate item 8).
 #
-# THE FIXTURE IS ONE NAMED INPUT: COMETGUI_MATRIX_FIXTURE, a directory of
-# *.mzML and one *.fasta.  There is no default, and on a runner there is no
-# fixture: D-006's CI half -- which spectra and FASTA CI may use, under what
-# licence, fetched from where -- is OPEN, and the local fixture under
-# scratch/fixture is NOT the CI fixture (it must never be committed, fetched
-# here or presented as one).
+# What it runs, in the job's own checkout:
+#   1. bash scripts/fixtures/fetch-fixture.sh --dest _build/ci-fixture -- the
+#      two K562 mzML files fetched by SHA-256 from the pinned crux-toolkit
+#      commit and kept as served, and a copy of the committed FASTA
+#      (fixtures/human-k562-subset) beside them; each spectrum file is held to
+#      its pin as served AND, with its carriage returns removed, to the LF pin
+#      every reader searches (the CRLF defence, D-006); the FASTA to the
+#      digest its accession list pins.  Any mismatch, missing file or extra
+#      *.mzML/*.fasta is refused, exit 1, before anything is searched.  It
+#      never fetches the whole proteome.  The directory is under _build/,
+#      which is gitignored; nothing fetched is committed or uploaded.
+#   2. bash scripts/matrix/run-matrix.sh --part pairs --fixture _build/ci-fixture
+#      -- every pair installed from its pinned upstream URL by the product's
+#      Tool Manager and run through the product's workflow; each RUN-PASSED
+#      only against its reviewed golden for the fixture's digest
+#      (cometgui-app/src/test/resources/goldens/, each with its review record).
+#      The fixture is always the one step 1 made: COMETGUI_MATRIX_FIXTURE is
+#      not read, so this job cannot be pointed at any other directory.
 #
-# NOT CONFIGURED (COMETGUI_MATRIX_FIXTURE empty -- on every runner today): this
-# step says so, names what it waits for and what the job would need, and exits
-# 70 through scripts/ci/stub-lib.sh, in its own job.  Exit 70 is the one
-# non-zero status both pipeline rules accept (run-pipeline-locally.sh requires
-# a stub to exit 70; check-workflows.py tells a stub by its reference to
-# stub-lib.sh); a step that exited 0 having searched nothing would be the silent
-# pass this project does not ship.
+# Concurrency, the same on every runner (serial at four cores or fewer by
+# construction, because nothing here chooses by core count): the fetch is
+# serial; Maven runs one test JVM at a time (surefire's default forkCount of
+# 1, reuseForks false; no -T); the pairs run one after another.  Inside each
+# run Comet's num_threads is fixed at 4 by VersionMatrixPairs, so the search's
+# configuration is the same on every host -- on a 2-core runner those four
+# threads share two cores, on a 4-core runner one each; Percolator gets no
+# --num-threads, so it uses its own default (3) on any runner.
 #
-# CONFIGURED (COMETGUI_MATRIX_FIXTURE names a directory): it runs
-#   bash scripts/matrix/run-matrix.sh --part pairs
-# and exits with its status: 0 every pair RUN-PASSED against its reviewed
-# golden for that fixture's digest; 1 red.  A D-006 CI fixture has a different
-# digest from the local one, so its first run is red until goldens for it are
-# added WITH their review records (R-TEST-07) -- by a person, not by this job.
+# A red against a golden is a finding, never a reason to regenerate the
+# golden (R-TEST-07): matrix.py names the row and what differed.
 #
-# A note for the pipeline control: this file references stub-lib.sh, so
-# run-pipeline-locally.sh always classifies it as a stub and expects 70.  Run
-# with COMETGUI_MATRIX_FIXTURE exported, the step is real and the local control
-# reports it as unexpected -- correctly: when D-006 is decided, whoever wires the
-# fixture into the job moves the not-configured branch out (or re-classifies the
-# step) in the same change.
+# Network: the pinned crux-toolkit commit on raw.githubusercontent.com (the
+# spectra), the manifest's download URLs and the GitHub storage hosts they
+# redirect to, and Maven's repository for the build's dependencies.
+# Report: _build/version-matrix/matrix-report.{json,txt}.
+# Exit status: 0 every pair RUN-PASSED against its reviewed golden; 1 red (a
+# refused fixture, a RUN-FAILED row or a derivation problem, each named);
+# 2 misuse or a broken environment; 3 the pair part refused.
 
 set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 
-[ "$#" -eq 0 ] || { printf 'nightly-large-dataset.sh: takes no arguments; the fixture is COMETGUI_MATRIX_FIXTURE\n' >&2; exit 2; }
+[ "$#" -eq 0 ] || { printf 'nightly-large-dataset.sh: takes no arguments\n' >&2; exit 2; }
 
-if [ -z "${COMETGUI_MATRIX_FIXTURE:-}" ]; then
-    exec bash "${SCRIPT_DIR}/stub-lib.sh" \
-        --script "nightly-large-dataset.sh" \
-        --phase  "PHASE-15" \
-        --installed-by "PHASE-01" \
-        --owns   "run the whole Comet -> Percolator workflow for every (Comet, Percolator) pair the product offers, over a real dataset, against version-keyed goldens with R-TEST-07's review rule (scripts/matrix/run-matrix.sh --part pairs)" \
-        --spec   "specification.rst, Version matrix tests and Scientific regression fixtures and oracles; PHASE-15 exit gate item 1" \
-        --waits-for "D-006's CI fixture set (DECISIONS.rst, D-006: that half is OPEN). COMETGUI_MATRIX_FIXTURE is empty, so nothing was searched; the local fixture under scratch/fixture is NOT the CI fixture and no CI job may use it" \
-        --ci-needs "COMETGUI_MATRIX_FIXTURE naming a directory of *.mzML and one *.fasta, fetched by checksum before this step (a few to a few tens of MB: the local fixture's two mzML are 20 MB and its FASTA 14 MB, and each pair run takes about 15 s on 4 threads), under a licence the owner has accepted for CI use, from a host the owner names; then goldens for that fixture's digest under cometgui-app/src/test/resources/goldens/ with their review records" \
-        --meanwhile "COMETGUI_MATRIX_FIXTURE=scratch/fixture bash scripts/matrix/run-matrix.sh -- every pair on this machine, against the local fixture's reviewed goldens" \
-        --completed-by "the owner decides D-006's CI half and the fixture is fetched into the job (configuration: the configured branch of this script is already written)"
-fi
-
-exec bash "${ROOT}/scripts/matrix/run-matrix.sh" --part pairs
+FIXTURE="${ROOT}/_build/ci-fixture"
+bash "${ROOT}/scripts/fixtures/fetch-fixture.sh" --dest "${FIXTURE}"
+exec bash "${ROOT}/scripts/matrix/run-matrix.sh" --part pairs --fixture "${FIXTURE}"

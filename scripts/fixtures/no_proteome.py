@@ -70,11 +70,12 @@ reads:
   ``run_scientific_path.sh``, which is in scope) and ``scripts/spikes/``, which
   no test, gate or job runs -- and three rules below keep it so;
 * this check itself, ``scripts/fixtures/no_proteome.py`` and
-  ``scripts/fixtures/check-no-proteome.sh``;
-* the printed text of a CI stub that exits 70 without doing anything: a
-  ``--waits-for`` or ``--meanwhile`` argument line in a ``scripts/ci/`` step
-  that hands over to ``stub-lib.sh``, and a quoted copy of such a line (the
-  hardening harness injects into one). It reads nothing; unit 7 rewrites it.
+  ``scripts/fixtures/check-no-proteome.sh``.
+
+A CI stub's printed text (its ``--waits-for`` and ``--meanwhile`` lines) is
+code like any other line of its script. It was exempt until Phase 16 unit 7b,
+which rewrote every stub so that none names the old fixture or says ``D-006``
+is open, and removed the exemption.
 
 **What keeps the exempt evidence unrun.** Three scripts in the exempt classes
 read the proteome or the old fixture if run whole. In scope:
@@ -159,9 +160,6 @@ INDIRECT = (
 )
 COMET_PARAMS_USER = "scripts/feasibility/run_scientific_path.sh"
 COMET_PARAMS_REPLACED = re.compile(r"""s\|\^database_name = \.\*\|database_name = \$\{FASTA\}\|""")
-
-STUB_LINE = re.compile(r'^\s*--(waits-for|meanwhile) "')
-STUB_COPY = re.compile(r'^\s*"\s*--(waits-for|meanwhile) \\"')
 
 HASH_COMMENT_SUFFIXES = (
     ".sh", ".py", ".yml", ".yaml", ".toml", ".properties", ".cfg", ".config",
@@ -254,10 +252,7 @@ def scan_file(path, text):
 def _scan_file(path, text):
     found = []
     lines = code_lines(path, text)
-    stub = path.startswith("scripts/ci/") and "stub-lib.sh" in text
     for number, line in enumerate(lines, 1):
-        if (stub and STUB_LINE.match(line)) or STUB_COPY.match(line):
-            continue
         for rule, pattern in (
             ("PROTEOME", PROTEOME),
             ("DIGEST", DIGEST),
@@ -397,9 +392,9 @@ def self_test(root):
         ("10 a Maven POM handing a test the old fixture", "OLD-FIXTURE",
          _append(files, "cometgui-app/pom.xml",
                  "<!-- a comment is a mention -->\n<value>${project.basedir}/../scratch/fixture</value>\n")),
-        ("11 a reader dressed as a stub's text outside a stub", "OLD-FIXTURE",
-         _append(files, "scripts/verify-limelight-gates.sh",
-                 '    --meanwhile "x" ; cp scratch/fixture/k562_3.mzML "${WORK}"\n')),
+        ("11 a CI stub's printed text naming the old fixture (no longer exempt)", "OLD-FIXTURE",
+         _append(files, "scripts/ci/nightly-gui-tests.sh",
+                 '    --meanwhile "COMETGUI_MATRIX_FIXTURE=scratch/fixture bash scripts/matrix/run-matrix.sh"\n')),
         ("12 a harness whose path to scratch/fixture is broken by a quote", "OLD-FIXTURE",
          _append(files, "scripts/verify-pdv-gates.sh",
                  'FX="${ROOT}/scratch"/fixture; ls "${FX}" >/dev/null\n')),

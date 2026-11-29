@@ -8,7 +8,8 @@
 # Real-tool integration tests execute real pinned Comet, Percolator, converter
 # and PDV binaries on small real fixtures.  None of that exists at PHASE-01:
 # the tool registry and installer are PHASE-05, the workflow engine is
-# PHASE-08, and which fixture data may be used is D-006, still open.  A step
+# PHASE-08, and which fixture data may be used was D-006, then open (decided
+# 2026-11-12: scripts/fixtures/fetch-fixture.sh makes the fixture).  A step
 # that quietly exits 0 today would be indistinguishable from one that will
 # quietly exit 0 after those tests exist but stop being run, so this script
 # does not merely print a note -- it asserts the fact it is reporting:
@@ -108,7 +109,8 @@ cat <<'MSG'
     PHASE-05  the tool registry and installer -- there is no pinned Comet,
               Percolator, converter or PDV binary to execute
     PHASE-08  the workflow engine that would drive one
-    D-006     whose spectra and FASTA may be used as a fixture (OPEN)
+    D-006     whose spectra and FASTA may be used as a fixture (open at
+              PHASE-01; decided 2026-11-12)
 
   This step therefore reports honestly that it ran nothing, and asserts that
   fact: it searched every module test source root and found zero files named

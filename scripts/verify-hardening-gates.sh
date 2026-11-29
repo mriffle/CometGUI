@@ -57,8 +57,10 @@
 #       installed by PHASE-15 must say it waits for D-006 or a runner
 #       (stub-lib.sh --waits-for).  No hand list: a step added, removed or
 #       made a stub moves the census.  Ka: --waits-for removed from
-#       nightly-large-dataset.sh -- red naming it.  Kb: nightly-determinism.sh
-#       made a PHASE-15 stub with no --waits-for -- red naming it.
+#       nightly-windows-raw.sh, the one PHASE-15 stub left since Phase 16 unit
+#       7b made nightly-large-dataset.sh real -- red naming it.  Kb:
+#       nightly-determinism.sh made a PHASE-15 stub with no --waits-for -- red
+#       naming it.
 #   1a  item 1, clean: scripts/matrix/run-matrix.sh --part tools --offline --
 #       every offered Linux build installed from upstream into an empty cache
 #       and exercised; GREEN.  Its compiled classes are the bytecode baseline.
@@ -137,8 +139,8 @@
 # NETWORK -- REQUIRED.  The tools part installs every offered Linux build from
 # the URL manifests/tools.json pins (github.com, redirecting to
 # *.githubusercontent.com); the preflight asks each for its headers.  Nothing
-# else is contacted.  No fixture is needed: D-006's CI half is OPEN, and the
-# local fixture is not read.
+# else is contacted.  No spectra are needed: no control here reads the test
+# fixture.
 #
 # EXIT STATUS
 #   0  every control bit
@@ -174,6 +176,7 @@ readonly MATRIX_PY="scripts/matrix/matrix.py"
 readonly DETERMINISM_DATA="scripts/matrix/determinism-data.json"
 readonly QUARANTINE="scripts/ci/quarantine.toml"
 readonly LARGE_DATASET="scripts/ci/nightly-large-dataset.sh"
+readonly WINDOWS_RAW="scripts/ci/nightly-windows-raw.sh"
 readonly NIGHTLY_DETERMINISM="scripts/ci/nightly-determinism.sh"
 
 # The one release-critical test 6b registers, and why it is one (the
@@ -744,17 +747,17 @@ control_K() {
     census "${log}"
     grade_green "K  the census of every workflow's steps" "${RUN_RC}" "${log}" \
         "census: OK -- every stub exits 70 and every PHASE-15 stub waits for D-006 or a runner" \
-        "STUB   ${LARGE_DATASET}" "REAL   ${NIGHTLY_DETERMINISM}" || true
+        "STUB   ${WINDOWS_RAW}" "REAL   ${LARGE_DATASET}" "REAL   ${NIGHTLY_DETERMINISM}" || true
     sed -n 's/^census: \([0-9].*\)$/         \1/p' "${log}"
 
-    inject "Ka --waits-for removed from a PHASE-15 stub" tree "${LARGE_DATASET}" \
-        "        --waits-for \"D-006's CI fixture set (DECISIONS.rst, D-006: that half is OPEN). COMETGUI_MATRIX_FIXTURE is empty, so nothing was searched; the local fixture under scratch/fixture is NOT the CI fixture and no CI job may use it\" \\
+    inject "Ka --waits-for removed from a PHASE-15 stub" tree "${WINDOWS_RAW}" \
+        "    --waits-for \"the smoke test through the product on a Windows runner (Phase 16 unit 11): the product probing Comet's THERMO_RAW_WINDOWS -- Comet reads Thermo RAW only on Windows, with CometWrapper.dll and the ThermoFisher.* companions beside it -- and searching D-019's ph050213_18.raw against a reviewed golden taken from a runner; only unit 1's bare-tools trial has run there, and there is no Windows machine in this environment\" \\
 " ""
     log="${LOGS}/Ka-census.log"
     census "${log}"
     grade_red "Ka a PHASE-15 stub that waits for nothing" "${RUN_RC}" 1 "${log}" \
-        "census: RED -- ${LARGE_DATASET} is a PHASE-15 stub" "does not say it waits for D-006 or a runner" || true
-    restore tree "${LARGE_DATASET}"
+        "census: RED -- ${WINDOWS_RAW} is a PHASE-15 stub" "does not say it waits for D-006 or a runner" || true
+    restore tree "${WINDOWS_RAW}"
 
     inject "Kb a real Phase-15 step made a stub" tree "${NIGHTLY_DETERMINISM}" \
         "[ \"\$#\" -eq 0 ] || { printf 'nightly-determinism.sh: takes no arguments\\n' >&2; exit 2; }" \

@@ -48,8 +48,9 @@
 # where CometGUI publishes is a person's decision, not a job's), so on GitHub a
 # configured URL without a key FAILS here, saying that -- allowing exactly one
 # credential into the nightly workflow is an owner decision, not an agent's.
-# The XML, on a runner, is a conversion of a search of D-006's CI fixture,
-# which is OPEN; the local fixture must not be presented as it.
+# The XML, on a runner, is a conversion of a search of the test fixture
+# (D-006, decided 2026-11-12), which a runner fetches with
+# scripts/fixtures/fetch-fixture.sh; nothing in this script makes it.
 #
 # THERE IS NO DEFAULT.  No URL, host, project or key is written anywhere in
 # this repository; an empty variable is "not configured".
@@ -80,7 +81,7 @@ if [ -z "${COMETGUI_LIMELIGHT_SANDBOX_URL:-}" ]; then
         --spec   "DECISIONS.rst, D-007 (a nightly sandbox run is provisioned for but not configured)" \
         --waits-for "NOT CONFIGURED: COMETGUI_LIMELIGHT_SANDBOX_URL is empty. D-007: no Limelight sandbox instance has been named, and naming one is the project owner's decision, not an agent's. No default exists; this step uploads nothing." \
         --waits-for "a submit key for that sandbox: check-workflows.py forbids any secrets. reference in a workflow (D-008), so passing one into this job is itself an owner decision" \
-        --ci-needs "repository variables COMETGUI_LIMELIGHT_SANDBOX_URL (https://) and COMETGUI_LIMELIGHT_SANDBOX_PROJECT, which nightly.yml already passes in; COMETGUI_LIMELIGHT_SANDBOX_KEY_FILE; COMETGUI_LIMELIGHT_SANDBOX_XML -- on a runner, a conversion of D-006's CI fixture (OPEN), never the local fixture" \
+        --ci-needs "repository variables COMETGUI_LIMELIGHT_SANDBOX_URL (https://) and COMETGUI_LIMELIGHT_SANDBOX_PROJECT, which nightly.yml already passes in; COMETGUI_LIMELIGHT_SANDBOX_KEY_FILE; COMETGUI_LIMELIGHT_SANDBOX_XML -- on a runner, a conversion of a search of the test fixture, which scripts/fixtures/fetch-fixture.sh fetches by checksum" \
         --meanwhile "every automated upload goes to the D-007 local fake on loopback: LimelightUploadClientTest, LimelightSandboxUploadTest#theSamePathAgainstTheFake (this slot's own upload call), and step 27 of both tiers' canonical scenario (bash scripts/verify-e2e-gates.sh)" \
         --completed-by "the owner names a sandbox and supplies its URL, project and key (configuration, not code: the configured branch of this script is already written)"
 fi
@@ -103,7 +104,7 @@ key_file="${COMETGUI_LIMELIGHT_SANDBOX_KEY_FILE:-}"
 [ -s "${key_file}" ] || die "COMETGUI_LIMELIGHT_SANDBOX_KEY_FILE names no readable, non-empty file"
 xml="${COMETGUI_LIMELIGHT_SANDBOX_XML:-}"
 [ -n "${xml}" ] \
-    || die "COMETGUI_LIMELIGHT_SANDBOX_XML is not set: the slot needs a Limelight XML file to upload. On a runner that is a conversion of a search of D-006's CI fixture, whose half of D-006 is OPEN; the local fixture must not be presented as it"
+    || die "COMETGUI_LIMELIGHT_SANDBOX_XML is not set: the slot needs a Limelight XML file to upload. On a runner that is a conversion of a search of the test fixture (scripts/fixtures/fetch-fixture.sh fetches it); this script makes none"
 [ -s "${xml}" ] || die "COMETGUI_LIMELIGHT_SANDBOX_XML names no readable, non-empty file: ${xml}"
 case "${xml}" in /*) ;; *) xml="${PWD}/${xml}" ;; esac
 case "${key_file}" in /*) ;; *) key_file="${PWD}/${key_file}" ;; esac
