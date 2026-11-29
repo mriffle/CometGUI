@@ -337,6 +337,20 @@ nothing unpinned fetched. Units 8 to 16 go on after 7c round 2. **7c round
 copied in verbatim, checked by program; condition 5's runner green is the
 ``pr-pipeline-1`` run, pushed by me).
 
+**7c round 2, first pause** (2026-11-29): ``fb90599`` committed (the
+normalizer ``Phase00Normalizer``, its self-test, the 14 pins, the step);
+35 of 35 classes green here, 32 of 35 in a scratch-less sandbox. Two
+questions, answered by me: **(1)** two size pins of ``limelight.xml``
+(``11_239_398L``, ``LimelightXmlJudgeTest`` and
+``LimelightUploadClientTest``) carry the checkout root's length -- **my
+reading of the owner's answer**: they are a pin of one of the 14 files, so
+the constant becomes the normalized file's byte length (same normalizer),
+and where the product reports a size the test asserts it equals the actual
+file's; both in the review record, each shown red. **For tier 1 to read.**
+**(2)** ``FakeLimelightServerTest`` needs the upload-spike importer jar
+(gitignored): not fetched, by tier 1's ruling; the pull-request run
+measures it.
+
 **The eighth orchestrator** was dispatched by tier 1 on 2026-11-29 at
 ``3b8a994``. What I found, checked myself: ``git status`` clean on
 ``main`` at ``3b8a994``; no Maven, Java, ``build.sh`` or verify process;
