@@ -194,6 +194,13 @@ P16-13 -- the two-core red in a failed run's record is unit 4f, next
    unit of its own, before 5c, because it may be the engine's record and
    not the test.
 
+P16-14 -- an ``Error`` thrown by a step is unit 6b (seventh orchestrator, 2026-11-29)
+   Found by unit 6's agent and confirmed by reading ``RunExecution.java``:
+   the engine catches no ``Error``, so a run whose step throws one never
+   ends. It is a product defect in no residue list and outside ``D-016``
+   and ``D-017``, so it is a unit of its own, after 6, before 7, because
+   later units run the engine on runners. Tier 1 is asked to confirm it.
+
 **How 4d is briefed, beyond its row and P16-12** (``scratch/p16/orch/briefs/u4d.txt``):
 the PIN's ranks and the pepXML's ``hit_rank`` differ (the dropped row is
 PIN rank 3, the pepXML's 1 and 2 tie), so the row-to-hit correspondence is
@@ -246,7 +253,7 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-28, seventh orchestrator)
+Current state -- a checkpoint kept true (last written 2026-11-29, seventh orchestrator)
 =======================================================================================
 
 **The seventh orchestrator** was dispatched by tier 1 on 2026-11-28 at
@@ -270,7 +277,23 @@ red on a planted dead link. Unit 6's one ``--only tests`` run is recorded
 as the proof of 5e's preflight change.
 
 **Unit 6 dispatched** (2026-11-28 19:45) from
-``scratch/p16/orch/briefs/u6.txt``, one fresh agent.
+``scratch/p16/orch/briefs/u6.txt``, one fresh agent. **Unit 6 PARTIAL**
+(2026-11-29): ``D-017`` accepted by me at ``9d0fb50`` (with ``03ef29d``);
+``D-016`` option B measured at about 105 minutes added to the build, seven
+times the bound, so nothing of it is committed and it is with tier 1
+(*Blockers escalated*, the seventh orchestrator). A defect found on the
+way, a step's ``Error`` hanging the run, is placed as **unit 6b**
+(P16-14), for tier 1 to confirm. Unit 7's brief is drafted
+(``scratch/p16/orch/briefs/u7.txt``; it carries every placement for unit
+7 named in this log).
+
+**STOPPED on that question** (2026-11-29 00:35): nothing running,
+nothing uncommitted, no injection in place, nothing pushed, the 88
+Percolator probe directories the PIT run left in ``/tmp`` counted and
+removed. **A successor's first job:** on tier 1's answer to ``D-016``,
+either the measurement it asks for (option B1, a unit of its own) or
+nothing; then 6b if confirmed, then 7 from its brief (read it against
+unit 7's row first), 8 to 16.
 
 
 **The sixth orchestrator** was dispatched by tier 1 on 2026-11-28 at
@@ -934,7 +957,18 @@ Work units
        package at 80%; workflow and results held to 90/85, the raised gate
        shown red; ``--only tests`` once.
      - ``R-TEST-02``; ``AC-TST-02``, ``AC-TST-03``
-     - not started (paused after unit 2)
+     - **PARTIAL 2026-11-28.** ``D-017`` accepted at ``9d0fb50`` (with
+       ``03ef29d``); ``D-016`` measured at about 105 minutes added, at its
+       hard stop, with tier 1. See *Unit 6* below.
+   * - 6b
+     - **A step that throws an** ``Error`` **hangs the run** (found at
+       unit 6; P16-14). ``RunExecution.work`` catches no ``Error``, so the
+       step stays RUNNING and the run never ends. An ``Error`` from a
+       step's ``validate`` or ``execute`` fails that step and ends the run
+       as a failure, recorded as any failure is; a test red on the old
+       code; the ``workflow``, ``provenanceui`` and ``e2e`` controls.
+     - ``R-PROC-*``, ``R-PROV-01``; found by unit 6
+     - not started; placement for tier 1 to confirm
    * - 7
      - **The fixture in CI.** The nightly jobs that named ``D-006`` fetch the
        spectra by checksum on the runner and run against the reviewed
@@ -2900,6 +2934,133 @@ control adds about 2 s to ``verify-all-gates.sh``.
 
 **Accepted 2026-11-28 at** ``37e78e8``. **Unit 5 (5a to 5e) is accepted.**
 
+Unit 6 -- ``D-017`` A accepted; ``D-016`` B at its hard stop (PARTIAL, 2026-11-28)
+-------------------------------------------------------------------------------------
+
+One fresh agent, one round, brief ``scratch/p16/orch/briefs/u6.txt`` (copy
+in ``_build/p16-orch/briefs/``); report ``_build/p16u6/REPORT.txt``.
+Commits ``03ef29d`` (a tools test) and ``9d0fb50`` (``D-017``). Nothing
+of ``D-016`` is committed. Nothing rejected.
+
+**D-017, option A -- what landed.** Before, neither module had a
+threshold: ``coverage-check-core`` was skipped in both
+(``cometgui.coverage.core.skip`` defaults to true); measured at
+``0147829``: workflow lines 7008/7199 (97.35%), branches 2118/2241
+(94.51%); results lines 1875/1911 (98.12%), branches 746/782 (95.40%).
+Both modules now set the switch to ``false``, so the parent's one
+``coverage-check-core`` rule (bundle, 0.90 line, 0.85 branch) applies; no
+number copied. ``build.sh``'s ``COVERAGE_GATED_PREFIXES`` gains
+``org/cometgui/results`` and ``org/cometgui/workflow``, so the evidence
+census reports OFF if either switch goes. ``verify-test-gates.sh`` gains
+control 9 (12 assertions): per module, an untested class sized from
+control C's own ``jacoco.xml`` to about 0.875 of the lines must fail
+naming the bundle, the counter and the ratio; the same tree must pass with
+the old switch (skip printed in that module's own section); the census
+must say OFF with the switch removed; the clean tree must pass with "All
+coverage checks have been met." in that module's section. The ``tests``
+floor goes 68 to 80. ``testing.rst`` says so. No test was needed: both
+modules were above the bar. Population: every compiled class in
+``jacoco.xml`` (workflow 235/235, results 81/81).
+
+**The tools test** (``03ef29d``): ``PepXmlSearchHitReaderRealFileTest.handChecked``
+(unit 5c's pins) compared Comet's recorded paths with the sandbox's
+``scratch/``, a symbolic link to the working tree's, so control C would
+have been red (1185 run, 1 failure, in the agent's sandbox). The
+expectation follows ``scratch/`` to its real path; in the working tree the
+asserted strings are byte-identical. I read the diff: no value changed,
+only how the expected root is found.
+
+**D-016, option B -- the hard stop.** The agent's class list (19 classes:
+7 command builders, 12 stage-invalidation classes besides
+``workflow.state.*``, with near misses and why) is in its report. I checked
+it against ``R-TEST-02``: it names the command builders and the
+stage-invalidation rules the requirement lists, and leaves out the engine's
+plumbing, launchers and records; nothing was narrowed for cost. **The
+measurement, before any POM was touched:** PIT over exactly those classes,
+``-pl cometgui-workflow -am``, 16 threads (``build.sh``'s figure here),
+rc 0, **6750 s**: coverage analysis 7 min 31 s, mutation analysis **1 h 44
+min 52 s** (``_build/p16u6/pit16.log``, ``pit16.exit``; I read the log's
+own totals). Added to the build on this host: **about 105 minutes**, seven
+times the bound. Serial (a 4-thread runner): computed from sampled minion
+counts, at least about 2 h 40 min; not measured. The cost is mutants that
+time out under the real-binary tests (106 minions killed for time: steps
+85, engine 16). Scores had it been graded: 520 of 523 detected (engine
+41/41, limelight 137/140, pdv 39/39, steps 303/303); the three undetected
+are ``LimelightConversions`` (two NO_COVERAGE, one SURVIVED, looks
+equivalent). By the brief, nothing of ``D-016`` is adopted and it goes to
+tier 1 (*Blockers escalated*, the seventh orchestrator).
+
+**What I ran and saw myself** (load 1-12 on 64 cores):
+
+* The diff of both commits: the two POM switches, the census prefixes,
+  control 9 (sizing from C's report, the four assertions per module, the
+  POM switch removed and restored in the sandbox only), the floor and its
+  history comment, ``testing.rst``. No threshold, exclusion or rule
+  loosened; ``scripts/ci/`` untouched.
+* **My own injection, on the counter control 9 does not drive**
+  (recorded first; ``sha256sum -c`` OK restored): a ``static final
+  boolean`` in ``results.parser.QValue`` of 125 always-false ``||``
+  conditions, spotless-formatted -- every line covered, half the new
+  branches missed. ``mvn -o -B -pl cometgui-results -am verify``: 1312
+  tests, 0 failures, then **BUILD FAILURE**: "Rule violated for bundle
+  cometgui-results: branches covered ratio is 0.84, but expected minimum
+  is 0.85" (``_build/p16-orch/s6-inj.log``). So the raised gate bites on
+  branches too, not only on the line ratio control 9 drives.
+* **Unit 5e's preflight, the red half** the agent did not show: with
+  ``scratch/fixture-ci/..._K562_4.mzML`` moved aside,
+  ``verify-test-gates.sh --preflight`` exit 1, "FATAL:
+  scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_4.mzML does not exist"
+  with the reason and the fetch script; restored (``sha256sum -c`` OK),
+  exit 0, "every precondition holds".
+* ``mvn -o -B -pl cometgui-results,cometgui-workflow -am verify`` on the
+  clean tree: rc 0, BUILD SUCCESS, 1111 s; Surefire domain 1239/0/0,
+  provenance 709/0/2, process 286/0/0, results 1312/0/0, tools 1185/0/1,
+  params-comet 2123/0/0, params-percolator 68/0/0, workflow 1074/0/0 --
+  equal to the agent's; ``coverage-check-core`` in both modules "All
+  coverage checks have been met." (65 and 219 classes analysed).
+* **The one** ``--only tests`` **run** is the agent's, as tier 1's ruling
+  frames it (``_build/p16u6/gates.log``, ``gates.exit`` rc 0, 5670 s, run
+  with docs, flakiness, quality and hardening after ``9d0fb50``). I read
+  the run's own output, not the report: "80 assertion(s) passed, 0
+  failed, in 5620 seconds"; control C "10533 [tests] in 671 report(s)";
+  control 9's twelve PASS lines with the two ratios (0.87) and the two OFF
+  census lines; hardening 35, quality 42, flakiness 44, docs 1. It is
+  also **the proof of unit 5e's preflight change**: the preflight passed
+  with both spectrum files present and control C's real-binary tests read
+  them through the sandbox's ``scratch`` link. I did not run ``--only
+  tests`` a second time (build economy; nothing it reads changed after
+  that run).
+* ``--only hardening`` alone on a quiet tree: **35 controls, PASS**, 595 s;
+  then ``--only quality,flakiness,docs,traceability``: 4 passed, 0 failed
+  (quality 42, flakiness 44, docs 1, traceability 8), 142 s.
+* ``/tmp/cometgui-percolator-probe-*``: 0 before the agent's PIT run, 88
+  after, all created during it (PIT kills timed-out minions mid-probe);
+  none from the reactor verify. Removed by me after counting. A PIT run
+  over the workflow tests brings the leak back; recorded for whoever
+  implements ``D-016``.
+
+**Test time:** none added to the reactor; control 9 adds about 47 s to
+``--only tests``; nothing added to ``build.sh``'s gates stage.
+
+**Found, and placed by me:**
+
+* **A step that throws an** ``Error`` **hangs the run** (unit 3b's note,
+  confirmed by reading): ``RunExecution.work`` (``RunExecution.java:266``)
+  catches ``StepFailedException``, ``IOException`` and
+  ``RuntimeException``; an ``Error`` from a step's ``validate`` or
+  ``execute`` escapes the pool worker, ``conclude()`` never runs, the step
+  stays RUNNING and the run never ends. A product defect in no residue
+  list -- **unit 6b**, a unit of its own (P16-14), for tier 1 to confirm.
+* ``testing.rst`` still says, truly, that the workflow engine and steps
+  are not mutation-tested; it changes with whatever ``D-016`` becomes.
+
+**For tier 1 to record:** ``D-017`` implemented at ``9d0fb50``
+(``AC-TST-02`` for the two modules); ``D-016`` measured at about 105 min
+on this host.
+
+**PARTIAL 2026-11-28:** ``D-017`` **accepted at** ``9d0fb50`` (with
+``03ef29d``); ``D-016`` **waits for tier 1**.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -3167,3 +3328,55 @@ next unit; none is answered here.
 #. **The** ``pipeline`` **control** now takes 24 to 37 minutes, most of it
    the documentation link check waiting out GitHub's rate limit (not a
    failure).
+
+
+Escalated by the seventh orchestrator, 2026-11-29. **The phase is stopped
+on item 1** (the brief, obligation 3: above about fifteen minutes, stop
+that unit and escalate with the figure before adopting it).
+
+#. **``D-016`` option B costs about 105 minutes, not 15.** PIT over the
+   19 command-builder and stage-invalidation classes of
+   ``org.cometgui.workflow`` (listed in *Unit 6*; checked against
+   ``R-TEST-02`` and not narrowed) ran 1 h 52 min 24 s at the build's 16
+   threads on this host: 7 min 31 s of coverage analysis, which the build
+   already pays for ``workflow.state``, and 1 h 44 min 52 s of mutation
+   analysis, which it would add. On a 4-thread runner, at least about
+   2 h 40 min (computed from sampled minion counts, not measured). Almost
+   all of it is mutants that time out under the real-binary workflow tests
+   (106 minions killed for time). Had it been graded, every package would
+   pass (520 of 523 detected). ``D-016``'s own words: "if it turns out to
+   be large, that is reported to the owner rather than absorbed." Nothing
+   of it is committed. The options I see, for tier 1 and the owner:
+
+   * **B1 -- measure a narrower test set first.** The same 19 targets, with
+     PIT's ``targetTests`` limited to the workflow module's tests that run
+     no real tool (the real-binary classes are where the time-outs are).
+     Fewer tests can only lower the score, so this is not a weakening: a
+     package that falls below 80% gets tests. One unit measures it; adopted
+     only if under the bound. Cost: one unit, about two hours of this
+     host's PIT time.
+   * **B2 -- adopt as measured**, about 105 minutes more per full build
+     here and hours on a runner. Against the owner's build-economy rule.
+   * **C -- leave it out for this release** and record ``R-TEST-02`` as
+     met only in part for the workflow module, as ``D-016``'s option C
+     reads.
+
+   **My recommendation: B1**, because it may meet the owner's decision
+   within the bound and costs one measurement; if it does not, C.
+   ``testing.rst`` keeps saying, truly, that the engine and steps are not
+   mutation-tested until this is answered.
+#. **A step that throws an** ``Error`` **hangs the run** (found by unit
+   6's agent, confirmed by me in ``RunExecution.java``, the catch at line
+   266; unit 3b saw its symptom). A product defect in no residue list. I
+   place it as **unit 6b** (P16-14): an ``Error`` from a step fails that
+   step and ends the run as a failure, with a test red on the old code and
+   the ``workflow``, ``provenanceui`` and ``e2e`` controls. It does not
+   depend on item 1. **Tier 1: confirm the placement**, or say it waits.
+#. **For tier 1 to record:** ``D-017`` is implemented at ``9d0fb50``
+   (``AC-TST-02`` for the two modules); the raised gate was seen red on
+   both counters (control 9 on lines; my injection on branches).
+
+Nothing else blocks: units 7 to 16 do not depend on item 1, but by my
+instructions a question for tier 1 stops me. If tier 1 says to go on while
+the owner decides, the next unit is 6b, then 7 (its brief is drafted, in
+``scratch/p16/orch/briefs/u7.txt``).

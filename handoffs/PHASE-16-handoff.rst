@@ -24,12 +24,17 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-28 19:45, the seventh orchestrator, running.**
-   Unit 6 (``D-016`` B, ``D-017`` A) is in progress with one agent, brief
-   ``scratch/p16/orch/briefs/u6.txt``; it is **not accepted**. A successor
-   checks ``git log`` since ``d7f9e3b``, ``_build/p16u6/`` (report, exit
-   files, ``INJECTION-IN-PROGRESS.txt``) and ``ps`` before anything else,
-   then reads the work log's *Current state*.
+   **True now -- 2026-11-29 00:35, the seventh orchestrator, STOPPED on a
+   question for tier 1.** Unit 6 is **PARTIAL**: ``D-017`` accepted at
+   ``9d0fb50`` (workflow and results held to 90/85, shown red on lines and
+   on branches); ``D-016`` option B measured at about 105 minutes added to
+   the build (bound: 15), so nothing of it is committed and it waits for
+   tier 1 (work log, *Blockers escalated*, the seventh orchestrator). A
+   defect found, a step's ``Error`` hanging the run, is placed as unit 6b
+   (P16-14) for tier 1 to confirm. Nothing running, nothing uncommitted,
+   no injection in place, nothing pushed. Next: tier 1's answer, then 6b,
+   then 7 (brief drafted, ``scratch/p16/orch/briefs/u7.txt``), 8 to 16.
+   Read the work log's *Current state*.
 
    **Earlier -- 2026-11-28 19:40, the sixth orchestrator, STOPPED at a
    unit boundary** (its context long after two units). Accepted by it:
