@@ -249,9 +249,33 @@ final class RunExecution implements EventRecorder {
         return true;
     }
 
+    /**
+     * Runs one step's validation and work on a worker thread and concludes it, however the action
+     * ended.
+     *
+     * <p>An {@link Error} from the action -- an {@code AssertionError}, a {@code
+     * StackOverflowError}, a {@code NoClassDefFoundError}, an {@code OutOfMemoryError} -- fails the
+     * step exactly as an exception would: the step is concluded, so its files are hashed and
+     * recorded ({@code partial} for its outputs, {@code R-PROV-01}), it ends {@code FAILED} (or
+     * {@code CANCELLED} if the run was cancelling), and the run finishes. Without this the Error
+     * left the worker before {@link #conclude}, the step stayed {@code RUNNING} and the run never
+     * ended. The step's failure message says, in plain words, that it failed with an unexpected
+     * error and names the error's type and message, in the run's result, the event log and the
+     * window.
+     *
+     * <p>The Error is then <strong>rethrown</strong>, not absorbed: it ends this worker thread and
+     * reaches the thread's uncaught-exception handler with its stack trace, as it would anywhere
+     * else in the JVM, so a JVM-fatal condition is reported where such conditions are, after the
+     * run's record says what it did to the run. The pool replaces the worker for the next step. If
+     * concluding the step itself fails under that condition -- the memory exhausted again -- that
+     * second failure propagates to the handler instead, as any failure of {@link #conclude} does,
+     * and the run may then not finish: the engine does not try to outlive a JVM that cannot
+     * allocate.
+     */
     private void work(EngineStep step, StepAction action, StepContext context, RerunPreview rerun) {
         boolean succeeded = false;
         String message = null;
+        Error unexpected = null;
         try {
             boolean proceed = true;
             if (action.validates()) {
@@ -274,8 +298,14 @@ final class RunExecution implements EventRecorder {
             // record would be lost to an interrupt nobody outside the action asked for.
             Thread.interrupted();
             message = step.id() + " was interrupted";
+        } catch (Error error) {
+            unexpected = error;
+            message = step.id() + " failed with an unexpected error: " + error;
         }
         conclude(step, context, succeeded, message, rerun);
+        if (unexpected != null) {
+            throw unexpected;
+        }
     }
 
     /**
