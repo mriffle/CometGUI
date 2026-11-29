@@ -292,7 +292,7 @@ first), 8 to 16, each placement carried into its unit's brief, and every
 brief naming ``handoffs/PHASE-16-BRIEF.rst`` and the section it cites by
 full title, or copying its conditions in (6b's lesson).
 
-**6 round 2 dispatched** (2026-11-29 03:35) from
+**6 round 2 dispatched** (2026-11-29, about 03:30) from
 ``scratch/p16/orch/briefs/u6-2.txt`` (copy in ``_build/p16-orch/briefs/``),
 brought up to date by me: tier 1's six conditions copied in verbatim from
 the brief's section *The owner's answer and tier 1's rulings --
@@ -300,6 +300,18 @@ the brief's section *The owner's answer and tier 1's rulings --
 stated (``nproc``/2, cap 16, floor 4: 16 threads here, 4 under
 ``taskset -c 0-3``); if the 16-thread run is already over the bound the
 agent stops and reports, with no computed figure for the taskset case.
+
+**Unit 7 split into 7a, 7b, 7c** (P16-15) before dispatch; the three
+briefs are in ``scratch/p16/orch/briefs/`` (copies in
+``_build/p16-orch/briefs/``), the 2026-11-28 draft kept as
+``u7.2026-11-28.txt``.
+
+**6 round 2 STOPPED on condition 5** (2026-11-29 05:35): about 80
+minutes added at 16 threads (1 h 38 min 40 s against 18 min 41 s); every
+package at or above 80%, but the fast set leaves the cached index's
+checksum check uncovered. Nothing committed. Checked by me (*Unit 6,
+round 2*); the figures are with tier 1 (*Blockers escalated*, the eighth
+orchestrator). **Next: 7a**, from ``scratch/p16/orch/briefs/u7a.txt``.
 
 
 **The seventh orchestrator** was dispatched by tier 1 on 2026-11-28 at
@@ -1043,7 +1055,10 @@ Work units
      - ``R-TEST-02``; ``AC-TST-02``, ``AC-TST-03``
      - **PARTIAL 2026-11-28.** ``D-017`` accepted at ``9d0fb50`` (with
        ``03ef29d``); ``D-016`` measured at about 105 minutes added, at its
-       hard stop, with tier 1. See *Unit 6* below.
+       hard stop, with tier 1. See *Unit 6* below. **Round 2, 2026-11-29**: the fast
+       tests only, about 80 minutes added, every package at or above 80%
+       but the cached-index checksum check left uncovered; stopped on
+       condition 5, nothing committed, with tier 1. See *Unit 6, round 2*.
    * - 6b
      - **A step that throws an** ``Error`` **hangs the run** (found at
        unit 6; P16-14). ``RunExecution.work`` catches no ``Error``, so the
@@ -3214,6 +3229,74 @@ this message, as for the engine's other failure messages -- left as it is
 
 **Accepted 2026-11-29 at** ``b13f890``.
 
+Unit 6, round 2 -- ``D-016`` B with the fast tests: stopped on condition 5 (2026-11-29)
+---------------------------------------------------------------------------------------
+
+One fresh agent, one round, brief ``scratch/p16/orch/briefs/u6-2.txt``
+(copy in ``_build/p16-orch/briefs/``), tier 1's six conditions copied in
+verbatim; report ``_build/p16u6r2/REPORT.txt``. **No commit**: nothing of
+PIT is adopted, by condition 5. Nothing rejected.
+
+**The fast set, found by measurement.** A census of every
+``cometgui-workflow`` test, one JVM per class, JFR recording
+``jdk.ProcessStart``: 1079 tests, 0 failures. Real Comet, Percolator and
+the converter are started only by classes that stage a pinned artefact
+(``RealComet.stageComet``, ``RealPercolator.stage3071``, ``wrapper309``,
+``probe``); no workflow test starts a real PDV; every other process is a
+stand-in. Left out of PIT: 19 classes, all in ``workflow.steps`` -- the 18
+``Real*Test`` classes and ``SealFailureRunTest`` (82 tests, 336 s of 537 s
+of test time). Kept: 88 classes. The measurement used
+``-DexcludedTestClasses`` on the command line; the committed mechanism (a
+``real-tool`` tag with a guard in the staging helpers) was designed, not
+built.
+
+**The measurement** (16 threads, ``build.sh``'s rule on 64 cores; minions'
+``java.io.tmpdir`` under ``_build/p16u6r2/``): rc 0, 5925 s; PIT's own
+totals: coverage 6 min 3 s, mutation analysis 1 h 32 min 36 s, **total 1 h
+38 min 40 s**; 765 mutations, 739 detected, 1082 tests run. Load about 2,
+then 18-20 in the 16-way phase. The build's workflow PIT today
+(``workflow.state`` only, every test) took 18 min 41 s in the last full
+build's log (``_build/pitest.log``, 2026-11-07, lines 1911-1925). **Added:
+about 80 minutes** (round 1: about 105). The ``taskset -c 0-3`` run was not
+started, by the brief (the 16-thread run already over the bound); no figure
+is given for it. 84 mutants timed out (steps 72, engine 11, pdv 1; round 1
+106): the stand-in and child-JVM tests still run a whole workflow per
+mutant.
+
+**Grades, per package (TIMED_OUT detected):** engine 41/41 (100%),
+limelight 135/140 (96.4%; round 1 97.9%), pdv 39/39, steps 282/303 (93.1%;
+round 1 100%), state 242/242. Every package at or above 80%; the time alone
+is the stop. **A forbidden kind is uncovered by the fast set:** 21 steps
+mutants are NO_COVERAGE, 18 of them in ``SearchSteps$BuildIndex``, among
+them "removed call to ``verifyReusable``" (line 104) and the negated
+conditionals at line 154 -- the SHA-256 and size check of a cached Comet
+index, ``R-TEST-02``'s "disable checksum verification". Only the real-binary
+tests reach it (round 1 detected all 21). So the fast set, as measured,
+could not be adopted even within the time. Limelight's five undetected:
+``failed:690`` and ``refused:1493`` NO_COVERAGE under any set;
+``pepXmls:1274`` and ``withoutRepeats:933`` survive, equivalent;
+``run:551`` (``Map::clear`` removed) survives, a provenance-record mutant,
+not a forbidden kind, not obviously equivalent (round 1: TIMED_OUT).
+
+**What I checked myself** (load 0.5-4): the agent's command
+(``measure.sh``) and its exclusion list (19 classes, each with ``$*``);
+``pit16.exit`` (rc 0, 5925 s) and PIT's own totals in ``pit16.log``; the
+per-package counts recomputed by me from ``mutations.xml`` (dated 05:31,
+this run) -- identical to the table above; the three ``BuildIndex``
+NO_COVERAGE mutants at lines 104 and 154 by name, and the code at
+``SearchSteps.java`` 150-156 (the rehash and size comparison); the
+baseline in ``_build/pitest.log``. ``git status`` empty; no Maven or Java
+process; ``/tmp/cometgui-*-probe-*`` 0 before and after (the tmpdir
+setting worked); 84 ``junit-*`` directories in the minions' tmpdir,
+counted and removed by me. I moved the run's ``pit-reports`` out of
+``cometgui-workflow/target/`` to ``_build/p16u6r2/pit-reports-pit16`` so no
+later grading reads it.
+
+**Stopped on condition 5.** Nothing of ``D-016`` is in the tree;
+``testing.rst`` still says, truly, that the engine and steps are not
+mutation-tested. The figures are with tier 1 (*Blockers escalated*, the
+eighth orchestrator). By tier 1's instruction unit 7 goes on.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -3533,3 +3616,31 @@ Nothing else blocks: units 7 to 16 do not depend on item 1, but by my
 instructions a question for tier 1 stops me. If tier 1 says to go on while
 the owner decides, the next unit is 6b, then 7 (its brief is drafted, in
 ``scratch/p16/orch/briefs/u7.txt``).
+
+Escalated by the eighth orchestrator, 2026-11-29. **Not blocking**: by
+tier 1's instruction unit 7 (as 7a) goes on while the owner decides.
+
+#. **``D-016`` B with the fast tests costs about 80 minutes, not 15**
+   (*Unit 6, round 2*). PIT over ``workflow.state`` and the 19 classes,
+   with the 19 test classes that start a real tool left out, took 1 h 38
+   min 40 s at 16 threads on this host, against 18 min 41 s for the
+   module's PIT in the build today. Round 1 with every test: about 105
+   minutes added. The ``taskset -c 0-3`` run was not made (the first was
+   already over); no figure for it. Every package graded at or above 80%
+   (engine 100, limelight 96.4, pdv 100, steps 93.1, state 100) -- **but
+   the fast set leaves the cached Comet index's checksum-and-size check**
+   (``SearchSteps$BuildIndex.verifyReusable``) **with no covering test**,
+   a mutant of a kind ``R-TEST-02`` forbids to survive; only the
+   real-binary tests reach it. So it could not be adopted as measured even
+   if it were fast. Nothing of PIT is committed. The cost is mutants that
+   time out (84) under the tests that run a whole stand-in workflow.
+   No third configuration was tried. What I see for tier 1 and the owner,
+   plainly: **C** -- leave the workflow module's command builders and
+   stage invalidation out of mutation testing for this release and record
+   ``R-TEST-02`` as met only in part (``D-016``'s option C), with the two
+   measurements as the reason; or accept a slower build (about 80 to 105
+   minutes more per full build here, more on a runner). A further
+   configuration (a lower timeout factor, fewer targets) would be a third
+   one, which needs the owner. **My recommendation: C**, because both
+   measured options cost five to seven times the bound and the faster one
+   also drops a checksum check out of view.
