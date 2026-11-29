@@ -1805,6 +1805,13 @@ counts: 6,638 PIN rows (3,903 target, 2,735 decoy), 1,117 PSMs and 666 of
   the output directory, the Percolator XML in those paths, and the Limelight
   XML in its ``conversion_date`` and those paths. A remade directory
   therefore matches the pins of the tables and not of the XML files.
+  *Measured again 2026-11-29 (unit 7c), in another checkout:* there
+  ``comet/comet.params`` differs too, because the script writes the FASTA's
+  absolute path into its ``database_name``, and so does every file that
+  carries the parameter file (the Limelight XML holds it, base64-encoded).
+  The pinned digests of those files therefore hold only for a directory made
+  in a checkout at this host's path, on the day it was made
+  (:ref:`on a runner <dev-test-fixtures-runner>`).
 * **How to make it.** ``bash scripts/feasibility/run_scientific_path.sh``
   (spectra fetched by checksum, ``--spectra-only``) or ``...
   --skip-fetch`` with the two files in ``scratch/fixture``. It refuses a FASTA
@@ -2254,17 +2261,56 @@ The other 17 classes that name them pass without them:
 (ui); ``LimelightCompatibilityTest``, ``LimelightProvisioningTest``,
 ``PoutForConverterTest`` (workflow).
 
-**For unit 7.** A runner has no ``scratch/scientific-path``. The
-pull-request pipeline's ``maven-verify.sh`` (``scripts/build.sh --only
-build``) runs these modules' Surefire suites, so on a runner the 34 classes
-above fail. The nightly "GUI suites" job (``scripts/ci/nightly-gui-tests.sh``,
-a stub that exits 70 waiting for a display on the runner, Percolator 3.09 and
-the packaged archive since unit 7b) would include
-``ResultsCountsUiTest``, ``ResultsExportUiTest`` and ``ResultsWeightsUiTest``.
-A job that runs them has to make the directory first with
-``run_scientific_path.sh`` and the tools listed above; a remade directory
-matches the pins of the tables and not those of the XML files (see "What is
-reproducible").
+.. _dev-test-fixtures-runner:
+
+**On a runner (measured 2026-11-29, Phase 16 unit 7c).** A runner has no
+``scratch/scientific-path``. Two steps of the pull-request pipeline's one job
+run these classes: ``maven-verify.sh`` (``scripts/build.sh --only build``,
+every module's Surefire suite) and ``test-gates.sh`` (PIT, whose
+``targetTests`` is every test class, so its unmutated run meets them too). No
+other job does: the nightly "real checks" job runs only the link check, the
+release workflow runs no Maven suite, and the "GUI suites" job
+(``nightly-gui-tests.sh``, which would include the three ``cometgui-app``
+results classes) is a stub that exits 70. On a runner as the pipeline stands,
+therefore, the 34 classes above fail.
+
+**Making the directory on a runner works, and takes about a minute.** Every
+tool the script needs is published upstream, so a job can fetch each by
+SHA-256: Comet 2026.02.2's ``comet.linux.exe``, Percolator 3.07.1's
+``percolator-v3-07-linux-amd64.deb`` and ``percolator-noxml-v3-07-linux-amd64.deb``,
+3.09's ``percolator-v3-09-linux-x86_64.rpm`` with CentOS 8.5's two Boost 1.66
+packages (the digests in :doc:`../feasibility/percolator-artefacts` and
+``manifests/tools.json``), and the converter, which the script fetches
+itself. Measured in a ``git archive`` of ``HEAD`` with no ``scratch/``,
+confined with ``taskset -c 0-3``: ``fetch-fixture.sh`` 2 s, the tools 3 s,
+``run_scientific_path.sh --skip-fetch`` 63 s, every stage green.
+
+**But 22 of the 34 classes still fail against that directory, and cannot pass
+on a runner while their pins stand.** The 34 were run against it (the
+reactor command above): the 12 that read only Percolator's tables and weights
+pass (``cometgui-results`` 7, ``cometgui-ui`` 2, and ``ResultsCountsUiTest``,
+``ResultsExportUiTest`` and ``ResultsWeightsUiTest``); the 17 of
+``cometgui-tools``, the 4 of ``cometgui-workflow`` and
+``ProjectLimelightUploadPortTest`` fail, every failure a SHA-256 mismatch on
+one of 14 pinned files that hold a date or this checkout's absolute path:
+both pepXML files and ``comet.params`` (in ``comet/`` and in
+``decoy-chain/comet/``), the 3.07.1 and decoy-chain Percolator XML files, the
+Limelight XML and the three corrupted copies made from it. No job can make
+those bytes again: Comet and the converter write the date of the run, and a
+runner's checkout is not at this host's path. Making these classes run on a
+runner needs a decision on how they hold those files; until then they are the
+classes that do not run on a runner.
+
+**They are not the only inputs a runner lacks.** The same suites also read
+the artefact mirror ``scratch/phase05/artefacts``, ``scratch/phase06``, the
+large results fixture ``scratch/phase10/large``, the importer under
+``scratch/limelight-upload-spike``, the fixture directory
+``scratch/fixture-ci`` and the Percolator 3.09 wrapper under
+``scratch/percolator/3.09``, whose own SHA-256 is pinned though the wrapper is
+not in the repository. The helpers that read the mirror, the large fixture
+and the wrapper fail rather than skip when the file is missing (the others
+were not examined). Which of these a runner can make, and how many classes
+read them, has not been measured.
 
 Goldens, baselines and data
 ---------------------------
