@@ -24,7 +24,14 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-29 00:35, the seventh orchestrator, STOPPED on a
+   **True now -- 2026-11-29, the seventh orchestrator, running.** Tier 1
+   answered (``aa4158f``): ``D-016`` re-measured with the fast tests in
+   unit 6 round 2; 6b confirmed. **Unit 6b is in progress** with one agent
+   (brief ``scratch/p16/orch/briefs/u6b.txt``), not accepted; a successor
+   checks ``git log`` since ``aa4158f``, ``_build/p16u6b/`` and ``ps``
+   first. Then 6 round 2, 7 to 16.
+
+   **Earlier -- 2026-11-29 00:35, the seventh orchestrator, STOPPED on a
    question for tier 1.** Unit 6 is **PARTIAL**: ``D-017`` accepted at
    ``9d0fb50`` (workflow and results held to 90/85, shown red on lines and
    on branches); ``D-016`` option B measured at about 105 minutes added to

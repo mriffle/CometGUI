@@ -287,7 +287,28 @@ way, a step's ``Error`` hanging the run, is placed as **unit 6b**
 (``scratch/p16/orch/briefs/u7.txt``; it carries every placement for unit
 7 named in this log).
 
-**STOPPED on that question** (2026-11-29 00:35): nothing running,
+**Tier 1's answers, 2026-11-29** (the brief's last section; ``main`` at
+``aa4158f``): (1) the owner chose **B1** -- unit 6 round 2 re-measures
+``D-016`` with PIT's tests narrowed, by one named, recorded mechanism, to
+those that start no real external program; targets, mutators, the 80%
+per-package rule and ``D-014`` unchanged; the left-out tests stay in the
+build; the time measured at the build's settings **and** under ``taskset
+-c 0-3``; each package's score beside its full-test score, every survivor
+named; the gate shown red by an injection only the fast tests see; over
+the bound or any package below 80%: nothing of PIT committed, stop and
+report, no third configuration; the probe litter kept out of ``/tmp`` or
+cleaned and counted. (2) **Unit 6b confirmed**: the run ends failed, the
+step recorded failed under ``R-PROV-01`` rev. 24, the log says why, the
+``Error`` not lost, a test red on today's code; before unit 7. (3) Go on:
+6b, 6 round 2, then 7 to 16; if 6 round 2 stops on its condition 5, go on
+with 7. The agent's one ``--only tests`` run is accepted as unit 6's
+proof; 6 round 2 runs it once for its own change.
+
+**Order:** 6b first (it changes the engine, whose tests round 2's PIT
+runs), then 6 round 2. **6b dispatched** 2026-11-29 from
+``scratch/p16/orch/briefs/u6b.txt``.
+
+**Earlier -- STOPPED on that question** (2026-11-29 00:35): nothing running,
 nothing uncommitted, no injection in place, nothing pushed, the 88
 Percolator probe directories the PIT run left in ``/tmp`` counted and
 removed. **A successor's first job:** on tier 1's answer to ``D-016``,
@@ -968,7 +989,7 @@ Work units
        as a failure, recorded as any failure is; a test red on the old
        code; the ``workflow``, ``provenanceui`` and ``e2e`` controls.
      - ``R-PROC-*``, ``R-PROV-01``; found by unit 6
-     - not started; placement for tier 1 to confirm
+     - confirmed by tier 1 2026-11-29; dispatched 2026-11-29
    * - 7
      - **The fixture in CI.** The nightly jobs that named ``D-006`` fetch the
        spectra by checksum on the runner and run against the reviewed
