@@ -2281,21 +2281,27 @@ SHA-256: Comet 2026.02.2's ``comet.linux.exe``, Percolator 3.07.1's
 3.09's ``percolator-v3-09-linux-x86_64.rpm`` with CentOS 8.5's two Boost 1.66
 packages (the digests in :doc:`../feasibility/percolator-artefacts` and
 ``manifests/tools.json``), and the converter, which the script fetches
-itself. Measured in a ``git archive`` of ``HEAD`` with no ``scratch/``,
-confined with ``taskset -c 0-3``: ``fetch-fixture.sh`` 2 s, the tools 3 s,
-``run_scientific_path.sh --skip-fetch`` 63 s, every stage green.
+itself. The 34 also read two files of the artefact mirror (the converter
+JAR and PDV 2.7.0's zip, both in ``manifests/tools.json``) and, for
+``ResultTableScratchFixturesTest``, the large results fixture, which
+``scripts/fixtures/large-results-fixture.py`` writes. Measured in a ``git
+archive`` of ``HEAD`` with no ``scratch/``, confined with ``taskset -c
+0-3``: ``fetch-fixture.sh`` 2 s, the tools 3 s, the two mirror files and the
+large fixture 16 s, ``run_scientific_path.sh --skip-fetch`` 62 s, every
+stage green; then the 34 classes 320 s.
 
 **But 22 of the 34 classes still fail against that directory, and cannot pass
 on a runner while their pins stand.** The 34 were run against it (the
-reactor command above): the 12 that read only Percolator's tables and weights
-pass (``cometgui-results`` 7, ``cometgui-ui`` 2, and ``ResultsCountsUiTest``,
+reactor command above, in the same checkout): the 12 that read only
+Percolator's tables and weights pass (``cometgui-results`` 7, ``cometgui-ui`` 2, and ``ResultsCountsUiTest``,
 ``ResultsExportUiTest`` and ``ResultsWeightsUiTest``); the 17 of
 ``cometgui-tools``, the 4 of ``cometgui-workflow`` and
 ``ProjectLimelightUploadPortTest`` fail, every failure a SHA-256 mismatch on
 one of 14 pinned files that hold a date or this checkout's absolute path:
 both pepXML files and ``comet.params`` (in ``comet/`` and in
-``decoy-chain/comet/``), the 3.07.1 and decoy-chain Percolator XML files, the
-Limelight XML and the three corrupted copies made from it. No job can make
+``decoy-chain/comet/``), four Percolator XML files (3.07.1's, its copy in
+``comet/``, and the decoy chain's ``concat`` and ``withZ``), the Limelight
+XML and the three corrupted copies made from it. No job can make
 those bytes again: Comet and the converter write the date of the run, and a
 runner's checkout is not at this host's path. Making these classes run on a
 runner needs a decision on how they hold those files; until then they are the
