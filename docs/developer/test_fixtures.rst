@@ -2375,6 +2375,10 @@ as it is on disk, and it touches exactly two things:
 * **The absolute path of the checkout root**, wherever it is followed by
   ``/``, replaced by ``@CHECKOUT_ROOT@``. Only that prefix: the rest of the
   path, the FASTA's file name and a spectrum file's included, is compared.
+  The root is the checkout the outputs were made in (``Phase00Normalizer.madeIn``):
+  the test's own checkout, or, where its ``scratch/`` is a symbolic link to
+  another checkout's -- as every gate harness's sandbox and
+  ``run-pipeline-locally.sh`` link it -- that checkout, as the link names it.
   Measured 2026-11-29, it occurs in these fields: pepXML
   ``msms_pipeline_analysis/@summary_xml``, ``msms_run_summary/@base_name``,
   ``search_summary/@base_name``, ``search_database/@local_path`` and the
@@ -2393,7 +2397,8 @@ path that differs after the checkout root, and a date-shaped string in a
 field the normalizer does not name (``search_summary/@date``,
 ``msms_run_summary/@msManufacturer``, ``conversion_program/@version``, a
 comment line). Green: the same files with another date, and with another
-checkout root. In life: this host's directory (made 2026-11-27 in this
+checkout root; and a checkout whose ``scratch/`` links to this one's reads the
+same pins (red before ``madeIn``: 9 run, 1 failed). In life: this host's directory (made 2026-11-27 in this
 checkout) and one made 2026-11-29 in a ``git archive`` sandbox at another
 path give the same fourteen normalized digests and different exact ones, and
 every other pinned file of the directory has the same exact digest in both.

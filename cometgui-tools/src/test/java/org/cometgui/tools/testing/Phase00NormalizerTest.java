@@ -34,6 +34,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The self-test of {@link Phase00Normalizer} (the owner's condition 3, 2026-11-29): five changes
@@ -251,6 +252,33 @@ class Phase00NormalizerTest {
                                                 Files.readAllBytes(base.resolve(LIMELIGHT)), root)
                                         .length,
                                 Phase00Normalizer.pinLength(base, LIMELIGHT)));
+    }
+
+    @Test
+    @DisplayName(
+            "a checkout whose scratch/ links to this one's reads the same pins, and only this root"
+                    + " is replaced")
+    void aLinkedScratchIsNormalizedForTheCheckoutItWasMadeIn(@TempDir Path other)
+            throws IOException {
+        Path base = Path.of(root);
+        Files.createSymbolicLink(other.resolve("scratch"), base.resolve("scratch"));
+        assertAll(
+                () -> assertEquals(base, Phase00Normalizer.madeIn(other)),
+                () -> assertEquals(base, Phase00Normalizer.madeIn(base)),
+                () ->
+                        assertEquals(
+                                Phase00Normalizer.pinDigest(base, LIMELIGHT),
+                                Phase00Normalizer.pinDigest(other, LIMELIGHT)),
+                () ->
+                        assertEquals(
+                                Phase00Normalizer.pinLength(base, LIMELIGHT),
+                                Phase00Normalizer.pinLength(other, LIMELIGHT)),
+                () ->
+                        assertNotEquals(
+                                Phase00Normalizer.pinDigest(base, LIMELIGHT),
+                                digest(limelight, other.toString()),
+                                "normalized for the linking checkout's own root, the paths are"
+                                        + " not replaced"));
     }
 
     // ---------------------------------------------------------------- helpers

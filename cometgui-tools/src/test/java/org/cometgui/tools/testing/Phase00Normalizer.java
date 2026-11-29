@@ -42,9 +42,9 @@ import java.util.regex.Pattern;
  *   <li>the run's date and time, in pepXML's {@code msms_pipeline_analysis/@date} and Limelight
  *       XML's {@code conversion_program/@conversion_date}, each replaced by {@link #DATE_TOKEN}
  *       only when it has the shape of an ISO date and time;
- *   <li>the absolute path of the checkout root, wherever it is followed by {@code /}, replaced by
- *       {@link #ROOT_TOKEN}. Only that prefix is replaced: the rest of the path (the FASTA's name,
- *       a spectrum file's) stays, and is compared.
+ *   <li>the absolute path of the checkout root the outputs were made in ({@link #madeIn}), wherever
+ *       it is followed by {@code /}, replaced by {@link #ROOT_TOKEN}. Only that prefix is replaced:
+ *       the rest of the path (the FASTA's name, a spectrum file's) stays, and is compared.
  * </ul>
  *
  * Inside the Limelight XML, the base64 {@code comet.params} of {@code
@@ -132,7 +132,7 @@ public final class Phase00Normalizer {
     public static String pinDigest(Path checkoutRoot, String relative) throws IOException {
         Path file = checkoutRoot.resolve(relative);
         return isNormalized(relative)
-                ? normalizedSha256(file, checkoutRoot)
+                ? normalizedSha256(file, madeIn(checkoutRoot))
                 : sha256(Files.readAllBytes(file));
     }
 
@@ -149,8 +149,32 @@ public final class Phase00Normalizer {
     public static long pinLength(Path checkoutRoot, String relative) throws IOException {
         Path file = checkoutRoot.resolve(relative);
         return isNormalized(relative)
-                ? normalize(Files.readAllBytes(file), checkoutRoot.toString()).length
+                ? normalize(Files.readAllBytes(file), madeIn(checkoutRoot).toString()).length
                 : Files.size(file);
+    }
+
+    /**
+     * The checkout root Phase 00's outputs were made in, which is the one their paths name: this
+     * checkout's own, or -- where its {@code scratch} is a symbolic link to another checkout's, as
+     * the gate harnesses' sandboxes and {@code run-pipeline-locally.sh} link it -- that checkout's,
+     * as the link names it.
+     *
+     * @param checkoutRoot the checkout the tests run in
+     * @return the root to replace by {@link #ROOT_TOKEN}
+     * @throws IOException if the link cannot be read
+     */
+    public static Path madeIn(Path checkoutRoot) throws IOException {
+        Path scratch = checkoutRoot.resolve("scratch");
+        if (!Files.isSymbolicLink(scratch)) {
+            return checkoutRoot;
+        }
+        Path target = Files.readSymbolicLink(scratch);
+        Path linked = target.isAbsolute() ? target : checkoutRoot.resolve(target).normalize();
+        Path parent = linked.getParent();
+        if (parent == null) {
+            throw new IOException(scratch + " links to " + target + ", which has no parent");
+        }
+        return parent;
     }
 
     /**
