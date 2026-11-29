@@ -109,7 +109,9 @@ class LimelightUploadClientTest {
                                             fake,
                                             PROJECT,
                                             file,
-                                            LimelightFixtures.LIMELIGHT_XML_SHA256),
+                                            LimelightFixtures.exactOf(
+                                                    LimelightFixtures.LIMELIGHT_XML,
+                                                    LimelightFixtures.LIMELIGHT_XML_SHA256)),
                                     secrets.admit(KEY),
                                     listener);
 
@@ -121,7 +123,11 @@ class LimelightUploadClientTest {
             assertEquals(REAL_SIZE, submitted.bytesSent());
             assertEquals(LimelightUploadStep.FINAL_SUBMIT, submitted.step());
             FakeLimelightServer.Upload received = fake.uploads().get(0);
-            assertEquals(LimelightFixtures.LIMELIGHT_XML_SHA256, received.receivedSha256());
+            assertEquals(
+                    LimelightFixtures.exactOf(
+                            LimelightFixtures.LIMELIGHT_XML,
+                            LimelightFixtures.LIMELIGHT_XML_SHA256),
+                    received.receivedSha256());
             assertEquals(REAL_SIZE, received.receivedBytes());
             assertEquals("limelight.xml", received.fileName());
             assertEquals("VALID", received.verdict());
@@ -160,7 +166,9 @@ class LimelightUploadClientTest {
                                             fake,
                                             PROJECT,
                                             file,
-                                            LimelightFixtures.LIMELIGHT_XML_SHA256),
+                                            LimelightFixtures.exactOf(
+                                                    LimelightFixtures.LIMELIGHT_XML,
+                                                    LimelightFixtures.LIMELIGHT_XML_SHA256)),
                                     secrets.admit(KEY),
                                     LimelightUploadListener.NONE));
 
@@ -201,7 +209,9 @@ class LimelightUploadClientTest {
                                             fake,
                                             PROJECT,
                                             corrupt,
-                                            LimelightFixtures.CORRUPT_ATTRIBUTE_SHA256),
+                                            LimelightFixtures.exactOf(
+                                                    LimelightFixtures.CORRUPT_ATTRIBUTE,
+                                                    LimelightFixtures.CORRUPT_ATTRIBUTE_SHA256)),
                                     secrets.admit(KEY),
                                     LimelightUploadListener.NONE);
 
@@ -237,7 +247,10 @@ class LimelightUploadClientTest {
                                                     fake,
                                                     PROJECT,
                                                     truncated,
-                                                    LimelightFixtures.CORRUPT_TRUNCATED_SHA256),
+                                                    LimelightFixtures.exactOf(
+                                                            LimelightFixtures.CORRUPT_TRUNCATED,
+                                                            LimelightFixtures
+                                                                    .CORRUPT_TRUNCATED_SHA256)),
                                             secrets.admit(KEY),
                                             LimelightUploadListener.NONE));
 
@@ -262,7 +275,10 @@ class LimelightUploadClientTest {
                                                     fake,
                                                     PROJECT,
                                                     realFile(),
-                                                    LimelightFixtures.LIMELIGHT_XML_SHA256),
+                                                    LimelightFixtures.exactOf(
+                                                            LimelightFixtures.LIMELIGHT_XML,
+                                                            LimelightFixtures
+                                                                    .LIMELIGHT_XML_SHA256)),
                                             secrets.admit("WRong-key-0000000000000"),
                                             LimelightUploadListener.NONE));
 
@@ -291,7 +307,10 @@ class LimelightUploadClientTest {
                                                     fake,
                                                     8,
                                                     realFile(),
-                                                    LimelightFixtures.LIMELIGHT_XML_SHA256),
+                                                    LimelightFixtures.exactOf(
+                                                            LimelightFixtures.LIMELIGHT_XML,
+                                                            LimelightFixtures
+                                                                    .LIMELIGHT_XML_SHA256)),
                                             secrets.admit(KEY),
                                             LimelightUploadListener.NONE));
 
@@ -308,7 +327,13 @@ class LimelightUploadClientTest {
     void theFakeRefusesOnRequest() throws IOException {
         try (FakeLimelightServer fake = FakeLimelightServer.start(KEY, PROJECT)) {
             LimelightUploadRequest good =
-                    request(fake, PROJECT, realFile(), LimelightFixtures.LIMELIGHT_XML_SHA256);
+                    request(
+                            fake,
+                            PROJECT,
+                            realFile(),
+                            LimelightFixtures.exactOf(
+                                    LimelightFixtures.LIMELIGHT_XML,
+                                    LimelightFixtures.LIMELIGHT_XML_SHA256));
             fake.refuseKey(true);
             Refused key =
                     assertInstanceOf(
@@ -346,7 +371,10 @@ class LimelightUploadClientTest {
                                                     fake,
                                                     PROJECT,
                                                     realFile(),
-                                                    LimelightFixtures.LIMELIGHT_XML_SHA256),
+                                                    LimelightFixtures.exactOf(
+                                                            LimelightFixtures.LIMELIGHT_XML,
+                                                            LimelightFixtures
+                                                                    .LIMELIGHT_XML_SHA256)),
                                             secrets.admit(KEY),
                                             LimelightUploadListener.NONE));
 
@@ -372,7 +400,10 @@ class LimelightUploadClientTest {
                                                     fake,
                                                     PROJECT,
                                                     realFile(),
-                                                    LimelightFixtures.LIMELIGHT_XML_SHA256),
+                                                    LimelightFixtures.exactOf(
+                                                            LimelightFixtures.LIMELIGHT_XML,
+                                                            LimelightFixtures
+                                                                    .LIMELIGHT_XML_SHA256)),
                                             secrets.admit(KEY),
                                             LimelightUploadListener.NONE));
 
@@ -395,7 +426,9 @@ class LimelightUploadClientTest {
                                     fake,
                                     PROJECT,
                                     realFile(),
-                                    LimelightFixtures.LIMELIGHT_XML_SHA256),
+                                    LimelightFixtures.exactOf(
+                                            LimelightFixtures.LIMELIGHT_XML,
+                                            LimelightFixtures.LIMELIGHT_XML_SHA256)),
                             secrets.admit(KEY),
                             LimelightUploadListener.NONE);
 
@@ -413,7 +446,9 @@ class LimelightUploadClientTest {
                             .parameters()
                             .contains(
                                     "fileSHA256Hash=\""
-                                            + LimelightFixtures.LIMELIGHT_XML_SHA256
+                                            + LimelightFixtures.exactOf(
+                                                    LimelightFixtures.LIMELIGHT_XML,
+                                                    LimelightFixtures.LIMELIGHT_XML_SHA256)
                                             + "\""));
         }
     }
@@ -722,7 +757,9 @@ class LimelightUploadClientTest {
                                             fake,
                                             PROJECT,
                                             realFile(),
-                                            LimelightFixtures.LIMELIGHT_XML_SHA256),
+                                            LimelightFixtures.exactOf(
+                                                    LimelightFixtures.LIMELIGHT_XML,
+                                                    LimelightFixtures.LIMELIGHT_XML_SHA256)),
                                     secrets.admit(KEY),
                                     LimelightUploadListener.NONE);
             fake.refuseKey(true);
@@ -732,7 +769,9 @@ class LimelightUploadClientTest {
                                             fake,
                                             PROJECT,
                                             realFile(),
-                                            LimelightFixtures.LIMELIGHT_XML_SHA256),
+                                            LimelightFixtures.exactOf(
+                                                    LimelightFixtures.LIMELIGHT_XML,
+                                                    LimelightFixtures.LIMELIGHT_XML_SHA256)),
                                     secrets.admit(KEY),
                                     LimelightUploadListener.NONE);
 

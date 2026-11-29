@@ -422,14 +422,34 @@ class PepXmlSetTest {
     void realRun() throws IOException {
         Map<String, String> anotherSearch =
                 Map.of(
-                        LimelightFixtures.PEPXML_3, LimelightFixtures.CONCAT_PEPXML_3_SHA256,
-                        LimelightFixtures.PEPXML_4, LimelightFixtures.PEPXML_4_SHA256);
+                        LimelightFixtures.PEPXML_3,
+                                LimelightFixtures.exactOf(
+                                        LimelightFixtures.CONCAT_DIRECTORY
+                                                + "/"
+                                                + LimelightFixtures.PEPXML_3,
+                                        LimelightFixtures.CONCAT_PEPXML_3_SHA256),
+                        LimelightFixtures.PEPXML_4,
+                                LimelightFixtures.exactOf(
+                                        LimelightFixtures.COMET_DIRECTORY
+                                                + "/"
+                                                + LimelightFixtures.PEPXML_4,
+                                        LimelightFixtures.PEPXML_4_SHA256));
         Path pout = LimelightFixtures.real(LimelightFixtures.POUT, LimelightFixtures.POUT_SHA256);
         Path comet = LimelightFixtures.realDirectory(LimelightFixtures.COMET_DIRECTORY);
         Map<String, String> recorded =
                 Map.of(
-                        LimelightFixtures.PEPXML_3, LimelightFixtures.PEPXML_3_SHA256,
-                        LimelightFixtures.PEPXML_4, LimelightFixtures.PEPXML_4_SHA256);
+                        LimelightFixtures.PEPXML_3,
+                                LimelightFixtures.exactOf(
+                                        LimelightFixtures.COMET_DIRECTORY
+                                                + "/"
+                                                + LimelightFixtures.PEPXML_3,
+                                        LimelightFixtures.PEPXML_3_SHA256),
+                        LimelightFixtures.PEPXML_4,
+                                LimelightFixtures.exactOf(
+                                        LimelightFixtures.COMET_DIRECTORY
+                                                + "/"
+                                                + LimelightFixtures.PEPXML_4,
+                                        LimelightFixtures.PEPXML_4_SHA256));
 
         PepXmlSet set =
                 PepXmlSet.verify(
@@ -442,7 +462,11 @@ class PepXmlSetTest {
                                 List.copyOf(set.files().keySet())),
                 () ->
                         assertEquals(
-                                LimelightFixtures.PEPXML_4_SHA256,
+                                LimelightFixtures.exactOf(
+                                        LimelightFixtures.COMET_DIRECTORY
+                                                + "/"
+                                                + LimelightFixtures.PEPXML_4,
+                                        LimelightFixtures.PEPXML_4_SHA256),
                                 set.files().get(LimelightFixtures.PEPXML_4).sha256()),
                 () ->
                         assertEquals(

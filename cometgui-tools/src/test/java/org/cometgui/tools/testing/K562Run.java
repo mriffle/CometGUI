@@ -22,7 +22,8 @@ import java.nio.file.Path;
 
 /**
  * The real K562 {@code _3} run the PDV tests read: the spectrum file Comet searched and the pepXML
- * Comet wrote from it, each held to its SHA-256 before use.
+ * Comet wrote from it, each held to its SHA-256 before use -- the pepXML files to the normalized
+ * one {@link Phase00Normalizer} takes, which leaves out only the run's date and the checkout root.
  *
  * <p>{@code D-006}: these are local, gitignored inputs and nothing derived from them -- an MGF, a
  * figure -- is ever written outside a build directory or committed. A missing or changed input
@@ -48,17 +49,20 @@ public final class K562Run {
     public static final String PEPXML =
             "scratch/scientific-path/comet/20100614_Velos1_TaGe_SA_K562_3.pep.xml";
 
-    /** Its SHA-256. */
+    /**
+     * Its normalized SHA-256: one of the fourteen files whose pin leaves out the run's date and the
+     * checkout root ({@link Phase00Normalizer}).
+     */
     public static final String PEPXML_SHA256 =
-            "e73b6c844a9d5da6580389b630a61c1f9bc643bcf464bb68d809fa12176bc865";
+            "95aab182ae12021ec8a9c4ee57fbfa851e4d7051f11c862476a963c204b2075e";
 
     /** Comet 2026.02.2's pepXML for {@code _4}, from the same search. */
     public static final String PEPXML_4 =
             "scratch/scientific-path/comet/20100614_Velos1_TaGe_SA_K562_4.pep.xml";
 
-    /** Its SHA-256. */
+    /** Its normalized SHA-256, as {@link #PEPXML_SHA256}. */
     public static final String PEPXML_4_SHA256 =
-            "fd57b2b79a71ab3f8d7c9e148802f911649c517af77f76fa19b748b4d76e5db7";
+            "d8b11bfeed294abf34989f8d7a28dae4a9259187a9007b724443d7cc212096ea";
 
     /** Percolator 3.07.1's target PSMs over both pepXML files' PINs, from the same path. */
     public static final String PERCOLATOR_TARGET_PSMS =
@@ -156,11 +160,13 @@ public final class K562Run {
                             + refill
                             + ". This test fails rather than skips.");
         }
-        String actual = UpstreamArtefacts.sha256(file);
+        String actual = Phase00Normalizer.pinDigest(UpstreamArtefacts.repositoryRoot(), relative);
         if (!sha256.equals(actual)) {
             throw new AssertionError(
                     file
-                            + " has SHA-256 "
+                            + " has "
+                            + Phase00Normalizer.digestName(relative)
+                            + " "
                             + actual
                             + ", not the "
                             + sha256

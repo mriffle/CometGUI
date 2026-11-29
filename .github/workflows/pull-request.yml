@@ -82,6 +82,14 @@ jobs:
       - name: Project virtualenv for the documentation toolchain
         run: bash scripts/ci/python-env.sh
 
+      # Phase 00's outputs (scratch/scientific-path) and the few other local
+      # inputs the tests of them read, made from pinned inputs by SHA-256,
+      # about 83 s.  Without them those tests fail rather than skip; their
+      # fourteen dated, path-bearing files are pinned by a digest that leaves
+      # out only the run's date and the checkout root (Phase 16 unit 7c).
+      - name: Phase 00's outputs, from pinned inputs, for the tests that read them
+        run: bash scripts/ci/phase00-outputs.sh
+
       # One Maven invocation, six specification clauses: compile on the
       # supported JDK, formatting and style check (Spotless, Checkstyle at
       # validate), static analysis (SpotBugs at verify), fast JUnit tests,

@@ -242,7 +242,11 @@ class LimelightSandboxUploadTest {
                     uploadOnce(LimelightServer.parse(fake.baseUrl()), FAKE_PROJECT, FAKE_KEY, file);
             FakeLimelightServer.Upload received = fake.uploads().get(0);
             assertEquals(received.trackingId(), submitted.uploadKey());
-            assertEquals(LimelightFixtures.LIMELIGHT_XML_SHA256, received.receivedSha256());
+            assertEquals(
+                    LimelightFixtures.exactOf(
+                            LimelightFixtures.LIMELIGHT_XML,
+                            LimelightFixtures.LIMELIGHT_XML_SHA256),
+                    received.receivedSha256());
             assertEquals("VALID", received.verdict());
             assertTrue(received.submitted(), "the final submit reached the fake");
             assertEquals(List.of(), fake.wireViolations());

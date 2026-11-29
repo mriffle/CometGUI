@@ -78,6 +78,7 @@ import org.cometgui.provenance.manifest.RunRecord;
 import org.cometgui.tools.api.JavaRuntime;
 import org.cometgui.tools.limelight.LimelightConverter;
 import org.cometgui.workflow.steps.RunResultFiles;
+import org.cometgui.workflow.testing.Phase00Pins;
 
 /**
  * A finished run laid out on disk the way the workflow leaves one -- its {@code comet.params}, its
@@ -109,7 +110,7 @@ final class LimelightFixtures {
 
     /** Its SHA-256. */
     static final String KNOWN_GOOD_SHA256 =
-            "7dc3342d10497bd9011992ba023bc9239bfbc961a47fc06321963109fcb735b1";
+            "0a4ab9c2133a5bd303e116fd640052990f195909a2129dd34981203a97d3a4f0";
 
     /** The PSM q-value annotation as the known-good file carries it, at the default cutoff. */
     static final String PSM_Q_ANNOTATION =
@@ -151,9 +152,16 @@ final class LimelightFixtures {
                             + " is missing. It is gitignored scratch: refill it as Phase 05"
                             + " (artefacts) and Phase 00 (scientific-path) describe.");
         }
-        String actual = sha256(file);
+        String actual = Phase00Pins.pinDigest(repositoryRoot(), relative);
         if (!sha256.equals(actual)) {
-            throw new AssertionError(file + " has SHA-256 " + actual + ", pinned " + sha256);
+            throw new AssertionError(
+                    file
+                            + " has "
+                            + Phase00Pins.digestName(repositoryRoot(), relative)
+                            + " "
+                            + actual
+                            + ", pinned "
+                            + sha256);
         }
         return file;
     }

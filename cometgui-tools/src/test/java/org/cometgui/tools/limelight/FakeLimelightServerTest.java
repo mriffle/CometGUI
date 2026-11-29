@@ -89,7 +89,11 @@ class FakeLimelightServerTest {
             assertTrue(run.standardOutput().contains("Submission Successful"), run.joinedOutput());
             FakeLimelightServer.Upload upload = fake.uploads().get(0);
             assertEquals("4100", upload.trackingId());
-            assertEquals(LimelightFixtures.LIMELIGHT_XML_SHA256, upload.receivedSha256());
+            assertEquals(
+                    LimelightFixtures.exactOf(
+                            LimelightFixtures.LIMELIGHT_XML,
+                            LimelightFixtures.LIMELIGHT_XML_SHA256),
+                    upload.receivedSha256());
             assertEquals("VALID", upload.verdict());
             assertTrue(upload.submitted());
             assertEquals("import_dir_for_id_0004100", upload.importerSubDir());

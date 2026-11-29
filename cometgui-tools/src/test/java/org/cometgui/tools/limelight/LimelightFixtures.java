@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.cometgui.domain.ports.FileHashes;
 import org.cometgui.domain.ports.HashService;
+import org.cometgui.tools.testing.Phase00Normalizer;
 import org.cometgui.tools.testing.UpstreamArtefacts;
 
 /**
@@ -56,13 +57,13 @@ final class LimelightFixtures {
 
     static final String COMET_PARAMS = "scratch/scientific-path/comet/comet.params";
     static final String COMET_PARAMS_SHA256 =
-            "9dfea5966f353a00eca5a70d507b9b92bad00fed092c5942ee45f56762d15e6f";
+            "f5dc6ff8cfc6729f5e096005907ea6929af016247f2aa560f1c6131ab264a6a3";
 
     static final String COMET_DIRECTORY = "scratch/scientific-path/comet";
 
     static final String POUT = "scratch/scientific-path/percolator-3.07.1/percolator.pout.xml";
     static final String POUT_SHA256 =
-            "bc21fcb220e659491b852e529c8b8732785488c472523be20039a1dad6276728";
+            "1a4ce9d19b5fbc00e3c07645372f1088a338554857f5cd5040582be5f6e9bda4";
 
     static final String FASTA =
             "fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta";
@@ -71,48 +72,48 @@ final class LimelightFixtures {
 
     static final String PEPXML_3 = "20100614_Velos1_TaGe_SA_K562_3.pep.xml";
     static final String PEPXML_3_SHA256 =
-            "e73b6c844a9d5da6580389b630a61c1f9bc643bcf464bb68d809fa12176bc865";
+            "95aab182ae12021ec8a9c4ee57fbfa851e4d7051f11c862476a963c204b2075e";
     static final String PEPXML_4 = "20100614_Velos1_TaGe_SA_K562_4.pep.xml";
     static final String PEPXML_4_SHA256 =
-            "fd57b2b79a71ab3f8d7c9e148802f911649c517af77f76fa19b748b4d76e5db7";
+            "d8b11bfeed294abf34989f8d7a28dae4a9259187a9007b724443d7cc212096ea";
 
     /** Phase 00's real conversion of the same inputs. */
     static final String LIMELIGHT_XML = "scratch/scientific-path/limelight/limelight.xml";
 
     static final String LIMELIGHT_XML_SHA256 =
-            "7dc3342d10497bd9011992ba023bc9239bfbc961a47fc06321963109fcb735b1";
+            "0a4ab9c2133a5bd303e116fd640052990f195909a2129dd34981203a97d3a4f0";
 
     static final String CORRUPT_BOGUS = "scratch/scientific-path/corrupt/bogus-element.xml";
     static final String CORRUPT_BOGUS_SHA256 =
-            "a7d0f86e51ec5bdbaedb25747fa675d5321dee87ea3bcbb11cf5927bcc702f41";
+            "679aa522df628d9e698a28c9f9e0ee3aa9f309bf3d8b0495eb5efbac06e36aed";
     static final String CORRUPT_ATTRIBUTE = "scratch/scientific-path/corrupt/missing-attribute.xml";
     static final String CORRUPT_ATTRIBUTE_SHA256 =
-            "065e024df4e3b7c22b429fa4588d7c093f3a10026916fd08bdcb69d2779f25aa";
+            "811fad4c9f2a67749acb3da2ef58d9347532aa93327f0fe1246a9af7cfe3d7f5";
     static final String CORRUPT_TRUNCATED = "scratch/scientific-path/corrupt/truncated.xml";
     static final String CORRUPT_TRUNCATED_SHA256 =
-            "cb66a04ecd12c1e55b809f50547501413fce552e303a4925e0e6d88e581fd6ef";
+            "fae8c59288ff3a0246015a718ea278bcdaccb37e33ee44c6d1d10f12e298fdd0";
 
     /** Percolator 3.07.1 with -X -Z over Comet's internal decoys. */
     static final String WITH_Z = "scratch/scientific-path/decoy-chain/withZ.pout.xml";
 
     static final String WITH_Z_SHA256 =
-            "efa2a8fb75e1be7bcd21c6a786e98f113177a2647ed6c9135e84c7ce1ba14d9e";
+            "6831e18505babd9ba932d345abe03fe042943c76b2a3d7164533a5ec76fac41b";
 
     /** Percolator 3.07.1 with -X -Z over a concatenated target+decoy FASTA search. */
     static final String CONCAT = "scratch/scientific-path/decoy-chain/concat.pout.xml";
 
     static final String CONCAT_SHA256 =
-            "1937de2be514f938bb179f5fd606325fcdc67d6e318bdbfbed0ffa5e6b599a54";
+            "f776189ede50f9683ddd82b084e3ef9f771f60416e4374a8aa558a4458cd8353";
 
     static final String CONCAT_DIRECTORY = "scratch/scientific-path/decoy-chain/comet";
     static final String CONCAT_COMET_PARAMS =
             "scratch/scientific-path/decoy-chain/comet/comet.params";
     static final String CONCAT_COMET_PARAMS_SHA256 =
-            "c6ac738fa465d477f4b947be3218049e0d60a41594846e6496dac4eb4bb43dd5";
+            "605f88250f889220da457e21cdc062247e11cb4d2a362f578090d32d815fa6a8";
     static final String CONCAT_PEPXML_3_SHA256 =
-            "ef6fc107103324a6f302c4ea5aef9902bc11ab5621b0612167b4a6e4afadcff8";
+            "4b2a3b2e0d461b04b31f1c4401f23d1230c0e54cdfbdc2ef43222d5acb860176";
     static final String CONCAT_PEPXML_4_SHA256 =
-            "a62e3196a1fc70042a08c5b060a921d632610e6d2d420520cc7209154b2b3359";
+            "7aca89b62b5a2610dc51de8eece562723a330948fc3ce617ce34216347192e57";
     static final String CONCAT_FASTA =
             "scratch/scientific-path/decoy-chain/concat_target_decoy.fasta";
     static final String CONCAT_FASTA_SHA256 =
@@ -124,7 +125,9 @@ final class LimelightFixtures {
     private LimelightFixtures() {}
 
     /**
-     * One real input, held to its SHA-256.
+     * One real input, held to its SHA-256 -- for Phase 00's fourteen dated, path-bearing files, the
+     * normalized one {@link Phase00Normalizer} takes (the run's date and the checkout root left
+     * out); for every other file, the exact one.
      *
      * @param relative the path under the repository root
      * @param sha256 its pinned SHA-256
@@ -140,11 +143,13 @@ final class LimelightFixtures {
                             + REGENERATE
                             + ". This test fails rather than skips.");
         }
-        String actual = UpstreamArtefacts.sha256(file);
+        String actual = Phase00Normalizer.pinDigest(UpstreamArtefacts.repositoryRoot(), relative);
         if (!sha256.equals(actual)) {
             throw new AssertionError(
                     file
-                            + " has SHA-256 "
+                            + " has "
+                            + Phase00Normalizer.digestName(relative)
+                            + " "
                             + actual
                             + ", not the pinned "
                             + sha256
@@ -152,6 +157,19 @@ final class LimelightFixtures {
                             + REGENERATE);
         }
         return file;
+    }
+
+    /**
+     * The exact SHA-256 of one real input, once it has passed its pin: what the product records and
+     * compares, where the pin of one of Phase 00's fourteen dated files is normalized.
+     *
+     * @param relative the path under the repository root
+     * @param sha256 its pin, as {@link #real}
+     * @return the file's exact SHA-256
+     * @throws IOException if it cannot be hashed
+     */
+    static String exactOf(String relative, String sha256) throws IOException {
+        return digest(real(relative, sha256), "SHA-256");
     }
 
     /**

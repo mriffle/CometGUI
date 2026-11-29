@@ -306,7 +306,9 @@ class LimelightConverterTest {
                 () -> assertEquals(List.of("Done."), conversion.outcome().standardError()),
                 () ->
                         assertEquals(
-                                LimelightFixtures.LIMELIGHT_XML_SHA256,
+                                LimelightFixtures.exactOf(
+                                        LimelightFixtures.LIMELIGHT_XML,
+                                        LimelightFixtures.LIMELIGHT_XML_SHA256),
                                 LimelightFixtures.digest(output, "SHA-256")),
                 () -> assertFalse(Files.exists(staging)));
     }

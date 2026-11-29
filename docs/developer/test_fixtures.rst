@@ -1812,6 +1812,9 @@ counts: 6,638 PIN rows (3,903 target, 2,735 decoy), 1,117 PSMs and 666 of
   The pinned digests of those files therefore hold only for a directory made
   in a checkout at this host's path, on the day it was made
   (:ref:`on a runner <dev-test-fixtures-runner>`).
+  Since 2026-11-29 those fourteen files are pinned by a digest that leaves
+  out the run's date and the checkout root, so a remade directory meets every
+  pin (:ref:`dev-test-fixtures-normalized`).
 * **How to make it.** ``bash scripts/feasibility/run_scientific_path.sh``
   (spectra fetched by checksum, ``--spectra-only``) or ``...
   --skip-fetch`` with the two files in ``scratch/fixture``. It refuses a FASTA
@@ -1819,7 +1822,8 @@ counts: 6,638 PIN rows (3,903 target, 2,735 decoy), 1,117 PSMs and 666 of
   whose SHA-256 differs, and tools whose version banner differs. The tools
   are Phase 00's extractions under ``scratch/`` (or the paths in ``COMET``,
   ``PERC_371``, ``PERC_309`` and ``PERC_NOXML``); a clean clone does not
-  have them.
+  have them. ``bash scripts/fixtures/make-phase00-outputs.sh`` fetches them
+  by SHA-256 and makes the whole directory, in a clone at any path.
 
 .. list-table::
    :header-rows: 1
@@ -2306,6 +2310,9 @@ those bytes again: Comet and the converter write the date of the run, and a
 runner's checkout is not at this host's path. Making these classes run on a
 runner needs a decision on how they hold those files; until then they are the
 classes that do not run on a runner.
+*Decided and done 2026-11-29 (round 2):* they are held by a normalized digest,
+and the pull-request job makes the directory
+(:ref:`dev-test-fixtures-normalized`).
 
 **They are not the only inputs a runner lacks.** The same suites also read
 the artefact mirror ``scratch/phase05/artefacts``, ``scratch/phase06``, the
@@ -2317,6 +2324,165 @@ not in the repository. The helpers that read the mirror, the large fixture
 and the wrapper fail rather than skip when the file is missing (the others
 were not examined). Which of these a runner can make, and how many classes
 read them, has not been measured.
+
+.. _dev-test-fixtures-normalized:
+
+The fourteen normalized pins
+----------------------------
+
+**Decided by the owner on 2026-11-29 (Phase 16 unit 7c, option A), done the
+same day (unit 7c round 2).** The fourteen files of Phase 00's outputs that
+hold the run's date or the checkout's absolute path are pinned by a digest
+that leaves out only those two things. Every other byte of them is compared,
+and every other file keeps its exact SHA-256. A directory made in any clone,
+on any day, from the pinned inputs therefore meets the same pins.
+
+**One normalizer, in one place.**
+``cometgui-tools/src/test/java/org/cometgui/tools/testing/Phase00Normalizer.java``.
+Every pin of the fourteen goes through its ``pinDigest``: in
+``cometgui-tools`` through ``K562Run`` and ``LimelightFixtures.real``; in
+``cometgui-workflow`` (``LimelightFixtures.pinned``, ``LimelightUploadsTest``,
+``PdvMzTabsFidelityTest``) and ``cometgui-app``
+(``ProjectLimelightUploadPortTest``) through a ``Phase00Pins`` class that
+compiles that one source file at test time, as ``PdvMzTabsFidelityTest``
+compiles the fidelity suite, and normalizes nothing itself. (A ``test-jar``
+of ``cometgui-tools`` would have put its test classes on those modules' test
+classpath for every Surefire and PIT run; compiling the one file changes no
+POM.) Its list ``NORMALIZED`` names the fourteen and nothing else; for any
+other path ``pinDigest`` is the exact SHA-256. Where the product itself
+records and compares a file's digest (``PepXmlSet``'s recorded checksums, an
+upload's SHA-256), the tests give it the file's exact digest, taken after the
+pin held (``LimelightFixtures.exactOf``).
+
+It reads the bytes as ISO-8859-1, so every byte it does not touch is hashed
+as it is on disk, and it touches exactly two things:
+
+* **The run's date and time**, replaced by ``@RUN_DATE@``, in two fields
+  only, and only when the value has the shape of an ISO date and time:
+
+  - pepXML: ``msms_pipeline_analysis/@date`` (Comet's time of the search,
+    ``2026-11-27T18:49:10``);
+  - Limelight XML: ``conversion_program/@conversion_date`` (the converter's,
+    ``2026-11-27T18:49:16.598Z``).
+
+  A date in any other field is compared.
+* **The absolute path of the checkout root**, wherever it is followed by
+  ``/``, replaced by ``@CHECKOUT_ROOT@``. Only that prefix: the rest of the
+  path, the FASTA's file name and a spectrum file's included, is compared.
+  Measured 2026-11-29, it occurs in these fields: pepXML
+  ``msms_pipeline_analysis/@summary_xml``, ``msms_run_summary/@base_name``,
+  ``search_summary/@base_name``, ``search_database/@local_path`` and the
+  ``database_name`` parameter; ``comet.params``' ``database_name`` line;
+  Percolator XML ``process_info/command_line``; Limelight XML
+  ``conversion_program/@arguments`` and, inside
+  ``configuration_file[@file_name="comet.params"]/file_content``, the base64
+  ``comet.params``, which is decoded, normalized the same way and encoded
+  again before the digest is taken.
+
+**The self-test.** ``Phase00NormalizerTest`` edits the real files -- a pepXML
+file, its ``comet.params``, the Percolator XML and the Limelight XML, the
+base64 ``comet.params`` included -- with string edits of its own. Red: a
+one-residue change, a one-digit score change, a changed FASTA file name, a
+path that differs after the checkout root, and a date-shaped string in a
+field the normalizer does not name (``search_summary/@date``,
+``msms_run_summary/@msManufacturer``, ``conversion_program/@version``, a
+comment line). Green: the same files with another date, and with another
+checkout root. In life: this host's directory (made 2026-11-27 in this
+checkout) and one made 2026-11-29 in a ``git archive`` sandbox at another
+path give the same fourteen normalized digests and different exact ones, and
+every other pinned file of the directory has the same exact digest in both.
+
+**Made on a runner.** ``bash scripts/fixtures/make-phase00-outputs.sh``
+makes the directory, and the few other local inputs its tests read, from
+pinned inputs only, each fetched by SHA-256 and refused on a mismatch: the
+spectra by ``fetch-fixture.sh``; Comet 2026.02.2, the converter JAR and PDV
+2.7.0's zip from ``manifests/tools.json``; Percolator 3.07.1, its noxml
+build and 3.09.0 with CentOS 8.5's Boost 1.66 by the digests recorded in
+:doc:`../feasibility/percolator-artefacts` and the manifest; the large
+results fixture by ``large-results-fixture.py``; then
+``run_scientific_path.sh --skip-fetch``. It makes each only if absent and
+overwrites nothing, so a developer's directory, and the working tree
+``run-pipeline-locally.sh`` links in, are left as they are. When the
+hand-made Percolator 3.09 launcher ``scratch/percolator/3.09/run-percolator-3.09.sh``
+is absent it uses one of its own under ``scratch/phase00-tools/`` and never
+creates that path. The pull-request job runs it
+(``scripts/ci/phase00-outputs.sh``) before ``maven-verify.sh``. Measured
+2026-11-29 in a ``git archive`` checkout with no ``scratch/``, confined with
+``taskset -c 0-3``: 83 s.
+
+**The review record (``R-TEST-07``'s rule, applied to a change of pins).**
+Each of the fourteen: its old, exact pin, its new, normalized pin, and why.
+No science changed: the new pin is the normalized digest of the very files
+the old pins held.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 26 26 26
+
+   * - File (under ``scratch/scientific-path/``)
+     - Old pin (exact SHA-256)
+     - New pin (normalized SHA-256)
+     - Why it is normalized
+   * - ``comet/20100614_Velos1_TaGe_SA_K562_3.pep.xml``
+     - ``e73b6c844a9d5da6580389b630a61c1f9bc643bcf464bb68d809fa12176bc865``
+     - ``95aab182ae12021ec8a9c4ee57fbfa851e4d7051f11c862476a963c204b2075e``
+     - Comet writes the time of the search in ``msms_pipeline_analysis/@date`` and the checkout root in five path fields
+   * - ``comet/20100614_Velos1_TaGe_SA_K562_4.pep.xml``
+     - ``fd57b2b79a71ab3f8d7c9e148802f911649c517af77f76fa19b748b4d76e5db7``
+     - ``d8b11bfeed294abf34989f8d7a28dae4a9259187a9007b724443d7cc212096ea``
+     - Comet writes the time of the search in ``msms_pipeline_analysis/@date`` and the checkout root in five path fields
+   * - ``comet/comet.params``
+     - ``9dfea5966f353a00eca5a70d507b9b92bad00fed092c5942ee45f56762d15e6f``
+     - ``f5dc6ff8cfc6729f5e096005907ea6929af016247f2aa560f1c6131ab264a6a3``
+     - the script writes the FASTA's absolute path into ``database_name``
+   * - ``comet/percolator.pout.xml``
+     - ``bc21fcb220e659491b852e529c8b8732785488c472523be20039a1dad6276728``
+     - ``1a4ce9d19b5fbc00e3c07645372f1088a338554857f5cd5040582be5f6e9bda4``
+     - Percolator writes its own and its inputs' absolute paths into ``process_info/command_line``; a byte-identical copy of ``percolator-3.07.1/percolator.pout.xml``, pinned through that file (no test names this path)
+   * - ``corrupt/bogus-element.xml``
+     - ``a7d0f86e51ec5bdbaedb25747fa675d5321dee87ea3bcbb11cf5927bcc702f41``
+     - ``679aa522df628d9e698a28c9f9e0ee3aa9f309bf3d8b0495eb5efbac06e36aed``
+     - a structural edit of ``limelight.xml`` (the same date and paths)
+   * - ``corrupt/missing-attribute.xml``
+     - ``065e024df4e3b7c22b429fa4588d7c093f3a10026916fd08bdcb69d2779f25aa``
+     - ``811fad4c9f2a67749acb3da2ef58d9347532aa93327f0fe1246a9af7cfe3d7f5``
+     - a structural edit of ``limelight.xml`` (the same date and paths)
+   * - ``corrupt/truncated.xml``
+     - ``cb66a04ecd12c1e55b809f50547501413fce552e303a4925e0e6d88e581fd6ef``
+     - ``fae8c59288ff3a0246015a718ea278bcdaccb37e33ee44c6d1d10f12e298fdd0``
+     - a structural edit of ``limelight.xml`` (the same date and paths)
+   * - ``decoy-chain/comet/20100614_Velos1_TaGe_SA_K562_3.pep.xml``
+     - ``ef6fc107103324a6f302c4ea5aef9902bc11ab5621b0612167b4a6e4afadcff8``
+     - ``4b2a3b2e0d461b04b31f1c4401f23d1230c0e54cdfbdc2ef43222d5acb860176``
+     - Comet writes the time of the search in ``msms_pipeline_analysis/@date`` and the checkout root in five path fields
+   * - ``decoy-chain/comet/20100614_Velos1_TaGe_SA_K562_4.pep.xml``
+     - ``a62e3196a1fc70042a08c5b060a921d632610e6d2d420520cc7209154b2b3359``
+     - ``7aca89b62b5a2610dc51de8eece562723a330948fc3ce617ce34216347192e57``
+     - Comet writes the time of the search in ``msms_pipeline_analysis/@date`` and the checkout root in five path fields
+   * - ``decoy-chain/comet/comet.params``
+     - ``c6ac738fa465d477f4b947be3218049e0d60a41594846e6496dac4eb4bb43dd5``
+     - ``605f88250f889220da457e21cdc062247e11cb4d2a362f578090d32d815fa6a8``
+     - the script writes the FASTA's absolute path into ``database_name``
+   * - ``decoy-chain/concat.pout.xml``
+     - ``1937de2be514f938bb179f5fd606325fcdc67d6e318bdbfbed0ffa5e6b599a54``
+     - ``f776189ede50f9683ddd82b084e3ef9f771f60416e4374a8aa558a4458cd8353``
+     - Percolator writes its own and its inputs' absolute paths into ``process_info/command_line``
+   * - ``decoy-chain/withZ.pout.xml``
+     - ``efa2a8fb75e1be7bcd21c6a786e98f113177a2647ed6c9135e84c7ce1ba14d9e``
+     - ``6831e18505babd9ba932d345abe03fe042943c76b2a3d7164533a5ec76fac41b``
+     - Percolator writes its own and its inputs' absolute paths into ``process_info/command_line``
+   * - ``limelight/limelight.xml``
+     - ``7dc3342d10497bd9011992ba023bc9239bfbc961a47fc06321963109fcb735b1``
+     - ``0a4ab9c2133a5bd303e116fd640052990f195909a2129dd34981203a97d3a4f0``
+     - the converter writes ``conversion_date``, the checkout root in ``arguments``, and ``comet.params`` (with its path) base64-encoded
+   * - ``percolator-3.07.1/percolator.pout.xml``
+     - ``bc21fcb220e659491b852e529c8b8732785488c472523be20039a1dad6276728``
+     - ``1a4ce9d19b5fbc00e3c07645372f1088a338554857f5cd5040582be5f6e9bda4``
+     - Percolator writes its own and its inputs' absolute paths into ``process_info/command_line``
+
+Reviewed 2026-11-29 by the Phase 16 unit 7c round 2 agent: nothing is
+loosened beyond the run's date in the two fields named and the checkout
+root's prefix. No tool, spectrum or FASTA checksum changed.
 
 Goldens, baselines and data
 ---------------------------

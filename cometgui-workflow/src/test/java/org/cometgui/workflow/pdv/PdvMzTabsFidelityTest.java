@@ -44,6 +44,7 @@ import org.cometgui.provenance.hashing.StreamingHashService;
 import org.cometgui.results.filtering.store.TableKind;
 import org.cometgui.tools.pdv.PdvSpectrumSupport;
 import org.cometgui.workflow.steps.RunResultFiles;
+import org.cometgui.workflow.testing.Phase00Pins;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -72,7 +73,10 @@ class PdvMzTabsFidelityTest {
     private static final String BASE_3 = "20100614_Velos1_TaGe_SA_K562_3";
     private static final String BASE_4 = "20100614_Velos1_TaGe_SA_K562_4";
 
-    /** Each K562 input and its SHA-256, as {@code cometgui-tools}' {@code K562Run} pins them. */
+    /**
+     * Each K562 input and its SHA-256, as {@code cometgui-tools}' {@code K562Run} pins them: the
+     * pepXML files' normalized, through {@link Phase00Pins}.
+     */
     private static final List<List<String>> INPUTS =
             List.of(
                     List.of(
@@ -83,10 +87,10 @@ class PdvMzTabsFidelityTest {
                             "d30aa5af4b15e1c927616fce4dacfd68c6249e6cc2b7461913481c12d8408cfa"),
                     List.of(
                             "scratch/scientific-path/comet/" + BASE_3 + ".pep.xml",
-                            "e73b6c844a9d5da6580389b630a61c1f9bc643bcf464bb68d809fa12176bc865"),
+                            "95aab182ae12021ec8a9c4ee57fbfa851e4d7051f11c862476a963c204b2075e"),
                     List.of(
                             "scratch/scientific-path/comet/" + BASE_4 + ".pep.xml",
-                            "fd57b2b79a71ab3f8d7c9e148802f911649c517af77f76fa19b748b4d76e5db7"),
+                            "d8b11bfeed294abf34989f8d7a28dae4a9259187a9007b724443d7cc212096ea"),
                     List.of(
                             "scratch/scientific-path/percolator-3.07.1/psms.target.txt",
                             "d0464c601abdd78101912fa94cc52fd17f1886b0a3a8677d0f228e8f75b28a21"),
@@ -126,8 +130,11 @@ class PdvMzTabsFidelityTest {
                         + " rather than skips.");
         assertEquals(
                 input.get(1),
-                PdvFixtures.digest(file, "SHA-256"),
-                file + " is not the file the fidelity suite was written against");
+                Phase00Pins.pinDigest(root, input.get(0)),
+                file
+                        + " is not the file the fidelity suite was written against (its "
+                        + Phase00Pins.digestName(root, input.get(0))
+                        + ")");
         return file;
     }
 

@@ -37,6 +37,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.cometgui.app.testing.FakeEnvironment;
+import org.cometgui.app.testing.Phase00Pins;
 import org.cometgui.app.testing.RealSearch;
 import org.cometgui.app.testing.RecordingProcessRunner;
 import org.cometgui.app.testing.ResultRuns;
@@ -92,7 +93,7 @@ class ProjectLimelightUploadPortTest {
     private static final String KNOWN_GOOD = "scratch/scientific-path/limelight/limelight.xml";
 
     private static final String KNOWN_GOOD_SHA256 =
-            "7dc3342d10497bd9011992ba023bc9239bfbc961a47fc06321963109fcb735b1";
+            "0a4ab9c2133a5bd303e116fd640052990f195909a2129dd34981203a97d3a4f0";
 
     private static final String STORE_REASON = "The key is kept for this session only, in a test.";
 
@@ -103,6 +104,9 @@ class ProjectLimelightUploadPortTest {
     private RunLayout run;
 
     private Path first;
+
+    /** The known-good file's exact SHA-256, which the product records and compares. */
+    private String knownGoodSha256;
 
     private Path second;
 
@@ -139,7 +143,14 @@ class ProjectLimelightUploadPortTest {
                         Clock.systemUTC(),
                         ApplicationServices.forThisHost().runIds());
         Path knownGood = RealSearch.repositoryRoot().resolve(KNOWN_GOOD);
-        assertEquals(KNOWN_GOOD_SHA256, RealSearch.sha256(knownGood), knownGood.toString());
+        assertEquals(
+                KNOWN_GOOD_SHA256,
+                Phase00Pins.pinDigest(RealSearch.repositoryRoot(), KNOWN_GOOD),
+                knownGood
+                        + " ("
+                        + Phase00Pins.digestName(RealSearch.repositoryRoot(), KNOWN_GOOD)
+                        + ")");
+        knownGoodSha256 = RealSearch.sha256(knownGood);
         Path outputs = Files.createDirectories(run.limelightOutputDirectory());
         first = Files.copy(knownGood, outputs.resolve("limelight-1.xml"));
         second = Files.copy(knownGood, outputs.resolve("limelight-2.xml"));
@@ -153,7 +164,7 @@ class ProjectLimelightUploadPortTest {
                                 LimelightConversions.OUTPUT_PATH,
                                 converted.toString(),
                                 LimelightConversions.OUTPUT_SHA256,
-                                KNOWN_GOOD_SHA256));
+                                knownGoodSha256));
             }
         }
         fake = FakeLimelightServer.start(KEY, 7);
@@ -282,7 +293,7 @@ class ProjectLimelightUploadPortTest {
                 () -> assertEquals(fake.baseUrl() + "/d/pg/project/7", preview.projectPage()),
                 () -> assertEquals(second, preview.file()),
                 () -> assertEquals(Files.size(second), preview.size()),
-                () -> assertEquals(KNOWN_GOOD_SHA256, preview.sha256()));
+                () -> assertEquals(knownGoodSha256, preview.sha256()));
 
         Lines lines = new Lines();
         LimelightUploaded uploaded = port.send(preview, Optional.of(port.admit(KEY)), true, lines);
@@ -454,7 +465,7 @@ class ProjectLimelightUploadPortTest {
 
                     @Override
                     public String sha256() {
-                        return KNOWN_GOOD_SHA256;
+                        return knownGoodSha256;
                     }
                 };
         IOException refused =

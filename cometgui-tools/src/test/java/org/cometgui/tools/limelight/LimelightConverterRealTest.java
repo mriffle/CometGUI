@@ -86,8 +86,18 @@ class LimelightConverterRealTest {
                         pout,
                         LimelightFixtures.realDirectory(LimelightFixtures.COMET_DIRECTORY),
                         Map.of(
-                                LimelightFixtures.PEPXML_3, LimelightFixtures.PEPXML_3_SHA256,
-                                LimelightFixtures.PEPXML_4, LimelightFixtures.PEPXML_4_SHA256),
+                                LimelightFixtures.PEPXML_3,
+                                        LimelightFixtures.exactOf(
+                                                LimelightFixtures.COMET_DIRECTORY
+                                                        + "/"
+                                                        + LimelightFixtures.PEPXML_3,
+                                                LimelightFixtures.PEPXML_3_SHA256),
+                                LimelightFixtures.PEPXML_4,
+                                        LimelightFixtures.exactOf(
+                                                LimelightFixtures.COMET_DIRECTORY
+                                                        + "/"
+                                                        + LimelightFixtures.PEPXML_4,
+                                                LimelightFixtures.PEPXML_4_SHA256)),
                         LimelightFixtures.hashes());
         return new LimelightConversionRequest(
                 LimelightFixtures.real(
@@ -330,8 +340,18 @@ class LimelightConverterRealTest {
                         read,
                         comet,
                         Map.of(
-                                LimelightFixtures.PEPXML_3, LimelightFixtures.PEPXML_3_SHA256,
-                                LimelightFixtures.PEPXML_4, LimelightFixtures.PEPXML_4_SHA256),
+                                LimelightFixtures.PEPXML_3,
+                                        LimelightFixtures.exactOf(
+                                                LimelightFixtures.COMET_DIRECTORY
+                                                        + "/"
+                                                        + LimelightFixtures.PEPXML_3,
+                                                LimelightFixtures.PEPXML_3_SHA256),
+                                LimelightFixtures.PEPXML_4,
+                                        LimelightFixtures.exactOf(
+                                                LimelightFixtures.COMET_DIRECTORY
+                                                        + "/"
+                                                        + LimelightFixtures.PEPXML_4,
+                                                LimelightFixtures.PEPXML_4_SHA256)),
                         LimelightFixtures.hashes()),
                 LimelightFixtures.real(LimelightFixtures.FASTA, LimelightFixtures.FASTA_SHA256),
                 output,
@@ -527,9 +547,17 @@ class LimelightConverterRealTest {
                                 LimelightFixtures.realDirectory(LimelightFixtures.CONCAT_DIRECTORY),
                                 Map.of(
                                         LimelightFixtures.PEPXML_3,
-                                        LimelightFixtures.CONCAT_PEPXML_3_SHA256,
+                                        LimelightFixtures.exactOf(
+                                                LimelightFixtures.CONCAT_DIRECTORY
+                                                        + "/"
+                                                        + LimelightFixtures.PEPXML_3,
+                                                LimelightFixtures.CONCAT_PEPXML_3_SHA256),
                                         LimelightFixtures.PEPXML_4,
-                                        LimelightFixtures.CONCAT_PEPXML_4_SHA256),
+                                        LimelightFixtures.exactOf(
+                                                LimelightFixtures.CONCAT_DIRECTORY
+                                                        + "/"
+                                                        + LimelightFixtures.PEPXML_4,
+                                                LimelightFixtures.CONCAT_PEPXML_4_SHA256)),
                                 LimelightFixtures.hashes()),
                         LimelightFixtures.real(
                                 LimelightFixtures.CONCAT_FASTA,
