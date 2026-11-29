@@ -3,8 +3,10 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-11-28
-:Updated by: Main orchestrator, session 13 (2026-11-28, later: unit 5
+:Updated: 2026-11-29
+:Updated by: Main orchestrator, session 13 (2026-11-29: unit 6 PARTIAL;
+   the owner chose to re-measure ``D-016`` with the fast tests; unit 6b
+   confirmed. 2026-11-28, later: unit 5
    accepted in full; a seventh orchestrator dispatched, first job unit 6.
    Earlier 2026-11-28: 5c and most of
    5d accepted; the owner allowed ``percolator-fixture`` to be retaken by
@@ -41,7 +43,9 @@ Project Status
    stopped the same day. A fifth accepted 5c and most of 5d, and stopped on
    a threshold question, which the owner answered on 2026-11-28. A sixth accepted
    the rest of unit 5 on 2026-11-28 and stopped for context. **A seventh
-   phase orchestrator is running**; its first job is unit 6.
+   phase orchestrator is running.** Unit 6 is PARTIAL (``D-017`` done;
+   ``D-016`` being re-measured with the fast tests, the owner's answer of
+   2026-11-29), and unit 6b (an ``Error`` thrown by a step) is next.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5148,6 +5152,22 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-29
+     - 16
+     - **Unit 6 PARTIAL; the owner answered on ``D-016``'s cost.**
+       ``D-017`` A is implemented at ``9d0fb50``: ``cometgui-workflow`` and
+       ``cometgui-results`` are held to 90% lines and 85% branches.
+       ``AC-TST-02`` is met for the two modules. The seventh orchestrator
+       showed the branch half red by its own injection. ``D-016`` B measured
+       about 105 minutes added per build (520 of 523 mutants detected),
+       against a bound of about fifteen. **The owner, 2026-11-29:
+       re-measure with only the tests that start no real program**, and
+       adopt only within the bound and at 80% or more per package; otherwise
+       it comes back to the owner (``DECISIONS.rst``, ``D-016``; brief, *The
+       owner's answer and tier 1's rulings -- 2026-11-29*). Tier 1
+       confirmed unit 6b: a step that throws an ``Error`` hangs the run,
+       and it is fixed as its own unit. ``main`` pushed at ``bbd7b0f``. The
+       seventh orchestrator resumed, by message.
    * - 2026-11-28
      - 16
      - **Unit 5 accepted in full by tier 2.**

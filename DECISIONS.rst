@@ -1211,7 +1211,8 @@ module-wide figure may still be printed, but it grades nothing.
 D-016 -- Whether the workflow module's code is mutation-tested
 ==============================================================
 
-:Status: **DECIDED 2026-11-12** -- option B, to be implemented in Phase 16
+:Status: **DECIDED 2026-11-12** -- option B, to be implemented in Phase 16;
+   cost measured and reported 2026-11-29, owner: re-measure with the fast tests
 :Raised: 2026-11-07, by Phase 15 (``handoffs/PHASE-15-handoff.rst``, escalation 1)
 :Blocks: nothing in Phase 16's gate; ``R-TEST-02`` is met only in part until
    option B is implemented
@@ -1244,6 +1245,23 @@ measured by a phase agent and recorded before the targets are adopted; if it
 turns out to be large, that is reported to the owner rather than absorbed.
 Nothing is implemented yet -- the project was paused when this was answered
 -- so ``R-TEST-02`` stays met only in part until Phase 16 lands it.
+
+**Measured, and reported to the owner (2026-11-29).** Phase 16 unit 6
+measured option B: PIT over the 19 command-builder and stage-invalidation
+classes took 1 h 52 min at 16 threads, about 105 minutes added to the build
+on this host, against the brief's bound of about fifteen minutes. A 4-core
+runner would take at least 2 h 40 min (computed, not measured). The score
+was 520 of 523 mutants detected. Most of the time goes on mutants that time
+out under the tests that run the real tools. Tier 1 put three choices to the
+owner: re-measure with PIT limited to the tests that start no real tool;
+adopt as measured; or leave it out for this release.
+
+**The owner's answer (2026-11-29): re-measure with the fast tests.** PIT
+runs only the tests that start no real external program. The tests it
+leaves out still run in the normal build. Adopt only if the added time is
+within the bound and every package still grades at 80% or more, with
+``TIMED_OUT`` counted as in ``D-014``. If either fails, nothing is adopted
+and the result goes back to the owner.
 
 ----
 

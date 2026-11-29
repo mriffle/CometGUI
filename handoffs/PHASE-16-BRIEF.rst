@@ -797,3 +797,53 @@ raised. None of them was the owner's to decide.
 Unit 6 is next, from ``scratch/p16/orch/briefs/u6.txt``. Its one
 ``--only tests`` run is also the proof of 5e's change to
 ``verify-test-gates.sh``'s preflight, so record it as that.
+
+.. _p16b-owner-1129:
+
+The owner's answer and tier 1's rulings -- 2026-11-29, for the seventh orchestrator
+===================================================================================
+
+**``D-016`` option B: re-measure with the fast tests** (the owner,
+2026-11-29; recorded in ``DECISIONS.rst`` under ``D-016``). Unit 6
+round 2 does it. Conditions:
+
+#. Narrow PIT's test set by one named, recorded mechanism (a JUnit tag, or
+   a test-class list kept in the POM and quoted in ``testing.rst``) to the
+   tests that start no real external program (Comet, Percolator, the
+   converter, PDV). Do not change the target classes, the mutators, the
+   80% per-package threshold or ``D-014``'s handling of ``TIMED_OUT``.
+   Do not remove the left-out tests from the normal build.
+#. Measure the added wall clock on this host at the build's own PIT
+   settings. Also measure it under ``taskset -c 0-3``; do not compute it.
+   Both must be within the brief's bound (about fifteen minutes, line
+   *If it adds more than about fifteen minutes*).
+#. Grade each package on its own. Report every package's score beside its
+   score with the full test set (520 of 523 in total), and name every
+   surviving mutant with the reason it survives.
+#. Show the gate red under an injection: a defect in a target class that
+   only the fast tests can see, so the score falls below 80%. Then show it
+   green restored.
+#. If the time is over the bound, or any package is below 80%, commit
+   nothing of PIT, stop, and report the figures. Tier 1 takes them back
+   to the owner. Do not try a third configuration on your own authority.
+#. Clean up the Percolator probe directories that timed-out mutants leave
+   in ``/tmp``, and say how many there were. Better still, make PIT's
+   working directory a project path under ``_build/`` so that none land in
+   ``/tmp``.
+
+**Unit 6b is confirmed** (work-log P16-14): a step that throws an ``Error``
+must not leave the run "running" forever. Fix it so the run ends as failed,
+with its provenance recording the step as failed under ``R-PROV-01``
+revision 24. Add a test that forces an ``Error`` from a step and fails on
+today's code. Do not catch ``Error`` in a way that swallows a JVM-fatal
+condition silently: the run ends, the log says why, and the ``Error`` is
+not lost. Do 6b as its own unit, before or after 6 round 2 as suits you,
+and before unit 7.
+
+**Units 7 to 16 do not wait for ``D-016``.** Go on in order after 6b and
+6 round 2. If 6 round 2 stops on its condition 5, go on with 7 while the
+owner decides.
+
+**One ``--only tests`` run per unit stands.** For unit 6, the agent's run
+(80 of 80) is accepted as its proof, read from its log. Unit 6 round 2
+runs ``--only tests`` once more for its own change.
