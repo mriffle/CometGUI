@@ -28,6 +28,11 @@
 #      org.cometgui.ui.viewmodel (80% line)                           gate item 4
 #   6  PIT rejects a test that runs the code and checks nothing about
 #      it -- the weakness line coverage cannot see                    R-TEST-02
+#   F  The sandbox without its copy of fixtures/: one real-binary test
+#      class each in cometgui-params-comet and cometgui-tools, which read
+#      the committed fixture FASTA from the sandbox's own root, red naming
+#      the missing file with nothing skipped, and green with the copy put
+#      back with every selected test run (Phase 16 unit 7a)
 #   C  The census's picture: the whole sandbox built once from its
 #      pristine sources, and scripts/build.sh's evidence census
 #      accepting it -- the clean counterpart of controls 7 and 8 -- and
@@ -58,7 +63,7 @@
 #   S  The harness itself: a control whose defect was NOT injected is
 #      reported as a harness failure, not as a pass
 #
-# ORDER.  0, 1, 2, 3, 4, 6, C, 9, 7, 8, then 5 and M, then S.  Control 5 runs
+# ORDER.  0, F, 1, 2, 3, 4, 6, C, 9, 7, 8, then 5 and M, then S.  Control 5 runs
 # after C because C's whole-sandbox build is what gives it a cometgui-ui
 # jacoco.xml of this run's own to size from (Phase 15); control 9 straight
 # after C for the same reason, and because it grades C's own jacoco.exec of
@@ -145,6 +150,10 @@ readonly WEAK_PACKAGE_CONTROL_TEST="cometgui-domain/src/test/java/org/cometgui/d
 readonly TIMED_OUT_CONTROL="cometgui-domain/src/main/java/org/cometgui/domain/timedoutcontrol/StepCounter.java"
 readonly TIMED_OUT_CONTROL_TEST="cometgui-domain/src/test/java/org/cometgui/domain/timedoutcontrol/StepCounterTest.java"
 
+# Control F's selection: one real-binary test class from each module whose
+# tests read the committed fixture FASTA through their own FixtureFasta helper
+# (cometgui-params-comet's and cometgui-tools'), about 2 s of tests together.
+readonly FIXTURE_TESTS="MigratedFileRealBinaryTest,CometIndexRealBinaryTest"
 # The three gates of unit 2 are off in the sandbox; see the header comment.
 readonly -a QUIET=(
     "-Dspotless.check.skip=true"
@@ -942,6 +951,53 @@ control_baseline() {
     if [ -s "${SANDBOX}/cometgui-domain/target/pit-reports/mutations.xml" ]; then
         cp -- "${SANDBOX}/cometgui-domain/target/pit-reports/mutations.xml" "${BASELINE_PIT_REPORT}"
     fi
+}
+
+control_sandbox_without_fixtures() {
+    banner "F  the sandbox without fixtures/: the tests that read the committed FASTA are red"
+    # build_sandbox copies fixtures/ in, and its cmp proves the copy happened.
+    # This proves the copy is what the sandbox's tests read, and that they fail
+    # rather than skip without it -- which nobody had shown (tier 1,
+    # 2026-11-26; Phase 16 unit 7a).  If a test found the working tree's
+    # fixtures/ instead (a repository-root walk that climbed out of the
+    # sandbox, a path written absolute) or skipped without it, every control
+    # here would pass over a sandbox that no longer stands for the checkout.
+    # The sandbox's own copy is moved aside, never the working tree's.  -fae,
+    # so that a red cometgui-params-comet still lets cometgui-tools run (the
+    # two do not depend on each other).  cometgui-tools' diagnostic names the
+    # sandbox's own path.  Control C's `clean verify` removes what these runs
+    # leave in the two modules' target/.
+    local aside="${SANDBOX}/fixtures.aside-by-control-F"
+    rm -rf -- "${aside}"
+    mv -- "${SANDBOX}/fixtures" "${aside}"
+    if [ -e "${SANDBOX}/fixtures" ] || [ ! -d "${aside}" ]; then
+        die "HARNESS ERROR (F): fixtures/ is still in the sandbox. The control would have tested nothing."
+    fi
+    printf '   removed fixtures/ from the sandbox (kept aside as %s)\n' "${aside#"${SANDBOX}/"}"
+    local -a selection=(
+        -fae -pl cometgui-params-comet,cometgui-tools -am test
+        "-Dtest=${FIXTURE_TESTS}" -Dsurefire.failIfNoSpecifiedTests=false
+    )
+    assert_fails "cometgui-tools' real-binary test is red without the sandbox's fixtures/, naming the sandbox's file" \
+        "test-gate-sandbox/fixtures/human-k562-subset/accessions.tsv does not exist; it is a committed file" \
+        "${LOGS}/F-without-fixtures.log" "${selection[@]}"
+    assert_log_contains "cometgui-params-comet's real-binary test is red without it too, naming the file" \
+        "${LOGS}/F-without-fixtures.log" \
+        "fixtures/human-k562-subset/accessions.tsv does not exist; it is committed"
+    assert_log_matches "CometIndexRealBinaryTest ran and failed; nothing skipped" "${LOGS}/F-without-fixtures.log" \
+        'Tests run: [1-9][0-9]*, Failures: [0-9]+, Errors: [0-9]+, Skipped: 0, .*FAILURE.* in org\.cometgui\.tools\.comet\.CometIndexRealBinaryTest'
+    assert_log_matches "MigratedFileRealBinaryTest ran and failed; nothing skipped" "${LOGS}/F-without-fixtures.log" \
+        'Tests run: [1-9][0-9]*, Failures: [0-9]+, Errors: [0-9]+, Skipped: 0, .*FAILURE.* in org\.cometgui\.params\.comet\.migration\.MigratedFileRealBinaryTest'
+
+    mv -- "${aside}" "${SANDBOX}/fixtures"
+    diff -rq -- "${ROOT}/fixtures" "${SANDBOX}/fixtures" >/dev/null \
+        || die "HARNESS ERROR (F): the sandbox's fixtures/ differs from the working tree's after it was put back."
+    assert_passes "the same selection is green with fixtures/ back" \
+        "${LOGS}/F-with-fixtures.log" "${selection[@]}"
+    assert_log_matches "CometIndexRealBinaryTest ran, every test passed" "${LOGS}/F-with-fixtures.log" \
+        'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0, .* in org\.cometgui\.tools\.comet\.CometIndexRealBinaryTest'
+    assert_log_matches "MigratedFileRealBinaryTest ran, every test passed" "${LOGS}/F-with-fixtures.log" \
+        'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0, .* in org\.cometgui\.params\.comet\.migration\.MigratedFileRealBinaryTest'
 }
 
 control_javafx_in_domain() {
@@ -2059,6 +2115,7 @@ main() {
         control_mutation_grading
     else
         control_baseline
+        control_sandbox_without_fixtures
         control_javafx_in_domain
         control_processbuilder_outside_process_service
         control_truncated_import

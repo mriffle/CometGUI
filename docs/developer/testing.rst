@@ -3324,7 +3324,16 @@ over C's ``jacoco.exec`` of ``cometgui-results`` and ``cometgui-workflow``
 with the untested class compiled in, instead of re-running the workflow
 module's eight-minute suite to measure again what C measured; a missing
 ``jacoco.exec`` makes JaCoCo skip the check, and the red the control requires
-then does not appear.
+then does not appear. Control F (Phase 16 unit 7a) runs straight after
+control 0: it moves the sandbox's own copy of ``fixtures/`` aside and requires
+one real-binary test class each in ``cometgui-params-comet``
+(``MigratedFileRealBinaryTest``) and ``cometgui-tools``
+(``CometIndexRealBinaryTest``) to fail, nothing skipped, naming the missing
+``fixtures/human-k562-subset/accessions.tsv`` -- the tools' diagnostic names
+the sandbox's own path -- and then, with the copy put back, the same
+selection to pass with every selected test run. It proves that the sandbox's
+tests read the sandbox's copy of the committed FASTA and fail rather than
+skip without it; about 25 seconds.
 
 On 2026-08-29 the nine controls graded 123 individual
 checks in 4 m 58 s. Phase 02 added a tenth, ``shell``
