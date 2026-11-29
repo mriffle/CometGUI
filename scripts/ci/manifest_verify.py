@@ -69,7 +69,9 @@ how a flaky upstream gets averaged into a green one.
 A newer upstream release the project has decided not to adopt can be recorded
 in ``scripts/ci/manifest/not-adopted.json`` -- one entry per release, each with
 its repository, tag, a reason a reader can act on, and the ISO date it was
-decided. **Empty is the correct state.** An entry is refused if its reason is
+decided. **An empty list is the aim**: each entry records a release that was
+seen and deliberately left out, with a dated reason, and is revisited after
+the release. An entry is refused if its reason is
 short or a placeholder, its date is malformed or in the future, its tag is
 already recorded by the manifest, or it no longer matches an unrecorded newer
 release (a stale entry is a place for the next release to hide). It is a

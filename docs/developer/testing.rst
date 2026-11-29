@@ -1021,9 +1021,11 @@ counts the requests to prove it.
 **The not-adopted list.** ``scripts/ci/manifest/not-adopted.json`` records a
 newer upstream release the project has decided not to adopt, one entry per
 release: ``repository``, ``tag``, a ``reason`` of at least 40 characters a
-reader can act on, and the ISO ``date`` it was decided. **Empty is the correct
-state**, and it was empty when this job was written, because every
-repository's newest release was already recorded. An entry is refused (exit 2)
+reader can act on, and the ISO ``date`` it was decided. **An empty list is the
+aim**, and it was empty when this job was written, because every repository's
+newest release was already recorded; each entry records a release that was
+seen and deliberately left out, with a dated reason, and is revisited after
+the release. An entry is refused (exit 2)
 if its reason is a placeholder or shorter than 40 characters, its date is in
 the future, the manifest already records its tag, or it no longer matches an
 unrecorded newer release: a stale entry is a place for the next release to
