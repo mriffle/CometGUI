@@ -308,12 +308,22 @@ proof; 6 round 2 runs it once for its own change.
 runs), then 6 round 2. **6b dispatched** 2026-11-29 from
 ``scratch/p16/orch/briefs/u6b.txt``.
 
-**Accepted by me: 6b** (``b13f890``; *Unit 6b*). **6 round 2 dispatched**
-2026-11-29 from ``scratch/p16/orch/briefs/u6-2.txt`` (copy in
+**Accepted by me: 6b** (``b13f890``; *Unit 6b*). **6 round 2 is briefed,
+not dispatched**, in ``scratch/p16/orch/briefs/u6-2.txt`` (copy in
 ``_build/p16-orch/briefs/``): tier 1's six conditions, the hard stop
 (nothing of PIT committed over the bound or below 80%; no third
 configuration), round 1's findings, and, if adopted, one ``--only tests``
 run. If it stops on its condition 5, unit 7 goes on (tier 1).
+
+**STOPPED at a unit boundary** (2026-11-29 03:40), my own context long
+after units 6 and 6b: nothing running, nothing uncommitted, no injection
+in place, nothing pushed, ``/tmp/cometgui-*-probe-*`` empty. **A
+successor's first job:** dispatch **6 round 2** from
+``scratch/p16/orch/briefs/u6-2.txt`` (read it against tier 1's six
+conditions in the brief's last section first; it holds the build-economy
+section verbatim), sign it off, then 7 from ``scratch/p16/orch/briefs/u7.txt``
+(bring it up to date: it predates 6b and round 2), 8 to 16. If round 2
+stops on its condition 5, report it to tier 1 and go on with 7.
 
 **Earlier -- STOPPED on that question** (2026-11-29 00:35): nothing running,
 nothing uncommitted, no injection in place, nothing pushed, the 88

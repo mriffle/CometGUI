@@ -24,13 +24,16 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-29, the seventh orchestrator, running.** Tier 1
-   answered (``aa4158f``): ``D-016`` re-measured with the fast tests in
-   unit 6 round 2; 6b confirmed. **6b accepted** (``b13f890``). **Unit 6
-   round 2 is in progress** with one agent (brief
-   ``scratch/p16/orch/briefs/u6-2.txt``), not accepted; a successor checks
-   ``git log`` since ``b13f890``, ``_build/p16u6r2/`` (report, exit files,
-   ``INJECTION-IN-PROGRESS.txt``) and ``ps`` first. Then 7 to 16.
+   **True now -- 2026-11-29 03:40, the seventh orchestrator, STOPPED at a
+   unit boundary** (its context long after two units). Tier 1 answered
+   (``aa4158f``): ``D-016`` re-measured with the fast tests in unit 6
+   round 2; 6b confirmed. Accepted by it: **6** PARTIAL (``D-017`` at
+   ``9d0fb50``) and **6b** (``b13f890``: a step's ``Error`` fails the step
+   and ends the run). Nothing running, nothing uncommitted, no injection in
+   place, nothing pushed. **Next: dispatch unit 6 round 2** from
+   ``scratch/p16/orch/briefs/u6-2.txt`` (briefed, not dispatched), then 7
+   (``scratch/p16/orch/briefs/u7.txt``, to be brought up to date), 8 to 16.
+   Read the work log's *Current state*.
 
    **Earlier -- 2026-11-29 00:35, the seventh orchestrator, STOPPED on a
    question for tier 1.** Unit 6 is **PARTIAL**: ``D-017`` accepted at
