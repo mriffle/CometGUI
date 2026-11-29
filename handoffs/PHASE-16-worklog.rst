@@ -201,6 +201,28 @@ P16-14 -- an ``Error`` thrown by a step is unit 6b (seventh orchestrator, 2026-1
    and ``D-017``, so it is a unit of its own, after 6, before 7, because
    later units run the engine on runners. Tier 1 is asked to confirm it.
 
+P16-15 -- unit 7 is split into 7a, 7b and 7c (eighth orchestrator, 2026-11-29, before dispatch)
+   The seventh orchestrator's draft (kept as
+   ``scratch/p16/orch/briefs/u7.2026-11-28.txt``) holds eight tasks and a
+   runner round trip; agents in this phase have run out of context on
+   less. Split by what each part touches and whether it needs a runner:
+   **7a** -- the ``tests`` harness and two comments, local only: its
+   preflight over every Phase 00 output the tests read (draft task 4),
+   the control shown red without ``fixtures/`` (task 6, tier 1's
+   placement of 2026-11-26), and tier 1's not-adopted wording (task 3,
+   ruling of 2026-11-27: the first unit that touches ``scripts/ci/``),
+   with one ``--only tests`` run for its harness change. **7b** -- the
+   nightly jobs that named ``D-006`` made real on the fixture, the stale
+   ``D-006`` words, ``no_proteome.py``'s stub exemption and the pages
+   (tasks 1, 2, 7, 8), with the acceptance check and its self-test in CI
+   (tier 1's floor conditions) and a runner run. **7c** -- the 34 classes
+   that need Phase 00's outputs, made on the runner by the same script
+   (task 5; tier 1's fourth ruling on unit 5), with a runner run. Serial,
+   in that order: 7b reads 7a's preflight, 7c reads 7b's fetch wiring.
+   Every tier-1 ruling each part rests on is copied verbatim into its
+   brief with the file and section named (6b's lesson). Cost: two more
+   sign-offs; one ``--only tests`` run in 7a.
+
 **How 4d is briefed, beyond its row and P16-12** (``scratch/p16/orch/briefs/u4d.txt``):
 the PIN's ranks and the pepXML's ``hit_rank`` differ (the dropped row is
 PIN rank 3, the pepXML's 1 and 2 tie), so the row-to-hit correspondence is
@@ -1039,7 +1061,10 @@ Work units
        from a pushed branch. **Placed here 2026-11-26:** the ``tests``
        control shown red when its sandbox lacks the ``fixtures/`` copy.
      - Gate 8; step 8; ``AC-TST-10``
-     - not started (paused after unit 2)
+     - **Split into 7a, 7b, 7c** (P16-15, 2026-11-29). 7a: the ``tests``
+       harness's preflight and ``fixtures/`` control, the not-adopted
+       words. 7b: the nightly jobs on the fixture, the ``D-006`` words,
+       the stub exemption. 7c: the 34 classes on a runner. Not started.
    * - 8
      - **The launcher and the release scripts.** The packaged launcher starts
        the JVM in a UTF-8 locale on every platform's launcher and with
