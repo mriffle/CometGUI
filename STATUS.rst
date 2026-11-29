@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-11-29
-:Updated by: Main orchestrator, session 13 (2026-11-29, latest: 7a and
+:Updated by: Main orchestrator, session 13 (2026-11-29, last: 7c stopped;
+   the owner chose normalized pins, leaving out only date and folder; the
+   ninth orchestrator resumed. Before: 7a and
    7b accepted; ``D-016`` decided, option C for this release; a ninth
    orchestrator dispatched, first job 7c. Earlier: unit 6b
    accepted; an eighth orchestrator dispatched, first job unit 6 round 2.
@@ -51,7 +53,8 @@ Project Status
    a step), and stopped for context. An eighth did 6 round 2
    (``D-016`` left out for this release, the owner's choice of 2026-11-29),
    7a and 7b, and stopped for context. **A ninth phase orchestrator is
-   running**; its first job is unit 7c.
+   running**: 7c stopped on pinned dates and paths, the owner ruled on
+   2026-11-29, and 7c round 2 is next.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5158,6 +5161,21 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-29
+     - 16
+     - **Unit 7c stopped; the owner ruled on how its files are pinned.**
+       Rebuilding Phase 00's outputs on a runner takes about 83 s, and the
+       science comes out the same. But 14 pinned files hold the run's date
+       or this checkout's absolute path, so 22 of the 34 classes fail on
+       any runner or in any clone at another path. **The owner,
+       2026-11-29: pin them by a digest that leaves out only the run date
+       and the checkout's folder**, every other byte exact, and self-test
+       the normalizer red on a one-residue change (brief, *The owner's
+       answer and tier 1's rulings -- 2026-11-29, unit 7c*). 7c's two
+       documentation commits accepted. Tier 1 allowed one measuring run of
+       the pull-request pipeline, which has not run on GitHub since
+       2026-09-02, after 7c round 2. ``main`` pushed at ``20e385e``. The
+       ninth orchestrator resumed, by message.
    * - 2026-11-29
      - 16
      - **Units 7a and 7b accepted by tier 2; the owner decided ``D-016``:

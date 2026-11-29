@@ -884,3 +884,57 @@ Tier 1's rulings on the eighth orchestrator's points:
      each assertion red on an injection.
 
 Unit 7c is next, from ``scratch/p16/orch/briefs/u7c.txt``. Then 8 to 16.
+
+.. _p16b-owner-1129c:
+
+The owner's answer and tier 1's rulings -- 2026-11-29, unit 7c
+==============================================================
+
+Unit 7c found that 14 pinned files of Phase 00's outputs hold the run's
+date or this checkout's absolute path. So 22 of the 34 classes that read
+them fail on any runner, and in any clone at another path.
+
+**The owner, 2026-11-29: pin those files by a digest that leaves out only
+the run date and the checkout's folder** (option A). Every other byte stays
+exact. Conditions:
+
+#. **There is one normalizer, in one place**, used by every pin of those
+   files. It touches exactly two things, each named by field in
+   ``docs/developer/test_fixtures.rst``:
+
+   * the run's date and time, in the attributes and lines that carry it;
+   * the absolute path of the checkout root, replaced by one fixed token.
+     Only that prefix is replaced. A file name after it (the FASTA's, a
+     spectrum file's) stays, and is compared.
+
+   Inside the Limelight XML's base64 ``comet.params``, decode the text,
+   apply the same normalizer, and compare.
+#. **Every other file keeps its exact digest.** List the 14 files, and
+   nothing else, as normalized.
+#. **Self-test the normalizer.** These must each be red: a one-residue
+   change, a one-digit score change, a changed FASTA file name, a path that
+   differs outside the checkout root, and a date-shaped string in a field
+   the normalizer does not name. These must be green: the same files with
+   another date, and with another checkout root.
+#. **Record it as a change of pins**, with a review record that gives each
+   old digest, each new normalized digest, and why. Nothing is loosened
+   beyond the two named things.
+#. **Add one pull-request step** (about 83 s) that rebuilds Phase 00's
+   outputs on the runner, so that the 34 classes run there. Show it green
+   on a ``phase16/`` branch, and red with one planted change to a pinned
+   file's science.
+#. **Do not weaken the checksum verification of any tool, spectrum or
+   FASTA.**
+
+**Tier 1's rulings on the ninth orchestrator's other two questions:**
+
+* **Run ``phase16/pr-pipeline-1``, once, after 7c round 2 lands,** so that
+  one run measures the real pipeline with the fix in it. Use a trigger
+  commit only, under P16-1. Report every suite's outcome, the job's time on
+  a 4-core hosted runner against its 90-minute timeout, and each gitignored
+  input it lacked (the Percolator 3.09 wrapper among them). Do not raise
+  the timeout, and do not fetch an unpinned input, on your own authority.
+  Bring what it finds to tier 1.
+* **Units 8 to 16 go on**, one unit at a time as always: 7c round 2 first,
+  now that it is unblocked, then 8 onward. The pull-request run may
+  overlap a later unit, because it runs on GitHub and not in the tree.
