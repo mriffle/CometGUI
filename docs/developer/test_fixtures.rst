@@ -2219,7 +2219,13 @@ Each lists the scratch files it needs and stops when one is missing.
        00's Percolator outputs (five files of ``percolator-3.07.1``, by
        name; it quotes none of their values)
      - path. done 2026-11-28 (unit 5e): each requires both spectrum files in the
-       fixture directory, naming the missing one and ``fetch-fixture.sh``
+       fixture directory, naming the missing one and ``fetch-fixture.sh``.
+       Done 2026-11-29 (unit 7a): the first requires every file of Phase
+       00's outputs a test reads, 24 by name under ``comet/``,
+       ``percolator-3.07.1/``, ``percolator-3.09/``, ``limelight/``,
+       ``corrupt/`` and ``decoy-chain/`` (existence; each test holds its
+       file to its own digest), naming the missing one and
+       ``run_scientific_path.sh``
    * - ``scripts/verify-results-gates.sh``
      - Phase 00's Percolator outputs; controls 7a and 7b quote ``lnrSp``'s
        standard deviation and mean absolute weight. Moved 2026-11-27 (unit

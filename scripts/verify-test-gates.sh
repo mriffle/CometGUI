@@ -185,9 +185,11 @@ font stack in tools/fontstack-bookworm-20260829, and the gitignored inputs the
 sandbox build's tests read and fail without: scratch/phase05/artefacts,
 scratch/phase06/artefacts, scratch/fixture-ci (made by
 bash scripts/fixtures/fetch-fixture.sh), scratch/phase10/large (held to the
-SHA-256s LargeFixture.java pins), scratch/scientific-path/percolator-3.07.1 and
-the Limelight importer JAR in scratch/limelight-upload-spike/artefacts (held
-to the SHA-256 FakeLimelightServerTest.java pins) -- and, on the host, gcc
+SHA-256s LargeFixture.java pins), the 24 files of Phase 00's outputs the tests
+read in scratch/scientific-path (made by
+bash scripts/feasibility/run_scientific_path.sh) and the Limelight importer
+JAR in scratch/limelight-upload-spike/artefacts (held to the SHA-256
+FakeLimelightServerTest.java pins) -- and, on the host, gcc
 (which must build the xkbcomp shim) and timeout on PATH, for the real-PDV
 tests.  It writes only under _build/.
 USAGE
@@ -1936,16 +1938,60 @@ preflight() {
         [ "${actual}" = "${pinned}" ] \
             || die "${large}/${file} has SHA-256 ${actual}, not the ${pinned} pinned as ${constant} in ${large_pins}. A fixture made with other arguments, or damaged, would fail the results suites inside the sandbox build. ${large_remake}"
     done
-    # The real K562 Percolator 3.07.1 outputs: cometgui-results (RealK562),
-    # cometgui-ui (ResultsFixtures) and cometgui-app (K562Outputs) read them
-    # and fail rather than skip without them.
-    local k562="scratch/scientific-path/percolator-3.07.1"
-    local k562_remake="Make it again with bash scripts/feasibility/run_scientific_path.sh (Phase 00; see docs/feasibility/scientific-path.rst)."
-    [ -d "${ROOT}/${k562}" ] \
-        || die "${k562} does not exist. The results suites read the real K562 Percolator 3.07.1 outputs from there and fail rather than skip without them, so the sandbox build would die before any control ran. ${k562_remake}"
-    for file in psms.target.txt psms.decoy.txt peptides.target.txt peptides.decoy.txt weights.txt; do
-        [ -f "${ROOT}/${k562}/${file}" ] \
-            || die "${k562}/${file} does not exist. The results suites read it and fail rather than skip without it. ${k562_remake}"
+    # Phase 00's search outputs, made by scripts/feasibility/run_scientific_path.sh
+    # and gitignored (derived from spectra, D-006).  EVERY file a test reads
+    # there, by name, found from the tests themselves (Phase 16 unit 7a; until
+    # then only percolator-3.07.1's five tables were checked, though the tests
+    # read comet/, limelight/, corrupt/, decoy-chain/ and percolator-3.09/
+    # too).  docs/developer/test_fixtures.rst lists the 34 classes that fail,
+    # and none that skips, without them.  Existence only: each test holds its
+    # file to its own pinned digest, and a remade directory matches the
+    # tables' pins but not the XML files' (that page, "What is reproducible").
+    # A test that starts reading another file there adds it here.
+    local sp="scratch/scientific-path"
+    local sp_remake="Make the directory again with bash scripts/feasibility/run_scientific_path.sh (Phase 00; see docs/feasibility/scientific-path.rst and docs/developer/test_fixtures.rst)."
+    [ -d "${ROOT}/${sp}" ] \
+        || die "${sp} does not exist. Phase 00's search outputs are read from there by 34 test classes in cometgui-tools, cometgui-results, cometgui-ui, cometgui-workflow and cometgui-app, which fail rather than skip without them, so the sandbox build would die before any control ran. ${sp_remake}"
+    local -a sp_files=(
+        comet/comet.params
+        comet/20100614_Velos1_TaGe_SA_K562_3.pep.xml
+        comet/20100614_Velos1_TaGe_SA_K562_4.pep.xml
+        percolator-3.07.1/psms.target.txt
+        percolator-3.07.1/psms.decoy.txt
+        percolator-3.07.1/peptides.target.txt
+        percolator-3.07.1/peptides.decoy.txt
+        percolator-3.07.1/weights.txt
+        percolator-3.07.1/percolator.pout.xml
+        percolator-3.09/psms.target.txt
+        percolator-3.09/psms.decoy.txt
+        percolator-3.09/peptides.target.txt
+        percolator-3.09/peptides.decoy.txt
+        percolator-3.09/weights.txt
+        limelight/limelight.xml
+        corrupt/bogus-element.xml
+        corrupt/missing-attribute.xml
+        corrupt/truncated.xml
+        decoy-chain/withZ.pout.xml
+        decoy-chain/concat.pout.xml
+        decoy-chain/concat_target_decoy.fasta
+        decoy-chain/comet/comet.params
+        decoy-chain/comet/20100614_Velos1_TaGe_SA_K562_3.pep.xml
+        decoy-chain/comet/20100614_Velos1_TaGe_SA_K562_4.pep.xml
+    )
+    local readers
+    for file in "${sp_files[@]}"; do
+        case "${file}" in
+            comet/*) readers="cometgui-tools' K562Run and LimelightFixtures (the PDV, pepXML and Limelight converter tests) and cometgui-workflow's PdvMzTabsFidelityTest read it" ;;
+            percolator-3.07.1/percolator.pout.xml) readers="cometgui-tools' LimelightFixtures (the Limelight converter and judge tests) reads it" ;;
+            percolator-3.07.1/*) readers="cometgui-results' RealK562, cometgui-ui's ResultsFixtures, cometgui-app's K562Outputs, cometgui-tools' K562Run and cometgui-workflow's PdvMzTabsFidelityTest read it" ;;
+            percolator-3.09/*) readers="cometgui-results' RealK562 (the results and export suites) reads it" ;;
+            limelight/*) readers="cometgui-tools' and cometgui-workflow's LimelightFixtures and cometgui-app's ProjectLimelightUploadPortTest read it" ;;
+            corrupt/*) readers="cometgui-tools' LimelightFixtures (LimelightXmlJudgeTest) and cometgui-workflow's LimelightUploadsTest read it" ;;
+            decoy-chain/*) readers="cometgui-tools' LimelightFixtures (the concatenated-decoy converter tests) reads it" ;;
+            *) die "HARNESS ERROR: no reader is recorded for ${sp}/${file}." ;;
+        esac
+        [ -f "${ROOT}/${sp}/${file}" ] \
+            || die "${sp}/${file} does not exist. ${readers}, and those tests fail rather than skip without it, so the sandbox build would die before any control ran. ${sp_remake}"
     done
     # The pinned Limelight importer JAR (Phase 12 unit 1): cometgui-tools'
     # FakeLimelightServerTest runs the REAL importer against the loopback fake
