@@ -275,8 +275,38 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-29, eighth orchestrator)
-======================================================================================
+Current state -- a checkpoint kept true (last written 2026-11-29, ninth orchestrator)
+=====================================================================================
+
+**The ninth orchestrator** was dispatched by tier 1 on 2026-11-29 at
+``58e430a`` (the brief, *The owner's answer and tier 1's rulings --
+2026-11-29, for the ninth orchestrator*). What I found, checked myself:
+``git status`` clean on ``main`` at ``58e430a``, equal to ``origin/main``;
+no Maven, Java, ``build.sh`` or verify process; no
+``INJECTION-IN-PROGRESS.txt`` under ``_build/``; ``/tmp/cometgui-*-probe-*``
+empty; load average 0.2 on 64 cores; ``unit-standing.txt`` and
+``briefs/u7c.txt`` hold the brief's *Build economy* section verbatim
+(compared by program). The older "real checks" job of run 46249984063
+(``141305808432``) **completed, success**, 09:58-10:20 UTC (read from the
+API; added to *Runner runs relied on*).
+
+**Tier 1's rulings for me, and where each lands:** ``D-016`` is decided,
+option C for this release -- unit 6 is closed PARTIAL for good, nothing of
+PIT is committed, and the deferral is recorded in ``testing.rst``'s
+mutation section, one plain paragraph citing ``D-016`` and both
+measurements, by **unit 12** if it touches that section, else **unit 16**.
+Comet's fixed four threads in the matrix: one sentence in ``testing.rst``,
+in the unit that next touches the matrix, else **unit 16**.
+``AC-TST-10``'s nightly half is tier 1's at the exit gate (the run is
+recorded, nothing more). **Unit 16** takes three tightenings: the stub
+census refuses "D-006" as a reason (a planted stub shown refused); the
+Windows RAW stub names its real owner and phase; a fast test for
+``SearchSteps$BuildIndex.verifyReusable`` (wrong checksum, wrong size, each
+refused; each assertion red on an injection).
+
+**7c dispatched** from ``scratch/p16/orch/briefs/u7c.txt`` (copy in
+``_build/p16-orch/briefs/``), brought up to date by me: ``D-016`` decided,
+the real-checks job's conclusion.
 
 **The eighth orchestrator** was dispatched by tier 1 on 2026-11-29 at
 ``3b8a994``. What I found, checked myself: ``git status`` clean on
@@ -3528,7 +3558,9 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        ``141305808572``, Limelight sandbox ``141305808545``. Older jobs:
        tool manifest, determinism, version matrix success; performance
        ``141305808524`` failure (NO BASELINE, as before); real checks
-       ``141305808432`` still running at 10:25 UTC (not this unit's).
+       ``141305808432`` still running at 10:25 UTC (not this unit's);
+       **completed, success**, 09:58:26-10:20:50 UTC (read by the ninth
+       orchestrator from the API).
 
 Rejections and rework
 =====================

@@ -24,7 +24,15 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-29 10:30, the eighth orchestrator, STOPPED at a
+   **True now -- 2026-11-29 13:30, the ninth orchestrator, running.**
+   ``D-016`` decided by the owner, option C for this release; unit 6 closed
+   PARTIAL for good. **Unit 7c in progress** (dispatched from
+   ``scratch/p16/orch/briefs/u7c.txt``); not accepted until signed off in
+   the work log. If this session has ended: read the work log's *Current
+   state*, then check ``git log``, ``_build/p16u7c/`` and any
+   ``INJECTION-IN-PROGRESS.txt`` under ``_build/``.
+
+   **Earlier -- 2026-11-29 10:30, the eighth orchestrator, STOPPED at a
    unit boundary** (its context long after three units). Accepted by it:
    **7a** (``2d20c8f``; the ``tests`` floor 87 at ``3e8e1a7``) and **7b**
    (``a4386e3``: the nightly fixture jobs and the acceptance check real,
