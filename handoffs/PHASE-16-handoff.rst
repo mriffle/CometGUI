@@ -24,18 +24,19 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-29 08:15, the eighth orchestrator, RUNNING.**
+   **True now -- 2026-11-29 10:30, the eighth orchestrator, STOPPED at a
+   unit boundary** (its context long after three units). Accepted by it:
+   **7a** (``2d20c8f``; the ``tests`` floor 87 at ``3e8e1a7``) and **7b**
+   (``a4386e3``: the nightly fixture jobs and the acceptance check real,
+   green on a hosted runner, run 46249984063 on ``phase16/fixture-ci-1``).
    Unit 6 round 2 **stopped on condition 5** (the fast tests still add
-   about 80 minutes and leave the cached index's checksum check uncovered;
-   nothing of PIT committed; the figures are with tier 1, work log,
-   *Blockers escalated*, the eighth orchestrator). Unit 7 is split into
-   7a, 7b, 7c (P16-15). **7a accepted** (``2d20c8f``; floor ``3e8e1a7``).
-   **Next: 7b** from ``scratch/p16/orch/briefs/u7b.txt``. If this session
-   ends with 7b dispatched and not signed off, a successor finishes it
-   first: check ``git log``, ``ps``, ``_build/p16u7b/INJECTION-IN-PROGRESS.txt``,
-   ``_build/p16u7b/*.exit`` (a log without its exit file was killed) and
-   any ``phase16/`` branch pushed for it (work log, *Runner runs relied
-   on*). Read the work log's *Current state*.
+   about 80 minutes and leave the cached index's checksum check
+   uncovered; nothing of PIT committed); the figures are with tier 1 (work
+   log, *Blockers escalated*, the eighth orchestrator). Unit 7 is split
+   7a/7b/7c (P16-15). Nothing running in the tree, nothing uncommitted, no
+   injection in place. **Next: unit 7c** from
+   ``scratch/p16/orch/briefs/u7c.txt``, then 8 to 16. Read the work log's
+   *Current state*.
 
    **Earlier -- 2026-11-29 03:40, the seventh orchestrator, STOPPED at a
    unit boundary** (its context long after two units). Tier 1 answered

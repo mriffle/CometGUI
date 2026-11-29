@@ -318,6 +318,25 @@ the ``tests`` floor 80 to 87; *Unit 7a*). Tier 1's not-adopted wording and
 its ``fixtures/`` placement are done there. **Next: 7b**, from
 ``scratch/p16/orch/briefs/u7b.txt``.
 
+**7b dispatched**; one runner run pushed by me, ``phase16/fixture-ci-1``
+(*Runner runs relied on*). **Accepted by me: 7b** (``a4386e3``; *Unit
+7b*): the three fixture jobs and the acceptance job real and green on a
+hosted runner, performance red by design, every stub's words true.
+
+**STOPPED at a unit boundary** (2026-11-29 10:30), my own context long
+after three units (6 round 2, 7a, 7b): nothing of mine running, nothing
+uncommitted, no injection in place, ``/tmp/cometgui-*-probe-*`` empty.
+One remote job is still running and is not this phase's evidence: the
+older "real checks" job of run 46249984063 (``141305808432``); a
+successor may read its conclusion and add it to the row. **A successor's
+first job: unit 7c** from ``scratch/p16/orch/briefs/u7c.txt`` (brought up
+to date by me with 7a's and 7b's facts; it holds the build-economy
+section verbatim and tier 1's ruling on Phase 00's outputs verbatim), then
+8 to 16, each with its placements (this log's *How the remaining units are
+briefed*, and the "For tier 1" and "Placed" lists of 6 round 2, 7a, 7b).
+``D-016`` is with the owner (*Blockers escalated*, the eighth
+orchestrator); nothing waits on it.
+
 
 **The seventh orchestrator** was dispatched by tier 1 on 2026-11-28 at
 ``d7f9e3b`` (the brief, *Tier 1's answers -- 2026-11-28, for the seventh
@@ -1085,7 +1104,8 @@ Work units
        harness's preflight and ``fixtures/`` control, the not-adopted
        words. 7b: the nightly jobs on the fixture, the ``D-006`` words,
        the stub exemption. 7c: the 34 classes on a runner. **7a accepted
-       2026-11-29** at ``2d20c8f`` (*Unit 7a*). 7b, 7c not started.
+       2026-11-29** at ``2d20c8f`` (*Unit 7a*). **7b accepted
+       2026-11-29** at ``a4386e3`` (*Unit 7b*). 7c not started.
    * - 8
      - **The launcher and the release scripts.** The packaged launcher starts
        the JVM in a UTF-8 locale on every platform's launcher and with
@@ -3377,6 +3397,90 @@ harnesses check their own ``scratch/scientific-path`` inputs (not examined);
 
 **Accepted 2026-11-29 at** ``2d20c8f`` (with my floor commit).
 
+Unit 7b -- the nightly jobs that named ``D-006`` run on the fixture (accepted 2026-11-29)
+-----------------------------------------------------------------------------------------
+
+One fresh agent, one round with one runner pause, brief
+``scratch/p16/orch/briefs/u7b.txt`` (copy in ``_build/p16-orch/briefs/``);
+report ``_build/p16u7b/REPORT.txt``. Commits ``71bdc28`` (scripts,
+``nightly.yml``, ``no_proteome.py``, hardening K/Ka, the ``pipeline`` floor
+31 to 37), ``1b99621`` (pages), ``a4386e3`` (the runner evidence, dated).
+Nothing rejected.
+
+**What landed.** ``nightly-large-dataset.sh``, ``nightly-determinism-fixture.sh``
+and ``nightly-performance-fixture.sh`` are real: each fetches the fixture
+with ``fetch-fixture.sh --dest _build/ci-fixture`` (by checksum, the CRLF
+defence, the committed FASTA beside the spectra, never the proteome,
+nothing uploaded) and hands it to its suite by ``--fixture``. A new job and
+step, ``fixture-acceptance`` / ``nightly-fixture-acceptance.sh``, runs the
+acceptance check ``--require-committed`` and then its self-test whatever
+the check gave (the check's failure wins, else the self-test's) -- tier
+1's condition that the self-test runs wherever the check runs in CI. Every
+remaining stub (GUI suites, the three release end-to-end steps, Windows
+RAW, the Limelight sandbox) says what it waits for now and still exits 70;
+no line in ``scripts/ci`` or ``.github`` says ``D-006`` is open.
+``no_proteome.py``'s stub exemption is gone (self-test case 11 now plants
+the old fixture in a stub's text; 19 cases, floor unchanged); hardening K/Ka
+retargeted at ``nightly-windows-raw.sh``, the census rule unchanged.
+
+**Threads.** Nothing chooses by core count; Maven runs one test JVM at a
+time. The matrix fixes Comet at 4 threads on every host
+(``VersionMatrixPairs``, the configuration the goldens were taken under).
+**My judgement:** that is a tool's own fixed thread count, not concurrency
+that grows with cores, so the owner's 4-core rule does not ask it to fall
+back; it ran green on a 4-CPU runner and here under ``taskset -c 0-1``.
+Recorded for tier 1.
+
+**The runner run** (*Runner runs relied on*): every job of this unit as
+predicted -- large-dataset 4 pairs RUN-PASSED, each "equal to its reviewed
+golden"; determinism-fixture GREEN; fixture-acceptance ok 60, RED 0,
+``psms-above-1pct [matrix]`` 2782-2793 against the floor 2691 (the same as
+this host; the runner is also Linux x86-64), self-test OK with the
+over-filtered FASTA red at 2579-2608; performance-fixture exit 4, "NO
+BASELINE FOR THIS RUNNER PROFILE ... This is not a pass" (by design); the
+three stubs exit 70 with their new words. No red against a golden or a
+floor.
+
+**What I ran and saw myself** (load under 2 on 64 cores):
+
+* The diff: ``nightly.yml`` (no secret, no upload; fetch by checksum), the
+  four steps (``nightly-large-dataset.sh`` is three lines of work;
+  the acceptance step's exit logic), ``no_proteome.py``, hardening K/Ka,
+  the floor and its history line, the pages (``a4386e3`` words the
+  evidence as one run on one hosted Linux runner, nothing more).
+* **The runner run, read by me** from the API and the saved job logs
+  (``_build/p16-orch/s7b/job-*.log``): the verdict lines above, by job id.
+* **My injection, a defect the agent did not use** (recorded first;
+  ``sha256sum -c`` OK restored): ``nightly-large-dataset.sh`` handing
+  ``run-matrix.sh`` an empty directory instead of the fetched fixture (a
+  fetch that wrote elsewhere). Run as the step: **exit 1**, "RUN-PASSED 0
+  RUN-FAILED 4", "VERDICT RED". It cannot pass having searched nothing.
+* ``--only proteome,workflows,manifest`` after ``a4386e3``: 19, 23, 32,
+  PASS. ``docs-build.sh`` rc 0. The agent's logs read by me:
+  ``gates1.log`` (at ``1b99621``) workflows 23, docs 1, traceability 8,
+  manifest 32, flakiness 44, proteome 19, pipeline **37 steps** in 2955 s,
+  quality 42, all PASS; ``gates2.log`` hardening 35, PASS, alone. Nothing
+  under ``scripts/ci`` changed after ``1b99621``, so the pipeline control
+  was not repeated.
+* ``/tmp/cometgui-*-probe-*``: 0. The push worktree removed; the branch
+  stays on ``origin``.
+
+**Test time:** about 670 s added to the ``pipeline`` control (the link
+check was 1712 s of its 2955 s); nothing in the reactor or ``--only
+tests``. On a runner, the four jobs run side by side as separate jobs.
+
+**For tier 1:** ``DECISIONS.rst`` ``D-006`` still says the fixture is not
+wired into any CI job (stale since this run); ``AC-TST-10``'s nightly half
+has now run once on one hosted runner -- whether that is "met" is tier
+1's (its map note still says not met); the Windows RAW stub's owner reads
+PHASE-15 though its real form is unit 11's; the stub census still accepts
+"D-006" as a reason, though no stub gives it (not tightened; tier 1's);
+Comet's fixed four threads (above); ``PerformanceFixture.java``'s javadoc
+still says the fixture's FASTA "may be the whole proteome" (a test
+comment; whoever next touches the file).
+
+**Accepted 2026-11-29 at** ``a4386e3``.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -3410,6 +3514,21 @@ Every pushed branch and every run, with its URL, commits and conclusion.
      - https://github.com/mriffle/CometGUI/actions/runs/43150059739 --
        ``phase16-raw-trial``, job ``130956861567``, **success**, 2026-11-12
        03:43-03:44 UTC. The ``RAW-TRIAL|`` lines of its log are the result.
+   * - ``phase16/fixture-ci-1``
+     - ``1b99621`` plus trigger commit ``5ff8332`` (adds ``push:
+       branches: [phase16/fixture-ci-1]`` to ``.github/workflows/nightly.yml``,
+       3 lines, nothing else), pushed by the eighth orchestrator 2026-11-29
+     - https://github.com/mriffle/CometGUI/actions/runs/46249984063 --
+       ``nightly``, runner Xeon Platinum 8573C, 4 CPUs. Unit 7b's jobs:
+       large-dataset ``141305808611`` **success** (4 pairs RUN-PASSED);
+       determinism-fixture ``141305808547`` **success**; fixture-acceptance
+       ``141305808523`` **success** (ok 60, RED 0; self-test OK);
+       performance-fixture ``141305808482`` failure, exit 4, NO BASELINE (by
+       design). Stubs exit 70: GUI suites ``141305808593``, Windows RAW
+       ``141305808572``, Limelight sandbox ``141305808545``. Older jobs:
+       tool manifest, determinism, version matrix success; performance
+       ``141305808524`` failure (NO BASELINE, as before); real checks
+       ``141305808432`` still running at 10:25 UTC (not this unit's).
 
 Rejections and rework
 =====================
