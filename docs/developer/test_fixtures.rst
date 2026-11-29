@@ -2312,7 +2312,13 @@ runner needs a decision on how they hold those files; until then they are the
 classes that do not run on a runner.
 *Decided and done 2026-11-29 (round 2):* they are held by a normalized digest,
 and the pull-request job makes the directory
-(:ref:`dev-test-fixtures-normalized`).
+(:ref:`dev-test-fixtures-normalized`). One of the 34 stays red on a runner:
+``FakeLimelightServerTest``'s two tests of the real importer need
+``scratch/limelight-upload-spike/artefacts/v8.3.1__limelightSubmitImport.jar``,
+which the step does not fetch -- tier 1 ruled that the pull-request run
+measures the gitignored inputs outside Phase 00's directory and that nothing
+unpinned is fetched on a unit's authority. Measured in a ``git archive``
+checkout with the directory remade: the other 33 classes pass.
 
 **They are not the only inputs a runner lacks.** The same suites also read
 the artefact mirror ``scratch/phase05/artefacts``, ``scratch/phase06``, the
@@ -2479,6 +2485,38 @@ the old pins held.
      - ``bc21fcb220e659491b852e529c8b8732785488c472523be20039a1dad6276728``
      - ``1a4ce9d19b5fbc00e3c07645372f1088a338554857f5cd5040582be5f6e9bda4``
      - Percolator writes its own and its inputs' absolute paths into ``process_info/command_line``
+
+**The size pins of the same files.** Two tests also pinned
+``limelight/limelight.xml``'s byte size, ``11_239_398L``, which holds the
+checkout root's length (a directory remade at a root 19 characters longer
+gave 11,239,517 bytes). The orchestrator's reading of the owner's answer,
+2026-11-29, for tier 1 to read: they follow the same normalizer. The pinned
+constant is the byte length of the normalized file
+(``Phase00Normalizer.pinLength``; ``LimelightFixtures.LIMELIGHT_XML_NORMALIZED_BYTES``),
+an exact number; where the product reports a size, the test compares it with
+the file's exact size, read after the normalized pin and length have held
+(``LimelightFixtures.sizeOf``). A search of every tracked file for each of
+the fourteen files' sizes, in every spelling, found no other.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 18 18 30
+
+   * - Pin
+     - Old (exact bytes)
+     - New (normalized bytes)
+     - Why
+   * - ``LimelightXmlJudgeTest.theRealOutputIsAccepted``, the judge's
+       ``summary.size()``
+     - 11,239,398
+     - 11,239,213
+     - the size includes the checkout root's length, five times in
+       ``arguments`` and once in the base64 ``comet.params``
+   * - ``LimelightUploadClientTest``'s ``REAL_SIZE``, now ``realSize()``: bytes
+       sent, received and reported to the listener
+     - 11,239,398
+     - 11,239,213
+     - the same file and the same reason
 
 Reviewed 2026-11-29 by the Phase 16 unit 7c round 2 agent: nothing is
 loosened beyond the run's date in the two fields named and the checkout

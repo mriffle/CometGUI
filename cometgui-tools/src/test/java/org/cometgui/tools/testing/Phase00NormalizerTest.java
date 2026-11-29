@@ -240,7 +240,17 @@ class Phase00NormalizerTest {
                 () ->
                         assertNotEquals(
                                 UpstreamArtefacts.sha256(base.resolve(LIMELIGHT)),
-                                Phase00Normalizer.pinDigest(base, LIMELIGHT)));
+                                Phase00Normalizer.pinDigest(base, LIMELIGHT)),
+                () ->
+                        assertEquals(
+                                Files.size(base.resolve(table)),
+                                Phase00Normalizer.pinLength(base, table)),
+                () ->
+                        assertEquals(
+                                Phase00Normalizer.normalize(
+                                                Files.readAllBytes(base.resolve(LIMELIGHT)), root)
+                                        .length,
+                                Phase00Normalizer.pinLength(base, LIMELIGHT)));
     }
 
     // ---------------------------------------------------------------- helpers

@@ -83,6 +83,14 @@ final class LimelightFixtures {
     static final String LIMELIGHT_XML_SHA256 =
             "0a4ab9c2133a5bd303e116fd640052990f195909a2129dd34981203a97d3a4f0";
 
+    /**
+     * The known-good file's normalized byte length: the size of its {@link Phase00Normalizer}
+     * normalized bytes, so the checkout root's length is left out with the root. Its exact size is
+     * that plus the root's length wherever the root occurs; where the product reports a size, the
+     * test compares it with the file's exact size ({@link #sizeOf}).
+     */
+    static final long LIMELIGHT_XML_NORMALIZED_BYTES = 11_239_213L;
+
     static final String CORRUPT_BOGUS = "scratch/scientific-path/corrupt/bogus-element.xml";
     static final String CORRUPT_BOGUS_SHA256 =
             "679aa522df628d9e698a28c9f9e0ee3aa9f309bf3d8b0495eb5efbac06e36aed";
@@ -170,6 +178,32 @@ final class LimelightFixtures {
      */
     static String exactOf(String relative, String sha256) throws IOException {
         return digest(real(relative, sha256), "SHA-256");
+    }
+
+    /**
+     * The exact size of one real input, once its pin and its pinned normalized length have held:
+     * what the product reports and compares.
+     *
+     * @param relative the path under the repository root
+     * @param sha256 its pin, as {@link #real}
+     * @param normalizedBytes its pinned length, as {@link Phase00Normalizer#pinLength}
+     * @return the file's exact size in bytes
+     * @throws IOException if it cannot be read
+     */
+    static long sizeOf(String relative, String sha256, long normalizedBytes) throws IOException {
+        Path file = real(relative, sha256);
+        long actual = Phase00Normalizer.pinLength(UpstreamArtefacts.repositoryRoot(), relative);
+        if (actual != normalizedBytes) {
+            throw new AssertionError(
+                    file
+                            + " is "
+                            + actual
+                            + " bytes once normalized, not the pinned "
+                            + normalizedBytes
+                            + "; "
+                            + REGENERATE);
+        }
+        return Files.size(file);
     }
 
     /**

@@ -84,7 +84,13 @@ class LimelightXmlJudgeTest {
 
         assertAll(
                 () -> assertEquals(known, summary.file()),
-                () -> assertEquals(11_239_398L, summary.size()),
+                () ->
+                        assertEquals(
+                                LimelightFixtures.sizeOf(
+                                        LimelightFixtures.LIMELIGHT_XML,
+                                        LimelightFixtures.LIMELIGHT_XML_SHA256,
+                                        LimelightFixtures.LIMELIGHT_XML_NORMALIZED_BYTES),
+                                summary.size()),
                 () -> assertEquals(3903, summary.psmCount()),
                 () -> assertEquals(2891, summary.reportedPeptideCount()),
                 () -> assertEquals(Optional.of("0.01"), summary.psmQValueDefault()));

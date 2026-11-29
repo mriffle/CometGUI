@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.URI;
@@ -62,8 +63,27 @@ class LimelightUploadClientTest {
     /** The project the fake holds. */
     static final int PROJECT = 7;
 
-    /** Phase 00's real Limelight XML's size, by {@code wc -c}. */
-    static final long REAL_SIZE = 11_239_398L;
+    /** The real file's exact size, computed once per JVM: the listener asks on every chunk. */
+    private static Long realSize;
+
+    /**
+     * The real file's exact size, once its pin and its pinned normalized length have held ({@link
+     * LimelightFixtures#sizeOf}): what the product sends and the fake receives.
+     */
+    static synchronized long realSize() {
+        if (realSize == null) {
+            try {
+                realSize =
+                        LimelightFixtures.sizeOf(
+                                LimelightFixtures.LIMELIGHT_XML,
+                                LimelightFixtures.LIMELIGHT_XML_SHA256,
+                                LimelightFixtures.LIMELIGHT_XML_NORMALIZED_BYTES);
+            } catch (IOException unreadable) {
+                throw new UncheckedIOException(unreadable);
+            }
+        }
+        return realSize;
+    }
 
     private static final String AUTH =
             "/d/rws/for-page/project-upload-data-upload-submit-pgm-auth-test";
@@ -120,7 +140,7 @@ class LimelightUploadClientTest {
             assertEquals("import_dir_for_id_0004100", submitted.importerSubDir());
             assertEquals(URI.create(fake.baseUrl() + "/d/pg/project/7"), submitted.projectPage());
             assertEquals(16, submitted.serverProgramVersion());
-            assertEquals(REAL_SIZE, submitted.bytesSent());
+            assertEquals(realSize(), submitted.bytesSent());
             assertEquals(LimelightUploadStep.FINAL_SUBMIT, submitted.step());
             FakeLimelightServer.Upload received = fake.uploads().get(0);
             assertEquals(
@@ -128,7 +148,7 @@ class LimelightUploadClientTest {
                             LimelightFixtures.LIMELIGHT_XML,
                             LimelightFixtures.LIMELIGHT_XML_SHA256),
                     received.receivedSha256());
-            assertEquals(REAL_SIZE, received.receivedBytes());
+            assertEquals(realSize(), received.receivedBytes());
             assertEquals("limelight.xml", received.fileName());
             assertEquals("VALID", received.verdict());
             assertTrue(received.submitted());
@@ -145,7 +165,7 @@ class LimelightUploadClientTest {
                             "start final-submit",
                             "answer final-submit true"),
                     listener.steps());
-            assertEquals(REAL_SIZE, listener.lastSent());
+            assertEquals(realSize(), listener.lastSent());
             assertTrue(listener.monotonic(), "byte progress went backwards");
             assertTrue(listener.reports() > 1, "byte progress was reported once, at the end");
         }
@@ -832,7 +852,7 @@ class LimelightUploadClientTest {
 
         @Override
         public void bytesSent(long bytes, long total) {
-            assertEquals(REAL_SIZE, total);
+            assertEquals(realSize(), total);
             sent.add(bytes);
         }
 

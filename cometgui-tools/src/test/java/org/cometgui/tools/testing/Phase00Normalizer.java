@@ -137,6 +137,23 @@ public final class Phase00Normalizer {
     }
 
     /**
+     * The byte length a pin of this file's size holds: the length of the normalized bytes for the
+     * fourteen (the one of {@link #pinDigest}, so the checkout root's length is left out with the
+     * root), the exact size for every other file.
+     *
+     * @param checkoutRoot the checkout root the file was made in and is read from
+     * @param relative the file's path relative to it
+     * @return the length in bytes
+     * @throws IOException if the file cannot be read
+     */
+    public static long pinLength(Path checkoutRoot, String relative) throws IOException {
+        Path file = checkoutRoot.resolve(relative);
+        return isNormalized(relative)
+                ? normalize(Files.readAllBytes(file), checkoutRoot.toString()).length
+                : Files.size(file);
+    }
+
+    /**
      * How a failing pin describes the digest it compared.
      *
      * @param relative the file's path relative to the checkout root
