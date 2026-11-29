@@ -725,6 +725,63 @@ tightened 500 to 130 ms by the recorded procedure. **The phase's test time
 so far:** about +45 s (4d), +8 s (5a), +24 s (4e), +1 s (5b) on a reactor
 of about 52 minutes.
 
+*Placements for units 8 to 16, compiled in one place by the ninth
+orchestrator (2026-11-29)* from the rows, the "Carried", "Placed" and
+"For unit N" notes of the sign-offs below, and tier 1's rulings. Each
+unit's brief carries its line; nothing here is new work.
+
+* **8** -- the row only (UTF-8 locale and ``--enable-native-access`` in
+  every platform's launcher, proved on Linux with a non-ASCII path through
+  the installed launcher, never by ``-Dsun.jnu.encoding``; the three
+  release scripts real; the SBOM).
+* **9** -- the row; P16-5 (signing, notarisation, publishing: what each
+  does instead, never exit 0 having done nothing); the two bare
+  ``ATOMIC_MOVE`` writes (``ToolCache.writeMarker``,
+  ``LimelightConverter``) and unit 4's replace-on-write, examined on the
+  Windows and macOS runners; 4e's platform separator and a relative name
+  across Windows drives (with 10).
+* **10** -- the row; 4e's Windows/macOS path cases (with 9).
+* **11** -- the row; if the Windows RAW job becomes real here, its stub's
+  owner line goes with it (else unit 16's tightening).
+* **12** -- the row; the FASTA's absolute path in the Limelight upload,
+  stated plainly (the owner's O1); repeated PSM rows dropped, why, where
+  recorded (4d); no figure from 5a's cut cited as how well CometGUI
+  identifies; the ``D-020`` warning for users; ``PreRunChecks``' "Comet
+  runs in the run directory" (it runs in ``outputs/comet``); what bounds a
+  run's paths now that ``-N`` is bare (only ``-P`` meets Comet's 511-byte
+  limit); ``docs/percolator.rst`` calling 3.09 "the newest" (the newest
+  offered; 4.00 and 4.00.01 exist upstream and are not offered);
+  ``docs/limelight.rst`` on what the uploaded file carries; per platform,
+  which Percolator versions are managed, which write XML, where Limelight
+  works out of the box; ``D-016``'s deferral in ``testing.rst``'s mutation
+  section only if the unit touches that section (else 16).
+* **13** -- the row; ``CONTRIBUTING.rst``'s single-page documentation check
+  (refuses pages outside ``docs/feasibility``) and *Before you report a
+  unit done* (reworded to what a unit runs, and who runs the full build
+  and when).
+* **14** -- the row; ``D-009``: every source header, every check holding
+  the old wording changed to the new (never loosened to accept either),
+  every other place naming the holder; CasanovoGUI's notices kept.
+* **15** -- the row; the keyboard checklist names the focus left on a Tool
+  Manager row's state label with no ring after an install (4c), and
+  audits controls disabled while focused (``NoManagedBuildView``'s
+  Register button); never judged by an agent.
+* **16** -- the row; ``provenanceui`` control 4a matching ``failedRun`` in
+  both orders, red under an injection in each order on two cores;
+  ``performance.py``'s self-test ceiling case naming ``percolator-fixture``
+  and the table caption naming retaken rows; the ``pipeline`` link check's
+  run time (the environment's credential, never printed; behaviour
+  unchanged without one; red on a planted dead link); the stub census
+  refusing "D-006" as a reason; the Windows RAW stub's owner and phase (if
+  11 did not); a fast test for ``SearchSteps$BuildIndex.verifyReusable``
+  (wrong checksum, wrong size; each red on an injection); the traceability
+  entry for ``StepErrorTest``; one sentence on the matrix's fixed four
+  Comet threads; ``dev-verify.sh``'s wrong-gate mapping for a changed gate
+  script and its closing text under ``--verify``, with a test;
+  ``testing.rst``'s "Limelight enabled"; ``D-016``'s deferral paragraph
+  (if 12 did not); ``PerformanceFixture.java``'s javadoc "may be the whole
+  proteome" (a test comment).
+
 Design decisions (orchestrator's, recorded before dispatch)
 ===========================================================
 
