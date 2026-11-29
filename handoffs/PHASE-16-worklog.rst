@@ -323,6 +323,20 @@ checked by program); it does not depend on 7c's answer. **A successor's
 first job:** on tier 1's answer, either 7c round 2 by that answer, or unit
 8 if tier 1 says 8 to 16 go on while 7c waits.
 
+**Tier 1 answered** (``bc2af11``; the brief, *The owner's answer and tier
+1's rulings -- 2026-11-29, unit 7c*): the owner chose **A** (the 14 files
+pinned by a digest that leaves out only the run's date and the checkout
+root; one normalizer; seven self-test cases; a review record; one
+pull-request step, green on a ``phase16/`` branch and red on a planted
+change; no tool, spectrum or FASTA checksum weakened).
+``phase16/pr-pipeline-1`` runs **once, after 7c round 2 lands**, trigger
+commit only; every suite's outcome, the 4-core time against the 90-minute
+timeout and every gitignored input lacked go to tier 1; no timeout raised,
+nothing unpinned fetched. Units 8 to 16 go on after 7c round 2. **7c round
+2 dispatched** from ``scratch/p16/orch/briefs/u7c-2.txt`` (the section
+copied in verbatim, checked by program; condition 5's runner green is the
+``pr-pipeline-1`` run, pushed by me).
+
 **The eighth orchestrator** was dispatched by tier 1 on 2026-11-29 at
 ``3b8a994``. What I found, checked myself: ``git status`` clean on
 ``main`` at ``3b8a994``; no Maven, Java, ``build.sh`` or verify process;
