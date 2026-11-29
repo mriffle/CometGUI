@@ -847,3 +847,40 @@ owner decides.
 **One ``--only tests`` run per unit stands.** For unit 6, the agent's run
 (80 of 80) is accepted as its proof, read from its log. Unit 6 round 2
 runs ``--only tests`` once more for its own change.
+
+.. _p16b-owner-1129b:
+
+The owner's answer and tier 1's rulings -- 2026-11-29, for the ninth orchestrator
+=================================================================================
+
+**``D-016``: option C for this release** (the owner, 2026-11-29; see
+``DECISIONS.rst``). The workflow module's command builders and stage
+invalidation are not added to PIT's targets. ``R-TEST-02`` is met only in
+part. Unit 6 is therefore closed as PARTIAL for good: ``D-017`` is done,
+and ``D-016`` is deliberately deferred. Commit nothing of PIT. Unit 12 or
+unit 16, whichever touches ``testing.rst``'s mutation section, records
+the deferral there in one plain paragraph, citing ``D-016`` and both
+measurements. Change no PIT target, threshold or mutator.
+
+Tier 1's rulings on the eighth orchestrator's points:
+
+#. **The version matrix fixes Comet at 4 threads on every host.** That is
+   accepted. It is a fixed tool setting that the goldens were taken under,
+   not concurrency that grows with the host's cores, so the rule that
+   parallelism falls back to serial at 4 cores or fewer does not apply.
+   ``testing.rst`` says so in one sentence, in the unit that next touches
+   the matrix, or in unit 16.
+#. **``AC-TST-10``'s nightly half** is graded by tier 1 at the exit gate.
+   Record the run, and nothing more.
+#. **``D-006``'s status text** is corrected by tier 1 (2026-11-29).
+#. **Unit 16 takes three tightenings.** None loosens anything.
+
+   * The stub census stops accepting "D-006" as a reason, and a planted
+     stub giving it is shown refused.
+   * The Windows RAW stub names its real owner and phase, not PHASE-15.
+   * A fast test is added for ``SearchSteps$BuildIndex.verifyReusable``:
+     a cached index with the wrong checksum, and one with the wrong size,
+     are each refused. Today only the real-binary tests cover it. Show
+     each assertion red on an injection.
+
+Unit 7c is next, from ``scratch/p16/orch/briefs/u7c.txt``. Then 8 to 16.

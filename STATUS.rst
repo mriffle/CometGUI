@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-11-29
-:Updated by: Main orchestrator, session 13 (2026-11-29, later: unit 6b
+:Updated by: Main orchestrator, session 13 (2026-11-29, latest: 7a and
+   7b accepted; ``D-016`` decided, option C for this release; a ninth
+   orchestrator dispatched, first job 7c. Earlier: unit 6b
    accepted; an eighth orchestrator dispatched, first job unit 6 round 2.
    Earlier 2026-11-29: unit 6 PARTIAL;
    the owner chose to re-measure ``D-016`` with the fast tests; unit 6b
@@ -46,9 +48,10 @@ Project Status
    a threshold question, which the owner answered on 2026-11-28. A sixth accepted
    the rest of unit 5 on 2026-11-28 and stopped for context. A seventh did
    unit 6 (PARTIAL: ``D-017`` done) and unit 6b (an ``Error`` thrown by
-   a step), and stopped for context. **An eighth phase orchestrator is
-   running**; its first job is unit 6 round 2, ``D-016``'s re-measure with
-   the fast tests (the owner's answer of 2026-11-29).
+   a step), and stopped for context. An eighth did 6 round 2
+   (``D-016`` left out for this release, the owner's choice of 2026-11-29),
+   7a and 7b, and stopped for context. **A ninth phase orchestrator is
+   running**; its first job is unit 7c.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -75,11 +78,11 @@ Project Status
    **Build economy is a standing owner rule**: the full ``scripts/build.sh``
    plus ``scripts/verify-all-gates.sh`` (about 4 h at Phase 15 -- build 144
    min, the 24 controls 95 min four at a time) runs once per phase, at the
-   exit gate, by tier 1. **Decided 2026-11-12, not yet implemented:**
-   ``D-016`` option B (mutation-test the workflow module's command builders
-   and stage invalidation only, cost measured first) and ``D-017`` option A
-   (workflow and results are core domain logic, held to 90/85); both are
-   Phase 16 work. So is ``D-006``'s CI fixture, decided the same day: **the
+   exit gate, by tier 1. **``D-017`` option A is implemented** (Phase 16
+   unit 6, ``9d0fb50``: workflow and results held to 90/85). **``D-016`` is
+   left out for this release** (the owner, 2026-11-29: both measured
+   configurations cost five to seven times the bound), so ``R-TEST-02`` is
+   met only in part. Also Phase 16 work, and wired into CI in unit 7b, is ``D-006``'s CI fixture, decided the same day: **the
    two K562 mzML files of the local fixture, as they are** (*"yes, use the
    K562 pair as the CI fixture"*), **with a FASTA trimmed to suit them
    rather than the whole proteome** -- a step the owner added to Phase 16
@@ -5155,6 +5158,29 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-29
+     - 16
+     - **Units 7a and 7b accepted by tier 2; the owner decided ``D-016``:
+       option C for this release.**
+
+       * 7a (``2d20c8f``): the tests harness's preflight now requires all
+         24 of Phase 00's outputs that the tests read. A new control proves
+         the tests fail, not skip, without ``fixtures/``.
+       * 7b (``a4386e3``): the nightly large-dataset, determinism,
+         performance and acceptance jobs fetch the fixture by checksum.
+         They were green on a hosted runner: run 46249984063, branch
+         ``phase16/fixture-ci-1``.
+       * Unit 6 round 2 stopped on its hard stop. With the fast tests only,
+         PIT still added about 80 minutes, and it left the cached Comet
+         index's checksum check untested. **The owner chose to leave it
+         out for this release**, so ``R-TEST-02`` is met only in part and
+         revisited after the release (``DECISIONS.rst``, ``D-016``).
+
+       Tier 1 corrected ``D-006``'s status text and placed three
+       tightenings in unit 16 (brief, *The owner's answer and tier 1's
+       rulings -- 2026-11-29, for the ninth orchestrator*). The eighth
+       orchestrator stopped for context; ``main`` pushed at ``f76ba6d``.
+       A ninth orchestrator dispatched; first job unit 7c.
    * - 2026-11-29
      - 16
      - **Unit 6b accepted by tier 2 at ``b13f890``.** A step that throws an

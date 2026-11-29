@@ -548,8 +548,12 @@ D-006 -- Test fixture data and licensing
 :Status: **DECIDED** -- the local-testing fixture delegated 2026-08-30; the
    CI spectra decided 2026-11-12 (the same two K562 files) with a trimmed
    FASTA; **part 1 amended 2026-11-12**: small test files may be kept in the
-   repository where no licence is violated. Not yet wired into any CI job.
-   A Thermo RAW fixture is being looked for
+   repository where no licence is violated. **Wired into CI 2026-11-29**
+   (Phase 16 unit 7b): the nightly large-dataset, determinism, performance
+   and fixture-acceptance jobs fetch the two spectra by checksum, and the
+   trimmed FASTA is committed under ``fixtures/``. First green on a hosted
+   runner: run 46249984063, branch ``phase16/fixture-ci-1``. The Thermo
+   RAW fixture is ``D-019``'s (decided 2026-11-12)
 :Raised: 2026-08-28
 :Blocks: Phases 00, 14, 16
 :Owner: Project owner
@@ -1211,8 +1215,9 @@ module-wide figure may still be printed, but it grades nothing.
 D-016 -- Whether the workflow module's code is mutation-tested
 ==============================================================
 
-:Status: **DECIDED 2026-11-12** -- option B, to be implemented in Phase 16;
-   cost measured and reported 2026-11-29, owner: re-measure with the fast tests
+:Status: **DECIDED 2026-11-29: option C for this release** -- left out,
+   ``R-TEST-02`` met only in part; revisit after the release. (Option B was
+   chosen 2026-11-12, then measured twice in Phase 16 and found too costly.)
 :Raised: 2026-11-07, by Phase 15 (``handoffs/PHASE-15-handoff.rst``, escalation 1)
 :Blocks: nothing in Phase 16's gate; ``R-TEST-02`` is met only in part until
    option B is implemented
@@ -1262,6 +1267,25 @@ leaves out still run in the normal build. Adopt only if the added time is
 within the bound and every package still grades at 80% or more, with
 ``TIMED_OUT`` counted as in ``D-014``. If either fails, nothing is adopted
 and the result goes back to the owner.
+
+**Re-measured (2026-11-29, Phase 16 unit 6 round 2).** With the fast tests
+only, PIT over the workflow module took 1 h 38 min 40 s at 16 threads,
+against 18 min 41 s in that day's build: about 80 minutes added, still five
+times the bound. The 4-core run was not started, because the 16-thread run
+was already over the bound. Every package still graded at 80% or more
+(engine 100, limelight 96.4, pdv 100, steps 93.1, state 100). But the fast
+set left the cached Comet index's checksum-and-size check
+(``SearchSteps$BuildIndex.verifyReusable``) with no covering test, and
+``R-TEST-02`` does not allow a surviving mutant there. So neither measured
+configuration could be adopted. Nothing of PIT was committed.
+
+**DECISION (2026-11-29): option C for this release.** The owner chose to
+leave it out: *"Leave it out this release."* The command-builder and
+stage-invalidation classes of ``org.cometgui.workflow.*`` are not PIT
+targets in this release. ``R-TEST-02`` is recorded as met only in part,
+with both measurements above as the reason, and is revisited after the
+release. The rest of the project's PIT targets are unchanged. The
+workflow module stays held to 90% lines and 85% branches (``D-017``).
 
 ----
 
