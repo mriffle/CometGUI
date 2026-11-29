@@ -308,6 +308,21 @@ refused; each assertion red on an injection).
 ``_build/p16-orch/briefs/``), brought up to date by me: ``D-016`` decided,
 the real-checks job's conclusion.
 
+**7c STOPPED on its stop rule** (2026-11-29 14:20): Phase 00's outputs
+can be made on a runner by checksum in about 83 s, but 22 of the 34
+classes pin the SHA-256 of 14 files that carry the run's date or this
+checkout's absolute path, so no runner (and no other clone) can pass them
+while those pins stand. Two documentation commits accepted (``416434b``,
+``af1adc3``); nothing wired into any workflow; nothing pushed. Checked by
+me (*Unit 7c*). **The question is with tier 1** (*Blockers escalated*, the
+ninth orchestrator). **I stopped here, by my instructions**: nothing
+running, nothing uncommitted, no injection in place,
+``/tmp/cometgui-*-probe-*`` empty. Unit 8's brief is drafted
+(``scratch/p16/orch/briefs/u8.txt``, the build-economy section verbatim,
+checked by program); it does not depend on 7c's answer. **A successor's
+first job:** on tier 1's answer, either 7c round 2 by that answer, or unit
+8 if tier 1 says 8 to 16 go on while 7c waits.
+
 **The eighth orchestrator** was dispatched by tier 1 on 2026-11-29 at
 ``3b8a994``. What I found, checked myself: ``git status`` clean on
 ``main`` at ``3b8a994``; no Maven, Java, ``build.sh`` or verify process;
@@ -1192,7 +1207,9 @@ Work units
        words. 7b: the nightly jobs on the fixture, the ``D-006`` words,
        the stub exemption. 7c: the 34 classes on a runner. **7a accepted
        2026-11-29** at ``2d20c8f`` (*Unit 7a*). **7b accepted
-       2026-11-29** at ``a4386e3`` (*Unit 7b*). 7c not started.
+       2026-11-29** at ``a4386e3`` (*Unit 7b*). **7c stopped on its stop
+       rule 2026-11-29** (documentation commits ``416434b``, ``af1adc3``
+       accepted; the 22 classes' pins with tier 1; *Unit 7c*).
    * - 8
      - **The launcher and the release scripts.** The packaged launcher starts
        the JVM in a UTF-8 locale on every platform's launcher and with
@@ -3568,6 +3585,80 @@ comment; whoever next touches the file).
 
 **Accepted 2026-11-29 at** ``a4386e3``.
 
+Unit 7c -- the 34 classes on a runner: stopped on its stop rule (2026-11-29)
+----------------------------------------------------------------------------
+
+One fresh agent, one round, brief ``scratch/p16/orch/briefs/u7c.txt``
+(copy in ``_build/p16-orch/briefs/``); report ``_build/p16u7c/REPORT.txt``.
+Commits ``416434b`` and ``af1adc3``: ``docs/developer/test_fixtures.rst``
+only ("What is reproducible" corrected -- ``comet.params`` is not
+byte-identical across checkouts; a new paragraph *On a runner*, label
+``dev-test-fixtures-runner``). No Java, POM, ``scripts/ci``, ``.github``,
+harness, manifest, golden, pin, floor or threshold changed. Nothing
+rejected.
+
+**What was found.** (1) Only two steps of the pull-request job ``gate`` run
+the 34 classes: ``maven-verify.sh`` (every module's Surefire suite) and
+``test-gates.sh`` (PIT; ``targetTests`` is every test class). The nightly
+"real checks" job runs only the toolchain, font stack, virtualenv and the
+link check, so its green in run 46249984063 is no evidence for these
+classes; ``release.yml`` runs no Maven suite; the GUI-suites job is a stub.
+``run-pipeline-locally.sh`` links the working tree's ``scratch/`` into its
+sandbox, so a local pipeline run cannot show the failure. (2) **Making the
+directory works and is cheap**: in a ``git archive`` with no ``scratch/``,
+under ``taskset -c 0-3``, every tool fetched by SHA-256 from its pinned
+upstream release (a provisioner prototype, not committed, under
+``scratch/p16/u7c/``; red with one pin character altered, writing nothing),
+``run_scientific_path.sh --skip-fetch`` green in 61-63 s; about 83 s in all
+with the fixture, the two mirror files and the large results fixture. (3)
+**But 22 of the 34 cannot pass against a remade directory**: 14 pinned
+files carry the run's date (pepXML ``date=``, the converter's
+``conversion_date``) or this checkout's absolute path (``comet.params``'
+``database_name``, Percolator XML, the base64 ``comet.params`` inside the
+Limelight XML). Passing 12: the results 7, ui 2 and the three app
+``Results*UiTest``. Failing 22: tools 17, workflow 4, app 1 (named in the
+report and on the page), every failure a digest mismatch. The pins hold
+only for a directory made at this host's path on 2026-11-27 -- a
+portability defect for any clone, not only CI. (4) Other gitignored inputs
+a runner lacks (the artefact mirror, ``scratch/phase06``,
+``scratch/phase10/large``, ``scratch/limelight-upload-spike``,
+``scratch/fixture-ci``, ``scratch/percolator/3.09`` whose wrapper's digest
+is pinned though it is in no repository file); not measured. (5) The
+pull-request pipeline has not run on GitHub since 2026-09-02; whether it
+fits its 90-minute timeout on a 4-core runner is unmeasured.
+
+**What I ran and saw myself** (load under 1 on 64 cores):
+
+* The diff of both commits: words only, one page; the paragraph says what
+  was measured and claims nothing more.
+* ``nightly.yml``'s ``linux`` job: four steps, toolchain, font stack,
+  virtualenv, link check -- as the agent says. ``pull-request.yml``:
+  ``maven-verify.sh`` then ``test-gates.sh`` among its steps.
+* The cause, on this host's own outputs: ``comet/*.pep.xml`` carry
+  ``date="2026-11-27T18:49:10"`` and ``/mnt/10TBdrive/...`` paths;
+  ``comet/comet.params`` line 5 ``database_name = /mnt/10TBdrive/...``.
+  The SHA-256 of ``comet/20100614_Velos1_TaGe_SA_K562_3.pep.xml`` is pinned
+  in ``K562Run.java``, ``LimelightFixtures.java`` and
+  ``PdvMzTabsFidelityTest.java`` (grep of its digest).
+* The agent's sandbox run: ``t3.log`` "SUMMARY pass 12 of 34";
+  ``r34-rsb-classes.txt`` 22 FAIL; the failure lines are ``expected:
+  <digest>`` assertion failures. The sandbox itself was removed by the
+  agent, so I read the logs, not the reports.
+* ``docs-build.sh`` rc 0 at ``af1adc3`` (``_build/p16-orch/docs-7c.log``).
+  The agent's ``--only docs,proteome,traceability`` (3 PASS, 105 s) read
+  from ``gates2.log``; nothing they read changed after it. No injection of
+  mine: no production code, CI step or harness changed.
+* ``git status`` empty; no Maven or Java process; no injection file;
+  ``/tmp/cometgui-*-probe-*`` 0.
+
+**Not pushed:** the agent's optional confirmation run
+(``_build/p16u7c/trigger.patch``, branch ``phase16/scientific-path-1``)
+would add spike scripts in the trigger commit, beyond P16-1's one trigger
+commit, and the stop does not depend on it. Held for tier 1.
+
+**Stopped 2026-11-29**: the two documentation commits accepted; the unit's
+own task (the 34 classes run on a runner) is not done and waits on tier 1.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -3932,3 +4023,57 @@ tier 1's instruction unit 7 (as 7a) goes on while the owner decides.
    one, which needs the owner. **My recommendation: C**, because both
    measured options cost five to seven times the bound and the faster one
    also drops a checksum check out of view.
+
+
+Escalated by the ninth orchestrator, 2026-11-29. **The phase is stopped on
+item 1**, by my instructions (a question for tier 1 stops me).
+
+#. **22 of the 34 test classes that need Phase 00's outputs cannot pass on
+   any runner, or any clone at another path, while their pins stand**
+   (*Unit 7c*). Making the outputs on a runner by checksum works and costs
+   about 83 s, but 14 pinned files carry the run's date or this checkout's
+   absolute path. Moving a pin is not mine or a unit's. The options (the
+   agent's, checked by me):
+
+   * **A -- pin those 14 files by a digest that leaves out the run's date
+     and the checkout path** (including inside the base64 ``comet.params``
+     in the Limelight XML), exact digests everywhere else, as a recorded
+     change of pins with its review record; then one pull-request step,
+     about 83 s, that makes the directory before ``maven-verify.sh``. The
+     only option that makes all 34 run on a runner. The normalisation
+     would need to be as narrow as the determinism grader's tolerance: the
+     date attributes and the checkout prefix, nothing else, each shown to
+     still go red on a changed score.
+   * **B -- make the script write path-free outputs** (relative paths and
+     ``database_name``). Removes the path, not the dates; narrows A, does
+     not replace it.
+   * **C -- leave the 22 not running on a runner**, named on the page
+     (tier 1's ruling allows it for gate item 8). The pull-request pipeline
+     is then red on a runner, so **gate item 7 is not met**.
+   * **D -- host the remade outputs and fetch them by checksum.** They
+     derive from the K562 spectra, whose terms are unestablished: the
+     owner's ``D-006`` question.
+
+   **My recommendation: A**, with B's relative paths where the script
+   controls them, because it is cheap, keeps every value the tests compare,
+   and fixes the portability defect for every clone; whether a pin may be
+   held that way is tier 1's (and, if it counts as loosening, the owner's).
+#. **Gate item 7 is wider than these 34.** The pull-request pipeline has
+   not run on GitHub since 2026-09-02; the suites also read other
+   gitignored inputs (the artefact mirror, ``scratch/phase06``,
+   ``scratch/phase10/large``, ``scratch/limelight-upload-spike``,
+   ``scratch/fixture-ci``, ``scratch/percolator/3.09``, whose wrapper's
+   digest is pinned though the wrapper is in no repository file); and
+   whether ``maven-verify.sh`` plus PIT fit the job's 90-minute timeout on
+   a 4-core runner is unmeasured. **I can measure it** with one pushed
+   branch (``phase16/pr-pipeline-1``: ``main`` plus one trigger commit
+   adding a ``push`` trigger to ``pull-request.yml``, P16-1), reading which
+   classes fail and the times; it changes nothing in the tree. **Tier 1:
+   say whether to run it** (it would take one to two hours of runner time,
+   waited on in a poll loop).
+#. **Whether units 8 to 16 go on while 7c waits.** None depends on 7c's
+   answer; unit 8's brief is drafted. **My recommendation: yes**, as tier 1
+   ruled for ``D-016``.
+#. **For tier 1 to know:** the optional 7c confirmation run was not pushed
+   (its trigger commit would carry spike scripts, beyond P16-1); the stop
+   does not depend on it.

@@ -24,13 +24,19 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-29 13:30, the ninth orchestrator, running.**
-   ``D-016`` decided by the owner, option C for this release; unit 6 closed
-   PARTIAL for good. **Unit 7c in progress** (dispatched from
-   ``scratch/p16/orch/briefs/u7c.txt``); not accepted until signed off in
-   the work log. If this session has ended: read the work log's *Current
-   state*, then check ``git log``, ``_build/p16u7c/`` and any
-   ``INJECTION-IN-PROGRESS.txt`` under ``_build/``.
+   **True now -- 2026-11-29 14:30, the ninth orchestrator, STOPPED on a
+   question for tier 1.** ``D-016`` decided by the owner, option C for this
+   release; unit 6 closed PARTIAL for good. **Unit 7c stopped on its stop
+   rule**: Phase 00's outputs can be made on a runner in about 83 s, but 22
+   of the 34 classes pin files holding the run's date or this checkout's
+   path, so they cannot pass on any runner while those pins stand. Its two
+   documentation commits (``416434b``, ``af1adc3``) are accepted. Three
+   questions are with tier 1 (work log, *Blockers escalated*, the ninth
+   orchestrator): how the 22 hold those files; whether to measure the
+   pull-request pipeline on a runner; whether 8 to 16 go on meanwhile.
+   Nothing running, nothing uncommitted, no injection in place, nothing
+   pushed. **Next:** tier 1's answer; unit 8's brief is drafted
+   (``scratch/p16/orch/briefs/u8.txt``).
 
    **Earlier -- 2026-11-29 10:30, the eighth orchestrator, STOPPED at a
    unit boundary** (its context long after three units). Accepted by it:
