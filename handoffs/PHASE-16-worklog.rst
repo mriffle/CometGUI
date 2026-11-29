@@ -313,6 +313,11 @@ checksum check uncovered. Nothing committed. Checked by me (*Unit 6,
 round 2*); the figures are with tier 1 (*Blockers escalated*, the eighth
 orchestrator). **Next: 7a**, from ``scratch/p16/orch/briefs/u7a.txt``.
 
+**Accepted by me: 7a** (``2d20c8f``, with my floor commit ``3e8e1a7``:
+the ``tests`` floor 80 to 87; *Unit 7a*). Tier 1's not-adopted wording and
+its ``fixtures/`` placement are done there. **Next: 7b**, from
+``scratch/p16/orch/briefs/u7b.txt``.
+
 
 **The seventh orchestrator** was dispatched by tier 1 on 2026-11-28 at
 ``d7f9e3b`` (the brief, *Tier 1's answers -- 2026-11-28, for the seventh
@@ -1079,7 +1084,8 @@ Work units
      - **Split into 7a, 7b, 7c** (P16-15, 2026-11-29). 7a: the ``tests``
        harness's preflight and ``fixtures/`` control, the not-adopted
        words. 7b: the nightly jobs on the fixture, the ``D-006`` words,
-       the stub exemption. 7c: the 34 classes on a runner. Not started.
+       the stub exemption. 7c: the 34 classes on a runner. **7a accepted
+       2026-11-29** at ``2d20c8f`` (*Unit 7a*). 7b, 7c not started.
    * - 8
      - **The launcher and the release scripts.** The packaged launcher starts
        the JVM in a UTF-8 locale on every platform's launcher and with
@@ -3296,6 +3302,80 @@ later grading reads it.
 ``testing.rst`` still says, truly, that the engine and steps are not
 mutation-tested. The figures are with tier 1 (*Blockers escalated*, the
 eighth orchestrator). By tier 1's instruction unit 7 goes on.
+
+Unit 7a -- the tests harness: Phase 00's outputs, ``fixtures/``, the not-adopted words (accepted 2026-11-29)
+------------------------------------------------------------------------------------------------------------
+
+One fresh agent, one round, brief ``scratch/p16/orch/briefs/u7a.txt``
+(copy in ``_build/p16-orch/briefs/``); report ``_build/p16u7a/REPORT.txt``.
+Commits ``3f4787d`` (tier 1's not-adopted wording), ``84535e5`` (the
+preflight), ``2d20c8f`` (control F); mine ``3e8e1a7`` (the floor). Nothing
+rejected.
+
+**What landed.** (1) ``not-adopted.json``'s comment, ``manifest_verify.py``'s
+docstring and the same sentence in ``testing.rst``: "an empty list is the
+aim; each entry records a release that was seen and deliberately left out,
+with a dated reason, and is revisited after the release" -- words only,
+every rule as it was; tier 1's ruling of 2026-11-27 is **done here**. (2)
+``verify-test-gates.sh --preflight`` requires all 24 files of
+``scratch/scientific-path`` the tests read (found from the tests: ``comet/``,
+``percolator-3.07.1/``, ``percolator-3.09/``, ``limelight/``, ``corrupt/``,
+``decoy-chain/``), each FATAL naming the file, its readers and
+``run_scientific_path.sh``; before, 19 of the 24 could be missing with the
+preflight green (the agent's 31 sandbox cases, old harness against new).
+(3) **Control F** (7 assertions, about 8 s in the run): the sandbox's own
+``fixtures/`` moved aside; ``MigratedFileRealBinaryTest`` and
+``CometIndexRealBinaryTest`` must fail, nothing skipped, naming the missing
+``accessions.tsv`` (the tools' message with the sandbox's path); put back,
+checked with ``diff -r``; the same selection green with every test run.
+Tier 1's placement of 2026-11-26 (the ``tests`` control red without
+``fixtures/``) is **done here**. ``testing.rst`` and ``test_fixtures.rst``
+say so.
+
+**What I ran and saw myself** (load under 1 on 64 cores):
+
+* The diff of the three commits: words only in ``scripts/ci/``; the
+  preflight list and its readers; control F's red and green halves with
+  ``Skipped: 0`` in both; the pages. No production Java, POM, golden,
+  pin or threshold changed.
+* **My injection, a defect the agent did not use** (recorded first;
+  ``sha256sum -c`` OK restored): ``cometgui-tools``' ``FixtureFasta``
+  line 89, ``assertTrue`` made ``Assumptions.assumeTrue`` -- a missing
+  accession list skips the class instead of failing it. Through the
+  agent's driver (the harness's own functions on a real sandbox built from
+  the working tree): **5 passed, 2 failed** -- "failed, but without the
+  expected diagnostic" and "CometIndexRealBinaryTest ran and failed;
+  nothing skipped: nothing ... matches". Restored: **7 passed, 0 failed**,
+  24 s.
+* **The preflight, on the working tree** (the agent's cases were in a
+  sandbox): ``decoy-chain/concat.pout.xml`` moved aside (recorded first),
+  ``--preflight`` exit 1, "FATAL: scratch/scientific-path/decoy-chain/concat.pout.xml
+  does not exist. cometgui-tools' LimelightFixtures ... reads it";
+  restored (``sha256sum -c`` OK), exit 0, "every precondition holds".
+* The agent's one ``--only tests`` run, read from its own log
+  (``_build/p16u7a/gates2.log``, ``gates2.exit`` rc 0, at ``2d20c8f``):
+  "PASS tests: 87 assertions in 5611s", control F 7 of 7 in situ
+  (``F-in-run.txt``); "PASS pipeline: 31 steps executed and classified in
+  2293s" in the same invocation; ``gates3.log`` "PASS hardening: 35
+  controls in 598s", alone. I did not repeat them (build economy; nothing
+  they read changed after them but my floor).
+* **The floor, raised by me** (the harness grew; a floor left behind lets a
+  later removal pass): ``verify-all-gates.sh``'s ``tests`` floor 80 to
+  **87**, its history line, and control F added to the ``tests``
+  description ``--list`` prints. No harness parses the floors (grep);
+  ``bash -n`` clean; ``--list`` shows the new text; ``--only quality``: 42
+  controls, PASS, 142 s. The new floor is next graded at tier 1's full
+  run, against the 87 this unit's run reported.
+* ``/tmp/cometgui-*-probe-*``: 0.
+
+**Test time:** control F about 8 s in ``--only tests``; the preflight well
+under a second; nothing in the reactor.
+
+**Found by the agent, not in scope:** the results, pdv and limelight section
+harnesses check their own ``scratch/scientific-path`` inputs (not examined);
+``test_fixtures.rst``'s paragraph on the 34 classes on a runner is 7c's.
+
+**Accepted 2026-11-29 at** ``2d20c8f`` (with my floor commit).
 
 The outage (2026-11-13)
 -----------------------
