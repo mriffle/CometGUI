@@ -292,23 +292,30 @@ class StepErrorTest {
                             fixture.cometDeclaration(),
                             fixture.succeedingComet(EngineFixture.CORES)));
             CountDownLatch release = new CountDownLatch(1);
+            FakeStep.Body raise =
+                    context -> {
+                        if (thrown instanceof IllegalStateException exception) {
+                            throw exception;
+                        }
+                        if (thrown instanceof Error error) {
+                            throw error;
+                        }
+                        throw new AssertionError(
+                                "not an IllegalStateException or an Error: " + thrown);
+                    };
             FakeStep.Body writeThenThrow =
                     context -> {
                         fixture.writingMergedPin().run(context);
                         if (scenario == Scenario.CANCELLED_WORK) {
                             assertTrue(release.await(RUN_BOUND.toSeconds(), TimeUnit.SECONDS));
                         }
-                        raise(thrown);
+                        raise.run(context);
                     };
             switch (scenario) {
                 case VALIDATION ->
                         actions.put(
                                 EngineStep.VALIDATE_CONFIGURATION,
-                                new FakeStep(
-                                        StepDeclaration.NOTHING,
-                                        true,
-                                        context -> raise(thrown),
-                                        context -> {}));
+                                new FakeStep(StepDeclaration.NOTHING, true, raise, context -> {}));
                 case WORK, CANCELLED_WORK ->
                         actions.put(
                                 EngineStep.MERGE_PIN,
@@ -327,8 +334,7 @@ class StepErrorTest {
             RunResult result = awaitResult(handle);
             Optional<String> workerThread =
                     thrown instanceof Error
-                            ? Optional.of(
-                                    arrival(thrown).get(RUN_BOUND.toSeconds(), TimeUnit.SECONDS))
+                            ? Optional.of(reachedTheHandler(thrown))
                             : Optional.ofNullable(escaped.get(thrown)).map(CompletableFuture::join);
 
             Map<EngineStep, List<StepState>> paths = new EnumMap<>(EngineStep.class);
@@ -435,16 +441,23 @@ class StepErrorTest {
         }
     }
 
-    private CompletableFuture<String> arrival(Throwable thrown) {
-        return escaped.computeIfAbsent(thrown, key -> new CompletableFuture<>());
+    /** Waits, within the run bound, for the throwable to reach the uncaught-exception handler. */
+    private String reachedTheHandler(Throwable thrown)
+            throws InterruptedException, ExecutionException {
+        try {
+            return arrival(thrown).get(RUN_BOUND.toSeconds(), TimeUnit.SECONDS);
+        } catch (TimeoutException never) {
+            throw new AssertionError(
+                    thrown
+                            + " did not reach a worker thread's uncaught-exception handler within "
+                            + RUN_BOUND
+                            + ": the engine swallowed it",
+                    never);
+        }
     }
 
-    /** Throws an unchecked throwable as itself. */
-    private static void raise(Throwable thrown) {
-        if (thrown instanceof RuntimeException exception) {
-            throw exception;
-        }
-        throw (Error) thrown;
+    private CompletableFuture<String> arrival(Throwable thrown) {
+        return escaped.computeIfAbsent(thrown, key -> new CompletableFuture<>());
     }
 
     private static String where(Path path, EngineFixture fixture) {
