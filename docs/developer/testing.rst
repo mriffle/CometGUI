@@ -920,7 +920,10 @@ CI definitions
 -- has run only on this machine. The nightly has run on its schedule 68 times,
 last on 2026-11-06 at ``fabbbcf``, red as the owner decided while its stubs
 stand; Phase 15's commits are not pushed, so none of its real nightly jobs has
-run there. The release workflow has never run.
+run there. The release workflow has never run. *Added 2026-11-29:* one
+nightly run from the pushed branch ``phase16/fixture-ci-1`` (``1b99621`` plus
+a push-trigger commit, ``5ff8332``), https://github.com/mriffle/CometGUI/actions/runs/46249984063, ran the fixture jobs of Phase
+16 unit 7b (:ref:`dev-test-fixtures-ci`).
 
 **Where the local run runs.** On a runner, ``actions/checkout`` makes a fresh
 checkout and every step builds in it. ``run-pipeline-locally.sh`` makes the
@@ -1296,9 +1299,10 @@ cases, among them each of the derivation's reds.
 rows are ``UNVERIFIED`` until a runner of that platform runs the same entry
 point; the Comet ``-p``/``-q`` fixtures exist only for ``linux-x86-64``, so a
 first run elsewhere would fail on "no committed fixture" until captured there.
-The pair runs have not yet been seen on a CI runner: the ``large-dataset`` job
-that runs them there exists since Phase 16 unit 7b, and a runner's result is
-recorded in the Phase 16 work log, not here.
+The pair runs have run on a CI runner once: the ``large-dataset`` job (Phase 16
+unit 7b), on ``ubuntu-latest`` on 2026-11-29, ``RUN-PASSED 4  RUN-FAILED 0``,
+every pair equal to its reviewed golden (:ref:`dev-test-fixtures-ci`). One run
+on one Linux runner model, not a record of stability.
 
 .. _dev-testing-determinism:
 
@@ -1944,9 +1948,10 @@ the evidence above is of the earlier one, with the whole proteome) and one
 host. The ``RESET``
 algorithm, subset training, index search and the fragment-ion index are not
 exercised (the product does not offer them); Percolator 3.09, a local binary on
-Linux, is not part of the suite. The fixture half has not yet been seen on a
-CI runner (its job runs there since Phase 16 unit 7b; the result is the Phase
-16 work log's).
+Linux, is not part of the suite. The fixture half has run on a CI runner once,
+on ``ubuntu-latest`` on 2026-11-29 (the ``determinism-fixture`` job, Phase 16
+unit 7b): ``VERDICT GREEN``, every control differing
+(:ref:`dev-test-fixtures-ci`).
 
 .. _dev-testing-performance:
 
@@ -5354,15 +5359,16 @@ is named, the row says so.
        ``nightly-performance-fixture.sh``, real since Phase 16 unit 7b. What
        such a runner needs: :ref:`dev-testing-performance`.
 
-   * - Spectra in CI: wired, **not yet seen on a runner**
-     - Phase 16 unit 7b (wiring); a runner run
+   * - Spectra in CI: wired, **seen on one hosted Linux runner, once**
+     - Phase 16 unit 7b; macOS and Windows not run
      - The owner chose the fixture on 2026-11-12 (``D-006``, ``D-018``): the
        K562 pair and the committed trimmed FASTA, in the directory
        ``fetch-fixture.sh`` makes. Since unit 7b the nightly's
        ``large-dataset``, ``determinism-fixture``, ``performance-fixture``
        and ``fixture-acceptance`` jobs fetch it on the runner and run their
-       real work (:ref:`dev-test-fixtures-ci`); a runner's result is the
-       Phase 16 work log's. Still stubs that exit 70, none waiting on
+       real work (:ref:`dev-test-fixtures-ci`). One run on ``ubuntu-latest``
+       on 2026-11-29 passed the three that can pass there and was red, as
+       designed, on the performance one (no profile). Still stubs that exit 70, none waiting on
        ``D-006``: ``nightly-gui-tests.sh`` (a display, Percolator 3.09 and
        the packaged archive), ``nightly-windows-raw.sh`` (unit 11's smoke
        test through the product on a Windows runner), and

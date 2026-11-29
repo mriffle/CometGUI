@@ -938,12 +938,35 @@ Each was also shown red, in a sandbox copy, on a defect of its own:
   in 2 s, ``fetch-fixture: REFUSED`` naming the FASTA and both digests,
   nothing searched.
 
-**What a runner run must still show.** Every number above is from this host.
-The goldens and the floors were taken on Linux x86-64 here; whether a hosted
-runner gives the same values is shown only by a run there, recorded in the
-Phase 16 work log. A red against a golden or a floor on a runner is a finding,
+**What one hosted runner has shown (2026-11-29).** One run of ``nightly.yml``
+on ``ubuntu-latest``, pushed from the branch ``phase16/fixture-ci-1``: commit
+``1b99621`` plus a commit that adds only a push trigger naming that branch
+(``5ff8332``), run https://github.com/mriffle/CometGUI/actions/runs/46249984063 (the runner: Intel Xeon Platinum 8573C, 4 CPUs, 15.6
+GiB). Each fixture job fetched the fixture (digest ``1d530d5b...``, every
+file verified):
+
+* ``large-dataset``: success -- ``RUN-PASSED 4  RUN-FAILED 0  UNAVAILABLE 14
+  UNVERIFIED 43``, ``VERDICT GREEN``, every pair equal to its reviewed golden;
+* ``determinism-fixture``: success, ``VERDICT GREEN``, every control
+  differing;
+* ``fixture-acceptance``: success -- the check on the committed FASTA ``ok 60
+  RED 0``, ``psms-above-1pct`` [matrix] 2,782 to 2,793 against its floor of
+  2,691, the same values as on this host at four cores; the self-test OK, the
+  over-filtered FASTA red on ``psms-above-1pct`` (2,579 to 2,608);
+* ``performance-fixture``: exit 4, ``NO BASELINE FOR THIS RUNNER PROFILE``,
+  as designed -- every value measured (``comet-fixture`` 5.91 s,
+  ``percolator-fixture`` 1.83 s, ``cancel-comet`` 11.4 ms, medians of five)
+  and none graded;
+* ``gui-tests``, the Windows RAW test and the Limelight sandbox: exit 70, each
+  with the text it now prints.
+
+That is one run, on one runner model, on Linux x86-64. It shows that the
+goldens and floors taken here hold on that runner; it does not show that they
+hold on every hosted runner, on another day's runner image, or on macOS or
+Windows. A red against a golden or a floor on a later run is a finding,
 recorded with its counts; no golden is regenerated and no floor moves to make
-it green (``R-TEST-07``; tier 1's conditions on the floors).
+it green (``R-TEST-07``; tier 1's conditions on the floors). The Phase 16 work
+log records each runner run.
 
 **What the GUI suites still lack on a runner.** ``nightly-gui-tests.sh`` stays a
 stub that exits 70: the fixture is fetchable, but both end-to-end tiers draw on
@@ -2527,9 +2550,10 @@ What this page does not establish
   a cut of it pinned nowhere under another name, is not seen. A CI stub's
   printed text was exempt too until 2026-11-29 (unit 7b), when no stub named
   the old fixture any more; it is read as code since.
-* **What the CI jobs have not shown yet.** Since 2026-11-29 (unit 7b) the
-  nightly's ``large-dataset``, ``determinism-fixture``,
+* **What the CI jobs have shown, and no more.** Since 2026-11-29 (unit 7b)
+  the nightly's ``large-dataset``, ``determinism-fixture``,
   ``performance-fixture`` and ``fixture-acceptance`` jobs fetch the fixture
-  on a runner (:ref:`dev-test-fixtures-ci`). Whether a hosted runner gives
-  the goldens' values and clears the floors is known only from a run there;
-  until one is recorded in the Phase 16 work log, it is not established.
+  on a runner. One run on one hosted Linux runner, the same day, passed
+  against the reviewed goldens and cleared every floor, with the self-test
+  red where it must be (:ref:`dev-test-fixtures-ci`). One run is one sample;
+  the floors are still unmeasured on macOS and Windows.

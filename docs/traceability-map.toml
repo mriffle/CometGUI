@@ -1359,7 +1359,7 @@ note = "Phase 15 unit 7: the real-data determinism runs. Opt-in (-Dcometgui.matr
 [[ac."AC-TST-10".evidence]]
 kind = "planned"
 phase = "15"
-note = "The NIGHTLY half is not met yet. Since Phase 16 unit 7b the real-data nightly jobs -- nightly-large-dataset.sh, nightly-determinism-fixture.sh, nightly-performance-fixture.sh and nightly-fixture-acceptance.sh -- fetch the test fixture on the runner and run their real work over it (the performance one red there by design: no runner profile); none is recorded as run on a CI runner yet (the Phase 16 work log records runner runs). Linux x86-64 only."
+note = "The NIGHTLY half is not met yet. Since Phase 16 unit 7b the real-data nightly jobs -- nightly-large-dataset.sh, nightly-determinism-fixture.sh, nightly-performance-fixture.sh and nightly-fixture-acceptance.sh -- fetch the test fixture on the runner and run their real work over it (the performance one red there by design: no runner profile); one nightly run on ubuntu-latest on 2026-11-29 (https://github.com/mriffle/CometGUI/actions/runs/46249984063, branch phase16/fixture-ci-1 at 1b99621 plus a push-trigger commit) passed large-dataset (RUN-PASSED 4, every pair equal to its reviewed golden), determinism-fixture and fixture-acceptance (ok 60, RED 0; self-test OK), and performance-fixture was red there by design (no runner profile). One run on one Linux runner; macOS and Windows not run."
 
 [[ac."AC-TST-11".evidence]]
 kind = "planned"
