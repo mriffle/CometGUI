@@ -308,6 +308,13 @@ proof; 6 round 2 runs it once for its own change.
 runs), then 6 round 2. **6b dispatched** 2026-11-29 from
 ``scratch/p16/orch/briefs/u6b.txt``.
 
+**Accepted by me: 6b** (``b13f890``; *Unit 6b*). **6 round 2 dispatched**
+2026-11-29 from ``scratch/p16/orch/briefs/u6-2.txt`` (copy in
+``_build/p16-orch/briefs/``): tier 1's six conditions, the hard stop
+(nothing of PIT committed over the bound or below 80%; no third
+configuration), round 1's findings, and, if adopted, one ``--only tests``
+run. If it stops on its condition 5, unit 7 goes on (tier 1).
+
 **Earlier -- STOPPED on that question** (2026-11-29 00:35): nothing running,
 nothing uncommitted, no injection in place, nothing pushed, the 88
 Percolator probe directories the PIT run left in ``/tmp`` counted and
@@ -989,7 +996,7 @@ Work units
        as a failure, recorded as any failure is; a test red on the old
        code; the ``workflow``, ``provenanceui`` and ``e2e`` controls.
      - ``R-PROC-*``, ``R-PROV-01``; found by unit 6
-     - confirmed by tier 1 2026-11-29; dispatched 2026-11-29
+     - **Accepted 2026-11-29** at ``b13f890``. See *Unit 6b* below.
    * - 7
      - **The fixture in CI.** The nightly jobs that named ``D-006`` fetch the
        spectra by checksum on the runner and run against the reviewed
@@ -3081,6 +3088,72 @@ on this host.
 
 **PARTIAL 2026-11-28:** ``D-017`` **accepted at** ``9d0fb50`` (with
 ``03ef29d``); ``D-016`` **waits for tier 1**.
+
+Unit 6b -- a step that throws an ``Error`` ends the run (accepted 2026-11-29)
+------------------------------------------------------------------------------
+
+One fresh agent, one round, brief ``scratch/p16/orch/briefs/u6b.txt``
+(copy in ``_build/p16-orch/briefs/``); report ``_build/p16u6b/REPORT.txt``.
+Commits ``5c08f8c`` (the fix and ``StepErrorTest``), ``7a5e4d5`` (the
+engine and provenance pages), ``b13f890`` (the test's helper, SpotBugs
+clean, no exclusion). Nothing rejected.
+
+**What landed.** ``RunExecution.work`` catches ``Error`` by name (not
+``Throwable``): the message becomes "<step> failed with an unexpected
+error: <type>: <message>", ``conclude()`` runs exactly as for a
+``RuntimeException`` (files hashed, outputs ``partial`` under
+``R-PROV-01`` rev. 24, the step ``FAILED`` -- or ``CANCELLED`` if the run
+was cancelling -- nothing downstream, the attempt finalised), and then
+the ``Error`` is **rethrown** to the worker's uncaught-exception handler,
+so a JVM-fatal condition is reported where the JVM reports it and is not
+lost. Its stated limit: if ``conclude()`` itself fails under the same
+condition, that failure reaches the handler and the run may still not
+finish. ``StepErrorTest`` (5 tests, every wait bounded at 120 s): an
+``AssertionError`` from execute, a ``NoClassDefFoundError`` from validate
+(the step's path, counts, failures map, ``events.log``, ``run.finished``,
+``provenance.json`` status and the ``partial`` output, ``run.json``, the
+same ``Error`` instance at the handler on a ``cometgui-step-`` thread),
+and a comparison over WORK, VALIDATION and CANCELLED_WORK of an
+``IllegalStateException`` and an ``AssertionError`` thrown at the same
+point: every record equal but the message and the handler. Pages:
+``workflow_engine.rst`` (an attempt, step 3), ``docs/provenance.rst`` (the
+step-failure row).
+
+**The agent's reds:** the old ``RunExecution`` -- 5 run, 5 failed, each
+"the run did not finish within PT2M" with the step stuck RUNNING,
+CANCEL_REQUESTED or VALIDATING; the rethrow removed -- red, "did not reach
+a worker thread's uncaught-exception handler ... the engine swallowed it".
+
+**What I ran and saw myself** (load 1-15 on 64 cores):
+
+* The diff: about 8 production lines and their javadoc; the catch is
+  ``Error`` alone, the rethrow follows ``conclude()``; the test's waits are
+  bounded and it asserts end states, not the absence of an exception; the
+  two pages. Nothing else changed; no gate, POM or harness touched.
+* **My injection** (recorded first; ``sha256sum -c`` OK restored): the
+  message stops naming the error (``": " + error`` dropped). ``mvn -o -B
+  -pl cometgui-workflow -am test -Dtest=StepErrorTest``: **5 run, 5
+  failed**, each on the failures map ("expected: <{MERGE_PIN=merge-pin
+  failed with an unexpected error: java.lang.AssertionError: the step
+  broke its own invariant}> but was ...").
+* ``--only workflow,provenanceui,e2e,quality``: **4 passed, 0 failed**,
+  1299 s (workflow 110, provenanceui 96, e2e 50, quality 42 -- quality
+  because a new Java file's header and format are its to check). The
+  agent also ran every section harness; I did not repeat those.
+* ``mvn -o -B -pl cometgui-workflow -am verify``: rc 0, 1116 s; workflow
+  1079/0/0 (``StepErrorTest`` among them), upstream modules as before;
+  ``coverage-check-core`` "All coverage checks have been met." for
+  ``cometgui-workflow``.
+
+**Test time:** about 4-6 s (``StepErrorTest``); 10 minutes only on broken
+code, where each test runs to its bound.
+
+**Placed by me:** a traceability-map entry for ``StepErrorTest`` --
+**unit 16**, with traceability. The run window names the step twice in
+this message, as for the engine's other failure messages -- left as it is
+(a wording, not a defect).
+
+**Accepted 2026-11-29 at** ``b13f890``.
 
 The outage (2026-11-13)
 -----------------------
