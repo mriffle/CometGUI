@@ -2366,10 +2366,43 @@ anything is written:
 
 In a ``git archive`` checkout with no ``scratch/`` and no X11 stack, under
 ``taskset -c 0-3``, the X11 step took 33 s and the other 91 s, and every file
-they made is byte for byte this host's copy. **Not provisioned:**
-``scratch/phase05/stublib/libboost_filesystem.so.1.83.0``, a stub built by
-hand from a C file that is itself only in ``scratch/`` and pinned nowhere;
-``RealBinaryProbeTest`` reads it.
+they made is byte for byte this host's copy.
+
+*Provisioned too since 2026-11-30 (unit 7d round 2, tier 1's option A):*
+``scratch/phase05/stublib/libboost_filesystem.so.1.83.0``, the stub library
+``RealBinaryProbeTest`` puts on ``LD_LIBRARY_PATH`` to get past 3.09's
+missing-object failure to the symbol-version failure behind it. Until then
+it was built by hand from a C file only in ``scratch/`` and pinned nowhere.
+Its source, 29 bytes, is now committed as
+``scripts/fixtures/libboost-filesystem-stub.c`` with its bytes unchanged,
+SHA-256 ``d8ee0333b944c65bf7fecc5d651e2198c9ca339ce449c4bd61dcc3e737edc399``.
+``make-phase00-outputs.sh`` builds the library, only if it is absent, by the
+command that made this host's copy -- ``gcc -shared -fPIC -o
+libboost_filesystem.so.1.83.0 stub.c``, in a directory holding the source as
+``stub.c``, because the compiler writes the source file's name into the
+library -- and holds it to the SHA-256 of this host's copy (15,024 bytes),
+``a5ca5f96e362d172fb60e48a4a764318950272e1b5e25bd244646d580633c858``. The
+build is reproducible with Debian 12's gcc 12.2.0-14+deb12u1 and binutils
+2.40-2, the versions the pull-request container installs, so the library's
+own digest is the pin. A source or a library with other bytes is refused
+with nothing written.
+
+**Where the pull-request job runs (since unit 7d round 2).** Its build and
+test steps run in a Debian 12 container -- the image
+``.github/workflows/pull-request.yml`` names by digest, Debian 12.15 -- as
+an unprivileged user, as on this project's Debian 12 host, where the
+real-binary tests and the tests that expect a refused read or write were
+written. Two root steps prepare it, then every other step runs as that
+user: ``scripts/ci/container-packages.sh`` installs what the image lacks of
+this host's packages, 93 of them, each by name, exact version and SHA-256
+from ``scripts/ci/debian-12-container.tsv``, from ``snapshot.debian.org`` at
+the one timestamp in that list's ``@snapshot`` row (apt's signature and hash
+checks on); ``scripts/ci/container-user.sh`` makes the user ``cometgui``
+with the runner account's uid and gives it the checkout. The X11 step's 139
+packages come from the same snapshot, at the same timestamp, by the same
+pins. The font stack (``scripts/fetch-fontstack.sh``) still comes from
+``deb.debian.org``: a superseded version vanishes from there, so that step
+will fail the day Debian drops one of its packages.
 
 .. _dev-test-fixtures-normalized:
 

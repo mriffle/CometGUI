@@ -183,7 +183,9 @@ declare -a COVERED=()
 #                rather than skip without it.  shell: 30 on 2026-08-30,
 #                when phase 02 unit 10 first shipped it.  workflows: 9 on
 #                2026-08-29, 23 on 2026-10-01, measured by phase 05 unit 12 --
-#                it had grown to 19 and then 23 without the floor following.
+#                it had grown to 19 and then 23 without the floor following;
+#                29 on 2026-11-30, when phase 16 unit 7d round 2 added six
+#                cases on the pull-request job's Debian 12 container.
 #                install: 83 on 2026-10-01, phase 05 unit 12's first shipping
 #                count; 88 on 2026-10-01, when phase 05 unit 14 added control
 #                19, the macOS quarantine re-check; 95 on 2026-10-04, when
@@ -244,11 +246,11 @@ gate_spec() {
             ;;
         workflows)
             GATE_ITEMS="6"
-            GATE_DEFECT="twenty-three damaged copies of .github/ -- a renamed step script, a dropped required step, continue-on-error, a trailing || true, a git push added to release.yml, an unknown workflow naming a missing script, an action outside a workflow allowlist, an action pinned to a tag, and the if: always() dropped from the transcript upload; and, for the Windows and the macOS Gatekeeper workflows, the transcript upload deleted, its if: always() dropped, the job moved to ubuntu-latest and the verification step pointed elsewhere"
+            GATE_DEFECT="twenty-nine damaged copies of .github/ -- a renamed step script, a dropped required step, continue-on-error, a trailing || true, a git push added to release.yml, an unknown workflow naming a missing script, an action outside a workflow allowlist, an action pinned to a tag, and the if: always() dropped from the transcript upload; and, for the Windows and the macOS Gatekeeper workflows, the transcript upload deleted, its if: always() dropped, the job moved to ubuntu-latest and the verification step pointed elsewhere; and, for the pull-request job's Debian 12 container, the image by a tag alone, the container removed, the default shell that runs every step as the unprivileged build user removed, shell: bash put on a build step, the root packages step removed and the checkout that makes .git removed"
             GATE_SCRIPT="scripts/ci/check-workflows.sh"
             GATE_ARGS=(--self-test)
             GATE_PROOF=("self-test OK" "the undamaged one accepted")
-            GATE_FLOOR=23
+            GATE_FLOOR=29
             GATE_UNIT="damaged copies rejected"
             ;;
         docs)

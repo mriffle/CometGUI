@@ -10,9 +10,11 @@
 #
 # There is no second implementation: this runs scripts/fetch-x11stack.sh, which
 # scripts/feasibility/javafx-headed-xvfb.sh also runs and a developer runs the
-# same way.  Its source is Debian 12 "bookworm" (deb.debian.org, main, amd64):
-# the 139 packages of scripts/feasibility/gui-spike/headed-x11-closure.tsv,
-# fetched 2026-08-29, each by its SHA-256, extracted without root.  It makes
+# same way.  Its source is Debian 12 "bookworm" (main, amd64): the 139
+# packages of scripts/feasibility/gui-spike/headed-x11-closure.tsv (first
+# fetched 2026-08-29 from deb.debian.org), each by its SHA-256, now from
+# snapshot.debian.org at the @snapshot timestamp of
+# scripts/ci/debian-12-container.tsv, extracted without root.  It makes
 # the directory only if it is absent, so in a tree that already has it it
 # checks and writes nothing.
 #

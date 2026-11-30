@@ -40,6 +40,13 @@
 #                                deb-3.09/: Percolator 3.09's upstream .deb,
 #                                extracted by scripts/feasibility/extract_deb.py
 #                                and its usr/bin/percolator held to a pin
+#   scratch/phase05/stublib/libboost_filesystem.so.1.83.0
+#                                the stub library RealBinaryProbeTest puts on
+#                                LD_LIBRARY_PATH, built from the committed
+#                                scripts/fixtures/libboost-filesystem-stub.c by
+#                                the command that made this host's copy
+#                                (gcc -shared -fPIC, Debian 12's gcc 12.2.0);
+#                                source and library held to their pins
 #   scratch/phase06/artefacts/   Comet 2024.01.0, the schema-migration binary
 #   scratch/limelight-upload-spike/artefacts/
 #                                limelightSubmitImport.jar v8.3.1, the real
@@ -57,7 +64,8 @@
 # docs/feasibility/percolator-artefacts.rst (the noxml package's, in
 # manifests/tools.json); Comet 2024.01.0 in
 # docs/developer/comet_parameter_schema.rst; the importer jar in
-# docs/developer/limelight_upload_spike.rst; every mirror file in
+# docs/developer/limelight_upload_spike.rst; the stub library and its source
+# in docs/developer/test_fixtures.rst; every mirror file in
 # manifests/tools.json itself.  The tools go to the paths the scripts and the
 # tests look for by default, because Percolator writes its own path into the
 # XML files the tests pin (docs/developer/test_fixtures.rst, "The fourteen
@@ -83,7 +91,7 @@ CACHE="${ROOT}/_build/phase00-downloads"
 while [ $# -gt 0 ]; do
     case "$1" in
         --cache) [ $# -ge 2 ] || { echo "usage: $0 [--cache DIR]" >&2; exit 2; }; CACHE="$2"; shift 2 ;;
-        -h|--help) sed -n '7,77p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '7,85p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "usage: $0 [--cache DIR]" >&2; exit 2 ;;
     esac
 done
@@ -244,6 +252,16 @@ SHA_WRAPPER=fe1b018a3afb0f97d6ff79e18264e282924f274d1ae7c71ff64d3825538f3e90
 WRAPPER="${ROOT}/scripts/fixtures/run-percolator-3.09.sh"
 [ "$(sha_of "${WRAPPER}")" = "${SHA_WRAPPER}" ] \
     || refuse "$(rel "${WRAPPER}") has SHA-256 $(sha_of "${WRAPPER}"), pinned ${SHA_WRAPPER}"
+# The stub libboost_filesystem: its committed source (bytes unchanged from the
+# scratch/phase05/stublib/stub.c it was built from) and the library this host
+# built from it, which the same command rebuilds byte for byte.
+STUB_SOURCE="${ROOT}/scripts/fixtures/libboost-filesystem-stub.c"
+SHA_STUB_SOURCE="$(recorded d8ee0333b944c65bf7fecc5d651e2198c9ca339ce449c4bd61dcc3e737edc399 \
+    "${ROOT}/docs/developer/test_fixtures.rst")"
+SHA_STUB="$(recorded a5ca5f96e362d172fb60e48a4a764318950272e1b5e25bd244646d580633c858 \
+    "${ROOT}/docs/developer/test_fixtures.rst")"
+[ "$(sha_of "${STUB_SOURCE}")" = "${SHA_STUB_SOURCE}" ] \
+    || refuse "$(rel "${STUB_SOURCE}") has SHA-256 $(sha_of "${STUB_SOURCE}"), pinned ${SHA_STUB_SOURCE}"
 COMET_ROW="$(manifest comet v2026.02.2 comet.linux.exe)"
 MIRROR_ROWS="$(mirror_rows)"
 MEMBER_ROWS="$(member_rows)"
@@ -318,6 +336,22 @@ else
         || refuse "usr/bin/percolator extracted from percolator-v3-09-linux-amd64.deb has SHA-256 ${got}, pinned ${SHA_D309_BIN}"
 fi
 
+stublib="${S}/phase05/stublib"
+stub="${stublib}/libboost_filesystem.so.1.83.0"
+if ! present "${stub}" "${SHA_STUB}"; then
+    command -v gcc >/dev/null || { echo "PREREQUISITE MISSING: gcc, to build the stub library" >&2; exit 2; }
+    # The command that made this host's copy, in a directory holding stub.c, as
+    # this host's scratch/phase05/stublib does: the compiler records the source
+    # file's name in the library, so it is compiled under that name.
+    mkdir -p -- "${STAGE}/stublib"
+    cp -- "${STUB_SOURCE}" "${STAGE}/stublib/stub.c"
+    ( cd -- "${STAGE}/stublib" && gcc -shared -fPIC -o libboost_filesystem.so.1.83.0 stub.c ) \
+        || refuse "gcc could not build the stub library from $(rel "${STUB_SOURCE}")"
+    got="$(sha_of "${STAGE}/stublib/libboost_filesystem.so.1.83.0")"
+    [ "${got}" = "${SHA_STUB}" ] \
+        || refuse "the stub libboost_filesystem.so.1.83.0 built from $(rel "${STUB_SOURCE}") by $(gcc --version | head -n 1) has SHA-256 ${got}, pinned ${SHA_STUB}"
+fi
+
 migration="${S}/phase06/artefacts/v2024.01.0__comet.linux.exe"
 present "${migration}" "${SHA_MIGRATION}" || migration_got="$(fetch "${MIGRATION_URL}" "${SHA_MIGRATION}")"
 importer="${S}/limelight-upload-spike/artefacts/v8.3.1__limelightSubmitImport.jar"
@@ -385,6 +419,13 @@ if [ -d "${STAGE}/deb-3.09" ]; then
     say "-- extract: scratch/phase05/extract/deb-3.09 extracted"
 else
     say "-- extract: deb-3.09 present, its percolator's SHA-256 checked"
+fi
+if [ -d "${STAGE}/stublib" ]; then
+    if [ -e "${stublib}" ]; then place "${STAGE}/stublib/libboost_filesystem.so.1.83.0" "${stub}"
+    else place "${STAGE}/stublib" "${stublib}"; fi
+    say "-- stub libboost_filesystem.so.1.83.0 built from $(rel "${STUB_SOURCE}"), SHA-256 checked"
+else
+    say "-- stub libboost_filesystem.so.1.83.0 present, SHA-256 checked"
 fi
 if [ -n "${migration_got:-}" ]; then place "${migration_got}" "${migration}"; say "-- Comet 2024.01.0 fetched"
 else say "-- Comet 2024.01.0 present, SHA-256 checked"; fi

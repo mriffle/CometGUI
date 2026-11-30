@@ -3102,10 +3102,11 @@ pass is worse than no aggregator at all.
        endpoint lies.
 
    * - CI definitions
-     - Twenty-three damaged copies of ``.github/``: among them a renamed step
+     - Twenty-nine damaged copies of ``.github/``: among them a renamed step
        script, a dropped required step, ``continue-on-error``, a trailing ``||
-       true``, a ``git push`` added to ``release.yml``, and an action pinned to
-       a tag.
+       true``, a ``git push`` added to ``release.yml``, an action pinned to
+       a tag, the pull-request job's container image named by a tag, and its
+       build steps let run as root.
      - e.g. ``names scripts/ci/traceability.sh, which does not exist``.
 
    * - CI stubs

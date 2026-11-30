@@ -13,10 +13,11 @@
 #   bash scripts/ci/check-workflows.sh --help
 #
 # --self-test copies .github/ and scripts/ under _build/, damages the copy
-# twenty-three ways -- among them renaming a script the workflow names, using
-# an action outside a workflow's allowlist, and dropping, from each of the two
+# twenty-nine ways -- among them renaming a script the workflow names, using
+# an action outside a workflow's allowlist, dropping, from each of the two
 # platform-verification workflows, the `if: always()` that makes a FAILING run
-# still upload its evidence -- and requires every damaged copy to be rejected
+# still upload its evidence, and naming the pull-request job's container image
+# by a tag, or letting its build steps run as root -- and requires every damaged copy to be rejected
 # and the undamaged one accepted.  The count is a floor, not a fixture:
 # scripts/verify-all-gates.sh fails if it ever goes down.
 #

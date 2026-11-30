@@ -132,7 +132,14 @@ It refuses to continue (exit 3) and names what is missing. What it needs:
   ``scripts/ci/phase00-outputs.sh``): the launcher is the committed
   ``scripts/fixtures/run-percolator-3.09.sh``, installed with 3.09's
   upstream ``.rpm`` and CentOS 8.5's Boost 1.66 beside it; the mirror is every
-  file ``manifests/tools.json`` records (Phase 16 unit 7d).
+  file ``manifests/tools.json`` records (Phase 16 unit 7d). The same script
+  also builds ``scratch/phase05/stublib/libboost_filesystem.so.1.83.0``, the
+  stub library ``RealBinaryProbeTest`` reads, from the committed
+  ``scripts/fixtures/libboost-filesystem-stub.c`` with ``gcc``, held to the
+  SHA-256 of this host's copy (unit 7d round 2;
+  :ref:`on a runner <dev-test-fixtures-runner>`). In the pull-request job all of this runs
+  in its Debian 12 container, as the unprivileged user ``cometgui``; nothing
+  provisions these inputs for the opt-in tiers, which no job runs.
 * **The project-local display**: the X11 closure
   ``tools/x11-bookworm-20260829`` and the font stack
   ``tools/fontstack-bookworm-20260829``, plus the host's ``gcc`` to compile
@@ -142,6 +149,14 @@ It refuses to continue (exit 3) and names what is missing. What it needs:
   (the pull-request job's step ``scripts/ci/x11stack.sh``): the 139 Debian 12
   packages of ``scripts/feasibility/gui-spike/headed-x11-closure.tsv``, each
   by its SHA-256, extracted without root, only if the directory is absent.
+  Since unit 7d round 2 they are fetched from ``snapshot.debian.org`` at the
+  one timestamp in the ``@snapshot`` row of
+  ``scripts/ci/debian-12-container.tsv`` (the manifest's ``deb.debian.org``
+  URLs, rebased), so that a superseded version cannot vanish from under the
+  pins. The font stack (``scripts/fetch-fontstack.sh``) is not: it still
+  fetches from ``deb.debian.org``. In the pull-request job, ``gcc`` and the
+  other host programs come from that list, installed in the job's Debian 12
+  container (:ref:`on a runner <dev-test-fixtures-runner>`).
 * **Network to GitHub release hosts.** The scenarios install the four tools
   the way a user does, from the URLs ``manifests/tools.json`` pins, on
   ``github.com``, whose downloads redirect to ``*.githubusercontent.com``.

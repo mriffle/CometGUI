@@ -50,6 +50,17 @@ What it verifies
    an artifact, and nowhere else.  An ``if`` on a check is a way to switch that
    check off without deleting it.  On an upload it is the opposite: it is what
    makes a FAILING job still hand back its evidence.
+10. **The pull-request job runs in a Debian 12 container, as an unprivileged
+    user** (PHASE-16 unit 7d round 2, tier 1's option A).  Its ``container:``
+    image is ``docker.io/library/debian`` by a 64-hex ``@sha256:`` digest and
+    nothing else -- never a tag, which moves -- and that line is the one place
+    the digest is written.  The job's default shell runs every step as the
+    user ``cometgui`` through ``runuser``, because as root the refusals of a
+    file made unreadable or unwritable, which many tests expect, do not
+    happen.  ``shell:`` is an allowlist too: only the two root steps that
+    prepare the container (``container-packages.sh``, then a second checkout,
+    then ``container-user.sh``, before any other ``run:`` step) may carry it,
+    and only as ``bash``.
 
 The YAML parser
 ---------------
@@ -106,7 +117,7 @@ workflows on this machine, so the transcript is produced from the workflow
 files themselves rather than from a hand-written copy of them.
 
 ``--self-test`` copies the workflows and scripts under ``_build/``, damages the
-copy twenty-three ways and requires each damaged copy to be rejected and the
+copy twenty-nine ways and requires each damaged copy to be rejected and the
 undamaged one accepted.  Nine damages are the original ones: renaming a script,
 removing its executable bit, deleting a required step, adding
 ``continue-on-error``, adding ``|| true``, putting a stub in the pull-request
@@ -121,7 +132,11 @@ workflow pointless -- deleting its upload step, moving it off a Windows runner,
 pointing it at a different script, and dropping the ``if: always()`` that makes
 a failed run still return its transcript.  Four more apply those same four
 damages to ``macos-gatekeeper.yml``, which can answer PHASE-05 gate item 9 and
-has never run.  The working tree is never touched.
+has never run.  Six more came with the pull-request job's container: the image
+named by a tag alone, the ``container:`` key removed, the job's default shell
+removed (every step would run as root), ``shell: bash`` added to a build step,
+the root packages step removed, and the second checkout (the one that makes
+``.git``) removed.  The working tree is never touched.
 
 Exit status
 -----------
@@ -374,6 +389,11 @@ PR_ALSO_REQUIRED = [
     ("x11stack.sh", "the project-local X11 stack (Debian 12, the committed closure manifest's 139 "
                     "pinned packages) the display tests start Xvfb from; without it they fail "
                     "(PHASE-16 unit 7d)"),
+    ("container-packages.sh", "the Debian 12 container's packages (the compiler, git, curl, Python 3 and "
+                              "what they depend on), each by version and SHA-256 from snapshot.debian.org "
+                              "(PHASE-16 unit 7d round 2)"),
+    ("container-user.sh", "the unprivileged user every build and test step runs as; as root, the "
+                          "tests that expect a refused read or write fail (PHASE-16 unit 7d round 2)"),
     ("check-workflows.sh", "this check itself, so the workflows are verified by the pipeline they define"),
     ("flakiness-check.sh", "the specification's flakiness policy (PHASE-15 gate item 6): no retry, no "
                            "unregistered quarantine, no release-critical test quarantined"),
@@ -461,8 +481,20 @@ ALLOWED_ACTIONS = {
 # Step keys, and the one condition any step may carry.  `if` was not permitted
 # at all until 2026-08-30; it is permitted now with exactly one value, on
 # exactly one kind of step (see the check for why).
-STEP_KEYS = ("name", "run", "uses", "with", "env", "working-directory", "if")
+STEP_KEYS = ("name", "run", "uses", "with", "env", "working-directory", "if", "shell")
 ALLOWED_IF = "always()"
+
+# The pull-request job's container and its user (PHASE-16 unit 7d round 2,
+# tier 1's option A).  The image by digest only: a tag moves, so a job pinned
+# to one is not the job that was measured.  The default shell runs every step
+# as the unprivileged build user; the two root steps that prepare the
+# container are the only steps that may override it, and only with bash.
+PR_WORKFLOW = "pull-request.yml"
+PR_IMAGE_RE = re.compile(r"^docker\.io/library/debian@sha256:[0-9a-f]{64}$")
+PR_BUILD_SHELL = "runuser -u cometgui -- bash --noprofile --norc -eo pipefail {0}"
+PR_ROOT_SHELL = "bash"
+PR_ROOT_PACKAGES = "scripts/ci/container-packages.sh"
+PR_ROOT_USER = "scripts/ci/container-user.sh"
 
 # Workflows the specification does not describe clause by clause still must not
 # be able to become no-ops.  A file named here must exist and must still do the
@@ -620,6 +652,21 @@ def check(root: Path, verbose: bool = True) -> int:
                         f"evidence. Here it would only make a check unable to fail the job."
                     )
 
+            # `shell:` would let a step run as root in the pull-request
+            # container, or in another shell anywhere, so it is an allowlist:
+            # the two root preparation steps of the pull-request job, `bash`.
+            if "shell" in step:
+                parts_ = str(run or "").split()
+                root_step = (name == PR_WORKFLOW and len(parts_) >= 2 and parts_[0] == "bash"
+                             and parts_[1] in (PR_ROOT_PACKAGES, PR_ROOT_USER))
+                if not root_step or str(step["shell"]).strip() != PR_ROOT_SHELL:
+                    problems.append(
+                        f"{name}/{job}/{step_name}: shell is {step['shell']!r}. Only the pull-request "
+                        f"job's two root preparation steps ({PR_ROOT_PACKAGES}, {PR_ROOT_USER}) may "
+                        f"override the job's shell, and only with {PR_ROOT_SHELL!r}; any other "
+                        f"override runs a build or test step as root."
+                    )
+
             if uses is not None:
                 pinned = ACTION_PINNED_RE.match(str(uses))
                 if not pinned:
@@ -687,6 +734,60 @@ def check(root: Path, verbose: bool = True) -> int:
     for script, why in PR_ALSO_REQUIRED:
         if f"scripts/ci/{script}" not in scripts_used.get("pull-request.yml", set()):
             problems.append(f"pull-request pipeline: no step runs scripts/ci/{script} ({why})")
+
+    # --- the pull-request job: Debian 12 by digest, steps as the build user --
+    if PR_WORKFLOW in documents:
+        for job_id, job in (documents[PR_WORKFLOW].get("jobs") or {}).items():
+            where = f"{PR_WORKFLOW}/{job_id}"
+            container = job.get("container")
+            image = container.get("image") if isinstance(container, dict) else None
+            if image is None:
+                problems.append(
+                    f"{where}: no container: with an image. The build and test steps run in a "
+                    f"Debian 12 container pinned by digest (tier 1, 2026-11-30); on the hosted "
+                    f"runner's own image the real-binary tests meet another host's loader."
+                )
+            elif not PR_IMAGE_RE.match(str(image).strip()):
+                problems.append(
+                    f"{where}: the container image is {image!r}, not docker.io/library/debian@sha256: "
+                    f"and a 64-hex digest. A tag moves; a job pinned to one is not the job that "
+                    f"was measured."
+                )
+            shell = ((job.get("defaults") or {}).get("run") or {}).get("shell") \
+                if isinstance(job.get("defaults"), dict) else None
+            if shell is None or str(shell).strip() != PR_BUILD_SHELL:
+                problems.append(
+                    f"{where}: the job's default shell is {shell!r}, not {PR_BUILD_SHELL!r}. A "
+                    f"job container runs its steps as root, and as root the refusals of a file "
+                    f"made unreadable or unwritable, which the tests expect, do not happen."
+                )
+            sequence = []
+            for step in job.get("steps") or []:
+                if not isinstance(step, dict):
+                    continue
+                if step.get("uses") is not None:
+                    sequence.append("checkout" if str(step["uses"]).split("@")[0] == CHECKOUT_ACTION
+                                    else "uses")
+                elif step.get("run") is not None:
+                    parts_ = str(step["run"]).split()
+                    sequence.append(parts_[1] if len(parts_) >= 2 else "run")
+            first_runs = [s for s in sequence if s not in ("checkout", "uses")][:2]
+            ok_order = (first_runs == [PR_ROOT_PACKAGES, PR_ROOT_USER]
+                        and sequence.index(PR_ROOT_PACKAGES) > 0
+                        and "checkout" in sequence[:sequence.index(PR_ROOT_PACKAGES)]
+                        and "checkout" in sequence[sequence.index(PR_ROOT_PACKAGES) + 1:
+                                                   sequence.index(PR_ROOT_USER)])
+            if image is not None and PR_IMAGE_RE.match(str(image).strip()) and ok_order \
+                    and str(shell).strip() == PR_BUILD_SHELL:
+                say(f"check-workflows: {where}: in {image}; root only for {PR_ROOT_PACKAGES} and "
+                    f"{PR_ROOT_USER}, every other step through `{PR_BUILD_SHELL}`")
+            if not ok_order:
+                problems.append(
+                    f"{where}: the steps must begin checkout, {PR_ROOT_PACKAGES}, checkout, "
+                    f"{PR_ROOT_USER} -- the packages (git among them) before the checkout that "
+                    f"makes .git, and the build user before any build or test step; they are "
+                    f"{sequence[:5]}"
+                )
 
     # --- a workflow with no clause table still cannot become a no-op -------
     for name, want in REQUIRED_CONTENT.items():
@@ -1082,6 +1183,53 @@ def self_test(root: Path) -> int:
              pristine_mg.replace("run: bash scripts/ci/macos-gatekeeper-verify.sh",
                                  "run: bash scripts/ci/docs-build.sh"),
              encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    # ------------------------------------------------------------------
+    # The pull-request job's Debian 12 container and its build user
+    # (PHASE-16 unit 7d round 2).  Six ways to keep the steps and lose what
+    # the container is for: the image by a moving tag, no container at all,
+    # every step as root (the default shell gone, or one build step's shell
+    # overridden), the packages step gone, and the checkout that makes .git
+    # gone.
+    # ------------------------------------------------------------------
+    image_line = next(line for line in pristine_pr.splitlines()
+                      if line.strip().startswith("image: docker.io/library/debian@sha256:"))
+    case("PR container image by a tag alone",
+         lambda: pr.write_text(pristine_pr.replace(image_line, "      image: debian:12"), encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("PR container removed",
+         lambda: pr.write_text(pristine_pr.replace("    container:\n" + image_line + "\n", ""),
+                               encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("PR default shell removed (all root)",
+         lambda: pr.write_text(
+             pristine_pr.replace("    defaults:\n      run:\n        shell: " + PR_BUILD_SHELL + "\n", ""),
+             encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("shell: bash on a build step (root)",
+         lambda: pr.write_text(
+             pristine_pr.replace("        run: bash scripts/ci/maven-verify.sh",
+                                 "        shell: bash\n        run: bash scripts/ci/maven-verify.sh"),
+             encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("PR root packages step removed",
+         lambda: pr.write_text(
+             pristine_pr.replace("        shell: bash\n        run: bash " + PR_ROOT_PACKAGES + "\n", "", 1)
+             .replace("      - name: Debian 12 container -- the build's packages, pinned, from "
+                      "snapshot.debian.org (as root)\n", ""),
+             encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    second_checkout = ("      - name: Check out the repository again, as a git repository\n"
+                       "        uses: actions/checkout@")
+    case("PR second checkout (.git) removed",
+         lambda: pr.write_text(
+             re.sub(re.escape(second_checkout) + r"[0-9a-f]{40}\n", "", pristine_pr), encoding="utf-8"),
          restore, EXIT_PROBLEMS)
 
     control = check(tree, verbose=False)
