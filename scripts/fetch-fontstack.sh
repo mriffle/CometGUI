@@ -14,12 +14,28 @@
 # into tools/, which is gitignored.  Phase 00 unit 7 established the exact
 # package set; scripts/feasibility/javafx-smoke.sh is where it was first proved.
 #
-# Every file is pinned by SHA-256 and re-verified on every run: a download that
-# silently returns an error page, a proxy, or a different build of the same
-# version is rejected rather than extracted.
+# WHERE FROM.  Phase 00 fetched the fourteen packages from
+# https://deb.debian.org/debian/pool/main on 2026-08-29.  That archive drops a
+# superseded version, so since PHASE-16 unit 7d round 3 (tier 1's ruling of
+# 2026-11-30) they come from snapshot.debian.org instead, at the one timestamp
+# in the @snapshot row of scripts/ci/debian-12-container.tsv -- the timestamp
+# the pull-request container's packages and the X11 stack
+# (scripts/fetch-x11stack.sh) are fetched at:
+# https://snapshot.debian.org/archive/debian/<T>/pool/main/<pool>/<file>.  The
+# pool path, the file and the SHA-256 are the table's below, unchanged; every
+# one of the fourteen is in the archive at that timestamp with those bytes.
 #
-# This script writes only under tools/fontstack-bookworm-20260829/.  It is
-# idempotent: a second run verifies and exits without re-downloading.
+# Every file is pinned by SHA-256 and checked before it is used: a download
+# that silently returns an error page, a proxy, or a different build of the
+# same version is rejected rather than extracted.  ALL FOURTEEN are downloaded
+# into _build/fontstack-downloads and checked BEFORE anything is written under
+# tools/, and they are extracted into a staging tree there that is moved into
+# place only when the files the font subsystem opens are all in it -- so a
+# mismatch is refused with nothing written under tools/.
+#
+# This script writes only under tools/fontstack-bookworm-20260829/ and
+# _build/fontstack-downloads/.  It is idempotent: a second run verifies and
+# exits without re-downloading.
 
 set -Eeuo pipefail
 
@@ -30,7 +46,10 @@ readonly ROOT
 readonly FONTSTACK_DIR="${ROOT}/tools/fontstack-bookworm-20260829"
 readonly DEB_DIR="${FONTSTACK_DIR}/debs"
 readonly SYSROOT="${FONTSTACK_DIR}/root"
-readonly DEB_BASE="https://deb.debian.org/debian/pool/main"
+readonly CACHE="${ROOT}/_build/fontstack-downloads"
+# The snapshot timestamp is read from the @snapshot row, never written here:
+# one timestamp for the container's packages, the X11 stack and this stack.
+readonly SNAPSHOT_LIST="${ROOT}/scripts/ci/debian-12-container.tsv"
 readonly EXTRACTOR="${ROOT}/scripts/feasibility/extract_deb.py"
 
 # The pinned package set: name|pool path|sha256.  Debian 12 "bookworm", amd64,
@@ -118,16 +137,23 @@ verify_sysroot() {
     return "${missing}"
 }
 
+# fetch_verify URL DEST SHA -- DEST holds the pinned bytes afterwards, or the
+# script has died and DEST does not exist.  A cached DEST is used only if its
+# SHA-256 is the pinned one; a download is checked as DEST.part and renamed
+# only if it is.
 fetch_verify() {
     local url="$1" dest="$2" want="$3" got
-    if [ ! -f "${dest}" ]; then
-        printf '   fetching %s\n' "$(basename -- "${dest}")"
-        curl -fsSL --retry 3 -o "${dest}.part" "${url}" || die "download failed: ${url}"
-        mv -- "${dest}.part" "${dest}"
+    if [ -f "${dest}" ] && [ "$(sha256sum -- "${dest}" | cut -d' ' -f1)" = "${want}" ]; then
+        return 0
     fi
-    got="$(sha256sum -- "${dest}" | cut -d' ' -f1)"
+    rm -f -- "${dest}" "${dest}.part"
+    printf '   fetching %s\n' "$(basename -- "${dest}")"
+    curl -fsSL --retry 3 -o "${dest}.part" "${url}" \
+        || { rm -f -- "${dest}.part"; die "download failed: ${url}"; }
+    got="$(sha256sum -- "${dest}.part" | cut -d' ' -f1)"
     [ "${got}" = "${want}" ] \
-        || die "SHA-256 mismatch for $(basename -- "${dest}"): got ${got}, pinned ${want}"
+        || { rm -f -- "${dest}.part"; die "SHA-256 mismatch for $(basename -- "${dest}") (${url}): got ${got}, pinned ${want}. Nothing was written under ${FONTSTACK_DIR#"${ROOT}/"}."; }
+    mv -- "${dest}.part" "${dest}"
 }
 
 main() {
@@ -159,23 +185,45 @@ main() {
     [ -f "${EXTRACTOR}" ] || die "${EXTRACTOR#"${ROOT}/"} is missing; it is the .deb extractor this script reuses."
     command -v curl >/dev/null || die "curl is not available."
     command -v python3 >/dev/null || die "python3 is not available."
+    [ ! -e "${FONTSTACK_DIR}" ] \
+        || die "${FONTSTACK_DIR#"${ROOT}/"} exists but is incomplete (above); it is not overwritten. Delete it to have it made again."
+    [ -f "${SNAPSHOT_LIST}" ] || die "${SNAPSHOT_LIST#"${ROOT}/"} is missing; its @snapshot row is the timestamp the packages are fetched at."
+    local snapshot
+    snapshot="$(awk -F'\t' '$1 == "@snapshot" { print $2 }' "${SNAPSHOT_LIST}")"
+    [[ "${snapshot}" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] \
+        || die "no single YYYYMMDDTHHMMSSZ @snapshot row in ${SNAPSHOT_LIST#"${ROOT}/"}"
+    local deb_base="https://snapshot.debian.org/archive/debian/${snapshot}/pool/main"
 
-    mkdir -p -- "${DEB_DIR}" "${SYSROOT}"
+    mkdir -p -- "${CACHE}"
 
-    echo "-- download and checksum-verify ${#DEBS[@]} Debian package(s)"
+    echo "-- download and checksum-verify ${#DEBS[@]} Debian package(s) from snapshot.debian.org ${snapshot}"
     local spec name pool sha
     for spec in "${DEBS[@]}"; do
         IFS='|' read -r name pool sha <<< "${spec}"
-        fetch_verify "${DEB_BASE}/${pool}/${name}" "${DEB_DIR}/${name}" "${sha}"
+        fetch_verify "${deb_base}/${pool}/${name}" "${CACHE}/${name}" "${sha}"
     done
     printf '   ok       %d package(s) verified against their pinned SHA-256\n' "${#DEBS[@]}"
 
-    echo "-- extract into ${SYSROOT#"${ROOT}/"}"
+    echo "-- extract into a staging tree, then into ${SYSROOT#"${ROOT}/"}"
+    local stage
+    stage="$(mktemp -d "${CACHE}/stage.XXXXXX")"
+    trap 'rm -rf -- "${stage}"' EXIT
+    mkdir -p -- "${stage}/debs" "${stage}/root"
     for spec in "${DEBS[@]}"; do
         IFS='|' read -r name pool sha <<< "${spec}"
-        python3 "${EXTRACTOR}" --dest "${SYSROOT}" "${DEB_DIR}/${name}" >/dev/null \
+        cp -- "${CACHE}/${name}" "${stage}/debs/${name}"
+        python3 "${EXTRACTOR}" --dest "${stage}/root" "${stage}/debs/${name}" >/dev/null \
             || die "extraction failed for ${name}"
     done
+    local rel
+    for rel in "${REQUIRED[@]}"; do
+        [ -s "${stage}/root/${rel}" ] \
+            || die "extraction exited 0 but ${rel} is not in the extracted stack; nothing was written under ${FONTSTACK_DIR#"${ROOT}/"}."
+    done
+    chmod 0755 -- "${stage}"
+    mkdir -p -- "$(dirname -- "${FONTSTACK_DIR}")"
+    mv -- "${stage}" "${FONTSTACK_DIR}"
+    trap - EXIT
 
     echo "-- the files the JavaFX font subsystem actually opens"
     verify_sysroot || die "extraction exited 0 but the font stack is incomplete. Exit code 0 would have lied."

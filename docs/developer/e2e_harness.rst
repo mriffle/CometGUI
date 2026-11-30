@@ -153,8 +153,10 @@ It refuses to continue (exit 3) and names what is missing. What it needs:
   one timestamp in the ``@snapshot`` row of
   ``scripts/ci/debian-12-container.tsv`` (the manifest's ``deb.debian.org``
   URLs, rebased), so that a superseded version cannot vanish from under the
-  pins. The font stack (``scripts/fetch-fontstack.sh``) is not: it still
-  fetches from ``deb.debian.org``. In the pull-request job, ``gcc`` and the
+  pins. Since unit 7d round 3 the font stack (``scripts/fetch-fontstack.sh``)
+  is fetched from the same snapshot at the same timestamp, by its fourteen
+  unchanged pins, all checked before anything is written under ``tools/``.
+  In the pull-request job, ``gcc`` and the
   other host programs come from that list, installed in the job's Debian 12
   container (:ref:`on a runner <dev-test-fixtures-runner>`).
 * **Network to GitHub release hosts.** The scenarios install the four tools

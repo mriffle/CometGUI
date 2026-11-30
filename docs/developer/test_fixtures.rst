@@ -2404,9 +2404,14 @@ each refuses); ``bash scripts/ci/container-packages.sh --check-download
 DIR`` proves the list without root, downloading all 93 from the snapshot
 into ``DIR`` and holding each to its row by the check the container makes.
 The X11 step's 139 packages come from the same snapshot, at the same
-timestamp, by the same pins. The font stack (``scripts/fetch-fontstack.sh``) still comes from
-``deb.debian.org``: a superseded version vanishes from there, so that step
-will fail the day Debian drops one of its packages.
+timestamp, by the same pins. So, since unit 7d round 3, do the font
+stack's fourteen (``scripts/fetch-fontstack.sh``, the step
+``scripts/ci/fontstack.sh``): the pool path, file and SHA-256 of each are
+Phase 00's, and only the host moved, from ``deb.debian.org``, which drops a
+superseded version, to ``snapshot.debian.org`` at that one timestamp, where
+all fourteen are present with the pinned bytes. All fourteen are checked
+before anything is written under ``tools/``, so a wrong byte is refused with
+nothing written.
 
 .. _dev-test-fixtures-normalized:
 
