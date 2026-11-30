@@ -4407,8 +4407,14 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        (each from 19:24:40/41): params-percolator success 4 min 8 s, domain
        success 4 min 54 s, provenance success 8 min 6 s, process success
        15 min 27 s, install success 16 min 49 s, params-comet success 17 min
-       23 s, results success 42 min 58 s; tools and workflow still running
-       at 20:21
+       23 s, results success 42 min 58 s, workflow success 1 h 25 min 38 s,
+       **tools success 2 h 3 min 22 s** (the slowest; the merge waits for
+       it). Every piece at 4 threads on 4 cores; each ends "OK: PIT piece
+       ..."; PASS lines 7+8+4+6+1+9+7+1+4 = **47 packages**, the whole
+       target list, 0 ``BELOW`` (read by me from the nine jobs' own logs,
+       ``_build/p16-orch/prp6/``). Check-run names on ``d442e53`` (from
+       api.github.com): ``Pull-request gate`` and ``PIT mutation gate --
+       cometgui-<module>`` for the nine modules, all success
 
 Rejections and rework
 =====================
