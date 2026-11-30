@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-11-30
-:Updated by: Main orchestrator, session 13 (2026-11-30, later: 7d
+:Updated by: Main orchestrator, session 13 (2026-11-30, last: the owner
+   moved PIT to a separate required check; a twelfth orchestrator
+   dispatched. Before that: 7d
    stopped on two Debian-12-bound tests; tier 1 ruled on a pinned Debian 12
    container; an eleventh orchestrator dispatched. Earlier: unit 7 accepted;
    unit 7d added for the pull-request pipeline; a tenth orchestrator
@@ -59,9 +61,11 @@ Project Status
    7a and 7b, and stopped for context. A ninth finished unit 7 (7c
    round 2, on the owner's ruling of 2026-11-29) and stopped for context.
    A tenth provisioned the pull-request pipeline on a runner (unit 7d, not
-   yet green) and stopped for context. **An eleventh phase orchestrator is
-   running**; its first job is 7d round 2, the job in a pinned Debian 12
-   container.
+   yet green) and stopped for context. An eleventh put the job in a pinned
+   Debian 12 container, where everything is green but PIT does not fit in
+   90 minutes, and stopped for context. **A twelfth phase orchestrator is
+   running**; its first job is to move PIT to a separate required check
+   (the owner's answer of 2026-11-30), with unit 8 allowed meanwhile.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -346,6 +350,9 @@ What only the owner can do, and has been told
 * A person's install on a real Mac and a real Windows machine.
 * The licence audit's sign-off (``AC-REL-03``), once it is compiled.
 * Connecting the repository to a Read the Docs project.
+* Marking the PIT check(s) as required in GitHub's branch protection for
+  ``main`` (the owner's answer of 2026-11-30). The phase writes the exact
+  steps in ``docs/developer/``.
 * ``D-009``: **answered 2026-11-27** -- Michael Riffle and the University of
   Washington. The headers change in Phase 16's licence-audit unit.
 * ``D-011`` option D is the owner's own action.
@@ -5168,6 +5175,22 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-30
+     - 16
+     - **Unit 7d round 2 stopped on the 90-minute timeout; the owner
+       ruled.** In a Debian 12 container pinned by digest, with packages
+       from ``snapshot.debian.org``, the whole Maven build is green on a
+       runner (run 46357607355: 10,590 tests, 0 failures), and a one-byte
+       wrong pin is red (run 46357608779). But PIT does not fit beside it:
+       set-up 3 min, Maven 42 min, PIT still running after 45 min. **The
+       owner, 2026-11-30: PIT becomes a separate check that a change must
+       pass before merging**, split into parallel pieces. That is the
+       specification's own wording ("per PR or on a required merge gate"),
+       so the specification is unchanged (brief, *The owner's answer --
+       2026-11-30*). Marking the check as required in GitHub's branch
+       protection is the owner's action, and the steps will be written
+       for them. ``main`` pushed at ``df5c049``. The eleventh orchestrator
+       stopped for context. A twelfth dispatched.
    * - 2026-11-30
      - 16
      - **Unit 7d stopped; tier 1 ruled.** The pull-request job's inputs are

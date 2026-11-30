@@ -1047,3 +1047,57 @@ The tenth orchestrator's acceptance duties for 7d pass to you:
   runs;
 * the runner red on a wrong pin;
 * one full green job, with its time against the 90 minutes.
+
+.. _p16b-owner-1130:
+
+The owner's answer -- 2026-11-30, for the twelfth orchestrator: PIT on GitHub
+=============================================================================
+
+Unit 7d round 2 put the pull-request job in a Debian 12 container pinned
+by digest. The whole Maven build is green there (run 46357607355; 10,590
+tests, 0 failures), and a one-byte wrong pin is red there (run
+46357608779). But the job hit its 90-minute timeout inside PIT: set-up
+3 min, Maven 42 min, and PIT still running after 45 min at 4 threads.
+
+**The owner, 2026-11-30: PIT becomes a separate check that a change must
+pass before it merges.** That is the specification's own wording (*PIT
+mutation tests for critical packages (per PR or on a required merge gate,
+depending on runtime)*), so the specification does not change.
+Conditions:
+
+#. **The pull-request job keeps everything else** and loses only PIT. It
+   must fit in its 90 minutes, measured on a runner. The timeout is not
+   raised.
+#. **PIT runs as its own job or jobs**, triggered on ``pull_request`` and
+   ``merge_group`` for ``main``, in the same pinned Debian 12 container,
+   as the same ordinary user.
+
+   * Split it into parallel pieces (a matrix by module or package group)
+     so that a merge waits as little as is practical.
+   * Each piece grades exactly as today: the same targets, the same
+     mutators, at least 80% per package, ``TIMED_OUT`` as in ``D-014``,
+     and no forbidden survivor.
+   * **The pieces together must cover the whole present target list**,
+     and ``check-workflows.py`` must refuse a split that drops or doubles
+     a package. Show that refusal red.
+#. **Each PIT piece's timeout is new, not a loosened one.** Set it from
+   one measured runner run, by a rule you record (for example, twice the
+   measured time), within GitHub's six-hour job limit. Record the
+   measurements in ``testing.rst``.
+#. **Show it red on a runner**: one planted mutant-surviving defect in one
+   target package turns its piece red. Then show the full set green.
+#. **Making the check required is the owner's action.** It is a GitHub
+   branch-protection setting. Do not change repository settings. Write the
+   exact steps for the owner in ``docs/developer/`` (which check names to
+   mark required, and where), and report them to tier 1.
+#. **Tier 1's own ruling: fetch the font stack from
+   ``snapshot.debian.org``** at the same timestamp, with pins, like the
+   X11 and container packages. That is a tightening.
+#. **Unit 8 goes ahead meanwhile**, one unit agent in the tree at a time.
+
+7d's acceptance then needs:
+
+* one full green pull-request job, with its time against the 90 minutes;
+* the PIT pieces green, with their times;
+* the planted-defect red;
+* your own ``--only`` runs for what changed.
