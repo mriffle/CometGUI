@@ -57,7 +57,16 @@ class Phase00NormalizerTest {
     private static final Pattern BASE64_PARAMS =
             Pattern.compile("(file_name=\"comet\\.params\"[^>]*>\\s*<file_content>)([^<]*)(<)");
 
+    /** This checkout: where the files are read from. */
     private static String root;
+
+    /**
+     * The checkout the Phase 00 outputs were made in, whose root their paths carry: this checkout,
+     * or the one its scratch/ links into (a gate sandbox's). Every edit and every normalization of
+     * the files' text is against this root, as {@link Phase00Normalizer#pinDigest} is.
+     */
+    private static String made;
+
     private static String pepXml;
     private static String params;
     private static String pout;
@@ -66,6 +75,7 @@ class Phase00NormalizerTest {
     @BeforeAll
     static void read() throws IOException {
         root = UpstreamArtefacts.repositoryRoot().toString();
+        made = Phase00Normalizer.madeIn(Path.of(root)).toString();
         pepXml = text(PEPXML);
         params = text(PARAMS);
         pout = text(POUT);
@@ -140,13 +150,13 @@ class Phase00NormalizerTest {
         UnaryOperator<String> moved =
                 s ->
                         s.replace(
-                                root + "/scratch/scientific-path/",
-                                root + "/scratch/scientific-pathX/");
+                                made + "/scratch/scientific-path/",
+                                made + "/scratch/scientific-pathX/");
         UnaryOperator<String> movedFasta =
                 s ->
                         s.replace(
-                                root + "/fixtures/human-k562-subset/",
-                                root + "/fixtures/human-k562-subsetX/");
+                                made + "/fixtures/human-k562-subset/",
+                                made + "/fixtures/human-k562-subsetX/");
         assertAll(
                 red("pepXML base_name and summary_xml", pepXml, moved),
                 red("comet.params database_name", params, movedFasta),
@@ -193,7 +203,7 @@ class Phase00NormalizerTest {
                 green(
                         "pepXML msms_pipeline_analysis/@date",
                         pepXml,
-                        root,
+                        made,
                         s ->
                                 once(
                                         s,
@@ -202,7 +212,7 @@ class Phase00NormalizerTest {
                 green(
                         "Limelight conversion_program/@conversion_date",
                         limelight,
-                        root,
+                        made,
                         s ->
                                 once(
                                         s,
@@ -215,7 +225,7 @@ class Phase00NormalizerTest {
             "green: the same files made in another checkout root, base64 comet.params included")
     void anotherCheckoutRootIsGreen() {
         String other = "/home/runner/work/CometGUI/CometGUI-elsewhere";
-        UnaryOperator<String> rooted = s -> s.replace(root + "/", other + "/");
+        UnaryOperator<String> rooted = s -> s.replace(made + "/", other + "/");
         UnaryOperator<String> everywhere = s -> rooted.apply(inBase64(s, rooted));
         assertAll(
                 green("pepXML", pepXml, other, rooted),
@@ -249,7 +259,7 @@ class Phase00NormalizerTest {
                 () ->
                         assertEquals(
                                 Phase00Normalizer.normalize(
-                                                Files.readAllBytes(base.resolve(LIMELIGHT)), root)
+                                                Files.readAllBytes(base.resolve(LIMELIGHT)), made)
                                         .length,
                                 Phase00Normalizer.pinLength(base, LIMELIGHT)));
     }
@@ -261,10 +271,14 @@ class Phase00NormalizerTest {
     void aLinkedScratchIsNormalizedForTheCheckoutItWasMadeIn(@TempDir Path other)
             throws IOException {
         Path base = Path.of(root);
-        Files.createSymbolicLink(other.resolve("scratch"), base.resolve("scratch"));
+        // Linked to the scratch/ the outputs were made in: this checkout's own, or, when this
+        // checkout's scratch/ is itself a link (a gate sandbox's), the one it links into.
+        Path origin = Path.of(made);
+        Files.createSymbolicLink(other.resolve("scratch"), origin.resolve("scratch"));
         assertAll(
-                () -> assertEquals(base, Phase00Normalizer.madeIn(other)),
-                () -> assertEquals(base, Phase00Normalizer.madeIn(base)),
+                () -> assertNotEquals(other, Phase00Normalizer.madeIn(other)),
+                () -> assertEquals(origin, Phase00Normalizer.madeIn(other)),
+                () -> assertEquals(Phase00Normalizer.madeIn(base), Phase00Normalizer.madeIn(other)),
                 () ->
                         assertEquals(
                                 Phase00Normalizer.pinDigest(base, LIMELIGHT),
@@ -307,7 +321,7 @@ class Phase00NormalizerTest {
         return () -> {
             String edited = edit.apply(original);
             assertNotEquals(original, edited, what + ": the edit changed nothing");
-            assertNotEquals(digest(original, root), digest(edited, root), what + " must be red");
+            assertNotEquals(digest(original, made), digest(edited, made), what + " must be red");
         };
     }
 
@@ -320,7 +334,7 @@ class Phase00NormalizerTest {
             String first = put.apply("2026-11-27T18:49:10").apply(original);
             String second = put.apply("2026-11-29T20:48:34").apply(original);
             assertNotEquals(first, second, what + ": the edit changed nothing");
-            assertNotEquals(digest(first, root), digest(second, root), what + " must be red");
+            assertNotEquals(digest(first, made), digest(second, made), what + " must be red");
         };
     }
 
@@ -331,7 +345,7 @@ class Phase00NormalizerTest {
             String edited = edit.apply(original);
             assertNotEquals(original, edited, what + ": the edit changed nothing");
             assertEquals(
-                    digest(original, root), digest(edited, editedRoot), what + " must be green");
+                    digest(original, made), digest(edited, editedRoot), what + " must be green");
         };
     }
 
