@@ -72,6 +72,10 @@ CENSUS_ROOT=""
 GATES_CENSUS_ROOT=""
 GATES_PIT_ROOT=""
 GATES_PIT_MODULES=""
+GATES_WITHOUT_PIT=0
+PIT_PIECE=""
+# "" in every grading but a PIT piece's, where it is "piece" (--pit-piece).
+PIT_MODE=""
 # The tree whose target/ directories the gates stage's evidence census reads.
 # ROOT in every real build; only --gates-census-root changes it.
 EVIDENCE_ROOT="${ROOT}"
@@ -127,6 +131,33 @@ Options:
                    no others.  A sandbox whose PIT ran over one module has no
                    report for the rest; without this every module that
                    switches the gate on must have one, as in a real build.
+  --gates-without-pit
+                   Only with --only gates: the pull-request GATE job's gates
+                   stage.  The evidence census as always, then the mutation
+                   checks that need every module compiled -- each
+                   <targetClasses> entry has compiled code in a module that
+                   switches the gate on, and every module holding
+                   critical-package code switches it on -- but NOT PIT, which
+                   the pull-request workflow runs as its own required checks,
+                   one per piece (--pit-piece; PHASE-16 unit 7d round 3, the
+                   owner's answer of 2026-11-30).  A plain
+                   bash scripts/build.sh never takes this: it runs and grades
+                   the whole PIT in its gates stage, as always.
+  --pit-piece M[,M]
+                   Run PIT over these product modules ALONE and grade them,
+                   then exit: one piece of the pull-request workflow's PIT job.
+                   Each must switch the mutation gate on.  The modules and
+                   what they depend on are built and installed (tests and all)
+                   into a repository of this run's own, _build/pit-piece-repo,
+                   in front of ${M2REPO#"${ROOT}/"}, which is only read; then PIT
+                   runs with -pl over the piece's modules only, by the POM's
+                   targets, mutators, threshold and threads rule, and the
+                   grading is this script's own -- every critical package the
+                   piece compiles on its own at >= 80%, TIMED_OUT counted as
+                   detected and named (D-014, D-015), MISSING, VACUOUS, EMPTY
+                   and NO MUTATIONS failures -- and a report written by this
+                   run in any module outside the piece is a failure.  Only
+                   --offline may go with it.  Never BUILD OK.
   --only ID[,ID]   Run only the named stages, in the order listed below.  This
                    exists so that the CI step scripts in scripts/ci/ can invoke
                    THIS script rather than reimplementing a stage: the local
@@ -752,7 +783,11 @@ stage_gates() {
     local failures=0 module class_file prefix hit
 
     gates_evidence_census
-    stage_gates_pit
+    if [ "${GATES_WITHOUT_PIT}" -eq 1 ]; then
+        gates_mutation_reactor
+    else
+        stage_gates_pit
+    fi
 }
 
 # The evidence half of stage_gates: everything the gates stage READS, before it
@@ -962,12 +997,8 @@ stage_gates_pit() {
     # half the cores, capped at 16, FLOORED AT 4 so this can never be slower
     # than the committed default on a small CI runner.  Wall clock only -- the
     # mutants, the survivors and the 80% threshold are unaffected.
-    local pit_cores pit_threads
-    pit_cores="$(nproc 2>/dev/null || echo 4)"
-    pit_threads=$(( pit_cores / 2 ))
-    [ "${pit_threads}" -gt 16 ] && pit_threads=16
-    [ "${pit_threads}" -lt 4 ] && pit_threads=4
-    echo "   PIT threads: ${pit_threads} (${pit_cores} cores; floor 4, cap 16)"
+    local pit_threads
+    pit_threads="$(pit_threads_rule)"
     echo "+ mvn -B ${MVN_OFFLINE} -Dmaven.repo.local=${M2REPO} -Dcometgui.pit.threads=${pit_threads} test-compile org.pitest:pitest-maven:mutationCoverage"
     mvn -B ${MVN_OFFLINE} -Dmaven.repo.local="${M2REPO}" \
         -Dcometgui.pit.threads="${pit_threads}" \
@@ -984,6 +1015,20 @@ stage_gates_pit() {
     echo "    The gates themselves are proved to fail on the defects they catch by"
     echo "    bash scripts/verify-test-gates.sh (run separately: it builds a"
     echo "    deliberately damaged copy of the tree under _build/)."
+}
+
+# pit_threads_rule -- prints the PIT thread count after a line saying how it
+# was reached: half the cores, capped at 16, floored at 4.  One rule for the
+# whole PIT of a build and for a pull-request PIT piece (--pit-piece).  The
+# explanation goes to stderr so that $(...) captures the number alone.
+pit_threads_rule() {
+    local pit_cores pit_threads
+    pit_cores="$(nproc 2>/dev/null || echo 4)"
+    pit_threads=$(( pit_cores / 2 ))
+    [ "${pit_threads}" -gt 16 ] && pit_threads=16
+    [ "${pit_threads}" -lt 4 ] && pit_threads=4
+    echo "   PIT threads: ${pit_threads} (${pit_cores} cores; floor 4, cap 16)" >&2
+    printf '%s\n' "${pit_threads}"
 }
 
 # The modules the mutation grading reads.  Empty means every product module,
@@ -1055,7 +1100,9 @@ gates_mutation_grading() {
     done
     [ "${ran}" -gt 0 ] \
         || { echo "   NO MODULE RAN A MUTATION ANALYSIS AT ALL"; failures=$((failures + 1)); }
-    if [ "${#PIT_SCOPE[@]}" -gt 0 ]; then
+    if [ "${PIT_MODE}" = "piece" ]; then
+        printf '   scope    %s only (--pit-piece); the other pieces grade the other modules\n' "${PIT_SCOPE[*]}"
+    elif [ "${#PIT_SCOPE[@]}" -gt 0 ]; then
         printf '   scope    %s only (--gates-pit-modules); no other module is graded here\n' "${PIT_SCOPE[*]}"
     fi
 
@@ -1075,7 +1122,8 @@ gates_mutation_grading() {
         local work grade_out grade_rc=0 counted
         work="$(mktemp -d)"
         {
-            if [ "${#PIT_SCOPE[@]}" -gt 0 ]; then printf 'mode\tscoped\n'; else printf 'mode\tfull\n'; fi
+            if [ "${PIT_MODE}" = "piece" ]; then printf 'mode\tpiece\n'
+            elif [ "${#PIT_SCOPE[@]}" -gt 0 ]; then printf 'mode\tscoped\n'; else printf 'mode\tfull\n'; fi
             for prefix in "${target_globs[@]}"; do printf 'target\t%s\n' "${prefix}"; done
             for module in "${graded[@]}"; do
                 printf 'report\t%s\t%s\n' "${module}" "${EVIDENCE_ROOT}/${module}/target/pit-reports/mutations.xml"
@@ -1096,6 +1144,23 @@ gates_mutation_grading() {
         failures=$(( failures + counted ))
     fi
 
+    if [ "${PIT_MODE}" = "piece" ]; then
+        echo "-- PIT: a module holding critical-package code must have its gate switched on"
+        echo "   not checked by a piece, which compiles only its own modules and what they depend"
+        echo "   on: the pull-request gate job checks it over every module (--gates-without-pit)"
+        return 0
+    fi
+    gates_mutation_switches "${mutation_prefixes[@]}"
+}
+
+# gates_mutation_switches PREFIX... -- the OFF check: a module that compiles a
+# class under a critical package prefix (org/cometgui/...) must switch the
+# mutation gate on.  Over every product module, so it needs every module
+# compiled: a full build's gates stage and the pull-request gate job make it, a
+# PIT piece does not.  Adds to the caller's `failures`.
+gates_mutation_switches() {
+    local -a mutation_prefixes=("$@")
+    local module class_file prefix hit
     echo "-- PIT: a module holding critical-package code must have its gate switched on"
     printf '   %d critical package prefix(es) read from pom.xml\n' "${#mutation_prefixes[@]}"
     local mutation_drift=0
@@ -1121,6 +1186,63 @@ gates_mutation_grading() {
     if [ "${mutation_drift}" -eq 0 ]; then
         echo "   ok       every module with critical-package code has its mutation gate on"
     fi
+}
+
+# gates_mutation_reactor -- the gates stage's mutation half in the pull-request
+# GATE job (--gates-without-pit), where PIT is not run: the pull-request
+# workflow runs it as its own pieces (--pit-piece), each over its own modules.
+# What a piece cannot see, because it compiles only its own modules and what
+# they depend on, is checked here over every module, which the build stage has
+# compiled: each <targetClasses> entry has compiled code in a module that
+# switches the gate on (with the piece that module is in, which must mutate
+# it, that is the full build's EMPTY check), and the OFF check.  Which module
+# is in which piece, and that every target package is in exactly one, is
+# check-workflows.py's, read from pull-request.yml and pom.xml.  Then the
+# stage's verdict, as stage_gates_pit gives it in a full build.
+gates_mutation_reactor() {
+    echo "-- PIT: not run in this job.  The pull-request workflow's PIT pieces run it, each over"
+    echo "   its own modules (bash scripts/build.sh --pit-piece M); a plain bash scripts/build.sh"
+    echo "   runs and grades the whole of it here."
+    local -a target_globs=() mutation_prefixes=()
+    local prefix glob slash module class_file homes empty=0
+    while IFS= read -r prefix; do
+        [ -n "${prefix}" ] || continue
+        target_globs+=("${prefix}")
+        mutation_prefixes+=("$(printf '%s' "${prefix%.\*}" | tr '.' '/')")
+    done < <(sed -n '/<targetClasses>/,/<\/targetClasses>/p' "${EVIDENCE_ROOT}/pom.xml" \
+        | grep -o '<param>[^<]*</param>' | sed 's|</\?param>||g')
+    [ "${#mutation_prefixes[@]}" -gt 0 ] \
+        || die "could not read <targetClasses> out of pom.xml; the mutation checks would pass vacuously."
+    echo "-- PIT: every targetClasses entry has compiled code in a module that switches the gate on"
+    local i
+    for i in "${!target_globs[@]}"; do
+        glob="${target_globs[$i]}"
+        slash="${mutation_prefixes[$i]}"
+        homes=""
+        for module in "${PRODUCT_MODULES[@]}"; do
+            module_opts_in "${module}" "cometgui.mutation.skip" || continue
+            while IFS= read -r class_file; do
+                case "${class_file}" in
+                    "${slash}"/*) homes="${homes}${homes:+, }${module}"; break ;;
+                esac
+            done < <(real_classes_of "${module}")
+        done
+        if [ -z "${homes}" ]; then
+            echo "   EMPTY    ${glob}: no class with code is compiled under it in any module that"
+            echo "            switches the gate on, so no PIT piece can mutate it. D-015: a critical"
+            echo "            package with nothing to score has not passed."
+            empty=$((empty + 1))
+        else
+            printf '   ok       %-36s compiled in %s\n' "${glob}" "${homes}"
+        fi
+    done
+    failures=$(( failures + empty ))
+    gates_mutation_switches "${mutation_prefixes[@]}"
+
+    [ "${failures}" -eq 0 ] || die "${failures} test-gate evidence check(s) failed."
+    echo "OK: coverage measured and gated, architecture rules checked against a real import,"
+    echo "    every critical package compiled where a PIT piece mutates it. PIT itself is the"
+    echo "    pull-request workflow's PIT pieces' (each a required check of its own)."
 }
 
 # pit_package_grading <manifest> -- the per-package grading itself, in Python
@@ -1261,6 +1383,11 @@ for glob in targets:
         print("   outside  %s: no mutation here, and its classes are compiled only in %s, which this grading does not read"
               % (glob, ", ".join(sorted(homes))))
         continue
+    if mode == "piece" and not (homes & graded_modules):
+        print("   outside  %s: not this piece's -- %s; its own piece grades it, and the gate job checks it has compiled code"
+              % (glob, ("compiled here only in %s, which this piece does not mutate" % ", ".join(sorted(homes)))
+                 if homes else "no class of it is compiled in this piece"))
+        continue
     where = ("compiled in %s" % ", ".join(sorted(homes))) if homes else "matching no compiled class at all"
     print("   EMPTY    %s: a targetClasses entry with no mutation anywhere this grading reads (%s)." % (glob, where))
     print("            A critical package with nothing to score has not passed; D-015 makes it a failure.")
@@ -1398,6 +1525,107 @@ gates_evidence_currency() {
     done
 }
 
+# pit_piece -- --pit-piece M[,M]: one piece of the pull-request workflow's PIT
+# job (PHASE-16 unit 7d round 3; the owner's answer of 2026-11-30 made PIT a
+# check of its own, split into parallel pieces).  PIT runs in the piece's own
+# modules and nowhere else.  A reactor with -am would run the goal in every
+# module it builds, the piece's dependencies too, so the piece is built in two
+# Maven runs instead:
+#   1. the piece's modules and what they depend on, `install`ed -- compiled,
+#      tested, packaged, as `mvn verify` does them -- into a local repository
+#      of this run's own, _build/pit-piece-repo, made afresh; the shared
+#      repository behind it (maven.repo.local.tail) is only read, so nothing is
+#      installed there and no stale sibling jar there can be picked up ahead
+#      of this run's;
+#   2. PIT with -pl over the piece's modules ONLY, the same goal a full build
+#      runs, its siblings resolved from step 1's jars of this same tree.
+# Then the reports: each of the piece's modules must have one written by this
+# run, and a report written by this run anywhere else is a failure; then the
+# grading, gates_mutation_grading in piece mode.
+pit_piece() {
+    local -a wanted=()
+    local module entry known seen list head started pit_threads
+    IFS=',' read -r -a wanted <<< "${PIT_PIECE}"
+    [ "${#wanted[@]}" -gt 0 ] || die "--pit-piece needs at least one module."
+    seen=","
+    for module in "${wanted[@]}"; do
+        known=0
+        for entry in "${PRODUCT_MODULES[@]}"; do
+            [ "${entry}" = "${module}" ] && known=1
+        done
+        [ "${known}" -eq 1 ] || die "--pit-piece: no such product module '${module}'."
+        module_opts_in "${module}" "cometgui.mutation.skip" \
+            || die "--pit-piece: ${module} does not switch the mutation gate on, so no piece may name it."
+        [[ "${seen}" != *",${module},"* ]] || die "--pit-piece: ${module} is named twice."
+        seen="${seen}${module},"
+    done
+    PIT_SCOPE=("${wanted[@]}")
+    PIT_MODE="piece"
+    list="$(IFS=','; printf '%s' "${wanted[*]}")"
+    if [ -f "${ROOT}/tools/env.sh" ]; then
+        # shellcheck disable=SC1091
+        . "${ROOT}/tools/env.sh"
+    fi
+    command -v mvn >/dev/null || die "mvn is not on PATH; run bash scripts/ci/toolchain.sh first."
+
+    printf 'PIT piece %s: PIT over these modules alone, graded as a full build grades them.
+
+' "${list}"
+    head="${ROOT}/_build/pit-piece-repo"
+    rm -rf -- "${head}"
+    mkdir -p -- "${head}" "${M2REPO}"
+    started="${ROOT}/_build/pit-piece.started"
+    : > "${started}"
+    # File times are compared with -nt, which a report written in the same
+    # second as the marker could tie; a second's pause rules that out.
+    sleep 1
+
+    echo "-- PIT piece: the piece's modules and what they depend on, built into this run's own repository"
+    echo "+ mvn -B ${MVN_OFFLINE} -Dmaven.repo.local=${head#"${ROOT}/"} -Dmaven.repo.local.tail=${M2REPO#"${ROOT}/"} -pl ${list} -am install"
+    mvn -B ${MVN_OFFLINE} -Dmaven.repo.local="${head}" -Dmaven.repo.local.tail="${M2REPO}" \
+        -pl "${list}" -am install > "${ROOT}/_build/pit-piece-install.log" 2>&1 \
+        || { sed -n '/ERROR/p' "${ROOT}/_build/pit-piece-install.log" | head -20; \
+             die "the piece's modules did not build. Full log: _build/pit-piece-install.log"; }
+    sed -n '/Reactor Summary/,/BUILD SUCCESS/p' "${ROOT}/_build/pit-piece-install.log" | sed 's/^\[INFO\] /   /'
+
+    echo "-- PIT: mutation testing over the piece's modules only (R-TEST-02, >= 80% in each package; D-014, D-015)"
+    pit_threads="$(pit_threads_rule)"
+    echo "+ mvn -B ${MVN_OFFLINE} -Dmaven.repo.local=${head#"${ROOT}/"} -Dmaven.repo.local.tail=${M2REPO#"${ROOT}/"} -Dcometgui.pit.threads=${pit_threads} -pl ${list} test-compile org.pitest:pitest-maven:mutationCoverage"
+    mvn -B ${MVN_OFFLINE} -Dmaven.repo.local="${head}" -Dmaven.repo.local.tail="${M2REPO}" \
+        -Dcometgui.pit.threads="${pit_threads}" \
+        -pl "${list}" test-compile org.pitest:pitest-maven:mutationCoverage > "${ROOT}/_build/pitest.log" 2>&1 \
+        || { sed -n '/ERROR/p' "${ROOT}/_build/pitest.log" | head -20; \
+             die "PIT failed. Full log: _build/pitest.log"; }
+    echo "   full PIT output: _build/pitest.log"
+
+    local failures=0 report
+    echo "-- PIT: this run wrote a report in each of the piece's modules and in no other"
+    for module in "${PRODUCT_MODULES[@]}"; do
+        report="${EVIDENCE_ROOT}/${module}/target/pit-reports/mutations.xml"
+        if [[ "${seen}" == *",${module},"* ]]; then
+            if [ -f "${report}" ] && [ ! "${report}" -nt "${started}" ]; then
+                echo "   STALE    ${module}: ${report#"${EVIDENCE_ROOT}/"} was not written by this run."
+                failures=$((failures + 1))
+            elif [ -f "${report}" ]; then
+                printf '   ok       %-28s written by this run\n' "${module}"
+            fi
+            # Its absence is the grading's own MISSING, below.
+        elif [ -f "${report}" ] && [ "${report}" -nt "${started}" ]; then
+            echo "   OUTSIDE  ${module}: this run wrote ${report#"${EVIDENCE_ROOT}/"}, but ${module} is"
+            echo "            not in the piece. A piece runs PIT in its own modules only."
+            failures=$((failures + 1))
+        fi
+    done
+
+    gates_mutation_grading
+    rm -f -- "${started}"
+
+    [ "${failures}" -eq 0 ] || die "${failures} mutation-gate check(s) failed in PIT piece ${list}."
+    printf '\nOK: PIT piece %s -- every critical package it compiles at or above the R-TEST-02\n' "${list}"
+    printf '    threshold, its reports its own. The other pieces grade the other modules, and the\n'
+    printf '    pull-request gate job the checks that need every module compiled.\n'
+}
+
 # The four stages below are thin on purpose.  Each one delegates to the same
 # scripts/ci/<step>.sh that the pull-request workflow runs, so there is exactly
 # one implementation of each check and `bash scripts/build.sh` runs the whole
@@ -1435,6 +1663,8 @@ main() {
             --gates-census-root) GATES_CENSUS_ROOT="${2:-}"; [ -n "${GATES_CENSUS_ROOT}" ] || die "--gates-census-root needs a directory"; shift 2 ;;
             --gates-pit-root) GATES_PIT_ROOT="${2:-}"; [ -n "${GATES_PIT_ROOT}" ] || die "--gates-pit-root needs a directory"; shift 2 ;;
             --gates-pit-modules) GATES_PIT_MODULES="${2:-}"; [ -n "${GATES_PIT_MODULES}" ] || die "--gates-pit-modules needs a module list"; shift 2 ;;
+            --gates-without-pit) GATES_WITHOUT_PIT=1; shift ;;
+            --pit-piece) PIT_PIECE="${2:-}"; [ -n "${PIT_PIECE}" ] || die "--pit-piece needs a module list"; shift 2 ;;
             -h|--help) usage; exit 0 ;;
             *) usage >&2; die "unknown option: $1" ;;
         esac
@@ -1444,6 +1674,21 @@ main() {
 
     [ -z "${GATES_PIT_MODULES}" ] || [ -n "${GATES_PIT_ROOT}" ] \
         || die "--gates-pit-modules is accepted only beside --gates-pit-root; a real build grades every module."
+    if [ "${GATES_WITHOUT_PIT}" -eq 1 ]; then
+        [[ ",${ONLY}," == *,gates,* ]] \
+            || die "--gates-without-pit is accepted only with --only naming gates (the pull-request gate job); a plain build runs PIT in its gates stage."
+        [ -z "${CENSUS_ROOT}${GATES_CENSUS_ROOT}${GATES_PIT_ROOT}${PIT_PIECE}" ] \
+            || die "--gates-without-pit takes no sandbox option and no --pit-piece."
+    fi
+
+    # --pit-piece: one piece of the pull-request workflow's PIT job.  Only
+    # --offline may go with it; it is never BUILD OK.
+    if [ -n "${PIT_PIECE}" ]; then
+        [ -z "${ONLY}${CENSUS_ROOT}${GATES_CENSUS_ROOT}${GATES_PIT_ROOT}${GATES_PIT_MODULES}" ] \
+            || die "--pit-piece takes no other option but --offline; it is one piece of PIT, not a build."
+        pit_piece
+        exit 0
+    fi
 
     # --census-root: the format stage's file-set census alone, against another
     # tree.  Nothing else runs, nothing is built, and nothing is written.

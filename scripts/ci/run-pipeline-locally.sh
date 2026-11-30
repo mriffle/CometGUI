@@ -15,7 +15,11 @@
 # The other half is met literally.  This script reads the steps OUT OF THE
 # WORKFLOW FILES -- via `check-workflows.py --list-steps`, not out of a copy of
 # them -- and executes each one, so what is demonstrated is the workflow's own
-# content rather than a hand-written approximation of it.
+# content rather than a hand-written approximation of it.  A matrix job with
+# include entries -- the pull-request workflow's PIT pieces, job `mutation` --
+# is listed by --list-steps once per entry, its ${{ matrix.KEY }} replaced,
+# so each piece's steps run here as a runner runs them (Phase 16 unit 7d
+# round 3).
 #
 # Each step is classified before it runs, and the classification is the
 # assertion:
@@ -87,7 +91,7 @@ CHECKOUT="${PROJECT_ROOT}/_build/ci-pipeline-sandbox"
 STUB_EXIT=70
 
 die() { printf 'run-pipeline-locally.sh: %s\n' "$1" >&2; exit "${2:-2}"; }
-usage() { sed -n '3,78p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,82p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 declare -a WORKFLOWS=()
 while [ "$#" -gt 0 ]; do

@@ -61,6 +61,29 @@ What it verifies
     prepare the container (``container-packages.sh``, then a second checkout,
     then ``container-user.sh``, before any other ``run:`` step) may carry it,
     and only as ``bash``.
+11. **PIT is the pull-request workflow's job ``mutation``, in parallel pieces**
+    (PHASE-16 unit 7d round 3; the owner's answer of 2026-11-30: PIT is a
+    required merge gate of its own, because in the gate job it does not fit
+    the 90 minutes).  The job must exist, run in the same container by the
+    same digest as the job ``gate`` -- written ONCE in the file, the second
+    job naming it by alias -- as the same user, with the gate job's
+    provisioning steps, step for step, and then one step,
+    ``bash scripts/ci/mutation-piece.sh ${{ matrix.modules }}``.  Its pieces
+    are its ``strategy.matrix.include`` entries, each ``modules`` and
+    ``timeout`` (1 to 360 minutes, GitHub's limit for a hosted job), and that
+    is the one place the split is written.  This check reads the pieces and
+    the ``<targetClasses>`` of ``pom.xml`` -- never a copy -- and finds each
+    module's target packages from its sources: a package is a directory under
+    ``src/main/java`` holding at least one ``.java`` file other than
+    ``package-info.java`` and ``module-info.java``, so an empty directory, or
+    one with only a package comment, holds no package and cannot pass for one.
+    It refuses a target package in no piece, a package in two pieces (its
+    sources in modules of two different pieces, which would grade it in
+    halves), a module named twice, a piece naming a module that does not
+    switch the mutation gate on or holds no target package, a module that
+    switches the gate on in no piece, and a ``<targetClasses>`` entry matching
+    no package with sources.  ``${{`` may appear in a ``run:`` only as
+    ``${{ matrix.KEY }}`` of that job's own matrix.
 
 The YAML parser
 ---------------
@@ -71,11 +94,17 @@ lint a workflow.  Instead this file contains a parser for the small, explicit
 subset of YAML these workflows are written in:
 
     block mappings, block sequences, plain and quoted scalars, comments on
-    their own line.
+    their own line; and, since PHASE-16 unit 7d round 3, an anchor on a
+    mapping's value (``key: &name`` before a block, or before a scalar) and an
+    alias as a mapping's whole value (``key: *name``), which is what lets the
+    pull-request workflow write its container digest once for two jobs.
 
 and it REFUSES anything outside that subset -- flow collections (``[a, b]``,
-``{a: b}``), anchors, aliases, tags, multi-line scalars (``|``, ``>``), tabs,
-and trailing comments.  That refusal is the honest part: the parser never
+``{a: b}``), an anchor or alias anywhere else (on a sequence item, inside a
+scalar), an alias to an anchor not defined above it, an anchor defined twice,
+merge keys (``<<``), tags, multi-line scalars (``|``, ``>``), tabs, and
+trailing comments.  An alias is a copy of its anchor's node, as YAML's own
+loaders give it.  That refusal is the honest part: the parser never
 guesses.  If a workflow is ever written with a construct it does not
 understand, this check fails loudly and someone either simplifies the workflow
 or extends the parser deliberately.
@@ -116,8 +145,9 @@ row per step; ``scripts/ci/run-pipeline-locally.sh`` uses it to run the
 workflows on this machine, so the transcript is produced from the workflow
 files themselves rather than from a hand-written copy of them.
 
-``--self-test`` copies the workflows and scripts under ``_build/``, damages the
-copy twenty-nine ways and requires each damaged copy to be rejected and the
+``--self-test`` copies the workflows and scripts under ``_build/`` (and, for
+the PIT split, ``pom.xml`` and each module's POM and main sources), damages the
+copy thirty-eight ways and requires each damaged copy to be rejected and the
 undamaged one accepted.  Nine damages are the original ones: renaming a script,
 removing its executable bit, deleting a required step, adding
 ``continue-on-error``, adding ``|| true``, putting a stub in the pull-request
@@ -136,7 +166,14 @@ has never run.  Six more came with the pull-request job's container: the image
 named by a tag alone, the ``container:`` key removed, the job's default shell
 removed (every step would run as root), ``shell: bash`` added to a build step,
 the root packages step removed, and the second checkout (the one that makes
-``.git``) removed.  The working tree is never touched.
+``.git``) removed.  Nine more came with the PIT job (PHASE-16 unit 7d round
+3): a piece removed; a module named in two pieces; a target package's sources
+put in a module of another piece; a piece naming a module that is not a
+target; the PIT job removed; its container removed; its build user removed;
+the container digest written a second time instead of by alias; and a piece
+removed, its module's switch turned off, while empty directories, one holding
+only ``package-info.java``, stand for its packages in another piece's module.  The working tree is never
+touched.
 
 Exit status
 -----------
@@ -151,6 +188,7 @@ Exit status
 from __future__ import annotations
 
 import argparse
+import copy
 import os
 import re
 import shutil
@@ -243,10 +281,15 @@ def _logical_lines(text: str) -> list[tuple[int, int, str, bool]]:
     return out
 
 
+ANCHOR_RE = re.compile(r"^&([A-Za-z0-9_-]+)(?:\s+(.*))?$")
+ALIAS_RE = re.compile(r"^\*([A-Za-z0-9_-]+)$")
+
+
 class _Parser:
     def __init__(self, lines):
         self.lines = lines
         self.i = 0
+        self.anchors = {}
 
     def at(self):
         return self.lines[self.i] if self.i < len(self.lines) else None
@@ -295,16 +338,44 @@ class _Parser:
                 )
             key, inline = match.group(1), match.group(2)
             self.i += 1
+            anchor = None
             if inline is not None and inline.strip():
-                if inline.strip().startswith("#"):
+                value = inline.strip()
+                if value.startswith("#"):
                     raise ParseError(f"line {lineno}: a trailing comment on {key!r}")
-                result[key] = _scalar(inline, lineno)
-                continue
+                alias = ALIAS_RE.match(value)
+                if value.startswith("*"):
+                    if not alias:
+                        raise ParseError(f"line {lineno}: {value!r} is not an alias this parser accepts "
+                                         f"(`*name`, alone, as a mapping's value).")
+                    if alias.group(1) not in self.anchors:
+                        raise ParseError(f"line {lineno}: alias *{alias.group(1)} names no anchor "
+                                         f"defined above it.")
+                    result[key] = copy.deepcopy(self.anchors[alias.group(1)])
+                    continue
+                if value.startswith("&"):
+                    anchored = ANCHOR_RE.match(value)
+                    if not anchored:
+                        raise ParseError(f"line {lineno}: {value!r} is not an anchor this parser accepts "
+                                         f"(`&name` before a block or a scalar).")
+                    anchor = anchored.group(1)
+                    if anchor in self.anchors:
+                        raise ParseError(f"line {lineno}: anchor &{anchor} is defined twice.")
+                    if anchored.group(2) is not None and anchored.group(2).strip():
+                        result[key] = self.anchors[anchor] = _scalar(anchored.group(2), lineno)
+                        continue
+                else:
+                    result[key] = _scalar(inline, lineno)
+                    continue
             nxt = self.at()
             if nxt is not None and nxt[1] > indent:
                 result[key] = self.parse(nxt[1])
+            elif anchor is not None:
+                raise ParseError(f"line {lineno}: anchor &{anchor} is on nothing.")
             else:
                 result[key] = None
+            if anchor is not None:
+                self.anchors[anchor] = copy.deepcopy(result[key])
         return result
 
 
@@ -362,8 +433,8 @@ PR_REQUIRED = [
      "the JaCoCo check executions run in mvn verify; this step proves they measured something"),
     ("ArchUnit tests", "test-gates.sh",
      "the ArchUnit rules are tests in cometgui-archtests; this step proves the import was not empty"),
-    ("PIT mutation tests for critical packages", "test-gates.sh",
-     "PIT is deliberately not part of mvn verify and is run here"),
+    ("PIT mutation tests for critical packages", "mutation-piece.sh",
+     "PIT is deliberately not part of mvn verify; the job mutation runs it, one piece per matrix entry"),
     ("small real-tool integration tests on Linux", "integration-tests.sh",
      "there are none yet, and the step says so and asserts it"),
     ("Sphinx documentation build with warnings as errors", "docs-build.sh",
@@ -495,6 +566,20 @@ PR_BUILD_SHELL = "runuser -u cometgui -- bash --noprofile --norc -eo pipefail {0
 PR_ROOT_SHELL = "bash"
 PR_ROOT_PACKAGES = "scripts/ci/container-packages.sh"
 PR_ROOT_USER = "scripts/ci/container-user.sh"
+
+# The PIT mutation gate, its own job of parallel pieces (PHASE-16 unit 7d
+# round 3; the owner's answer of 2026-11-30).  The split is the job's
+# strategy.matrix.include and nothing else; the targets are pom.xml's.
+PR_GATE_JOB = "gate"
+PIT_JOB = "mutation"
+PIT_SCRIPT = "scripts/ci/mutation-piece.sh"
+PIT_RUN = "bash scripts/ci/mutation-piece.sh ${{ matrix.modules }}"
+PIT_JOB_NAME = "PIT mutation gate -- ${{ matrix.modules }}"
+PIT_TIMEOUT = "${{ matrix.timeout }}"
+PIT_PIECE_KEYS = ("modules", "timeout")
+PIT_TIMEOUT_MAX = 360          # GitHub's limit for one job on a hosted runner
+PR_IMAGE_PREFIX = "docker.io/library/debian@sha256:"
+MATRIX_EXPR_RE = re.compile(r"\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}")
 
 # Workflows the specification does not describe clause by clause still must not
 # be able to become no-ops.  A file named here must exist and must still do the
@@ -689,6 +774,17 @@ def check(root: Path, verbose: bool = True) -> int:
                 problems.append(f"{name}/{job}/{step_name}: neither run: nor uses:")
                 continue
             command = str(run).strip()
+            if "${{" in command:
+                job_doc = (documents[name].get("jobs") or {}).get(job) or {}
+                keys = matrix_keys(job_doc)
+                stripped = MATRIX_EXPR_RE.sub("", command)
+                used = MATRIX_EXPR_RE.findall(command)
+                if "${{" in stripped or not used or any(k not in keys for k in used):
+                    problems.append(
+                        f"{name}/{job}/{step_name}: run contains an expression other than "
+                        f"${{{{ matrix.KEY }}}} of this job's own matrix ({sorted(keys)}); a run "
+                        f"takes nothing from an event, a secret or another job")
+                command = MATRIX_EXPR_RE.sub("MATRIX", command)
             if "\n" in command:
                 problems.append(f"{name}/{job}/{step_name}: multi-line run block; put the logic in a script")
                 continue
@@ -788,6 +884,10 @@ def check(root: Path, verbose: bool = True) -> int:
                     f"makes .git, and the build user before any build or test step; they are "
                     f"{sequence[:5]}"
                 )
+
+    # --- the PIT mutation gate: its own job, its pieces, the split ----------
+    if PR_WORKFLOW in documents:
+        problems.extend(check_pit_job(root, documents[PR_WORKFLOW], texts[PR_WORKFLOW], say))
 
     # --- a workflow with no clause table still cannot become a no-op -------
     for name, want in REQUIRED_CONTENT.items():
@@ -906,6 +1006,217 @@ def check(root: Path, verbose: bool = True) -> int:
     return EXIT_OK
 
 
+def matrix_keys(job) -> set:
+    """The keys every strategy.matrix.include entry of a job has (or the
+    matrix's own keys, for a matrix without include)."""
+    matrix = ((job.get("strategy") or {}).get("matrix") or {}) if isinstance(job, dict) \
+        and isinstance(job.get("strategy"), dict) else {}
+    if not isinstance(matrix, dict):
+        return set()
+    include = matrix.get("include")
+    if isinstance(include, list) and include and all(isinstance(e, dict) for e in include):
+        keys = set(include[0])
+        for entry in include[1:]:
+            keys &= set(entry)
+        return keys
+    return {k for k in matrix if k != "include"}
+
+
+def matrix_entries(job) -> list:
+    """[{key: value}] -- a job's matrix include entries, or [{}] for no matrix."""
+    matrix = ((job.get("strategy") or {}).get("matrix") or {}) if isinstance(job, dict) \
+        and isinstance(job.get("strategy"), dict) else {}
+    include = matrix.get("include") if isinstance(matrix, dict) else None
+    if isinstance(include, list) and include and all(isinstance(e, dict) for e in include):
+        return [{k: str(v) for k, v in entry.items()} for entry in include]
+    return [{}]
+
+
+def pom_target_globs(root: Path) -> list[str]:
+    """pom.xml's <targetClasses> params, read as scripts/build.sh reads them."""
+    pom = root / "pom.xml"
+    text = pom.read_text(encoding="utf-8") if pom.is_file() else ""
+    block = re.search(r"<targetClasses>(.*?)</targetClasses>", text, re.S)
+    return re.findall(r"<param>([^<]*)</param>", block.group(1)) if block else []
+
+
+def pom_modules(root: Path) -> list[str]:
+    pom = root / "pom.xml"
+    text = pom.read_text(encoding="utf-8") if pom.is_file() else ""
+    block = re.search(r"<modules>(.*?)</modules>", text, re.S)
+    return re.findall(r"<module>([^<]*)</module>", block.group(1)) if block else []
+
+
+def module_switches_pit_on(root: Path, module: str) -> bool:
+    pom = root / module / "pom.xml"
+    return pom.is_file() and \
+        "<cometgui.mutation.skip>false</cometgui.mutation.skip>" in pom.read_text(encoding="utf-8")
+
+
+def source_packages(root: Path, module: str) -> set[str]:
+    """The Java packages a module's main sources hold: every directory under
+    src/main/java with at least one .java file in it that is not
+    package-info.java or module-info.java.  An empty directory, or one with
+    only a package comment, holds no package -- a class with code is what
+    PIT mutates and what the grading grades (D-015)."""
+    base = root / module / "src" / "main" / "java"
+    found = set()
+    if not base.is_dir():
+        return found
+    for path in base.rglob("*.java"):
+        if path.is_file() and path.name not in ("package-info.java", "module-info.java"):
+            found.add(".".join(path.parent.relative_to(base).parts))
+    return found
+
+
+def pit_glob_regex(glob: str):
+    # PIT's own glob, as scripts/build.sh's grading reads it: '*' is any run
+    # of characters, dots included.
+    return re.compile("^" + "".join(".*" if c == "*" else "." if c == "?" else re.escape(c)
+                                    for c in glob) + "$")
+
+
+def check_pit_job(root: Path, document, text: str, say) -> list[str]:
+    """The job `mutation` and the split.  Returns problems."""
+    problems: list[str] = []
+    where = f"{PR_WORKFLOW}/{PIT_JOB}"
+    jobs = document.get("jobs") or {}
+
+    # The digest is written once: the second job names the first's container
+    # by alias.  Comment lines are not the workflow.
+    body = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+    written = sum(line.count(PR_IMAGE_PREFIX) for line in body)
+    if written != 1:
+        problems.append(
+            f"{PR_WORKFLOW}: the container digest ({PR_IMAGE_PREFIX}...) is written {written} times; "
+            f"it is written once, in the job {PR_GATE_JOB}'s container:, and every other job names "
+            f"that container by alias, so that no two jobs can be measured in different images.")
+
+    job = jobs.get(PIT_JOB)
+    if not isinstance(job, dict):
+        problems.append(
+            f"{where}: no job {PIT_JOB!r}. The specification's 'PIT mutation tests for critical "
+            f"packages' is a required merge gate of its own (the owner, 2026-11-30): the job that "
+            f"runs it is gone.")
+        return problems
+    gate = jobs.get(PR_GATE_JOB)
+    if str(job.get("name")) != PIT_JOB_NAME:
+        problems.append(f"{where}: name is {job.get('name')!r}, not {PIT_JOB_NAME!r}; each piece's "
+                        f"check is named by it, and the owner's required checks are those names.")
+    if str(job.get("timeout-minutes")) != PIT_TIMEOUT:
+        problems.append(f"{where}: timeout-minutes is {job.get('timeout-minutes')!r}, not "
+                        f"{PIT_TIMEOUT!r}: each piece's timeout is its own, beside the piece.")
+    strategy = job.get("strategy") if isinstance(job.get("strategy"), dict) else {}
+    if str(strategy.get("fail-fast")) != "false":
+        problems.append(f"{where}: strategy.fail-fast is {strategy.get('fail-fast')!r}, not false; one "
+                        f"red piece would cancel the others, and a cancelled piece grades nothing.")
+    matrix = strategy.get("matrix") if isinstance(strategy.get("matrix"), dict) else {}
+    include = matrix.get("include")
+    if set(matrix) != {"include"} or not isinstance(include, list) or not include \
+            or not all(isinstance(e, dict) for e in include):
+        problems.append(f"{where}: strategy.matrix must be exactly `include:`, a block sequence of "
+                        f"pieces ({', '.join(PIT_PIECE_KEYS)}); it is {matrix!r}.")
+        include = []
+    pieces: list[list[str]] = []
+    for n, entry in enumerate(include, start=1):
+        if set(entry) != set(PIT_PIECE_KEYS):
+            problems.append(f"{where}: piece {n} has keys {sorted(entry)}, not {list(PIT_PIECE_KEYS)}.")
+        timeout = str(entry.get("timeout"))
+        if not timeout.isdigit() or not 1 <= int(timeout) <= PIT_TIMEOUT_MAX:
+            problems.append(f"{where}: piece {n}'s timeout is {entry.get('timeout')!r}, not a whole "
+                            f"number of minutes from 1 to {PIT_TIMEOUT_MAX} (GitHub's limit).")
+        pieces.append([m.strip() for m in str(entry.get("modules") or "").split(",") if m.strip()])
+
+    # The steps: the gate job's provisioning, step for step, then the piece.
+    def shape(step):
+        return (step.get("name"), step.get("uses"), step.get("run"), step.get("shell"))
+    gate_steps = [s for s in (gate or {}).get("steps") or [] if isinstance(s, dict)]
+    provisioning = []
+    for step in gate_steps:
+        if str(step.get("run") or "").split()[1:2] == ["scripts/ci/maven-verify.sh"]:
+            break
+        provisioning.append(shape(step))
+    steps = [s for s in job.get("steps") or [] if isinstance(s, dict)]
+    if [shape(s) for s in steps[:-1]] != provisioning or not provisioning:
+        problems.append(f"{where}: its steps before the piece are not the gate job's provisioning "
+                        f"steps (every step before maven-verify.sh), step for step. PIT runs the "
+                        f"modules' own tests, which read what those steps provide.")
+    if not steps or str(steps[-1].get("run")) != PIT_RUN:
+        problems.append(f"{where}: its last step must be {PIT_RUN!r} and nothing after it.")
+    for job_id, other in jobs.items():
+        if job_id == PIT_JOB or not isinstance(other, dict):
+            continue
+        for step in other.get("steps") or []:
+            if isinstance(step, dict) and PIT_SCRIPT in str(step.get("run") or ""):
+                problems.append(f"{PR_WORKFLOW}/{job_id}: runs {PIT_SCRIPT}; only the job "
+                                f"{PIT_JOB!r} does, one piece per matrix entry.")
+
+    # The split, against pom.xml's targets and the modules' own sources.
+    globs = pom_target_globs(root)
+    if not globs:
+        problems.append(f"{where}: no <targetClasses> could be read out of pom.xml, so the split "
+                        f"cannot be checked against it; it would pass vacuously.")
+        return problems
+    regexes = [(g, pit_glob_regex(g)) for g in globs]
+    modules = pom_modules(root)
+
+    def is_target(package):
+        return any(rx.match(package + ".C") for _, rx in regexes)
+
+    held = {m: {p for p in source_packages(root, m) if is_target(p)} for m in modules}
+    piece_of: dict[str, int] = {}
+    for n, members in enumerate(pieces, start=1):
+        if not members:
+            problems.append(f"{where}: piece {n} names no module.")
+        for module in members:
+            if module in piece_of:
+                problems.append(f"{where}: {module} is named twice (piece {piece_of[module]} and "
+                                f"piece {n}); its packages would be graded twice, and the split "
+                                f"would not be a split.")
+                continue
+            piece_of[module] = n
+            if module not in modules:
+                problems.append(f"{where}: piece {n} names {module!r}, which is not a module of "
+                                f"pom.xml.")
+            elif not module_switches_pit_on(root, module):
+                problems.append(f"{where}: piece {n} names {module}, which does not switch the "
+                                f"mutation gate on; it is not a target.")
+            elif not held.get(module):
+                problems.append(f"{where}: piece {n} names {module}, whose sources hold no package "
+                                f"under any <targetClasses> entry; it is not a target.")
+    for module in modules:
+        if module_switches_pit_on(root, module) and module not in piece_of:
+            problems.append(f"{where}: {module} switches the mutation gate on and is in no piece, "
+                            f"so no job runs its PIT.")
+    homes: dict[str, set[int]] = {}
+    for module, packages in held.items():
+        for package in packages:
+            homes.setdefault(package, set())
+            if module in piece_of:
+                homes[package].add(piece_of[module])
+    for package in sorted(homes):
+        owners = sorted(homes[package])
+        holders = sorted(m for m, packages in held.items() if package in packages)
+        if not owners:
+            problems.append(f"{where}: target package {package} (sources in {', '.join(holders)}) is "
+                            f"in no piece, so no job mutates it.")
+        elif len(owners) > 1:
+            problems.append(f"{where}: target package {package} is in {len(owners)} pieces "
+                            f"({', '.join(str(o) for o in owners)}; sources in {', '.join(holders)}); "
+                            f"each piece would grade a part of it, which D-015's per-package grading "
+                            f"does not allow.")
+    for glob, rx in regexes:
+        if not any(rx.match(package + ".C") for package in homes):
+            problems.append(f"{where}: the <targetClasses> entry {glob} matches no package with "
+                            f"sources in any module; no piece can mutate it.")
+    if not problems:
+        say(f"check-workflows: {where}: {len(pieces)} piece(s) over {len(piece_of)} module(s) cover the "
+            f"{len(homes)} target package(s) of pom.xml's {len(globs)} <targetClasses> entries, each "
+            f"exactly once; timeouts {', '.join(str(e.get('timeout')) for e in include)} min; the "
+            f"digest written once")
+    return problems
+
+
 def list_steps(root: Path, workflow: str) -> int:
     path = root / ".github" / "workflows" / workflow
     if not path.is_file():
@@ -916,10 +1227,23 @@ def list_steps(root: Path, workflow: str) -> int:
     except ParseError as exc:
         print(f"check-workflows: {workflow}: {exc}", file=sys.stderr)
         return EXIT_PARSE
-    for job, runner, name, run, uses, _step in rows:
-        kind = "run" if run is not None else "uses"
-        value = run if run is not None else uses
-        print(f"{job}\t{runner}\t{name}\t{kind}\t{value}")
+    document = parse_yaml_subset(path.read_text(encoding="utf-8"))
+    jobs = document.get("jobs") or {}
+    # A matrix job with include entries runs its whole step list once per
+    # entry, with ${{ matrix.KEY }} replaced: so it is listed once per entry,
+    # its job column naming the entry, and run-pipeline-locally.sh runs each.
+    by_job: dict[str, list] = {}
+    for row in rows:
+        by_job.setdefault(row[0], []).append(row)
+    for job_id, job_rows in by_job.items():
+        entries = matrix_entries(jobs.get(job_id) or {})
+        for entry in entries:
+            label = job_id if not entry else f"{job_id} ({entry.get('modules') or ', '.join(entry.values())})"
+            for job, runner, name, run, uses, _step in job_rows:
+                kind = "run" if run is not None else "uses"
+                value = run if run is not None else uses
+                value = MATRIX_EXPR_RE.sub(lambda m: entry.get(m.group(1), m.group(0)), str(value))
+                print(f"{label}\t{runner}\t{name}\t{kind}\t{value}")
     return EXIT_OK
 
 
@@ -936,6 +1260,15 @@ def self_test(root: Path) -> int:
     for item in (".github", "scripts"):
         shutil.copytree(root / item, tree / item, symlinks=True)
     shutil.copy2(root / "specification.rst", tree / "specification.rst")
+    # What the PIT split is checked against: pom.xml's targets, and each
+    # module's POM (its mutation switch) and main sources (its packages).
+    shutil.copy2(root / "pom.xml", tree / "pom.xml")
+    for module in pom_modules(root):
+        (tree / module).mkdir()
+        if (root / module / "pom.xml").is_file():
+            shutil.copy2(root / module / "pom.xml", tree / module / "pom.xml")
+        if (root / module / "src" / "main" / "java").is_dir():
+            shutil.copytree(root / module / "src" / "main" / "java", tree / module / "src" / "main" / "java")
 
     print(f"=== check-workflows --self-test: damaged copies under {tree} ===")
     print("The working tree is never touched.\n")
@@ -1199,14 +1532,23 @@ def self_test(root: Path) -> int:
          lambda: pr.write_text(pristine_pr.replace(image_line, "      image: debian:12"), encoding="utf-8"),
          restore, EXIT_PROBLEMS)
 
+    # The gate job's container and default shell are anchored and the job
+    # mutation names them by alias, so removing one from the gate job writes
+    # it out literally in the job mutation: only the gate job loses it.
+    gate_container = "    container: &debian-12-container\n" + image_line + "\n"
+    gate_defaults = "    defaults: &build-user\n      run:\n        shell: " + PR_BUILD_SHELL + "\n"
     case("PR container removed",
-         lambda: pr.write_text(pristine_pr.replace("    container:\n" + image_line + "\n", ""),
+         lambda: pr.write_text(pristine_pr.replace(gate_container, "")
+                               .replace("    container: *debian-12-container\n",
+                                        "    container:\n" + image_line + "\n"),
                                encoding="utf-8"),
          restore, EXIT_PROBLEMS)
 
     case("PR default shell removed (all root)",
          lambda: pr.write_text(
-             pristine_pr.replace("    defaults:\n      run:\n        shell: " + PR_BUILD_SHELL + "\n", ""),
+             pristine_pr.replace(gate_defaults, "")
+             .replace("    defaults: *build-user\n",
+                      "    defaults:\n      run:\n        shell: " + PR_BUILD_SHELL + "\n"),
              encoding="utf-8"),
          restore, EXIT_PROBLEMS)
 
@@ -1221,7 +1563,7 @@ def self_test(root: Path) -> int:
          lambda: pr.write_text(
              pristine_pr.replace("        shell: bash\n        run: bash " + PR_ROOT_PACKAGES + "\n", "", 1)
              .replace("      - name: Debian 12 container -- the build's packages, pinned, from "
-                      "snapshot.debian.org (as root)\n", ""),
+                      "snapshot.debian.org (as root)\n", "", 1),
              encoding="utf-8"),
          restore, EXIT_PROBLEMS)
 
@@ -1231,6 +1573,106 @@ def self_test(root: Path) -> int:
          lambda: pr.write_text(
              re.sub(re.escape(second_checkout) + r"[0-9a-f]{40}\n", "", pristine_pr), encoding="utf-8"),
          restore, EXIT_PROBLEMS)
+
+    # ------------------------------------------------------------------
+    # The PIT mutation gate's job and its split (PHASE-16 unit 7d round 3).
+    def piece(module):
+        return (f"          # {module}: not yet measured on a runner; 360 for the measuring run.\n"
+                f"          - modules: {module}\n            timeout: 360\n")
+    domain_piece = re.search(r"(?m)^          # cometgui-domain:.*\n          - modules: cometgui-domain\n"
+                             r"            timeout: [0-9]+\n", pristine_pr)
+    domain_piece = domain_piece.group(0) if domain_piece else piece("cometgui-domain")
+    case("PIT piece removed (domain)",
+         lambda: pr.write_text(pristine_pr.replace(domain_piece, ""), encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("PIT module named in two pieces",
+         lambda: pr.write_text(pristine_pr.replace("          - modules: cometgui-provenance\n",
+                                                   "          - modules: cometgui-provenance,cometgui-domain\n"),
+                               encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    # A class of one of cometgui-domain's own packages, put in cometgui-process.
+    split_package = sorted(source_packages(tree, "cometgui-domain"))[0]
+    split_file = (tree / "cometgui-process" / "src" / "main" / "java"
+                  / Path(*split_package.split(".")) / "Split.java")
+    split_made = []
+
+    def put_split():
+        for parent in reversed(split_file.parents):
+            if not parent.exists():
+                parent.mkdir()
+                split_made.append(parent)
+        split_file.write_text(f"package {split_package};\n\nfinal class Split {{}}\n", encoding="utf-8")
+
+    def take_split():
+        split_file.unlink()
+        for made in reversed(split_made):
+            made.rmdir()
+        split_made.clear()
+    case("PIT target package in two pieces",
+         put_split, take_split, EXIT_PROBLEMS)
+
+    case("PIT piece names a non-target module",
+         lambda: pr.write_text(pristine_pr.replace(domain_piece, domain_piece + piece("cometgui-ui")),
+                               encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    mutation_job = pristine_pr[pristine_pr.find("\n  " + PIT_JOB + ":\n"):]
+    case("PIT job removed",
+         lambda: pr.write_text(pristine_pr.replace(mutation_job, "\n"), encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("PIT job's container removed",
+         lambda: pr.write_text(pristine_pr.replace("    container: *debian-12-container\n", ""),
+                               encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("PIT job's build user removed (root)",
+         lambda: pr.write_text(pristine_pr.replace("    defaults: *build-user\n", ""), encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("PIT container digest written twice",
+         lambda: pr.write_text(pristine_pr.replace("    container: *debian-12-container\n",
+                                                   "    container:\n" + image_line + "\n"),
+                               encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    # An empty directory, and one with only a package comment, are not a
+    # package: with the domain piece gone (and the domain module's switch
+    # turned off, so that only its packages can say it is missing),
+    # directories for every domain package in another piece's module must not
+    # make them look covered.
+    domain_java = tree / "cometgui-domain" / "src" / "main" / "java"
+    decoys = [tree / "cometgui-process" / "src" / "main" / "java" / d.relative_to(domain_java)
+              for d in sorted({f.parent for f in domain_java.rglob("*.java")})]
+    decoys_made = []
+
+    domain_pom = tree / "cometgui-domain" / "pom.xml"
+    pristine_domain_pom = domain_pom.read_text(encoding="utf-8")
+
+    def put_decoys():
+        pr.write_text(pristine_pr.replace(domain_piece, ""), encoding="utf-8")
+        domain_pom.write_text(pristine_domain_pom.replace(
+            "<cometgui.mutation.skip>false</cometgui.mutation.skip>",
+            "<cometgui.mutation.skip>true</cometgui.mutation.skip>"), encoding="utf-8")
+        for n, decoy in enumerate(decoys):
+            for parent in reversed([decoy] + list(decoy.parents)):
+                if not parent.exists():
+                    parent.mkdir()
+                    decoys_made.append(parent)
+            if n == 0:
+                (decoy / "package-info.java").write_text("package org.cometgui.domain;\n", encoding="utf-8")
+
+    def take_decoys():
+        restore()
+        domain_pom.write_text(pristine_domain_pom, encoding="utf-8")
+        (decoys[0] / "package-info.java").unlink()
+        for made in reversed(decoys_made):
+            made.rmdir()
+        decoys_made.clear()
+    case("PIT piece removed, empty dirs elsewhere",
+         put_decoys, take_decoys, EXIT_PROBLEMS)
 
     control = check(tree, verbose=False)
     control_ok = control == EXIT_OK

@@ -432,6 +432,8 @@ Mutation -- PIT
    ``cometgui-workflow``.
 :Runs with: ``bash scripts/build.sh`` (or ``--only gates``), which runs PIT over
    the reactor and then grades the reports with ``gates_mutation_grading``.
+   On GitHub, the pull-request workflow runs it as a job of its own, in
+   parallel pieces (:ref:`dev-testing-pit-pieces`).
 
 What the gates stage prints and fails on, in order:
 
@@ -479,6 +481,81 @@ and prints this grading of that run -- over those classes only, which is not a
 package's score and not the gate. It used PIT's incremental history until
 Phase 15; pitest 1.30.0 refuses history unless a history plugin is installed,
 and none is.
+
+.. _dev-testing-pit-pieces:
+
+PIT on GitHub: its own job, in parallel pieces
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The specification asks for "PIT mutation tests for critical packages (per PR
+or on a required merge gate, depending on runtime)". In the pull-request job,
+in its Debian 12 container on a 4-CPU hosted runner, PIT did not fit: the
+job reached it after 45 minutes and was cancelled at its 90-minute timeout
+with PIT still running (run 46357607355, Phase 16 unit 7d round 2). On
+2026-11-30 the owner chose the merge gate: **PIT is a check of its own that a
+change must pass before it merges**, split into parallel pieces so that a
+merge waits as little as is practical (Phase 16 unit 7d round 3).
+
+:The jobs: ``.github/workflows/pull-request.yml`` has two. The job ``gate``
+   keeps every step it had but PIT, within its unchanged 90 minutes; its
+   ``scripts/ci/test-gates.sh`` runs ``build.sh --only gates
+   --gates-without-pit``. The job ``mutation`` is a matrix: one entry per
+   piece, each a check named ``PIT mutation gate -- <modules>``, on the same
+   triggers (``pull_request`` and ``merge_group`` for ``main``,
+   ``workflow_dispatch``), in the same container by the same digest -- written
+   once, in the gate job, and named in the job ``mutation`` by YAML alias --
+   as the same user, after the gate job's provisioning steps, step for step:
+   between them the pieces' tests read every input those steps provide.
+:The split: the job's ``strategy.matrix.include`` entries, each ``modules``
+   (one module per piece to start with, the nine that switch the gate on) and
+   ``timeout``, and nowhere else. ``scripts/ci/check-workflows.py`` reads
+   them and the ``<targetClasses>`` of ``pom.xml`` and finds each module's
+   target packages from its sources -- a directory under ``src/main/java``
+   holding a ``.java`` file other than ``package-info.java``, so an empty
+   directory is not a package -- and refuses a target package in no piece or
+   in two, a module named twice, a piece naming a module that does not
+   switch the gate on, and the job without its container or its build user.
+:A piece: ``bash scripts/ci/mutation-piece.sh M`` runs ``build.sh
+   --pit-piece M``. It builds ``M`` and what it depends on -- ``install``,
+   tests and all -- into a local repository of its own,
+   ``_build/pit-piece-repo``, in front of ``_build/m2repo``, which is only
+   read; then it runs the gates stage's own PIT goal with ``-pl M`` alone,
+   the POM's targets, mutators, threshold and threads rule unchanged (half
+   the cores, floor 4, cap 16). A reactor with ``-am`` would run PIT in every
+   module it builds; this way a piece's reports are its own modules' and
+   nothing else's, and a report this run wrote anywhere else (``OUTSIDE``) or
+   an own report it did not write (``STALE``) is a failure. Then
+   ``gates_mutation_grading`` grades it in piece mode: every critical package
+   the piece compiles, at >= 80% on its own, ``TIMED_OUT`` counted and named,
+   ``MISSING``, ``VACUOUS``, ``EMPTY`` and ``NO MUTATIONS`` failures for its
+   own targets; an entry compiled only elsewhere is printed ``outside``.
+:Which job makes the whole-reactor checks: ``MISSING``, ``VACUOUS`` -- each
+   piece, for its own modules; that every module that switches the gate on
+   is in exactly one piece, and that no piece names one that does not
+   (``UNEXPECTED``'s case) -- ``check-workflows.py``, in the gate job's step
+   *CI definitions match the scripts they invoke*; ``OFF`` and the half of
+   ``EMPTY`` that needs every module compiled (each ``<targetClasses>`` entry
+   has compiled code in a module that switches the gate on) -- the gate job,
+   ``--gates-without-pit``; the other half of ``EMPTY`` (that code is
+   mutated) -- the piece that holds it. A plain ``bash scripts/build.sh``
+   still runs and grades the whole PIT in its gates stage, every check as
+   before; nothing in it shrank.
+:Timeouts: each piece's own ``timeout-minutes``, beside it in the matrix. For
+   the one measuring run every piece had 360, GitHub's limit for a hosted
+   job -- new timeouts, not a raised one; the gate job's 90 did not move. The
+   rule, then: a piece's timeout is ceil(2 x its measured job time in
+   minutes), at most 360; a piece measured at over 180 minutes is not capped
+   but brought to tier 1. The measured times and the timeouts they set are
+   recorded below once the measuring run has been read.
+
+.. _dev-testing-pit-required:
+
+Making the mutation gate required
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A check blocks a merge only when the repository's branch protection names
+it, and that is a repository setting: the owner's to make, not a workflow's.
+The exact check names are written here once a runner run has reported them.
 
 Forbidden survivors: the audit
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3102,11 +3179,12 @@ pass is worse than no aggregator at all.
        endpoint lies.
 
    * - CI definitions
-     - Twenty-nine damaged copies of ``.github/``: among them a renamed step
+     - Thirty-eight damaged copies of ``.github/``: among them a renamed step
        script, a dropped required step, ``continue-on-error``, a trailing ``||
        true``, a ``git push`` added to ``release.yml``, an action pinned to
-       a tag, the pull-request job's container image named by a tag, and its
-       build steps let run as root.
+       a tag, the pull-request job's container image named by a tag, its
+       build steps let run as root, and the PIT job's split dropping a
+       target package or putting one in two pieces.
      - e.g. ``names scripts/ci/traceability.sh, which does not exist``.
 
    * - CI stubs

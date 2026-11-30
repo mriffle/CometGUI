@@ -10,6 +10,18 @@
 # every one of those clauses is still in specification.rst and still has a step
 # here, so this file cannot quietly stop matching the specification.
 #
+# TWO JOBS (PHASE-16 unit 7d round 3).  The specification lets PIT run "per PR
+# or on a required merge gate, depending on runtime", and on 2026-11-30 the
+# owner chose the merge gate: in one job, PIT does not fit the 90 minutes.  So
+# the job `gate` runs everything but PIT, within its 90 minutes, and the job
+# `mutation` runs PIT, as parallel pieces of a matrix -- each piece a check of
+# its own, each over its own modules, each graded exactly as a full build
+# grades.  Making the checks required is a branch-protection setting, the
+# owner's (docs/developer/testing.rst, "Making the mutation gate required").
+# Both jobs run in the same container, by the same one digest, as the same
+# user: the job `mutation` names the gate job's `container:` and `defaults:`
+# by YAML alias (*debian-12-container, *build-user), so each is written once.
+#
 # TWO RULES THIS FILE KEEPS.
 #
 # 1. EVERY STEP IS A scripts/ci/*.sh INVOCATION THAT A PERSON CAN RUN LOCALLY.
@@ -70,14 +82,14 @@ jobs:
     # resolved to on 2026-11-30, built 2026-11-23, glibc 2.36-9+deb12u14.  This
     # line is the one place the digest is written; check-workflows.py requires
     # it, and the documentation points here rather than copying it.
-    container:
+    container: &debian-12-container
       image: docker.io/library/debian@sha256:bcaa875e17c4f1b71b5713e1ae5ae9ae71d1c4613ddd356fce7a6f5c27b6a82e
     # A job container runs its steps as root, and as root a file made
     # unreadable is still read: the tests that expect that refusal would fail.
     # So every step runs as the unprivileged user cometgui (made by
     # container-user.sh), except the two root steps that prepare the
     # container, which say `shell: bash`.  check-workflows.py requires both.
-    defaults:
+    defaults: &build-user
       run:
         shell: runuser -u cometgui -- bash --noprofile --norc -eo pipefail {0}
     steps:
@@ -117,7 +129,12 @@ jobs:
       # Monocle and that a Scene containing any Control dies with
       # "fontFactory is null" without freetype, fontconfig, pango and real font
       # files.  A hosted runner has no more of those than this machine does, so
-      # the font stack is provisioned as a named step rather than left to luck.
+      # the font stack is provisioned as a named step rather than left to luck:
+      # Phase 00's fourteen Debian 12 packages, each by its SHA-256, from
+      # https://snapshot.debian.org/archive/debian/20261029T200000Z/ (the
+      # @snapshot row of scripts/ci/debian-12-container.tsv, the timestamp of
+      # the container's packages and of the X11 stack), so that none vanishes
+      # when Debian drops a superseded version.  Phase 16 unit 7d round 3.
       - name: Project-local font stack for the headless JavaFX tests
         run: bash scripts/ci/fontstack.sh
 
@@ -162,7 +179,10 @@ jobs:
       - name: Evidence that Spotless, Checkstyle and SpotBugs inspected the code
         run: bash scripts/ci/format-evidence.sh
 
-      - name: JaCoCo coverage gate, ArchUnit rules and PIT mutation gate
+      # PIT is not run in this job: the job `mutation` below runs it.  What a
+      # PIT piece cannot check, because it compiles only its own modules, is
+      # checked here over every module (build.sh --gates-without-pit).
+      - name: JaCoCo coverage gate, ArchUnit rules, and the mutation checks over every module
         run: bash scripts/ci/test-gates.sh
 
       - name: Real-tool integration tests on Linux
@@ -188,3 +208,109 @@ jobs:
       # scripts/ci/quarantine.toml, and no release-critical test in it.
       - name: Flakiness policy -- no retries, no unregistered or release-critical quarantine
         run: bash scripts/ci/flakiness-check.sh
+
+  mutation:
+    # THE PIT MUTATION GATE, as parallel pieces (PHASE-16 unit 7d round 3; the
+    # owner's answer of 2026-11-30).  The specification's "PIT mutation tests
+    # for critical packages (per PR or on a required merge gate, depending on
+    # runtime)": in the gate job above PIT did not fit its 90 minutes, so it
+    # is a gate of its own.  Each entry of the matrix is one piece, a check of
+    # its own named "PIT mutation gate -- <modules>"; the job runs on the same
+    # triggers as the gate job (pull_request and merge_group for main, and
+    # workflow_dispatch).
+    #
+    # THE SPLIT IS WRITTEN HERE AND NOWHERE ELSE.  scripts/ci/check-workflows.py
+    # reads these pieces and pom.xml's targetClasses, finds each module's
+    # target packages from its sources, and refuses a target package in no
+    # piece or in two, a module named twice, and a piece naming a module that
+    # does not switch the mutation gate on.  Each piece runs PIT in its own
+    # modules only and grades them as a full build does (scripts/build.sh
+    # --pit-piece): the same targets, mutators, threshold and threads rule.
+    #
+    # TIMEOUTS.  Each piece's timeout-minutes is its own, set beside it.  For
+    # the one measuring run every piece has 360, GitHub's limit for a hosted
+    # job -- a new timeout, not a raised one.  The measured times then set
+    # each by the rule recorded in docs/developer/testing.rst.  The gate job's
+    # 90 minutes are not this job's and do not change.
+    name: PIT mutation gate -- ${{ matrix.modules }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.timeout }}
+    # The gate job's container and build user, by alias: one digest, one
+    # user, written once (check-workflows.py requires both for every job).
+    container: *debian-12-container
+    defaults: *build-user
+    strategy:
+      # One red piece must not cancel the others: each is its own check.
+      fail-fast: false
+      matrix:
+        include:
+          # cometgui-domain: not yet measured on a runner; 360 for the measuring run.
+          - modules: cometgui-domain
+            timeout: 360
+          # cometgui-provenance: not yet measured on a runner; 360 for the measuring run.
+          - modules: cometgui-provenance
+            timeout: 360
+          # cometgui-process: not yet measured on a runner; 360 for the measuring run.
+          - modules: cometgui-process
+            timeout: 360
+          # cometgui-tools: not yet measured on a runner; 360 for the measuring run.
+          - modules: cometgui-tools
+            timeout: 360
+          # cometgui-install: not yet measured on a runner; 360 for the measuring run.
+          - modules: cometgui-install
+            timeout: 360
+          # cometgui-params-comet: not yet measured on a runner; 360 for the measuring run.
+          - modules: cometgui-params-comet
+            timeout: 360
+          # cometgui-params-percolator: not yet measured on a runner; 360 for the measuring run.
+          - modules: cometgui-params-percolator
+            timeout: 360
+          # cometgui-results: not yet measured on a runner; 360 for the measuring run.
+          - modules: cometgui-results
+            timeout: 360
+          # cometgui-workflow: not yet measured on a runner; 360 for the measuring run.
+          - modules: cometgui-workflow
+            timeout: 360
+
+    steps:
+      # The gate job's provisioning, step for step (check-workflows.py requires
+      # it): PIT runs each piece's modules' whole test suites, and between them
+      # they read every input these steps provide -- the X11 and font stacks
+      # (cometgui-tools' ProjectXvfb), the project virtualenv
+      # (cometgui-params-comet's GeneratedReferenceTest), Phase 00's outputs
+      # and the other pinned inputs (tools, install, params-comet, results,
+      # workflow).  A matrix job has one step list, so it is the union.
+      - name: Check out the repository (the image has no git yet, so without .git)
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Debian 12 container -- the build's packages, pinned, from snapshot.debian.org (as root)
+        shell: bash
+        run: bash scripts/ci/container-packages.sh
+
+      - name: Check out the repository again, as a git repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Debian 12 container -- the unprivileged build user (as root)
+        shell: bash
+        run: bash scripts/ci/container-user.sh
+
+      - name: Project-local JDK and Maven (no setup-java)
+        run: bash scripts/ci/toolchain.sh
+
+      - name: Project-local font stack for the headless JavaFX tests
+        run: bash scripts/ci/fontstack.sh
+
+      - name: Project virtualenv for the documentation toolchain
+        run: bash scripts/ci/python-env.sh
+
+      - name: Project-local X11 stack (Debian 12 bookworm, 139 pinned packages) for the display tests
+        run: bash scripts/ci/x11stack.sh
+
+      - name: Phase 00's outputs and the suites' other local inputs, from pinned inputs
+        run: bash scripts/ci/phase00-outputs.sh
+
+      # The piece's modules and what they depend on are built (tests and all)
+      # into a repository of the run's own; then PIT runs in the piece's
+      # modules alone and is graded per package (scripts/build.sh --pit-piece).
+      - name: PIT mutation tests for the piece's critical packages
+        run: bash scripts/ci/mutation-piece.sh ${{ matrix.modules }}
