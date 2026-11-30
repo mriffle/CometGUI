@@ -375,6 +375,13 @@ class PdvControllerRealPdvTest {
      * The test's runner: the controller's command with {@code -jar <PDV jar>} replaced by the
      * observer's class path and main class, under the host's {@code timeout}, through the process
      * service; the observer's reports are kept, every line is passed on.
+     *
+     * <p>{@code --preserve-status}, so that the exit status the controller reports is PDV's JVM's
+     * own and not the wrapper's. When {@code timeout} itself is sent {@code SIGTERM} (the
+     * controller's shutdown signals the whole tree) while PDV is still exiting, GNU coreutils'
+     * {@code timeout} passes PDV's 143 on, but uutils' (Ubuntu 26.04's {@code timeout},
+     * rust-coreutils 0.8.0) answers 124, its own "timed out" status, unless told to preserve the
+     * child's (Phase 16 unit 7d, measured on both). The cap itself is unchanged.
      */
     private static final class ObserverRunner implements ProcessRunner {
 
@@ -392,6 +399,7 @@ class PdvControllerRealPdvTest {
             assertEquals("denovo-gui", argv.get(4), "the product command is denovo-gui");
             List<String> rewritten = new ArrayList<>();
             rewritten.add(onPath("timeout").toString());
+            rewritten.add("--preserve-status");
             rewritten.add("--kill-after=10s");
             rewritten.add(Long.toString(PDV_LIFETIME.toSeconds()));
             rewritten.add(argv.get(0));
