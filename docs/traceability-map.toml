@@ -85,7 +85,7 @@ kind = "check"
 command = "bash scripts/package/smoke-installed.sh INSTALL_DIR"
 file = "scripts/package/smoke-installed.sh"
 contains = "S1  the launch environment: no java on PATH, JAVA_HOME unset"
-note = "Phase 14 unit 5, Linux x86-64 only. The installed archive with no JDK on PATH: S1 the launch environment, S2 the bundled runtime's bin/java runs with java.home inside the install, through S11. Run by hand (and its --self-test); no harness or CI job runs it yet -- release-smoke.sh is a stub."
+note = "Phase 14 unit 5, Linux x86-64 only. The installed archive with no JDK on PATH: S1 the launch environment, S2 the bundled runtime's bin/java runs with java.home inside the install, through S11; since Phase 16 unit 8, S12-S14 the installed launcher starting the JVM in a UTF-8 locale from an environment that names none. Since Phase 16 unit 8 scripts/ci/release-smoke.sh runs it on the release archive (release.yml's Linux step, after release-checksums.sh --verify); not yet run on a runner, and not on macOS or Windows, where release-smoke.sh exits 70."
 
 [[ac."AC-INS-01".evidence]]
 kind = "planned"

@@ -37,8 +37,10 @@ Tier A -- the assembled application, in-process
 
 Tier B -- the packaged artefact, out of process
    The exact archive ``scripts/package/build-app-image.sh`` built is
-   installed read-only outside the repository and its unmodified native
-   launcher is started as a separate process, with a fresh home, no ``java``
+   installed read-only outside the repository and its launcher
+   (``bin/CometGUI``, which execs jpackage's unmodified native launcher;
+   :ref:`dev-e2e-launcher-locale`) is started as a separate process, with a
+   fresh home, no ``java``
    on ``PATH`` and ``JAVA_HOME`` unset. A test-only loopback bridge drives it.
    Tier B proves that *packaging* did not break the product: the bundled
    runtime starts, tools download into the installed application's home, a
@@ -198,9 +200,13 @@ So the harness does not trust the environment it was given (P14-9):
 * ``-Dsun.jnu.encoding=UTF-8`` is **inert** -- the JVM fixes the value from the
   process locale before system properties apply -- so it is not a remedy and
   is refused in the packaged launcher's configuration. Starting the packaged
-  application in a UTF-8 locale is Phase 16's launcher work.
+  application in a UTF-8 locale is the Linux launcher's job since Phase 16
+  unit 8 (:ref:`dev-e2e-launcher-locale`); the harness still exports one,
+  and still asserts it.
 * ``scripts/verify-e2e-gates.sh`` exports ``LC_ALL`` and ``LANG`` itself and
-  shows both assertions failing with no locale (controls L and B). For its
+  shows both assertions failing with no locale (controls L and B; B's through
+  jpackage's native launcher, which starts the JVM in whatever locale it is
+  given, while the same class shows the installed launcher repairing it). For its
   locale control it sets ``PYTHONCOERCECLOCALE=0``, because Python's PEP 538
   would otherwise coerce a C locale to ``C.UTF-8`` for its child processes.
 * An end-to-end class must not build a ``Path`` in a static initialiser: that
@@ -565,6 +571,10 @@ the module list, the destination):
        and the two ``--enable-native-access`` options.
    * - ``packaging/jpackage/linux.args``
      - ``--type app-image``. Executed here.
+   * - ``packaging/linux/CometGUI.sh``
+     - The Linux launcher, installed as ``CometGUI/bin/CometGUI`` in place of
+       jpackage's native launcher, which moves to ``CometGUI/lib/CometGUI``
+       (:ref:`dev-e2e-launcher-locale`).
    * - ``packaging/jpackage/macos.args``, ``windows.args``
      - ``dmg`` and ``msi`` configuration. **Never executed**: jpackage is not
        a cross-compiler and no such host exists here.
@@ -591,7 +601,83 @@ injection that dropped ``java.logging`` passed the build and was caught only
 by Tier B.
 
 ``-Dsun.jnu.encoding`` **is refused** in the launcher configuration: it is
-inert (see the locale section above), and a UTF-8 launcher is Phase 16's.
+inert (see the locale section above). The launcher starts the JVM in a UTF-8
+locale instead:
+
+.. _dev-e2e-launcher-locale:
+
+The launcher's locale
+---------------------
+
+Phase 16 unit 8; ``STATUS.rst``, *Risks currently live*, item 1. The JVM takes
+``sun.jnu.encoding`` from the C library's locale, which the environment selects
+(``LC_ALL``, then ``LC_CTYPE``, then ``LANG``) before any Java option applies;
+with no UTF-8 locale it is ``ANSI_X3.4-1968`` and no path with an accented
+letter can be formed. jpackage's launcher cannot set an environment variable,
+so on Linux it no longer starts CometGUI directly:
+
+* ``build-app-image.sh`` moves jpackage's native launcher from ``bin/CometGUI``
+  to ``lib/CometGUI`` -- it reads ``lib/app/<its own name>.cfg`` under the
+  directory two levels above itself, so it finds ``lib/app/CometGUI.cfg`` as
+  before, and ``jpackage.app-path`` still ends in ``CometGUI`` -- and installs
+  ``packaging/linux/CometGUI.sh`` as ``bin/CometGUI``.
+* That script leaves the environment alone when its locale resolves to UTF-8
+  **the way the JVM resolves it**: ``setlocale(LC_ALL, "")`` for every category
+  at once, which fails as a whole -- leaving ``C`` -- when one category names a
+  locale the machine does not have. ``locale charmap`` does not fail that way:
+  it falls back category by category, warns ``Cannot set LC_ALL to default
+  locale`` and may still print ``UTF-8`` (measured: ``LANG=fr_FR.UTF-8`` with
+  ``LC_CTYPE=C.UTF-8``, on a machine without ``fr_FR``, gives ``UTF-8`` from
+  ``locale charmap`` and ``ANSI_X3.4-1968`` in the JVM). So a locale counts as
+  UTF-8 only when ``locale charmap`` prints ``UTF-8`` and nothing else.
+* Otherwise, with ``LC_ALL`` unset, it sets ``LC_CTYPE`` alone to the first of
+  ``C.UTF-8`` and ``en_US.UTF-8`` that resolves to UTF-8, keeping ``LANG`` and
+  ``LC_MESSAGES`` -- the user's language; failing that (``LC_ALL`` set, or
+  ``LANG`` naming a locale the machine lacks) it sets ``LC_ALL``. If no UTF-8
+  locale exists it starts CometGUI anyway and says once, on standard error,
+  what cannot work and how to fix it. Without a ``locale`` program it decides
+  from the variables alone. Then it ``exec``\ s the native launcher: one
+  process, the arguments byte for byte.
+
+Three checks, each red on jpackage's launcher as it was:
+
+* ``scripts/package/check-launcher-locale.sh LAUNCHER JAVA``, which
+  ``build-app-image.sh`` runs on every image: fifteen rows (L1-L15) -- no locale,
+  ``LANG=C``, ``LANG=POSIX``, ``LC_ALL=POSIX``, ``LC_ALL=C``, a non-UTF-8
+  ``LC_CTYPE``, a ``LANG`` the machine lacks, two UTF-8 locales left untouched,
+  the arguments, a symbolic link, no ``locale`` program, no UTF-8 locale at
+  all, the native launcher missing -- each graded on the ``sun.jnu.encoding``
+  the JVM itself reports under the environment the launcher made, about 1 s.
+  ``--self-test`` (about 9 s) requires eight damaged launchers each caught:
+  the repair removed, the inert ``-Dsun.jnu.encoding``, ``locale``'s warning
+  ignored, ``LC_ALL`` always set, a UTF-8 locale overridden, the arguments
+  re-split, the link not resolved, no warning.
+* ``smoke-installed.sh`` S12-S14: the installed launcher, with no display
+  bridge, from an accented launch directory and home, with no locale,
+  ``LANG=C`` and ``LC_ALL=POSIX`` -- the running process's locale variables,
+  read from ``/proc``, resolve to UTF-8 (``LANG=C`` kept), its working
+  directory is the accented one, and it starts, stops and stays quiet as S6-S9
+  require.
+* ``TierBLocaleControlTest``: through the bridge, the installed launcher
+  started with no locale gives a process that reports a UTF-8
+  ``sun.jnu.encoding`` and ``LC_CTYPE=C.UTF-8`` and reads its accented
+  ``XDG_DATA_HOME`` unharmed, and the product's own path handling then installs
+  Comet into the application data directory under it -- the executable on disk
+  at ``.../protéomique run/home/.local/share/cometgui/tools/comet/...``. The
+  same class's control starts the native launcher directly and requires the
+  harness's locale assertion to fail.
+
+**macOS and Windows keep jpackage's launcher.** On macOS the JDK is believed
+to take ``sun.jnu.encoding`` as UTF-8 whatever the locale (its native property
+code does so on macOS, where file names are UTF-8) -- known from the JDK's
+source, **not verified here**: if so nothing is needed, and only the macOS
+runner can show it (Phase 16 unit 10). On
+Windows ``sun.jnu.encoding`` is the ANSI code page, which no environment
+variable changes, and Java's file paths are UTF-16, so ``Path.of`` takes an
+accented name in any code page; what a code page cannot hold is a native
+tool's narrow ``argv`` (Comet, Percolator), which no launcher can repair. A
+non-ASCII path through the installed Windows and macOS applications is for
+units 9 and 10 to show on their runners.
 
 The commands::
 
@@ -614,21 +700,73 @@ go unnoticed), and makes the whole tree **read-only**, proving a probe write
 is refused. It refuses to run as root.
 
 ``smoke-installed.sh`` checks the installed tree from outside, with no JDK on
-``PATH`` and ``JAVA_HOME`` unset and no bridge: S1 the launch environment; S2
+``PATH`` and ``JAVA_HOME`` unset and no bridge (its header lists the checks
+exactly): S1 the launch environment; S2
 the runtime's ``bin/java`` runs with ``java.home`` inside the install and a
 UTF-8 ``sun.jnu.encoding``; S3 the JavaFX modules; S4 that ``java`` runs the
 pinned converter JAR; S5 the tree is read-only; S6 a viewable ``CometGUI``
 window owned by the launcher on a private Xvfb; S7 ``/proc`` shows the
-installed launcher and only the installed ``libjvm.so`` and glass library;
-S8 a clean exit 0 on ``WM_DELETE_WINDOW``; S9 no output but Prism's two no-GLX
-lines; S10 the install tree unchanged; S11 writes confined to the fresh home.
-About 6 s. ``--self-test`` installs damaged copies and requires each caught by
-its own check. Its header documents the exact launch environment this host
+installed native launcher (``lib/CometGUI``, which ``bin/CometGUI`` execs) and
+only the installed ``libjvm.so`` and glass library; S8 a clean exit 0 on
+``WM_DELETE_WINDOW``; S9 no output but Prism's two no-GLX lines; S10 the
+install tree unchanged; S11 writes confined to the fresh home; S12-S14 the
+launcher's locale (:ref:`dev-e2e-launcher-locale`). About 19 s.
+``--self-test`` installs twelve damaged copies and requires each caught by its
+own check -- among them jpackage's launcher as it was and that launcher with
+the inert ``-Dsun.jnu.encoding``, each red on S12-S14 -- about 9 minutes. Its header documents the exact launch environment this host
 needs; Tier B uses the same one (``PackagedDisplay``). The library and
 fontconfig variables in it stand in for a desktop's system libraries; a
 scientist's machine needs none of them. Under a fresh ``XDG_DATA_HOME`` the
 font stack needs a generated ``FONTCONFIG_FILE`` -- a test-environment detail
 only.
+
+.. _dev-e2e-release-steps:
+
+The release steps
+-----------------
+
+Phase 16 unit 8 made the first three steps of ``.github/workflows/release.yml``
+real; each runs the scripts above and adds no second implementation:
+
+``scripts/ci/release-package.sh``
+   Runs ``build-app-image.sh --online`` (Maven may fetch what a fresh runner's
+   ``_build/m2repo`` lacks; the default stays offline) and ``sbom.sh``, then
+   makes ``_build/release/<platform>/`` afresh: on Linux the archive and its
+   ``.sha256``, on macOS and Windows the installer jpackage made, and the SBOM
+   in both formats as ``CometGUI-<version>-sbom.cdx.json`` and ``.cdx.xml``.
+   Every file must be byte-identical to what its step produced, and nothing
+   else may be there. About 27 s here with the reactor built.
+``scripts/ci/release-checksums.sh``
+   Requires an artefact and the SBOM in the release directory; requires each
+   artefact's SHA-256 to equal the one ``build-app-image.sh`` wrote for it (an
+   artefact altered between the two steps is refused); validates the SBOM
+   copies again with ``sbom_verify.py``; writes ``SHA256SUMS`` -- one
+   ``<sha256>  <name>`` line per other file, sorted, the format
+   ``sha256sum -c`` reads -- and verifies it. ``--verify`` only verifies: every
+   line matches its file and the directory holds exactly the files named.
+   ``--self-test`` refuses six damaged release directories of its own, each
+   naming its damage (one byte changed, the artefact removed, a file added, a
+   line removed, the file emptied, the file missing). About 2 s.
+``scripts/ci/release-smoke.sh``
+   On Linux: ``release-checksums.sh --verify`` first, so an artefact altered
+   after its checksum is refused before anything is installed; the X11
+   closure and font stack provisioned where absent (``scripts/ci/x11stack.sh``,
+   ``fontstack.sh``); the pinned converter JAR from ``scratch/phase05/`` or
+   downloaded and checked against ``manifests/tools.json``; then the release
+   archive -- the one ``release-package.sh`` made, never a fresh build --
+   installed with ``install-archive.sh`` outside the checkout and
+   ``smoke-installed.sh`` (S1-S14) run on it. About 21 s here. On macOS and
+   Windows it exits 70 through ``scripts/ci/release-smoke-unbuilt.sh``, which
+   names what it waits for: ``smoke-installed.sh`` reads an X11 display and
+   ``/proc``.
+
+The ``stub-lib.sh`` reference for macOS and Windows lives in
+``release-smoke-unbuilt.sh`` rather than in ``release-smoke.sh`` because
+``run-pipeline-locally.sh`` classifies a step by its own script, and on Linux
+this step must exit 0. Signing, notarising and publishing
+(``release-sign-notarise.sh``, ``release-publish.sh``) and the packaged
+end-to-end steps (``release-e2e-*.sh``) are still stubs; no runner has run any
+of the three steps above yet.
 
 .. _dev-e2e-failure-paths:
 
@@ -708,7 +846,8 @@ harness failure.
      - 2, 3
      - The three Tier B classes against that archive, every method run and
        passed; ``TierBLocaleControlTest`` shows the launched-process locale
-       check failing.
+       check failing through jpackage's native launcher, and the installed
+       launcher repairing the locale.
    * - 4
      - 4
      - Every ``ordinary`` test the map names, run fresh; the checker graded
@@ -783,17 +922,19 @@ fixture jobs do (:ref:`dev-test-fixtures-ci`). What a runner lacks is read from
 the tests: a display (both tiers draw on the project-local Xvfb closure,
 ``ProjectXvfb``, which no CI step provisions), a Percolator 3.09 binary for
 the no-XML scenarios (``RealPercolators.WRAPPER_309``, staged by hand under
-``scratch/percolator/3.09``), and for Tier B and the release steps Phase 16's
-packaged release artefact. The steps remain stubs that exit 70
-and name what they wait for, with the local command to run meanwhile:
-``scripts/ci/release-smoke.sh``, ``release-e2e-canonical.sh``,
-``release-e2e-limelight.sh``, ``release-e2e-noxml.sh`` and
-``nightly-gui-tests.sh``. Their owner is still PHASE-14; reassigning it is
-tier 1's decision. ``release-package.sh`` is Phase 16's stub. They also need a
-display on the runner, which nothing provisions yet. Run any of them to read
-its text.
+``scratch/percolator/3.09``), and for Tier B and the release end-to-end steps
+the packaged artefact on the runner, which ``release-package.sh`` makes since
+Phase 16 unit 8 but which no runner has made yet. Those steps remain stubs
+that exit 70 and name what they wait for, with the local command to run
+meanwhile: ``release-e2e-canonical.sh``, ``release-e2e-limelight.sh``,
+``release-e2e-noxml.sh`` and ``nightly-gui-tests.sh``. Their owner is still PHASE-14; reassigning it is
+tier 1's decision. They also need a display on the runner, which nothing
+provisions for them yet. Run any of them to read its text.
 
-``release-no-test-bridge.sh`` is the exception: it is a real step today.
+``release-no-test-bridge.sh`` is real, and since Phase 16 unit 8 so are
+``release-package.sh``, ``release-checksums.sh`` and, on Linux,
+``release-smoke.sh`` (:ref:`dev-e2e-release-steps`), which provisions its own
+display.
 
 ``D-007``: every upload in every test goes to the local fake on loopback
 (``FakeLimelightServer``; see :ref:`dev-limelight-integration`). The nightly
@@ -831,8 +972,9 @@ below was changed in the product by Phase 14 except E3 and E4.
        packaged artefact. The fixture is fetched on a runner since Phase 16
        unit 7b.
    * - Smoke test
-     - ``smoke-installed.sh`` and its ``--self-test`` are run by hand and by
-       no harness or CI job; ``release-smoke.sh`` is a stub. Tier B repeats
+     - ``smoke-installed.sh`` runs on the release archive in
+       ``release-smoke.sh`` since Phase 16 unit 8, on Linux, and no runner has
+       run that step yet; its ``--self-test`` is run by hand. Tier B repeats
        its launch-environment, runtime and install-tree checks.
    * - E1
      - Tools are not installed automatically on Run: the product needs Comet
@@ -864,8 +1006,11 @@ below was changed in the product by Phase 14 except E3 and E4.
    * - E8
      - Under a non-UTF-8 locale an accented ``XDG_DATA_HOME`` is dropped
        without a word and the tool cache goes under ``user.home``.
-       ``TierBLocaleControlTest`` records it. Belongs with Phase 16's
-       launcher locale repair.
+       **Repaired on Linux** in Phase 16 unit 8: the launcher starts the JVM
+       in a UTF-8 locale (:ref:`dev-e2e-launcher-locale`), and
+       ``TierBLocaleControlTest`` now asserts the install lands under the
+       accented home. Under a JVM started in a non-UTF-8 locale some other way
+       ``PlatformFileSystemAccess`` still drops the variable without a word.
    * - E9--E11
      - Found by the failure-path suite: a failed install never says why (E9);
        the pre-run path-length limit is not Comet's 511-byte limit (E10); the

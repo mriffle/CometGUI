@@ -28,8 +28,9 @@
 #     scratch/percolator/3.09/run-percolator-3.09.sh (RealPercolators.WRAPPER_309),
 #     the upstream .rpm's binary with two Boost libraries, staged by hand: there
 #     is no Linux managed build of 3.09, and no runner has the directory.
-#   * for Tier B, the packaged archive (scripts/package/build-app-image.sh;
-#     PHASE-16's release-package.sh is still a stub).
+#   * for Tier B, the packaged archive (scripts/package/build-app-image.sh,
+#     which PHASE-16's release-package.sh runs since unit 8; nothing runs it in
+#     the nightly).
 #
 # Exits 70 (never 0) via scripts/ci/stub-lib.sh.  Making it exit 0 to turn a
 # pipeline green is a gate weakening and a rejection at sign-off.
@@ -44,6 +45,6 @@ exec bash "${SCRIPT_DIR}/stub-lib.sh" \
     --spec   "specification.rst, Nightly pipeline" \
     --waits-for "a display on the runner: both tiers draw real windows on the project-local Xvfb closure (tools/x11-bookworm-20260829), which nothing provisions on a hosted runner yet" \
     --waits-for "a Percolator 3.09 binary on the runner for the no-XML scenarios: there is no Linux managed build of 3.09, and the one this machine registers is staged by hand under the gitignored scratch/percolator/3.09" \
-    --waits-for "for Tier B, a packaged archive built on the runner (scripts/package/build-app-image.sh; PHASE-16's release-package.sh is still a stub)" \
+    --waits-for "for Tier B, a packaged archive built on the runner (scripts/package/build-app-image.sh, which the release workflow's release-package.sh runs since PHASE-16 unit 8; no nightly step runs it)" \
     --ci-needs "the test fixture fetched by scripts/fixtures/fetch-fixture.sh (by checksum, with the CRLF defence), as the large-dataset job does; the X11 closure and font stack; network to the GitHub release hosts the tools' pinned URLs use; the D-007 fake on loopback" \
     --meanwhile "bash scripts/verify-e2e-gates.sh -- both tiers, both scenarios, the failure-path suite and gate item 5's injections, on the test fixture, on this machine"

@@ -19,11 +19,17 @@
 # check-workflows.py fails this file if it ever grows a `secrets.` reference,
 # a `git push`, a write permission or an action other than checkout.
 #
-# Every step that would touch a real artefact is a stub that exits 70 and names
-# its owning phase.  The steps that can be honest today -- the strict
+# Every step that cannot be honest yet is a stub that exits 70 and names its
+# owning phase.  The steps that can be honest today -- the strict
 # documentation build and the SBOM, the same scripts the pull-request pipeline
 # runs, and since Phase 15 unit 5 the tool manifest verification (R-TEST-08),
-# the same script the nightly runs -- are real.
+# the same script the nightly runs -- are real.  Since PHASE-16 unit 8 so are
+# the first three on Linux: release-package.sh builds the archive and puts it
+# with the SBOM in _build/release/linux/, release-checksums.sh writes and
+# verifies SHA256SUMS beside them, and release-smoke.sh verifies that, installs
+# that exact archive and runs the clean-home smoke test on it.  On macOS and
+# Windows release-package.sh and release-checksums.sh run the same way and
+# have never been executed; release-smoke.sh exits 70 there.
 #
 # WINDOWS AND MACOS ARE NAMED BUT UNVERIFIABLE HERE.  This environment has one
 # Linux machine, and GitHub has executed only one scheduled nightly here, so

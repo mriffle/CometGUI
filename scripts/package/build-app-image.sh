@@ -12,6 +12,10 @@
 #   bash scripts/package/build-app-image.sh               build for this host
 #   bash scripts/package/build-app-image.sh --skip-maven  reuse the reactor's
 #                                                         current outputs
+#   bash scripts/package/build-app-image.sh --online      let Maven fetch what
+#                                                         _build/m2repo lacks
+#                                                         (a fresh runner;
+#                                                         release-package.sh)
 #   bash scripts/package/build-app-image.sh --help
 #
 # OUTPUT (gitignored), for Linux:
@@ -90,10 +94,12 @@ REACTOR_JARS=(cometgui-domain cometgui-provenance cometgui-process cometgui-tool
 FORBIDDEN_JAR_NAMES='(testfx|junit|hamcrest|opentest4j|apiguardian|monocle|assertj|mockito|org\.osgi|archunit|jqwik|pitest|jacoco)'
 
 SKIP_MAVEN=0
-usage() { sed -n '7,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+MVN_OFFLINE="-o"
+usage() { sed -n '7,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 for arg in "$@"; do
     case "${arg}" in
         --skip-maven) SKIP_MAVEN=1 ;;
+        --online) MVN_OFFLINE="" ;;
         --help|-h) usage; exit 0 ;;
         *) printf 'build-app-image.sh: unknown argument %s\n' "${arg}" >&2; usage >&2; exit 2 ;;
     esac
@@ -144,7 +150,8 @@ if [ "${SKIP_MAVEN}" -eq 0 ]; then
     # the local repository holds.  Run from the root: .mvn/maven.config's
     # relative local repository resolves against the working directory.
     rm -rf -- "${APP_MODULE}/target/dependency"
-    (cd -- "${ROOT}" && mvn -B -o -Dmaven.repo.local="${M2REPO}" \
+    # shellcheck disable=SC2086
+    (cd -- "${ROOT}" && mvn -B ${MVN_OFFLINE} -Dmaven.repo.local="${M2REPO}" \
         -pl cometgui-app -am -DskipTests \
         package dependency:copy-dependencies -DincludeScope=runtime) \
         > "${LOGS}/maven.log" 2>&1 \
