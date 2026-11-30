@@ -4392,7 +4392,23 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        every step reached; each PIT piece's time at ``timeout-minutes:
        360``; the check names from the run's check-runs
      - https://github.com/mriffle/CometGUI/actions/runs/46494894019 --
-       in progress
+       **gate job** ``142117027373`` "Pull-request gate" **success**,
+       19:24:41-20:19:26 UTC, **54 min 45 s against 90** (log
+       ``_build/p16-orch/prp6/``): packages 31 s, toolchain 11 s, fonts
+       (snapshot) 2 s, venv 7 s, X11 23 s, inputs 101 s;
+       ``maven-verify.sh`` 50 min 46 s, BUILD SUCCESS, every module, 10,590
+       tests, 0 failures, 0 errors (application 26:11, workflow 6:35,
+       tools 5:06, ui 4:08); artefacts, format evidence, the gates step
+       without PIT (coverage per module, the class audit, ArchUnit 1285
+       classes and 9 rules) about 11 s; integration tests (none, asserted),
+       strict docs 35 s, traceability (48 unit tests), SBOM, OSV (20
+       coordinates), the workflow check and flakiness all **PASSED** --
+       the first run in which every step of the job ran. **PIT pieces**
+       (each from 19:24:40/41): params-percolator success 4 min 8 s, domain
+       success 4 min 54 s, provenance success 8 min 6 s, process success
+       15 min 27 s, install success 16 min 49 s, params-comet success 17 min
+       23 s, results success 42 min 58 s; tools and workflow still running
+       at 20:21
 
 Rejections and rework
 =====================
