@@ -110,10 +110,11 @@ elapsed() { local t0="$1"; say "   ($(( $(date +%s) - t0 )) s)"; }
 sha_of()  { sha256sum -- "$1" | cut -d' ' -f1; }
 rel()     { printf '%s\n' "${1#"${ROOT}/"}"; }
 
-# fetch URL SHA256 -> prints the path of a cached copy holding exactly those bytes
+# fetch URL SHA256 -> prints the path of a cached copy holding exactly those bytes.
+# The cache name carries the digest: three pinned files are all "comet.linux.exe".
 fetch() {
     local url="$1" sha="$2" file
-    file="${CACHE}/$(basename -- "${url}")"
+    file="${CACHE}/${sha:0:16}__$(basename -- "${url}")"
     if [ -f "${file}" ] && [ "$(sha_of "${file}")" = "${sha}" ]; then
         printf '%s\n' "${file}"; return 0
     fi
