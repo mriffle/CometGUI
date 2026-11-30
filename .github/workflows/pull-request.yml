@@ -227,11 +227,14 @@ jobs:
     # modules only and grades them as a full build does (scripts/build.sh
     # --pit-piece): the same targets, mutators, threshold and threads rule.
     #
-    # TIMEOUTS.  Each piece's timeout-minutes is its own, set beside it.  For
-    # the one measuring run every piece has 360, GitHub's limit for a hosted
-    # job -- a new timeout, not a raised one.  The measured times then set
-    # each by the rule recorded in docs/developer/testing.rst.  The gate job's
-    # 90 minutes are not this job's and do not change.
+    # TIMEOUTS.  Each piece's timeout-minutes is its own, set beside it from
+    # the one measuring run (run 46494894019, 2026-11-30, every piece at 360,
+    # GitHub's limit for a hosted job) by the rule recorded in
+    # docs/developer/testing.rst: twice the piece's measured job time, from
+    # its job's started_at to its completed_at, in minutes, rounded up --
+    # ceil(2 x seconds / 60) -- at most 360.  New timeouts, not raised ones;
+    # the gate job's 90 minutes are not this job's and do not change.  A
+    # merge waits about as long as the slowest piece, cometgui-tools.
     name: PIT mutation gate -- ${{ matrix.modules }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.timeout }}
@@ -244,33 +247,33 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # cometgui-domain: not yet measured on a runner; 360 for the measuring run.
+          # cometgui-domain: measured 4:54 (run 46494894019, job 142117028162); ceil(2 x 294 s / 60) = 10.
           - modules: cometgui-domain
-            timeout: 360
-          # cometgui-provenance: not yet measured on a runner; 360 for the measuring run.
+            timeout: 10
+          # cometgui-provenance: measured 8:06 (run 46494894019, job 142117028125); ceil(2 x 486 s / 60) = 17.
           - modules: cometgui-provenance
-            timeout: 360
-          # cometgui-process: not yet measured on a runner; 360 for the measuring run.
+            timeout: 17
+          # cometgui-process: measured 15:27 (run 46494894019, job 142117028152); ceil(2 x 927 s / 60) = 31.
           - modules: cometgui-process
-            timeout: 360
-          # cometgui-tools: not yet measured on a runner; 360 for the measuring run.
+            timeout: 31
+          # cometgui-tools: measured 2:03:22 (run 46494894019, job 142117027883); ceil(2 x 7402 s / 60) = 247.
           - modules: cometgui-tools
-            timeout: 360
-          # cometgui-install: not yet measured on a runner; 360 for the measuring run.
+            timeout: 247
+          # cometgui-install: measured 16:49 (run 46494894019, job 142117028221); ceil(2 x 1009 s / 60) = 34.
           - modules: cometgui-install
-            timeout: 360
-          # cometgui-params-comet: not yet measured on a runner; 360 for the measuring run.
+            timeout: 34
+          # cometgui-params-comet: measured 17:23 (run 46494894019, job 142117027935); ceil(2 x 1043 s / 60) = 35.
           - modules: cometgui-params-comet
-            timeout: 360
-          # cometgui-params-percolator: not yet measured on a runner; 360 for the measuring run.
+            timeout: 35
+          # cometgui-params-percolator: measured 4:08 (run 46494894019, job 142117028020); ceil(2 x 248 s / 60) = 9.
           - modules: cometgui-params-percolator
-            timeout: 360
-          # cometgui-results: not yet measured on a runner; 360 for the measuring run.
+            timeout: 9
+          # cometgui-results: measured 42:58 (run 46494894019, job 142117028265); ceil(2 x 2578 s / 60) = 86.
           - modules: cometgui-results
-            timeout: 360
-          # cometgui-workflow: not yet measured on a runner; 360 for the measuring run.
+            timeout: 86
+          # cometgui-workflow: measured 1:25:38 (run 46494894019, job 142117028235); ceil(2 x 5138 s / 60) = 172.
           - modules: cometgui-workflow
-            timeout: 360
+            timeout: 172
 
     steps:
       # The gate job's provisioning, step for step (check-workflows.py requires

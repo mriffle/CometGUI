@@ -543,10 +543,71 @@ merge waits as little as is practical (Phase 16 unit 7d round 3).
 :Timeouts: each piece's own ``timeout-minutes``, beside it in the matrix. For
    the one measuring run every piece had 360, GitHub's limit for a hosted
    job -- new timeouts, not a raised one; the gate job's 90 did not move. The
-   rule, then: a piece's timeout is ceil(2 x its measured job time in
-   minutes), at most 360; a piece measured at over 180 minutes is not capped
-   but brought to tier 1. The measured times and the timeouts they set are
-   recorded below once the measuring run has been read.
+   rule: a piece's timeout is twice its measured job time (its job's
+   ``started_at`` to ``completed_at``), in minutes, rounded up --
+   ``ceil(2 x seconds / 60)`` -- at most 360; a piece measured at over 180
+   minutes is not capped but brought to tier 1. None was. Each timeout is
+   written beside its piece in the matrix with its measured time and job.
+
+**The measuring run**, 2026-11-30, `run 46494894019
+<https://github.com/mriffle/CometGUI/actions/runs/46494894019>`__
+(``phase16/pr-pipeline-6``: Phase 16 unit 7d round 3's commit ``eacb761`` and a
+push trigger), every job green on a 4-CPU hosted runner, PIT at 4 threads:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 15 20 15
+
+   * - Job
+     - Measured
+     - Job id
+     - Timeout (min)
+   * - Pull-request gate (everything but PIT; 10,590 tests, ``maven-verify.sh``
+       50 min 46 s)
+     - 54:45
+     - 142117027373
+     - 90 (unchanged)
+   * - PIT mutation gate -- cometgui-params-percolator
+     - 4:08
+     - 142117028020
+     - 9
+   * - PIT mutation gate -- cometgui-domain
+     - 4:54
+     - 142117028162
+     - 10
+   * - PIT mutation gate -- cometgui-provenance
+     - 8:06
+     - 142117028125
+     - 17
+   * - PIT mutation gate -- cometgui-process
+     - 15:27
+     - 142117028152
+     - 31
+   * - PIT mutation gate -- cometgui-install
+     - 16:49
+     - 142117028221
+     - 34
+   * - PIT mutation gate -- cometgui-params-comet
+     - 17:23
+     - 142117027935
+     - 35
+   * - PIT mutation gate -- cometgui-results
+     - 42:58
+     - 142117028265
+     - 86
+   * - PIT mutation gate -- cometgui-workflow
+     - 1:25:38
+     - 142117028235
+     - 172
+   * - PIT mutation gate -- cometgui-tools
+     - 2:03:22
+     - 142117027883
+     - 247
+
+Each piece printed its ``OK: PIT piece`` line; their ``PASS`` lines are the 47
+critical packages, none ``BELOW``. The pieces run in parallel, so **a merge
+waits about as long as the slowest piece: cometgui-tools, about two hours on a
+4-core runner**, against the gate job's 55 minutes.
 
 .. _dev-testing-pit-required:
 
@@ -555,7 +616,48 @@ Making the mutation gate required
 
 A check blocks a merge only when the repository's branch protection names
 it, and that is a repository setting: the owner's to make, not a workflow's.
-The exact check names are written here once a runner run has reported them.
+Nothing in this repository changes it. The steps, for the owner:
+
+#. On GitHub, open the repository, then **Settings**, then **Branches** (a
+   *branch protection rule*) or **Rules -> Rulesets** (a *ruleset*), and add
+   or edit the rule for the branch ``main``.
+#. Turn on **Require status checks to pass before merging** (in a ruleset:
+   **Require status checks to pass**).
+#. Add each of these ten checks, by exactly these names -- the names GitHub
+   gave the checks of the measuring run (its check-runs, app
+   ``github-actions``):
+
+   * ``Pull-request gate``
+   * ``PIT mutation gate -- cometgui-domain``
+   * ``PIT mutation gate -- cometgui-provenance``
+   * ``PIT mutation gate -- cometgui-process``
+   * ``PIT mutation gate -- cometgui-tools``
+   * ``PIT mutation gate -- cometgui-install``
+   * ``PIT mutation gate -- cometgui-params-comet``
+   * ``PIT mutation gate -- cometgui-params-percolator``
+   * ``PIT mutation gate -- cometgui-results``
+   * ``PIT mutation gate -- cometgui-workflow``
+
+#. Save.
+
+What to know:
+
+* **Require every piece's own check, and the gate job's.** There is
+  deliberately no summary job: a job skipped because a job it needs failed is
+  reported to branch protection as passing, so a summary as the only required
+  check could let a red piece through. A required check that never reports
+  blocks the merge, which is the safe direction.
+* **GitHub offers a check for selection only after it has run once on the
+  repository.** These ten ran in the measuring run (on a ``phase16/`` branch),
+  so they can be found by name; a check added later -- a new piece, or a
+  piece's ``modules`` changed -- must run once before it can be chosen, and
+  the required list must be changed with it. A piece renamed but not
+  re-required is no longer required.
+* **A merge queue** (``merge_group``): the workflow already runs on
+  ``merge_group``, so the same ten checks report for a queued merge. With a
+  queue, turn on **Require merge queue** for ``main`` in the same rule; the
+  queue then waits for the ten checks on the merge-group commit, about as long
+  as the slowest piece. Without a queue, nothing more is needed.
 
 Forbidden survivors: the audit
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
