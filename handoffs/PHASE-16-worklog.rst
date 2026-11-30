@@ -3816,6 +3816,14 @@ artefact mirror's other files, ``scratch/phase06``,
 ``25916b3``'s linked-scratch root (a named root, shown by the self-test);
 condition 5's runner green is the ``pr-pipeline-1`` run below.
 
+**After acceptance** the agent resumed, started a second ``--only
+pipeline`` run, and on my instruction killed it (no result) and ended. Its
+final ``REPORT.txt`` agrees with the entry above and adds: no third size
+pin of these files in any tracked file (searched in every spelling); the
+new self-test ``aLinkedScratchIsNormalizedForTheCheckoutItWasMadeIn`` red
+on the code before ``25916b3`` (9 run, 1 failed). No commit after
+``25916b3``.
+
 **Accepted 2026-11-30 at** ``25916b3``.
 
 The outage (2026-11-13)
