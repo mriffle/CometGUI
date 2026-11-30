@@ -24,7 +24,18 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-30 02:00, the tenth orchestrator: unit 7d IN
+   **True now -- 2026-11-30 05:00, the tenth orchestrator, STOPPED on a
+   question for tier 1.** Unit 7d stopped on its stop rule at ``5913560``
+   (not accepted): every input with a pinned source is provisioned on the
+   runner and ``cometgui-tools`` is green there (run 46349149312); the
+   reactor stops at ``cometgui-install`` on a stub library with no pinned
+   source and a test tied to this Debian 12 host's loader (the runner is
+   Ubuntu 26.04). Options and my recommendation in the work log,
+   *Blockers escalated*, the tenth orchestrator. Nothing running, nothing
+   uncommitted, no injection in place. **Next:** tier 1's answer; then 7d's
+   next round, or unit 8 meanwhile if tier 1 says so.
+
+   **Earlier -- 2026-11-30 02:00, the tenth orchestrator: unit 7d IN
    PROGRESS** (tier 1's ruling of 2026-11-30: the pull-request pipeline
    provisioned on a runner, before unit 8). One agent, from
    ``scratch/p16/orch/briefs/u7d.txt`` (P16-16); it pauses for each

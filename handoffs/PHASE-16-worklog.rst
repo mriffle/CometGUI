@@ -338,6 +338,23 @@ asserts this Debian 12 host's loader text (``GLIBCXX_3.4.30``, a
 ``GLIBC_2.38`` line), which the runner will not give. The next run will
 show what ``cometgui-install`` does on the runner.
 
+**Run 46349149312** (``phase16/pr-pipeline-4``, at ``5913560``): the
+provisioning green, ``cometgui-tools`` green on the runner, then
+``cometgui-install`` red on two tests -- the stub, and
+``HostCxxRuntimeTest``'s upper bound, which is this Debian 12 host's
+(``ubuntu-latest`` is now Ubuntu 26.04). **7d STOPPED on its stop rule**
+(2026-11-30 05:00), checked by me (*Unit 7d -- stopped*); the question is
+with tier 1 (*Blockers escalated*, the tenth orchestrator), with my
+recommendation (a Debian 12 container pinned by digest, stub.c committed)
+and whether unit 8 goes on meanwhile. **I stopped here, by my
+instructions**: nothing running, nothing uncommitted, no injection in
+place, ``/tmp/cometgui-*-probe-*`` empty; the agent has ended. Pushed by
+me: ``phase16/pr-pipeline-2``, ``-3``, ``-4`` (trigger commits only).
+**A successor's first job:** on tier 1's answer, 7d's next round by it --
+a fresh agent from ``_build/p16u7d/REPORT.txt`` and ``briefs/u7d.txt``,
+with the answer copied in -- or unit 8 from ``briefs/u8.txt`` if tier 1
+says 8 goes on while 7d waits.
+
 **The ninth orchestrator** was dispatched by tier 1 on 2026-11-29 at
 ``58e430a`` (the brief, *The owner's answer and tier 1's rulings --
 2026-11-29, for the ninth orchestrator*). What I found, checked myself:
@@ -1338,7 +1355,12 @@ Work units
        ``phase16/`` branch, every suite's outcome read from its log.
      - Gate 7; the brief, *Tier 1's rulings -- 2026-11-30, for the tenth
        orchestrator: unit 7d*
-     - in progress (tenth orchestrator)
+     - **Stopped 2026-11-30** on its stop rule at ``5913560`` (four
+       commits, read and checked; not accepted): the provisioning green on
+       the runner and ``cometgui-tools`` green there; ``cometgui-install``
+       red on a stub with no pinned source and a test tied to this host's
+       loader. With tier 1 (*Blockers escalated*, the tenth orchestrator).
+       See *Unit 7d -- ... stopped* below.
    * - 8
      - **The launcher and the release scripts.** The packaged launcher starts
        the JVM in a UTF-8 locale on every platform's launcher and with
@@ -3899,6 +3921,94 @@ on the code before ``25916b3`` (9 run, 1 failed). No commit after
 
 **Accepted 2026-11-30 at** ``25916b3``.
 
+Unit 7d -- the pull-request pipeline provisioned on a runner: stopped on its stop rule (2026-11-30)
+---------------------------------------------------------------------------------------------------
+
+One fresh agent, three rounds (P16-16), brief ``scratch/p16/orch/briefs/u7d.txt``
+(copy in ``_build/p16-orch/briefs/``); report ``_build/p16u7d/REPORT.txt``
+(sections 1-10). Commits ``ea9e1aa``, ``43ea35c``, ``81ccca0``, ``5913560``.
+Nothing rejected. **Not accepted: stopped** on tier 1's condition 4 (an
+input with no pinned source) with two tests tied to this host, for tier 1
+(*Blockers escalated*, the tenth orchestrator).
+
+**What landed.** One provisioner, ``scripts/fixtures/make-phase00-outputs.sh``
+(behind ``scripts/ci/phase00-outputs.sh``), now in three passes -- every pin
+resolved against its record first, every present file checked and every
+download and extraction checked in a cache or staging directory, then only
+what was absent placed, through ``.part`` and ``mv``. It adds: the whole
+artefact mirror (28 files, every artefact and companion of
+``manifests/tools.json`` by its pin); the Percolator 3.07.1 and 3.06.5
+binaries out of their zips (the manifest's ``memberSha256``); the 3.09
+``.deb`` payload, its binary held to a new pin ``1f067b5d...`` (taken from
+this host's extraction, recorded in ``percolator-artefacts.rst`` beside the
+``.deb``'s); ``scratch/percolator/3.09`` with the **committed launcher**
+``scripts/fixtures/run-percolator-3.09.sh`` (bytes unchanged,
+``fe1b018a...``; the four pins stand) and the rpm payload and Boost
+libraries; Comet 2024.01.0 (refused unless ``comet_parameter_schema.rst``
+records its digest); ``limelightSubmitImport.jar`` v8.3.1, by its upstream
+URL, size and SHA-256 as ``limelight_upload_spike.rst`` records them --
+**not** in ``manifests/tools.json`` (my reading, for tier 1), and not in
+``manifest_verify.py``, which could not hold it additively (its every
+repository is tied to a newest-release rule). The cache names carry the
+digest (``43ea35c``: three pinned files are all ``comet.linux.exe``). A new
+step ``scripts/ci/x11stack.sh`` -> ``scripts/fetch-x11stack.sh`` (factored
+out of ``javafx-headed-xvfb.sh``, which now calls it): the 139 packages of
+the committed closure manifest from ``deb.debian.org`` (Debian 12, main,
+amd64), each checked by SHA-256 before anything is extracted, no retry;
+named and versioned in ``pull-request.yml``'s own words; required by
+``check-workflows.py``. ``5913560``: ``PdvControllerRealPdvTest``'s timeout
+wrapper given ``--preserve-status`` -- the runner's ``timeout`` is uutils'
+(Ubuntu 26.04), which answers 124 for its own SIGTERM where GNU's passes
+PDV's 143; the expectation (143) and the cap are unchanged. Words in
+``test_fixtures.rst`` (*On a runner*), ``e2e_harness.rst``.
+
+**The agent's evidence, read by me from its logs.** Sandbox (``git archive``,
+no ``scratch/``, ``taskset -c 0-3``): x11 33 s, inputs 91 s; every file it
+made equal to this host's (``diff -r``, ``cmp``); ``cometgui-tools -am
+verify`` BUILD SUCCESS, 1194 tests; the 113 other classes reading the new
+inputs, 824 tests, one failure (the stub, below). Five reds, one byte of
+each pin kind (manifest, 3.09 binary, jar, an X11 package, the launcher):
+each rc 1, naming the input, nothing written. Round 2: the runner's red
+reproduced on the old test under uutils' ``timeout`` (3 run, 1 failed,
+124), green on ``5913560``. Gates: ``workflows,docs,traceability,proteome,
+quality,flakiness`` 6 PASS; ``limelight`` 130, ``pdv`` 107 (and 107 again
+after ``5913560``); ``hardening`` alone 35; ``pipeline`` 37 steps, 2160 s.
+
+**What I ran and saw myself** (load under 4 on 64 cores):
+
+* The diff: the workflow and ``check-workflows.py`` changes, ``x11stack.sh``,
+  the provisioner's ``fetch``, ``recorded``, ``present``, ``place`` and its
+  pin block, the test fix. No production Java, POM, golden, count, floor,
+  threshold or timeout changed. ``sha256sum`` of the committed launcher:
+  ``fe1b018a...``. ``--preserve-status`` cannot hide a hang: the shutdown
+  bounds (20-30 s) are far under the 300 s cap, so a PDV that does not end
+  still fails ``exited()``.
+* **My own red, a case the agent did not use**: a sandbox at ``5913560``
+  with one present file corrupted (``scratch/phase06/artefacts/v2024.01.0__comet.linux.exe``,
+  one byte): rc 1, "is present with SHA-256 3ac64f93..., not the pinned
+  2834f928...; it is not overwritten", nothing else written under
+  ``scratch/``. Sandbox removed.
+* **Three runner runs** (*Runner runs relied on*), read from the jobs' own
+  logs: 46345438261 (provisioning green; Maven Central 429);
+  46345784710 (provisioning green; ``cometgui-tools`` red on one test, the
+  uutils ``timeout``); **46349149312 at ``5913560``**: steps 1-7 green (x11
+  17 s, inputs 93 s), ``cometgui-tools`` **SUCCESS** 4:54 -- all 13 classes
+  red in run 46330660173 now green on the runner -- then
+  ``cometgui-install`` FAILURE after 44 s, 1090 tests, 2 failures:
+  ``RealBinaryProbeTest.theRealSymbolVersionFailure`` (the stub, absent)
+  and ``HostCxxRuntimeTest.whatIsReadIsInsideTheBracket`` ("refused naming
+  GLIBCXX_3.4.32 ... but this class read 3.4.35").
+* ``docs-build.sh`` and ``--only workflows,docs,traceability,proteome`` at
+  the tree's head: ``docs-build.sh`` rc 0; 4 PASS (workflows 23, docs 1, traceability 8, proteome 19), about 110 s (``_build/p16-orch/gates-7d.log``).
+* ``git status`` (only my work log); no Maven or Java process of mine; no
+  injection file; ``/tmp/cometgui-*-probe-*`` 0.
+
+**Owed at acceptance** (after tier 1's answer and the remaining rounds): my
+own ``--only pipeline``, ``hardening``, ``pdv`` and ``limelight`` after the
+last change, the one-byte red on a runner (P16-16), the full job green on a
+``phase16/`` branch with every suite's outcome, and the job's time against
+its 90 minutes.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -4411,3 +4521,70 @@ pull-request run** ``phase16/pr-pipeline-1`` (tier 1's ruling; run
    its bytes committed or the pin replaced; the X11 stack's provisioning
    step added to the job. Each is a change to the pipeline or a pin, so I
    have done none of it. Nothing raised, nothing unpinned fetched.
+
+Escalated by the tenth orchestrator, 2026-11-30: **unit 7d stopped on its
+stop rule** (tier 1's condition 4: an input no pinned source gives) at
+``5913560``. What landed is read and checked by me (*Unit 7d -- stopped*,
+below); the reactor now passes ``cometgui-tools`` on the runner and stops
+at ``cometgui-install`` on two tests that are tied to this host (run
+46349149312). Not a question for the owner unless tier 1 makes it one.
+
+#. **``RealBinaryProbeTest.theRealSymbolVersionFailure`` needs an input no
+   pinned source gives:** ``scratch/phase05/stublib/libboost_filesystem.so.1.83.0``,
+   a stub shared object built by hand from ``scratch/phase05/stublib/stub.c``
+   (29 bytes, ``void __cometgui_stub(void){}``, never committed; the
+   ``.so``'s digest is pinned nowhere). One class, one test
+   (``StagedBinaries.stubLibraryDirectory``). Even with the stub, its
+   expected loader text is this Debian 12 host's (``GLIBCXX_3.4.30``
+   available, a ``GLIBC_2.38`` line).
+#. **``HostCxxRuntimeTest.whatIsReadIsInsideTheBracket`` expects this host's
+   loader:** its upper bound, ``GLIBCXX_3.4.32``, is "the 3.09 payload is
+   refused naming it", true on Debian 12 only. ``ubuntu-latest`` is now
+   **Ubuntu 26.04** (the job log's runner image; glibc newer, GLIBCXX
+   3.4.35, uutils ``timeout``), where the 3.09 ``.deb`` payload loads.
+#. **The options as I see them:**
+
+   * **A -- run the pull-request job in a Debian 12 container pinned by
+     digest** (``container: debian:12@sha256:...``): the job then runs on
+     the specification's Linux baseline, the host every one of these tests
+     was written against, and nothing they expect changes. Whatever the
+     container needs (``curl``, ``gcc`` for the xkbcomp shim) is installed
+     by named, versioned packages. With **stub.c committed** (the project's
+     own 29 bytes, like the 3.09 launcher) and built in the provisioning
+     step, held to what the test needs (its soname, the one symbol, no
+     version node), not to a digest. Cost: one image pull, minutes of
+     ``apt``; it also stops the job's host from moving with the
+     ``ubuntu-latest`` label, which now means 26.04.
+   * **B -- make the two tests' expectations follow the host they run on**,
+     each still exact, derived from an independent reading of the host's
+     own loader and ``libstdc++``, each shown red on a planted defect; with
+     stub.c committed as in A. This changes what tests expect, so it is
+     tier 1's.
+   * **C -- record the two tests as tied to the baseline host** and not run
+     on a runner. That excludes tests from the pull-request job, which
+     tier 1's condition 4 forbids, so gate item 7 would be met only in
+     part. The owner's.
+
+   **My recommendation: A**, with stub.c committed, because it changes no
+   test and makes the runner the baseline host; B if a container is not
+   wanted.
+#. **The 90-minute question is still open.** On the 4-CPU runner the job
+   reaches ``maven-verify.sh`` after 2 min 10 s; the reactor then took 11 s,
+   41 s, 59 s, 1:05, 1:47 and 4:54 for parent to ``cometgui-tools``, 44 s
+   into ``cometgui-install`` (about 12 min 30 s in all). Installer, both
+   parameter modules, workflow, ui, app, architecture tests and the gates
+   stage (PIT at 4 threads on 4 CPUs) are unmeasured.
+#. **Found on the way, for tier 1 to know:** the agent's static survey of
+   the modules not yet reached found no other expectation tied to this
+   host, and two possible ties to watch: ``LimelightUploadUiTest``'s secret
+   sweep walks ``user.home``, which on a runner contains the checkout, its
+   ``target/`` and ``_build/m2repo``; and ``FileSizeLimitRunTest`` runs
+   ``/usr/bin/prlimit``. The X11 closure is fetched from
+   ``deb.debian.org``'s pool, which keeps only current versions; a Debian
+   point release that supersedes one of the 139 packages makes the step
+   refuse (correctly, by digest). ``snapshot.debian.org`` would serve the
+   same bytes indefinitely. Maven Central answered one run with "429 Too
+   Many Requests" (run 46345438261): the job fetches every dependency from
+   scratch on every run, by the workflow's own rule 2 (no caching action).
+#. **Whether unit 8 goes on while 7d waits.** It does not depend on the
+   answer. **My recommendation: yes**, as tier 1 ruled while 7c waited.
