@@ -289,8 +289,57 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-30, eleventh orchestrator)
-========================================================================================
+Current state -- a checkpoint kept true (last written 2026-11-30, twelfth orchestrator)
+=======================================================================================
+
+**The twelfth orchestrator** was dispatched by tier 1 on 2026-11-30 at
+``a3150b9`` (the brief, *The owner's answer -- 2026-11-30, for the twelfth
+orchestrator: PIT on GitHub*). What I found, checked myself: ``git status``
+clean on ``main`` at ``a3150b9``, equal to ``origin/main``; no Maven, Java,
+``build.sh`` or verify process; no ``INJECTION-IN-PROGRESS.txt`` under
+``_build/``; ``/tmp/cometgui-*-probe-*`` empty; load average 0.1 on 64
+cores; on ``origin`` the branches ``phase16/raw-trial-1``,
+``phase16/fixture-ci-1``, ``phase16/pr-pipeline-1`` to ``-5`` and
+``phase16/pr-pipeline-red-1``.
+
+**The owner's answer for me** (2026-11-30): PIT becomes its own check a
+change must pass before it merges -- its own job or jobs on
+``pull_request`` and ``merge_group``, in the same pinned container as the
+same user, split into parallel pieces that each grade exactly as today
+and together cover the whole target list (``check-workflows.py`` refusing
+a split that drops or doubles a package, shown red); each piece's timeout
+new, from one measured run by a recorded rule, within six hours; a
+planted surviving-mutant defect red on a runner, then the full set green;
+the owner's steps to mark the check required written in
+``docs/developer/`` (no repository setting changed by us); the
+pull-request job keeps everything else within its 90 minutes, not
+raised. Tier 1's own ruling: the font stack from ``snapshot.debian.org``
+at the same timestamp, pinned. Unit 8 goes ahead while 7d waits on
+runners, one unit agent in the tree.
+
+**P16-18 -- unit 7d round 3, and unit 8 beside its runner waits**
+(recorded before dispatch). One fresh agent from
+``scratch/p16/orch/briefs/u7d-3.txt`` (copy in ``_build/p16-orch/briefs/``;
+the owner's section and the build-economy section copied in verbatim,
+checked by program), rounds as P16-16 and P16-17: the measuring run on
+``phase16/pr-pipeline-6`` (each piece at ``timeout-minutes: 360``, a new
+timeout, GitHub's limit), then the final timeouts green on
+``phase16/pr-pipeline-7`` and the planted red on
+``phase16/pr-pipeline-red-2``. My readings for it, **for tier 1 to read**:
+start from one piece per PIT module (nine modules switch the gate on);
+the timeout rule I proposed is ``ceil(2 x measured job minutes)``, capped
+at 360, and a piece measured over 180 minutes is a stop, not a cap; every
+whole-reactor grading check (``MISSING``/``VACUOUS``/``UNEXPECTED``,
+``OFF``, ``EMPTY``) must still be made by some job, named; a local
+``scripts/build.sh`` still runs and grades the whole PIT as today; the
+known trap that GitHub reports a **skipped** job as passing to branch
+protection, so a summary job is not the only required check unless shown
+red on a runner when a piece is red -- the simplest honest answer is to
+require every piece's own check, names taken from the run's check-runs.
+Splitting the gates stage changes ``build.sh``'s gates stage, so
+``--only tests`` is relevant (the agent asks me first). **Unit 8 runs
+only while the 7d agent is paused at a clean point** and a runner run is
+in flight, as P16-17.
 
 **The eleventh orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``39bea51`` (the brief, *Tier 1's rulings -- 2026-11-30, for the eleventh

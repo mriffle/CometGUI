@@ -24,7 +24,21 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-30 06:50, the eleventh orchestrator, STOPPED on a
+   **True now -- 2026-11-30 18:05, the twelfth orchestrator: unit 7d round
+   3 IN PROGRESS** (the owner's answer of 2026-11-30: PIT as its own
+   required merge-gate check, split into parallel pieces; the gate job
+   keeps the rest within 90 minutes; the font stack from
+   ``snapshot.debian.org``). One agent from
+   ``scratch/p16/orch/briefs/u7d-3.txt`` (P16-18); it pauses for each
+   runner run, which I push (``phase16/pr-pipeline-6`` onward, the red
+   ``phase16/pr-pipeline-red-2``). Units 1 to 7c accepted; 7d **not
+   accepted**. If this session ends: read the work log's *Current state*,
+   ``_build/p16u7d3/REPORT.txt`` and ``report-draft.txt``, check every
+   ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, and finish 7d with one
+   fresh agent; unit 8 from ``scratch/p16/orch/briefs/u8.txt`` may run
+   while a 7d runner run is in flight.
+
+   **Earlier -- 2026-11-30 06:50, the eleventh orchestrator, STOPPED on a
    question for tier 1.** Unit 7d round 2 (``f803484``, ``7b90daf``,
    ``e2fd73e``; not accepted): the pull-request job runs in the Debian 12
    container on a runner, provisioning and the whole reactor green there
