@@ -424,7 +424,8 @@ a specification for a later platform twin rather than a known defect.
        is proved only because the module forks its tests with a UTF-8 locale;
        the system property ``sun.jnu.encoding`` cannot be used for it, because
        the JVM resolves the value from the environment before system properties
-       apply.
+       apply. Since Phase 16 unit 8 the packaged application's Linux launcher
+       starts the JVM in a UTF-8 locale (:ref:`dev-e2e-launcher-locale`).
 
    * - Long paths
      - That a run directory nested as deeply as a real run nests still works.
