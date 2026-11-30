@@ -24,13 +24,16 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-30 01:30, the ninth orchestrator, running.**
-   **Unit 7 is accepted** (7c round 2 at ``25916b3``: the 14 pins
-   normalised, Phase 00's outputs made in the pull-request job). Next: the
-   ``phase16/pr-pipeline-1`` run (pushed by me, read for tier 1) and unit 8
-   (``scratch/p16/orch/briefs/u8.txt``). If this session has ended: the
-   work log's *Current state* and *Runner runs relied on*, then ``git
-   log``, ``_build/p16u8/`` and any ``INJECTION-IN-PROGRESS.txt``.
+   **True now -- 2026-11-30 01:15, the ninth orchestrator, STOPPED at a
+   unit boundary** (its context long). **Unit 7 is accepted** (7c round 2
+   at ``25916b3``). The ``phase16/pr-pipeline-1`` run (46330660173) is read
+   and with tier 1 (work log, *Blockers escalated*, the ninth
+   orchestrator, second list): the Phase 00 step green on the runner in
+   84 s; the reactor stops at ``cometgui-tools`` on other missing
+   gitignored inputs, so the 90-minute question is unanswered. Nothing
+   running, nothing uncommitted, no injection in place. **Next: unit 8**
+   from ``scratch/p16/orch/briefs/u8.txt``, then 9 to 16. Read the work
+   log's *Current state*.
 
    **Earlier -- 2026-11-29 14:30, the ninth orchestrator, STOPPED on a
    question for tier 1.** ``D-016`` decided by the owner, option C for this

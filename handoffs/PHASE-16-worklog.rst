@@ -359,6 +359,24 @@ accepted.** **Next:** push ``phase16/pr-pipeline-1`` (trigger commit only,
 P16-1) and read it for tier 1; meanwhile unit 8 from
 ``scratch/p16/orch/briefs/u8.txt``.
 
+**The pull-request run read** (run 46330660173; *Runner runs relied on*;
+*Blockers escalated*, the ninth orchestrator, second list): the Phase 00
+step green on the runner in 84 s, and the 14 normalised pins hold there
+(12 of the 17 ``cometgui-tools`` classes of the 34 green; the other five
+for other inputs); the reactor stops at ``cometgui-tools`` on 13 classes
+that lack other gitignored inputs, so workflow, ui, app, the gates and PIT
+never ran and the 90-minute question is unanswered. **STOPPED at a unit
+boundary** (2026-11-30 01:10), my own context long after units 7c and 7c
+round 2 and this run: nothing of mine running, nothing uncommitted, no
+injection in place, ``/tmp/cometgui-*-probe-*`` empty, the push worktree
+removed (the branch stays on ``origin``). The 7c round 2 agent is idle
+and could not be stopped from here; it holds nothing in the tree. **A
+successor's first job:** tier 1's answer on the run's findings if it
+bears on unit 8; else **unit 8** from ``scratch/p16/orch/briefs/u8.txt``
+(drafted 2026-11-29, the build-economy section verbatim, the placements
+of *Placements for units 8 to 16*; read it against unit 8's row first),
+then 9 to 16.
+
 **The eighth orchestrator** was dispatched by tier 1 on 2026-11-29 at
 ``3b8a994``. What I found, checked myself: ``git status`` clean on
 ``main`` at ``3b8a994``; no Maven, Java, ``build.sh`` or verify process;
@@ -3857,7 +3875,14 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        orchestrator 2026-11-30 00:44 UTC (tier 1's ruling, the brief's
        section *... unit 7c*: once, after 7c round 2)
      - https://github.com/mriffle/CometGUI/actions/runs/46330660173 --
-       ``pull-request``; in progress at 00:45 UTC.
+       ``pull-request``, job ``141559469807`` "Pull-request gate",
+       **failure**, 00:44:06-00:52:04 UTC (8 min; the 90-minute timeout not
+       reached). Steps 1-6 success, among them *Phase 00's outputs* in 84 s
+       (00:44:32-00:45:56). Step 7 ``maven-verify.sh`` failure: domain,
+       provenance, process, results green (1239, 709, 286, 1312 tests);
+       tools red (1159 run, 30 failures, 8 errors, 1 skipped) and every
+       later module SKIPPED by the reactor; steps 8-17 skipped. Log saved
+       at ``_build/p16-orch/prp1/job-141559469807.log``.
 
 Rejections and rework
 =====================
@@ -4226,3 +4251,56 @@ item 1**, by my instructions (a question for tier 1 stops me).
 #. **For tier 1 to know:** the optional 7c confirmation run was not pushed
    (its trigger commit would carry spike scripts, beyond P16-1); the stop
    does not depend on it.
+
+Escalated by the ninth orchestrator, 2026-11-30 (second list): **the
+pull-request run** ``phase16/pr-pipeline-1`` (tier 1's ruling; run
+46330660173, trigger commit ``273a25d`` only). Not blocking unit 8.
+
+#. **Every suite's outcome.** ``maven-verify.sh``: domain 1239, provenance
+   709, process 286, results 1312 tests, all green; **cometgui-tools red**
+   (1159 run, 30 failures, 8 errors); the reactor then SKIPPED installer,
+   params (both), workflow, ui, app and architecture tests, and the job
+   skipped artefacts, format evidence, ``test-gates.sh`` (coverage, ArchUnit,
+   PIT), integration tests, docs, traceability, SBOM, OSV, workflows and
+   flakiness. So only five of thirteen modules and none of the gates were
+   measured.
+#. **The time.** 8 min to the failure on a 4-CPU hosted runner; the
+   90-minute question is **unanswered**, because the run stopped early.
+   Measuring it needs either the missing inputs provided or the reactor run
+   past a failing module (``--fail-at-end``) -- both change the pipeline,
+   which is not mine.
+#. **What 7c fixed holds on the runner.** The Phase 00 step: green, 84 s.
+   Of the 17 ``cometgui-tools`` classes among the 34, 12 green on the
+   normalised pins (``LimelightXmlJudgeTest`` 16, ``LimelightUploadClientTest``
+   21, ``K562FidelityTest`` 17, ``PepXmlSetTest`` 13 ... no failures); the
+   other 5 fail for inputs below (the importer jar; the X11 stack for
+   PDV's display).
+#. **Every gitignored input it lacked** (from ``cometgui-tools`` alone; the
+   later modules never ran, so the list is a floor):
+
+   * the artefact mirror ``scratch/phase05/artefacts``:
+     ``v2026.02.2__comet.linux.exe``, ``v2026.03.0__comet.linux.exe``,
+     ``rel-3-07-01__percolator-noxml-ubuntu-portable.zip``,
+     ``rel-3-06-05__percolator-noxml-linux-portable.zip`` (each in the
+     manifest, so fetchable by pin -- not done, not mine);
+   * ``scratch/phase05/extract/deb-3.09/usr/bin/percolator`` (the 3.09
+     payload extracted);
+   * ``scratch/percolator/3.09/run-percolator-3.09.sh`` -- the hand-made
+     wrapper whose SHA-256 is pinned though it is in no repository file;
+   * ``scratch/limelight-upload-spike/artefacts/v8.3.1__limelightSubmitImport.jar``;
+   * ``tools/x11-bookworm-20260829`` (the project-local Xvfb the PDV display
+     tests need), which the pull-request job does not provision.
+
+   Classes red for them: ``CometAdapterRealBinaryTest``,
+   ``CometIndexRealBinaryTest``, ``CometRealBinaryTest``,
+   ``PepXmlSearchHitReaderRealBinaryTest``, ``FakeLimelightServerTest``,
+   ``PdvControllerRealPdvTest``, ``PdvFiguresRealTest``,
+   ``PdvMzTabRealPdvTest``, ``RealCometFidelityTest``,
+   ``RealPdvFidelityTest``, ``LocalPercolatorRegistrationTest``,
+   ``PercolatorCommandRealBinaryTest``, ``PercolatorRealBinaryTest`` (13).
+#. **What I see, for tier 1:** gate item 7 needs every input above (and
+   whatever the later modules read) provided on the runner from pinned
+   sources, or each class's dependence on it recorded; the wrapper needs
+   its bytes committed or the pin replaced; the X11 stack's provisioning
+   step added to the job. Each is a change to the pipeline or a pin, so I
+   have done none of it. Nothing raised, nothing unpinned fetched.
