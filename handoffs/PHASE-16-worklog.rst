@@ -344,6 +344,31 @@ agent resumes only when unit 8's agent has reported and ended. My own
 acceptance ``--only`` runs are made on a quiet tree with no unit agent
 working.
 
+**7d round 2 dispatched** (2026-11-30 04:28) and paused for its runner run
+at ``e2fd73e`` (05:07). Pushed by me at 05:08 (*Runner runs relied on*):
+``phase16/pr-pipeline-5`` (the trigger only) and ``phase16/pr-pipeline-red-1``
+(the trigger and one byte of ``gcc-12``'s pin). **The red run** is red as
+planted, at the packages step, nothing installed. **The container run**:
+every provisioning step green, the whole reactor **green in the container**
+(10,590 tests, 0 failures; ``HostCxxRuntimeTest``, ``RealBinaryProbeTest``,
+``FileSizeLimitRunTest`` and ``LimelightUploadUiTest`` among them), then
+**cancelled at the 90-minute timeout inside PIT** (45 min 7 s to PIT, PIT
+unfinished after 44 min 53 s). **7d STOPPED** (2026-11-30 06:50) on the
+ruling's stop rule -- the job does not fit -- checked by me (*Unit 7d,
+round 2*); my own acceptance runs are done (``--only pipeline``, ``pdv``,
+``limelight``, ``hardening``, the small gates, ``docs-build.sh``, my
+injection, the runner red). **The question is with tier 1** (*Blockers
+escalated*, the eleventh orchestrator): what the pull-request job runs is
+the owner's -- options A (PIT to the nightly; my recommendation), B, C --
+and whether unit 8 goes on meanwhile (my recommendation: yes). **I
+stopped here, by my instructions**: nothing running, nothing uncommitted,
+no injection in place, ``/tmp/cometgui-*-probe-*`` empty; the 7d agent is
+idle and holds nothing in the tree. **A successor's first job:** on tier
+1's answer, 7d's next round by it (a fresh agent from
+``_build/p16u7d2/REPORT.txt``, ``briefs/u7d-2.txt`` and the answer), whose
+acceptance needs one full green job; or unit 8 from ``briefs/u8.txt``
+(update its "Depends on" line first) if tier 1 says 8 goes on.
+
 **The tenth orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``1a10764`` (the brief, *Tier 1's rulings -- 2026-11-30, for the tenth
 orchestrator: unit 7d*). What I found, checked myself: ``git status`` clean
@@ -1412,7 +1437,12 @@ Work units
        the runner and ``cometgui-tools`` green there; ``cometgui-install``
        red on a stub with no pinned source and a test tied to this host's
        loader. With tier 1 (*Blockers escalated*, the tenth orchestrator).
-       See *Unit 7d -- ... stopped* below.
+       See *Unit 7d -- ... stopped* below. **Round 2** (tier 1's option A,
+       P16-17): the job in a Debian 12 container, ``f803484``, ``7b90daf``,
+       ``e2fd73e``; on the runner the whole reactor green in the container
+       and the one-byte red seen; **stopped 2026-11-30 on condition 5**:
+       the job does not fit in 90 minutes, PIT alone does not (*Unit 7d,
+       round 2* below; *Blockers escalated*, the eleventh orchestrator).
    * - 8
      - **The launcher and the release scripts.** The packaged launcher starts
        the JVM in a UTF-8 locale on every platform's launcher and with
@@ -4061,6 +4091,93 @@ last change, the one-byte red on a runner (P16-16), the full job green on a
 ``phase16/`` branch with every suite's outcome, and the job's time against
 its 90 minutes.
 
+Unit 7d, round 2 -- the job in a Debian 12 container: stopped, the job does not fit in 90 minutes (2026-11-30)
+--------------------------------------------------------------------------------------------------------------
+
+One fresh agent (P16-17), brief ``scratch/p16/orch/briefs/u7d-2.txt`` (copy
+in ``_build/p16-orch/briefs/``); report ``_build/p16u7d2/REPORT.txt``.
+Commits ``f803484``, ``7b90daf``, ``e2fd73e``. Nothing rejected. **Not
+accepted: stopped** on tier 1's condition 5 of the round-1 ruling, which
+round 2's condition 6 keeps: the job does not fit in its 90 minutes. The
+container works; PIT does not fit (*Blockers escalated*, the eleventh
+orchestrator).
+
+**What landed.** The whole pull-request job runs in
+``docker.io/library/debian@sha256:bcaa875e...a82e`` (the linux/amd64
+manifest of ``bookworm`` = 12.15 on 2026-11-30, built 2026-11-23, glibc
+2.36-9+deb12u14, libstdc++6 12.2.0-14+deb12u1 -- this host's versions),
+written once, in ``pull-request.yml``. Step order: a checkout without
+``.git`` (the image has no git); ``scripts/ci/container-packages.sh`` as
+root -- 93 packages (gcc, git, curl and certificates, python3-venv, procps
+and their closure, found from the image's own package list against this
+host's), each by name, exact version and SHA-256 from
+``scripts/ci/debian-12-container.tsv``, from ``snapshot.debian.org`` at
+``20261029T200000Z``, apt's signature and hash checks on, every ``.deb``
+held to its row before anything is installed and the installed set
+required to be exactly the image's plus the 93; a second checkout, now a
+git repository; ``scripts/ci/container-user.sh`` as root -- user
+``cometgui`` with the runner account's uid, given the checkout, proved
+unable to read a mode-000 file of its own; every later step through the
+job's default shell ``runuser -u cometgui -- bash ...``. The 139 X11
+packages from the same snapshot, the same pins (``fetch-x11stack.sh``).
+``stub.c`` committed as ``scripts/fixtures/libboost-filesystem-stub.c``,
+bytes unchanged (``d8ee0333...``); the provisioner builds the stub with
+``gcc -shared -fPIC`` (found by reproduction; no record of the original
+commands exists) and holds it to this host's ``a5ca5f96...``, the build
+being reproducible. ``check-workflows.py``: the image by a 64-hex digest,
+the default shell, ``shell: bash`` only on the two root steps, the step
+order, both new scripts required; six new self-test cases, the
+``workflows`` floor 23 to 29. Words in ``test_fixtures.rst``,
+``e2e_harness.rst``, ``testing.rst``. No production Java, POM, test,
+golden, count, floor (but the raised ``workflows`` floor), threshold or
+timeout changed.
+
+**What I ran and saw myself:**
+
+* The diff: the workflow, both root scripts, the package list's head and
+  reader, ``fetch-x11stack.sh``, the provisioner's stub block,
+  ``check-workflows.py``'s image check, the floor. ``sha256sum``: both
+  ``stub.c`` copies ``d8ee0333...``; the ``.so`` ``a5ca5f96...``; my own
+  build of the committed source with this host's gcc gives the same.
+* **My injection** (a sandbox ``git archive`` of ``a7f4e60``, recorded in
+  ``_build/p16-orch/INJECTION-IN-PROGRESS.txt``): ``check-workflows.py``'s
+  image check disabled (``elif False and not PR_IMAGE_RE...``; the old
+  line gone). ``check-workflows.sh --self-test``: rc 4, 30 ok and one
+  ``FAIL PR container image by a tag alone exit 0 (expected 1)``.
+  Restored, ``sha256sum -c`` OK: rc 0, 31 ok, "29 damaged copies
+  rejected, the undamaged one accepted". Sandbox and record removed.
+* **The runner red on a one-byte wrong pin** (P16-16), run 46357608779:
+  red at the packages step as root in the container on ``gcc-12``'s pin,
+  nothing installed (*Runner runs relied on*).
+* **The container run**, 46357607355, read from the job's own log:
+  provisioning green; the reactor **BUILD SUCCESS** in the container --
+  parent 12 s, domain 32 s (1239 tests), provenance 48 s (709), process
+  1:00 (286), results 1:32 (1312), tools 3:55 (1194), install 1:04 (1090),
+  params-comet 1:09 (2123), params-percolator 10 s (68), workflow 5:08
+  (1079), ui 3:09 (849), app 22:52 (601, 91 skipped: the opt-in end-to-end,
+  upstream and sandbox classes), architecture 15 s (40); 0 failures, 0
+  errors. The two Debian-12-bound tests green there:
+  ``HostCxxRuntimeTest`` 16 of 16, ``RealBinaryProbeTest`` 11 of 11.
+  **The two watched risks**: ``FileSizeLimitRunTest`` 2 of 2;
+  ``LimelightUploadUiTest`` 4 of 4 in 53 s, its walk of ``/home/cometgui``
+  193 directories and 47 files, none newer than the cut-off.
+  ``PdvControllerRealPdvTest`` 3 of 3 (the container's ``timeout`` is
+  GNU's; the round-1 fix, ``--preserve-status``, is accepted by me: it
+  keeps PDV's own status under either ``timeout`` and cannot hide a hang,
+  the cap being unchanged). Then PIT unfinished at the timeout.
+* At ``a7f4e60`` (``e2fd73e``'s code): ``--only pipeline,pdv,limelight``
+  side by side, 3 PASS (37 steps, 107 and 130 controls), 2181 s wall;
+  ``--only hardening`` alone on a quiet tree, PASS, 35 controls, 598 s;
+  ``docs-build.sh`` rc 0; ``--only workflows,docs,traceability,proteome,
+  flakiness,quality``, 6 PASS (29, 1, 8, 19, 44, 42), 172 s.
+* ``git status`` clean but my work log; no Maven or Java process of mine;
+  no injection file; ``/tmp/cometgui-*-probe-*`` 0.
+
+**Owed at acceptance**, after tier 1's answer: one full green job with its
+time against 90 minutes, and my own ``--only`` runs again for whatever the
+next change touches. The one-byte runner red and the ``--only pipeline``,
+``hardening``, ``pdv`` and ``limelight`` runs at ``e2fd73e`` are done.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -4173,7 +4290,18 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        2026-11-30 05:08 UTC. Purpose: the first run in the container --
        every suite's outcome and the job's time against 90 minutes
      - https://github.com/mriffle/CometGUI/actions/runs/46357607355 --
-       in progress
+       job ``141645253277``, **cancelled at the 90-minute timeout**,
+       05:08:36-06:38:42 UTC, inside PIT. Steps 1-14 green: the image
+       pulled by digest; packages 32 s (93 installed, each held to its
+       pin); build user ``cometgui`` uid 1001, a mode-000 file refused to
+       it; toolchain 11 s, fonts 2 s, venv 7 s, X11 40 s, inputs 83 s;
+       ``maven-verify.sh`` **BUILD SUCCESS** in 41 min 53 s, every module,
+       10,590 tests, 0 failures, 0 errors, 96 skipped (the opt-in
+       classes); artefacts 6 s, format evidence 1 s. Step 15
+       ``test-gates.sh``: coverage, the class audit and ArchUnit green in
+       about 1 s, then PIT at 4 threads from 05:53:43, unfinished when
+       cancelled (44 min 53 s). Steps 16-22 not reached. Log
+       ``_build/p16-orch/prp5/``.
    * - ``phase16/pr-pipeline-red-1``
      - ``e2fd73e`` plus trigger commit ``2bf8a2a`` (the push trigger naming
        this branch) plus planted defect ``95987e7`` (P16-16): one byte of
@@ -4182,8 +4310,13 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        red on a one-byte wrong pin, on the root path in the container the
        agent could not run here
      - https://github.com/mriffle/CometGUI/actions/runs/46357608779 --
-       in progress; must be red at the packages step, before anything is
-       installed
+       job ``141645257481``, **failure** as planted, 05:08:37-05:09:08 UTC:
+       the image pulled by digest, then step 4 (packages, as root) exit 1,
+       "REFUSED: gcc-12 12.2.0-14+deb12u1 (gcc-12_12.2.0-14+deb12u1_amd64.deb)
+       has SHA-256 ...360e49d; the list pins ...360e490" -- after apt's
+       download-only pass (signed index checked), **before anything was
+       installed** (no "Unpacking" or "Setting up" line); every later step
+       skipped. Log ``_build/p16-orch/prr1/``.
 
 Rejections and rework
 =====================
@@ -4672,3 +4805,68 @@ at ``cometgui-install`` on two tests that are tied to this host (run
    scratch on every run, by the workflow's own rule 2 (no caching action).
 #. **Whether unit 8 goes on while 7d waits.** It does not depend on the
    answer. **My recommendation: yes**, as tier 1 ruled while 7c waited.
+
+Escalated by the eleventh orchestrator, 2026-11-30: **unit 7d round 2
+stopped: the pull-request job does not fit in 90 minutes.** Not the
+container: in it the whole reactor is green on the runner, the two
+Debian-12-bound tests and both watched risks included, and the one-byte
+red is seen (*Unit 7d, round 2*). The question is what the job runs,
+which tier 1's ruling makes the owner's.
+
+#. **Each step's time** (run 46357607355, 4-CPU hosted runner, in the
+   container): job set-up and the image pull 6 s; first checkout 2 s;
+   packages 32 s; second checkout 3 s; build user under 1 s; toolchain
+   11 s; font stack 2 s; venv 7 s; X11 40 s; Phase 00's outputs and the
+   other inputs 83 s -- **3 min 6 s** to the reactor; ``maven-verify.sh``
+   **41 min 53 s** (application 22:52, workflow 5:08, tools 3:55, ui
+   3:09, results 1:32, the other eight 5:10 together); artefacts 6 s;
+   format evidence 1 s; ``test-gates.sh``'s coverage gate, class audit and
+   ArchUnit about 1 s -- **45 min 7 s** to PIT. **PIT** (4 threads, the
+   build's rule at 4 cores) ran 44 min 53 s and had not finished when the
+   job was cancelled. Never reached: integration tests (a census of
+   integration-test sources, seconds), the strict documentation build,
+   traceability, SBOM, OSV, the workflow check, flakiness -- each seconds
+   to a few minutes on this host, unmeasured on a runner.
+#. **PIT alone does not fit.** On this 64-core host at 16 threads the
+   build's PIT took **1 h 36 min** (``_build/pitest.log``, the build of
+   2026-11-07: results 39:37, tools 25:35, workflow 18:41, process 5:56,
+   install 2:16, provenance 1:49, params-comet 1:36, domain 0:23). At 4
+   threads on 4 CPUs it will take longer still; that figure is not
+   measured, and measuring it needs a run of its own (GitHub's limit for
+   one hosted job is 6 hours).
+#. **What could move to the nightly jobs: the PIT mutation gate**, and
+   nothing else needs to. Without it the job is about 45 minutes plus the
+   seven unreached steps -- an estimate of 50 to 55 minutes, to be shown
+   by one run. The specification's pull-request list names "PIT mutation
+   tests for critical packages", and ``check-workflows.py`` requires a
+   pull-request step for every clause of that list, so moving it changes
+   the specification (tier 1's) and that check.
+#. **The options as I see them, for tier 1 to put to the owner:**
+
+   * **A -- PIT moves to the nightly pipeline**; the pull-request job
+     keeps everything else, the coverage gate and ArchUnit included. One
+     run then shows the job's time; one more measures PIT at 4 threads in
+     the nightly, split by module if one job cannot hold it in 6 hours.
+     Mutation testing still guards ``main`` every night, and tier 1's
+     exit-gate build runs it in full.
+   * **B -- PIT stays in the pull-request pipeline as parallel jobs, one
+     per module**, each with its own timeout. A pull request then waits
+     for the slowest module's PIT on 4 cores -- results, 40 minutes at 16
+     threads here, so likely hours there. The 90 minutes would be raised
+     for those jobs, which is the owner's.
+   * **C -- the pull-request job runs PIT over the classes the pull request
+     changes only** (``dev-verify.sh --mutation``'s mechanism), the full
+     PIT nightly. This changes what the gate measures (a change that
+     touches no target class meets no mutation gate), so it needs the
+     owner and the specification too.
+
+   **My recommendation: A**, because it keeps every gate and every
+   threshold as it is, moves the one step that cannot fit, and leaves the
+   pull-request job inside its 90 minutes on a 4-core runner.
+#. **For tier 1 to know:** the font stack is fetched from
+   ``deb.debian.org`` and can vanish as the X11 packages could have; the
+   ruling did not name it and it is unchanged (recorded in
+   ``test_fixtures.rst``). The digest pinned is the linux/amd64 manifest,
+   not the multi-arch index, so it is exactly what the amd64 runner pulls.
+#. **Whether unit 8 goes on while this waits.** It does not depend on the
+   answer, and its own runner work is unit 9's. **My recommendation: yes.**

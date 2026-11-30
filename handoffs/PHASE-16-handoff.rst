@@ -24,7 +24,19 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-30, the eleventh orchestrator: unit 7d round 2 IN
+   **True now -- 2026-11-30 06:50, the eleventh orchestrator, STOPPED on a
+   question for tier 1.** Unit 7d round 2 (``f803484``, ``7b90daf``,
+   ``e2fd73e``; not accepted): the pull-request job runs in the Debian 12
+   container on a runner, provisioning and the whole reactor green there
+   (run 46357607355), and the one-byte wrong pin is red there (run
+   46357608779); but the job was **cancelled at its 90-minute timeout
+   inside PIT**, which alone takes longer. What the job runs is the
+   owner's: options and my recommendation (A, PIT to the nightly) in the
+   work log, *Blockers escalated*, the eleventh orchestrator. Nothing
+   running, nothing uncommitted, no injection in place. **Next:** tier 1's
+   answer; then 7d's next round, or unit 8 meanwhile if tier 1 says so.
+
+   **Earlier -- 2026-11-30, the eleventh orchestrator: unit 7d round 2 IN
    PROGRESS** (tier 1's ruling, option A: the pull-request job in a Debian
    12 container pinned by digest; ``stub.c`` committed; the X11 packages
    from ``snapshot.debian.org``). One agent from
