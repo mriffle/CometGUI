@@ -974,6 +974,12 @@ the project-local Xvfb closure, which no CI step provisions; both no-XML
 scenarios register a Percolator 3.09 binary staged by hand under
 ``scratch/percolator/3.09``; and Tier B needs the packaged archive
 (:ref:`dev-e2e-ci`).
+*Since Phase 16 unit 7d* the pull-request job provisions the first two --
+the Xvfb closure (``scripts/ci/x11stack.sh``, Debian 12's 139 pinned
+packages) and ``scratch/percolator/3.09`` with its committed launcher
+(``scripts/ci/phase00-outputs.sh``) -- for the Maven suites' display and
+3.09 tests. The nightly GUI job is not wired to them, and Tier B's packaged
+archive is still not made on a runner, so the stub stands.
 
 .. _dev-test-fixtures-moved:
 
@@ -2330,6 +2336,40 @@ not in the repository. The helpers that read the mirror, the large fixture
 and the wrapper fail rather than skip when the file is missing (the others
 were not examined). Which of these a runner can make, and how many classes
 read them, has not been measured.
+*Provisioned 2026-11-30 (Phase 16 unit 7d),* after the pull-request run
+46330660173 stopped at ``cometgui-tools`` for want of them. Two steps of the
+pull-request job now make every one of them that has a pinned source, each
+only if absent, each by SHA-256 before use, a mismatch refused before
+anything is written:
+
+* ``scripts/ci/phase00-outputs.sh`` (``make-phase00-outputs.sh``): the
+  **artefact mirror** -- every artefact and companion ``manifests/tools.json``
+  records, 28 files, by the manifest's digests (the tests derive a file's name
+  from its row, so the whole manifest is the input, not a chosen few); the
+  **Percolator payloads** under ``scratch/phase05/extract``: 3.07.1's and
+  3.06.5's portable binaries taken out of their zips and held to the
+  manifest's ``memberSha256``, and 3.09's ``.deb`` extracted by
+  ``scripts/feasibility/extract_deb.py``, the command that made this host's
+  copy (the two trees are identical), its ``usr/bin/percolator`` held to the
+  pin recorded beside the ``.deb``'s in
+  :doc:`../feasibility/percolator-artefacts`; **Percolator 3.09** under
+  ``scratch/percolator/3.09`` with the committed launcher
+  ``scripts/fixtures/run-percolator-3.09.sh`` (bytes unchanged); **Comet
+  2024.01.0** under ``scratch/phase06/artefacts`` (the digest recorded in
+  :doc:`comet_parameter_schema`); and the **Limelight importer**
+  ``limelightSubmitImport.jar`` v8.3.1 (URL, size and digest recorded in
+  :doc:`limelight_upload_spike`; it is a test program, not a managed tool, so
+  it is not in ``manifests/tools.json``).
+* ``scripts/ci/x11stack.sh`` (``scripts/fetch-x11stack.sh``, factored out of
+  ``javafx-headed-xvfb.sh``): ``tools/x11-bookworm-20260829``, the 139 Debian
+  12 packages of ``scripts/feasibility/gui-spike/headed-x11-closure.tsv``.
+
+In a ``git archive`` checkout with no ``scratch/`` and no X11 stack, under
+``taskset -c 0-3``, the X11 step took 33 s and the other 91 s, and every file
+they made is byte for byte this host's copy. **Not provisioned:**
+``scratch/phase05/stublib/libboost_filesystem.so.1.83.0``, a stub built by
+hand from a C file that is itself only in ``scratch/`` and pinned nowhere;
+``RealBinaryProbeTest`` reads it.
 
 .. _dev-test-fixtures-normalized:
 
@@ -2413,13 +2453,18 @@ build and 3.09.0 with CentOS 8.5's Boost 1.66 by the digests recorded in
 results fixture by ``large-results-fixture.py``; then
 ``run_scientific_path.sh --skip-fetch``. It makes each only if absent and
 overwrites nothing, so a developer's directory, and the working tree
-``run-pipeline-locally.sh`` links in, are left as they are. When the
-hand-made Percolator 3.09 launcher ``scratch/percolator/3.09/run-percolator-3.09.sh``
-is absent it uses one of its own under ``scratch/phase00-tools/`` and never
-creates that path. The pull-request job runs it
-(``scripts/ci/phase00-outputs.sh``) before ``maven-verify.sh``. Measured
-2026-11-29 in a ``git archive`` checkout with no ``scratch/``, confined with
-``taskset -c 0-3``: 83 s.
+``run-pipeline-locally.sh`` links in, are left as they are. The pull-request
+job runs it (``scripts/ci/phase00-outputs.sh``) before ``maven-verify.sh``.
+Measured 2026-11-29 in a ``git archive`` checkout with no ``scratch/``,
+confined with ``taskset -c 0-3``: 83 s. *Since Phase 16 unit 7d* the
+Percolator 3.09 launcher is the committed
+``scripts/fixtures/run-percolator-3.09.sh`` (the hand-made file's bytes,
+SHA-256 ``fe1b018a...``, unchanged, so its four pins stand), installed to
+``scratch/percolator/3.09`` with the ``.rpm`` and Boost payloads laid out as
+it expects; the script no longer makes a launcher of its own under
+``scratch/phase00-tools/``. The 3.09 binary it runs is the same file either
+way (the same ``.rpm``), and none of the fourteen files holds its path. What
+else the script now makes is under :ref:`On a runner <dev-test-fixtures-runner>`.
 
 **The review record (``R-TEST-07``'s rule, applied to a change of pins).**
 Each of the fourteen: its old, exact pin, its new, normalized pin, and why.

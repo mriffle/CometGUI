@@ -126,13 +126,22 @@ It refuses to continue (exit 3) and names what is missing. What it needs:
   managed build of 3.09; see :ref:`dev-version-capabilities`),
   ``scratch/phase05/artefacts/`` (the pinned Comet, Percolator and converter
   artefacts the ordinary failure-path tests and the smoke test read) and
-  ``scratch/scientific-path/``.
+  ``scratch/scientific-path/``. All three are made, each only if absent and
+  from pinned upstream inputs by SHA-256, by
+  ``scripts/fixtures/make-phase00-outputs.sh`` (the pull-request job's step
+  ``scripts/ci/phase00-outputs.sh``): the launcher is the committed
+  ``scripts/fixtures/run-percolator-3.09.sh``, installed with 3.09's
+  upstream ``.rpm`` and CentOS 8.5's Boost 1.66 beside it; the mirror is every
+  file ``manifests/tools.json`` records (Phase 16 unit 7d).
 * **The project-local display**: the X11 closure
   ``tools/x11-bookworm-20260829`` and the font stack
   ``tools/fontstack-bookworm-20260829``, plus the host's ``gcc`` to compile
   ``scripts/feasibility/gui-spike/xkbcomp-path-shim.c``. Both tiers draw real
   windows on a private Xvfb started through the process service
-  (``ProjectXvfb``).
+  (``ProjectXvfb``). The X11 closure is made by ``scripts/fetch-x11stack.sh``
+  (the pull-request job's step ``scripts/ci/x11stack.sh``): the 139 Debian 12
+  packages of ``scripts/feasibility/gui-spike/headed-x11-closure.tsv``, each
+  by its SHA-256, extracted without root, only if the directory is absent.
 * **Network to GitHub release hosts.** The scenarios install the four tools
   the way a user does, from the URLs ``manifests/tools.json`` pins, on
   ``github.com``, whose downloads redirect to ``*.githubusercontent.com``.
