@@ -4415,6 +4415,17 @@ Anything explicitly not done in this phase, with the reason and where it goes.
 Nothing is deferred out of the phase so far. (At the pause, units 3 to 16
 had not started; the owner resumed the phase the same day.)
 
+   * - ``phase16/pr-pipeline-6``
+     - ``eacb761`` (unit 7d round 3: PIT as its own job of nine pieces;
+       the font stack from the snapshot, ``bd13a85``) plus trigger commit
+       ``d442e53`` (the push trigger naming this branch, nothing else),
+       pushed by the twelfth orchestrator 2026-11-30 19:24 UTC. Purpose:
+       the measuring run -- the gate job's time against 90 minutes with
+       every step reached; each PIT piece's time at ``timeout-minutes:
+       360``; the check names from the run's check-runs
+     - https://github.com/mriffle/CometGUI/actions/runs/46494894019 --
+       in progress
+
 Blockers escalated
 ==================
 
