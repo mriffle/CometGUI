@@ -341,6 +341,22 @@ Splitting the gates stage changes ``build.sh``'s gates stage, so
 only while the 7d agent is paused at a clean point** and a runner run is
 in flight, as P16-17.
 
+**7d round 3, first pause** (2026-11-30 19:20): ``bd13a85`` (the font
+stack from the snapshot) and ``eacb761`` (PIT as the job ``mutation``,
+nine pieces, one per switched-on module, ``build.sh --pit-piece``; the
+gate job's ``test-gates.sh`` runs ``--only gates --gates-without-pit``);
+``phase16/pr-pipeline-6`` pushed (run 46494894019). The agent's
+``--only tests`` at ``eacb761`` went **red in control C** (956 s; 41 PASS,
+2 FAIL; control M not reached): ``Phase00NormalizerTest`` 4 of 9 fail
+when ``scratch/`` is a symbolic link, as in the tests control's sandbox
+-- the test takes the root from ``UpstreamArtefacts.repositoryRoot()``
+where it means the checkout the outputs were made in
+(``Phase00Normalizer.madeIn``). A test-only defect from 7c round 2,
+unseen because no ``--only tests`` ran after it. Checked by me against
+the code. **Placed in 7d round 3 as item R3-T** (fix at its cause, test
+code only, red on the old test in a linked sandbox, then ``--only tests``
+again), because 7d needs that control green.
+
 **The eleventh orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``39bea51`` (the brief, *Tier 1's rulings -- 2026-11-30, for the eleventh
 orchestrator: unit 7d round 2*). What I found, checked myself: ``git
