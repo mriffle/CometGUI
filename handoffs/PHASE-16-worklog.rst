@@ -326,6 +326,18 @@ SHA-256) in a committed record the provisioner refuses to run without,
 as the Percolator and Boost packages are, and checked by the manifest
 verification only if that can be done additively.
 
+**7d, first runner round** (2026-11-30): the agent's provisioning
+(``ea9e1aa``, ``43ea35c``, ``81ccca0``) green on the runner (runs
+46345438261 and 46345784710, *Runner runs relied on*); the reactor then
+red at ``cometgui-tools`` on one test (uutils' ``timeout``, fixed in the
+test's wrapper at ``5913560``). Found by the agent, **for tier 1, not
+fixed**: ``cometgui-install``'s ``RealBinaryProbeTest`` reads a stub
+``libboost_filesystem.so.1.83.0`` built by hand from an uncommitted
+``scratch/phase05/stublib/stub.c`` -- **no pinned source** -- and
+asserts this Debian 12 host's loader text (``GLIBCXX_3.4.30``, a
+``GLIBC_2.38`` line), which the runner will not give. The next run will
+show what ``cometgui-install`` does on the runner.
+
 **The ninth orchestrator** was dispatched by tier 1 on 2026-11-29 at
 ``58e430a`` (the brief, *The owner's answer and tier 1's rulings --
 2026-11-29, for the ninth orchestrator*). What I found, checked myself:
@@ -3952,6 +3964,32 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        tools red (1159 run, 30 failures, 8 errors, 1 skipped) and every
        later module SKIPPED by the reactor; steps 8-17 skipped. Log saved
        at ``_build/p16-orch/prp1/job-141559469807.log``.
+   * - ``phase16/pr-pipeline-2``
+     - ``81ccca0`` (unit 7d) plus trigger commit ``466efe4`` (the same
+       5-line push trigger, naming this branch, nothing else), pushed by
+       the tenth orchestrator 2026-11-30 03:11 UTC; built without a
+       worktree, from a private index (``_build/p16-orch/push-trigger.sh``)
+     - https://github.com/mriffle/CometGUI/actions/runs/46345438261 --
+       job ``141606517057``, **failure**, 03:11-03:13 UTC. The X11 step
+       green (139 packages fetched and checked 10 s, extracted 9 s); the
+       inputs step green (67 s); ``maven-verify.sh`` failed in 1 min on
+       Maven Central's "429 Too Many Requests" for
+       ``org.junit:junit-bom:pom:5.14.4`` -- the service, not the
+       project. Log ``_build/p16-orch/prp2/``.
+   * - ``phase16/pr-pipeline-3``
+     - ``81ccca0`` plus trigger commit ``2f43e7a`` (the same trigger,
+       naming this branch), pushed 2026-11-30 03:14 UTC: the same commit
+       again after the 429
+     - https://github.com/mriffle/CometGUI/actions/runs/46345784710 --
+       job ``141607622101``, **failure**, 03:14-03:23 UTC. Steps 1-7
+       green; reactor: parent 13 s, domain 32 s, provenance 48 s, process
+       57 s, results 1:27, **tools FAILURE** 3:22 (1194 tests, 1 failure,
+       1 skipped) -- the 13 classes red in run 46330660173 green but one
+       test, ``PdvControllerRealPdvTest.shutdownEndsPdv``, PDV's exit
+       143 expected, 124 seen; later modules SKIPPED. The runner's
+       ``timeout`` is uutils' (Ubuntu 26.04), which answers 124 for its
+       own SIGTERM (unit 7d's finding, fixed in the test's wrapper,
+       ``5913560``). Log ``_build/p16-orch/prp3/``.
 
 Rejections and rework
 =====================
