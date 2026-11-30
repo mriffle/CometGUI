@@ -54,6 +54,10 @@ final class FdrValues {
                             + " must be greater than 0 and at most 1, but was "
                             + value.toPlainString());
         }
+        int digits = value.precision() + value.scale() * 2 - 1;
+        if (digits < -1_000_000) {
+            throw new IllegalArgumentException(name + " has too many digits");
+        }
         return value.stripTrailingZeros();
     }
 
