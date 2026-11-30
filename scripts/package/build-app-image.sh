@@ -22,6 +22,8 @@
 #   _build/package/linux/jpackage-build.args      the build's own jpackage values
 #   _build/package/linux/build-info.txt           version, command, modules,
 #                                                 sizes and times
+#   _build/package/linux/version.txt              cometgui.version alone (every
+#                                                 platform)
 #   _build/package/linux/logs/                    Maven, jdeps and jpackage logs
 #
 # THE CONFIGURATION IS COMMITTED, NOT WRITTEN HERE: packaging/jpackage/
@@ -37,9 +39,21 @@
 # environment.  On those hosts this script runs jpackage and checks only that
 # an installer file appeared; nothing about them has been shown to work.
 #
-# NOT THE RELEASE STEP.  scripts/ci/release-package.sh is Phase 16's and stays
-# its stub; Phase 16 wires it to this.  Signing, notarisation and the
-# launcher's UTF-8 locale are Phase 16's too.
+# THE LINUX LAUNCHER (PHASE-16 unit 8).  jpackage's native launcher cannot
+# start the JVM in a UTF-8 locale -- that is the environment, which
+# --java-options cannot express, and without it the JVM cannot form any
+# non-ASCII path (STATUS.rst, "Risks currently live", item 1).  So on Linux
+# the native launcher is moved to CometGUI/lib/CometGUI, where it still finds
+# lib/app/CometGUI.cfg, and packaging/linux/CometGUI.sh is installed as
+# CometGUI/bin/CometGUI: it makes the locale UTF-8 when it is not, keeping a
+# user's own UTF-8 locale untouched, and execs the native launcher.  This
+# script then runs scripts/package/check-launcher-locale.sh on the image's
+# bin/CometGUI with the image's own java.  macOS and Windows keep jpackage's
+# launcher as it is (docs/developer/e2e_harness.rst, "The launcher's locale").
+#
+# THE RELEASE STEP is scripts/ci/release-package.sh, which runs this script and
+# puts its archive and the SBOM in _build/release/<platform>/.  Signing and
+# notarisation are not done here.
 #
 # EXIT 0 PROVES NOTHING, so every stage checks what it produced: the staged
 # JARs are byte-identical to the reactor's, no test machinery is among them,
@@ -47,8 +61,10 @@
 # modules, every module the application needs (jdeps) is in the runtime, the
 # launcher configuration has the native-access options and no
 # sun.jnu.encoding, the bundled java runs, and the archive lists the launcher
-# and the runtime's java and matches its checksum.  Any failure exits 1 with
-# a diagnostic naming what was wrong.
+# and the runtime's java and matches its checksum; on Linux, the launcher is
+# the committed script, the native launcher is beside the configuration it
+# reads, and the launcher's locale rows pass against the bundled java.  Any
+# failure exits 1 with a diagnostic naming what was wrong.
 
 set -Eeuo pipefail
 
@@ -58,6 +74,7 @@ CONFIG="${ROOT}/packaging"
 M2REPO="${ROOT}/_build/m2repo"
 APP_MODULE="${ROOT}/cometgui-app"
 MAIN_CLASS="org.cometgui.app.bootstrap.CometGuiLauncher"
+LINUX_LAUNCHER="${CONFIG}/linux/CometGUI.sh"
 IDENTITY_ENTRY="org/cometgui/app/config/build-identity.properties"
 
 # The application's own reactor modules, i.e. what must come from THIS build
@@ -212,6 +229,8 @@ case "${VERSION}" in *'${'*) die "the build identity was not filtered: cometgui.
 APP_VERSION="$(printf '%s' "${VERSION}" | grep -Eo '^[0-9]+(\.[0-9]+){0,2}' || true)"
 [ -n "${APP_VERSION}" ] || die "cometgui.version=${VERSION} does not begin with a numeric version"
 echo "cometgui.version=${VERSION}; jpackage --app-version ${APP_VERSION}"
+# For scripts/ci/release-package.sh, which names the SBOM by it on every platform.
+printf '%s\n' "${VERSION}" > "${OUT}/version.txt"
 
 # ---------------------------------------------------------------------------
 note "3. the runtime's root modules (packaging/runtime-modules.txt)"
@@ -274,6 +293,20 @@ APPDIR="${IMAGE_DEST}/CometGUI"
 RUNTIME="${APPDIR}/lib/runtime"
 CFG="${APPDIR}/lib/app/CometGUI.cfg"
 [ -x "${APPDIR}/bin/CometGUI" ] || die "no launcher at ${APPDIR}/bin/CometGUI"
+[ ! -e "${APPDIR}/lib/CometGUI" ] || die "jpackage put something at ${APPDIR}/lib/CometGUI, where the native launcher is to go"
+[ "$(head -c 4 "${APPDIR}/bin/CometGUI" | od -An -tx1 | tr -d ' \n')" = 7f454c46 ] \
+    || die "jpackage's ${APPDIR}/bin/CometGUI is not an ELF executable"
+[ -s "${LINUX_LAUNCHER}" ] || die "packaging/linux/CometGUI.sh is missing"
+# The native launcher reads lib/app/<its own name>.cfg under the directory two
+# levels above itself, so lib/CometGUI finds lib/app/CometGUI.cfg as
+# bin/CometGUI did; and its name, which jpackage.app-path carries, is still
+# CometGUI.
+mv -- "${APPDIR}/bin/CometGUI" "${APPDIR}/lib/CometGUI"
+cp -- "${LINUX_LAUNCHER}" "${APPDIR}/bin/CometGUI"
+chmod 0755 "${APPDIR}/bin/CometGUI"
+[ "$(ls -A "${APPDIR}/bin")" = CometGUI ] || die "${APPDIR}/bin holds more than the launcher: $(ls -A "${APPDIR}/bin" | paste -sd' ' -)"
+cmp -s -- "${LINUX_LAUNCHER}" "${APPDIR}/bin/CometGUI" || die "bin/CometGUI differs from packaging/linux/CometGUI.sh"
+echo "bin/CometGUI is packaging/linux/CometGUI.sh; jpackage's native launcher is lib/CometGUI"
 [ -x "${RUNTIME}/bin/java" ] || die "the bundled runtime has no bin/java (${RUNTIME}/bin): PDV and the Limelight converter could not be started"
 [ -s "${RUNTIME}/lib/server/libjvm.so" ] || die "the bundled runtime has no lib/server/libjvm.so"
 [ -s "${CFG}" ] || die "no launcher configuration at ${CFG}"
@@ -294,6 +327,11 @@ printf '%s\n' "${VERSION_OUT}" | grep -q "java.home = ${RUNTIME}\$" \
 RUNTIME_LISTED="$(env -i PATH=/usr/bin:/bin "${RUNTIME}/bin/java" --list-modules | sed 's/@.*//' | sort)"
 [ "${RUNTIME_LISTED}" = "${RUNTIME_MODULES}" ] \
     || die "java --list-modules disagrees with lib/runtime/release"
+
+# The launcher's locale, against the bundled java (L1-L15).
+bash "${SCRIPT_DIR}/check-launcher-locale.sh" "${APPDIR}/bin/CometGUI" "${RUNTIME}/bin/java" > "${LOGS}/launcher-locale.log" 2>&1 \
+    || { grep -E '^\[FAIL\]|FAILED|check-launcher-locale' "${LOGS}/launcher-locale.log" >&2; die "the launcher's locale rows failed; see ${LOGS}/launcher-locale.log"; }
+tail -1 "${LOGS}/launcher-locale.log"
 
 # The launcher configuration.
 grep -qx "app.mainclass=${MAIN_CLASS}" "${CFG}" || die "${CFG} does not name ${MAIN_CLASS} as its main class"
@@ -327,7 +365,7 @@ T5="$(now)"
 TAR_SECONDS="$(elapsed "${T4}" "${T5}")"
 (cd -- "${OUT}" && sha256sum -c --quiet -- "${ARCHIVE_NAME}.sha256") || die "the archive does not match its own checksum"
 tar -tzf "${ARCHIVE}" > "${LOGS}/archive-listing.txt" || die "the archive cannot be listed"
-for member in CometGUI/bin/CometGUI CometGUI/lib/runtime/bin/java CometGUI/lib/app/CometGUI.cfg \
+for member in CometGUI/bin/CometGUI CometGUI/lib/CometGUI CometGUI/lib/runtime/bin/java CometGUI/lib/app/CometGUI.cfg \
     "CometGUI/lib/app/${MAIN_JAR}" CometGUI/lib/runtime/lib/server/libjvm.so; do
     grep -qx -- "${member}" "${LOGS}/archive-listing.txt" || die "the archive lacks ${member}"
 done

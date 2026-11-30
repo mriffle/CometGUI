@@ -176,6 +176,54 @@ public final class LaunchedCometGui implements AutoCloseable {
             List<String> extraJvmOptions,
             Set<String> withoutVariables)
             throws IOException {
+        return start(
+                installed,
+                display,
+                home,
+                launchDirectory,
+                bridgeJar,
+                portFile,
+                extraJvmOptions,
+                withoutVariables,
+                installed.launcher());
+    }
+
+    /**
+     * As {@link #start(InstalledCometGui, PackagedDisplay, Path, Path, Path, Path, List, Set)},
+     * started through a given executable of the installation: {@link InstalledCometGui#launcher()},
+     * or {@link InstalledCometGui#nativeLauncher()} -- jpackage's launcher without the Linux
+     * launcher's locale repair, for the harness's own locale control (Phase 16 unit 8).
+     *
+     * @param installed the installation
+     * @param display the display and the launcher's environment
+     * @param home the fresh user home
+     * @param launchDirectory the working directory to start it from
+     * @param bridgeJar the bridge's agent jar ({@link BridgeJar})
+     * @param portFile where the bridge is to write its port and token; must not exist yet
+     * @param extraJvmOptions further options for {@code JAVA_TOOL_OPTIONS}, each without whitespace
+     * @param withoutVariables the launch environment's variables to leave out
+     * @param executable the installation's launcher or its native launcher
+     * @return the launch
+     * @throws IOException if the process cannot be started
+     * @throws IllegalArgumentException if a variable to leave out is not in the launch environment,
+     *     or the executable is neither of the installation's two
+     */
+    public static LaunchedCometGui start(
+            InstalledCometGui installed,
+            PackagedDisplay display,
+            Path home,
+            Path launchDirectory,
+            Path bridgeJar,
+            Path portFile,
+            List<String> extraJvmOptions,
+            Set<String> withoutVariables,
+            Path executable)
+            throws IOException {
+        if (!executable.equals(installed.launcher())
+                && !executable.equals(installed.nativeLauncher())) {
+            throw new IllegalArgumentException(
+                    executable + " is neither of " + installed + "'s launchers");
+        }
         requireNoWhitespace(bridgeJar, "the bridge jar");
         requireNoWhitespace(portFile, "the bridge's port file");
         if (Files.exists(portFile)) {
@@ -207,7 +255,7 @@ public final class LaunchedCometGui implements AutoCloseable {
                 new ProcessService(Clock.systemUTC())
                         .start(
                                 new ToolCommand(
-                                        List.of(installed.launcher().toString()),
+                                        List.of(executable.toString()),
                                         Files.createDirectories(launchDirectory),
                                         environment),
                                 new ProcessListener() {

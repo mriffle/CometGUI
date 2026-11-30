@@ -43,9 +43,10 @@
 #       titled CometGUI whose _NET_WM_PID is the launcher's process appears
 #       on a private project-local Xvfb
 #   S7  that process is the installed launcher running the installed runtime:
-#       /proc/PID/exe is INSTALL_DIR/CometGUI/bin/CometGUI, and the only
-#       libjvm.so and JavaFX glass library it has mapped are the installed
-#       runtime's
+#       /proc/PID/exe is INSTALL_DIR/CometGUI/lib/CometGUI -- jpackage's native
+#       launcher, which bin/CometGUI (packaging/linux/CometGUI.sh) execs in
+#       the same process -- and the only libjvm.so and JavaFX glass library it
+#       has mapped are the installed runtime's
 #   S8  it stops cleanly: WM_DELETE_WINDOW (a window manager's close button)
 #       makes it exit, with status 0, within 60 s
 #   S9  it printed nothing but the two lines Prism prints on a display without
@@ -56,6 +57,29 @@
 #       from is still empty, nothing appeared elsewhere in the work directory,
 #       and nothing new appeared in the real home's ~/.java, ~/.cache,
 #       ~/.config or ~/.local/share/cometgui
+#   S12 THE LAUNCHER'S LOCALE (PHASE-16 unit 8), with NO locale variable at
+#       all in the environment; S13 the same with LANG=C; S14 with
+#       LC_ALL=POSIX.  Each is a launch of its own, as S6-S9 and S11 are, of
+#       the installed bin/CometGUI from a launch directory whose name has an
+#       accented letter and a space (<work>/protéomique S12/launch directory),
+#       with HOME and XDG_DATA_HOME under that directory too, and nothing else
+#       in the environment but the display's variables.  Each requires: a
+#       viewable CometGUI window owned by the launched process; that process
+#       -- by /proc/PID/exe, jpackage's native launcher -- running in a
+#       locale the C library resolves to UTF-8 the way the JVM resolves it
+#       (its locale variables, from /proc/PID/environ, under which "locale
+#       charmap" prints UTF-8 and no warning; LANG=C is kept in S13); its
+#       working directory, from /proc/PID/cwd, the accented launch directory;
+#       a clean stop with status 0; nothing printed but the no-GLX lines; and
+#       nothing written outside its own home.  Nothing here sets a locale for
+#       the application: this script's own LC_ALL is not passed on.  Without
+#       the launcher's repair each is red: the process runs in
+#       ANSI_X3.4-1968, in which the JVM cannot form any of those paths (the
+#       self-test's two variants: jpackage's launcher as it was, and that
+#       launcher with -Dsun.jnu.encoding=UTF-8, the inert remedy).  That the
+#       application then handles a non-ASCII path itself -- its data directory
+#       and a tool installed into it -- is TierBLocaleControlTest's, through
+#       the test bridge, which this script never uses.
 #
 # THE LAUNCH ENVIRONMENT on this host, exactly (Tier B needs the same):
 #   PATH=/usr/bin:/bin   LC_ALL=C.UTF-8   no JAVA_HOME
@@ -131,6 +155,7 @@ smoke() {
     local appdir="${install}/CometGUI"
     local runtime="${appdir}/lib/runtime"
     local launcher="${appdir}/bin/CometGUI"
+    local native="${appdir}/lib/CometGUI"
     [ -e "${launcher}" ] || die "${install} holds no CometGUI/bin/CometGUI; install it with scripts/package/install-archive.sh"
 
     for need in "${X11_ROOT}/usr/bin/Xvfb" "${X11_ROOT}/usr/bin/xkbcomp" "${X11_ROOT}/usr/share/X11/xkb" \
@@ -367,11 +392,11 @@ PY
         cmdline="$(tr '\0' ' ' < "/proc/${app_pid}/cmdline" 2>/dev/null || true)"
         jvms="$(awk '$6 ~ /libjvm\.so$/ {print $6}' "/proc/${app_pid}/maps" | sort -u | paste -sd' ' -)"
         glass="$(awk '$6 ~ /libglass[a-z0-9]*\.so$/ {print $6}' "/proc/${app_pid}/maps" | sort -u | paste -sd' ' -)"
-        if [ "${exe}" = "${launcher}" ] && [ "${jvms}" = "${runtime}/lib/server/libjvm.so" ] \
+        if [ "${exe}" = "${native}" ] && [ "${jvms}" = "${runtime}/lib/server/libjvm.so" ] \
             && [ -n "${glass}" ] && ! printf '%s\n' ${glass} | grep -qv "^${runtime}/lib/"; then
             pass "S7 installed runtime: exe=${exe}; cmdline=${cmdline}; libjvm=${jvms}; glass=${glass}"
         else
-            fail "S7 installed runtime: exe=${exe:-?} (expected ${launcher}); cmdline=${cmdline}; libjvm=${jvms:-none} (expected ${runtime}/lib/server/libjvm.so); glass=${glass:-none} (expected under ${runtime}/lib)"
+            fail "S7 installed runtime: exe=${exe:-?} (expected ${native}, which ${launcher} execs); cmdline=${cmdline}; libjvm=${jvms:-none} (expected ${runtime}/lib/server/libjvm.so); glass=${glass:-none} (expected under ${runtime}/lib)"
         fi
     else
         fail "S7 installed runtime: process ${app_pid} is no longer running, so what it ran cannot be read"
@@ -442,11 +467,109 @@ PY
         fail "S11 writes confined to the fresh home: in the launch directory: ${in_cwd:-nothing}; elsewhere in the work directory: ${outside:-nothing}; in the real home: ${in_real:-nothing}"
     fi
 
+    # ---- S12, S13, S14 ------------------------------------------------------
+    # locale_launch ID LABEL [VAR=VALUE...] -- one launch of the installed
+    # launcher in an environment that names no UTF-8 locale (the VAR=VALUE
+    # given and nothing else locale-related), graded as the header says.
+    locale_launch() {
+        local id="$1" label="$2"
+        shift 2
+        local base="${work}/protéomique ${id}"
+        local lhome="${base}/home" lcwd="${base}/launch directory"
+        local llog="${logs}/${id}-application.log"
+        mkdir -p -- "${lhome}/.local/share" "${lcwd}"
+        touch -- "${logs}/${id}-marker"
+        (
+            cd -- "${lcwd}"
+            exec env -i PATH="${launch_path}" "$@" \
+                HOME="${lhome}" XDG_DATA_HOME="${lhome}/.local/share" DISPLAY="${display}" \
+                LD_LIBRARY_PATH="${x11_libs}" FONTCONFIG_PATH="${FONT_ROOT}/etc/fonts" \
+                FONTCONFIG_FILE="${display_dir}/fonts.conf" \
+                "${launcher}"
+        ) > "${llog}" 2>&1 < /dev/null &
+        app_pid=$!
+        local problems=() facts=() wline="" wid="" i
+        if wline="$(x11 wait --pid "${app_pid}" --title "${WINDOW_TITLE}" --deadline "${window_deadline}" 2>"${logs}/${id}-window-wait.err")"; then
+            wid="${wline%% *}"
+            facts+=("window ${wid}")
+        else
+            problems+=("no window: $(cat "${logs}/${id}-window-wait.err") -- the application said: $(grep -v -E "${ALLOWED_OUTPUT}" "${llog}" | sed -n "1,4p" | paste -sd'|' -)")
+        fi
+        if [ -r "/proc/${app_pid}/environ" ] && [ "$(awk '{print $3}' "/proc/${app_pid}/stat" 2>/dev/null)" != Z ]; then
+            local exe cwd env_all env_ctype env_lang charmap
+            exe="$(readlink -f "/proc/${app_pid}/exe" 2>/dev/null || true)"
+            cwd="$(readlink "/proc/${app_pid}/cwd" 2>/dev/null || true)"
+            env_all="$(tr '\0' '\n' < "/proc/${app_pid}/environ" | sed -n 's/^LC_ALL=//p')"
+            env_ctype="$(tr '\0' '\n' < "/proc/${app_pid}/environ" | sed -n 's/^LC_CTYPE=//p')"
+            env_lang="$(tr '\0' '\n' < "/proc/${app_pid}/environ" | sed -n 's/^LANG=//p')"
+            # What the C library makes of exactly those variables, judged as
+            # the launcher judges it: "UTF-8" and not a word more.
+            local locale_env=()
+            if tr '\0' '\n' < "/proc/${app_pid}/environ" | grep -q '^LC_ALL='; then locale_env+=("LC_ALL=${env_all}"); fi
+            if tr '\0' '\n' < "/proc/${app_pid}/environ" | grep -q '^LC_CTYPE='; then locale_env+=("LC_CTYPE=${env_ctype}"); fi
+            if tr '\0' '\n' < "/proc/${app_pid}/environ" | grep -q '^LANG='; then locale_env+=("LANG=${env_lang}"); fi
+            charmap="$(env -i PATH="${LAUNCH_PATH}" "${locale_env[@]}" locale charmap 2>&1 | paste -sd'|' -)"
+            facts+=("exe ${exe}" "cwd ${cwd}" "locale [${locale_env[*]}] -> ${charmap}")
+            [ "${exe}" = "${native}" ] || problems+=("/proc/PID/exe is ${exe:-?}, not ${native}")
+            [ "${cwd}" = "${lcwd}" ] || problems+=("its working directory is ${cwd:-?}, not ${lcwd}")
+            if [ "${charmap}" != "UTF-8" ]; then
+                problems+=("the CometGUI process runs with [${locale_env[*]:-no locale variable}], which the C library resolves to '${charmap}', not UTF-8: its JVM's sun.jnu.encoding is that, and it cannot form any path with an accented letter, such as ${lcwd}")
+            fi
+            local given want
+            for given in "$@"; do
+                case "${given}" in
+                    LANG=*) want="${given#LANG=}"; [ "${env_lang}" = "${want}" ] || problems+=("LANG=${want} was given and the process has LANG=${env_lang:-<unset>}: the user's language was not kept") ;;
+                esac
+            done
+        else
+            problems+=("process ${app_pid} is no longer running, so its environment cannot be read")
+        fi
+        local lstatus=""
+        if [ -n "${wid}" ]; then
+            x11 close --window "${wid}" > "${logs}/${id}-close.out" 2>&1 || true
+            for i in $(seq 1 $((STOP_DEADLINE * 4))); do
+                [ "$(awk '{print $3}' "/proc/${app_pid}/stat" 2>/dev/null || echo Z)" != Z ] || break
+                timeout 0.25 tail -f /dev/null 2>/dev/null || true   # bounded poll interval
+            done
+            if [ "$(awk '{print $3}' "/proc/${app_pid}/stat" 2>/dev/null || echo Z)" = Z ]; then
+                lstatus=0; wait "${app_pid}" || lstatus=$?
+                app_pid=""
+                [ "${lstatus}" -eq 0 ] || problems+=("it exited with status ${lstatus} after WM_DELETE_WINDOW")
+            else
+                problems+=("still running ${STOP_DEADLINE} s after WM_DELETE_WINDOW")
+            fi
+        fi
+        if [ -n "${app_pid}" ]; then
+            kill -TERM "${app_pid}" 2>/dev/null || true
+            for i in $(seq 1 40); do
+                [ "$(awk '{print $3}' "/proc/${app_pid}/stat" 2>/dev/null || echo Z)" != Z ] || break
+                timeout 0.25 tail -f /dev/null 2>/dev/null || true
+            done
+            kill -KILL "${app_pid}" 2>/dev/null || true
+            wait "${app_pid}" 2>/dev/null || true
+            app_pid=""
+        fi
+        local unexpected_out
+        unexpected_out="$(grep -v -E "${ALLOWED_OUTPUT}" "${llog}" || true)"
+        [ -z "${unexpected_out}" ] || problems+=("it printed: $(printf '%s\n' "${unexpected_out}" | sed -n "1,4p" | paste -sd'|' -)")
+        local stray
+        stray="$(find "${work}" -newer "${logs}/${id}-marker" ! -type d ! -path "${lhome}/*" ! -path "${logs}/*" ! -path "${display_dir}/*" | sed -n "1,3p" | paste -sd' ' -)"
+        [ -z "${stray}" ] || problems+=("it wrote outside its home: ${stray}")
+        if [ "${#problems[@]}" -eq 0 ]; then
+            pass "${id} launcher locale, ${label}: $(printf '%s; ' "${facts[@]}")stopped with status 0, printed nothing unexpected"
+        else
+            fail "${id} launcher locale, ${label}: $(printf '%s; ' "${problems[@]}")(seen: $(printf '%s; ' "${facts[@]}"))"
+        fi
+    }
+    locale_launch S12 "no locale variable at all"
+    locale_launch S13 "LANG=C" LANG=C
+    locale_launch S14 "LC_ALL=POSIX" LC_ALL=POSIX
+
     echo
     echo "== summary"
     printf '  %s\n' "${results[@]}"
     if [ "${failures}" -eq 0 ]; then
-        echo "smoke-installed.sh: PASSED -- every check (S1-S11) on ${install}"
+        echo "smoke-installed.sh: PASSED -- every check (S1-S14) on ${install}"
         return 0
     fi
     echo "smoke-installed.sh: FAILED -- ${failures} check(s) failed on ${install}"
@@ -493,6 +616,10 @@ self_test() {
         jpackage "@$2" "@${ROOT}/packaging/jpackage/linux.args" "@$3" --dest "${st}/$1" \
             > "${st}/$1.jpackage.log" 2>&1 || { tail -20 "${st}/$1.jpackage.log" >&2; die "jpackage failed for variant $1"; }
         [ -x "${st}/$1/CometGUI/bin/CometGUI" ] || die "variant $1: jpackage produced no launcher"
+        # The launcher as scripts/package/build-app-image.sh arranges it, so
+        # that the variant differs from the good image only by its damage.
+        mv -- "${st}/$1/CometGUI/bin/CometGUI" "${st}/$1/CometGUI/lib/CometGUI"
+        cp -- "${image}/bin/CometGUI" "${st}/$1/CometGUI/bin/CometGUI"
     }
     # a class with a main method, compiled into a JAR in a variant's lib/app,
     # and made the launcher's main class
@@ -622,6 +749,26 @@ EOF
     pack "${st}/native-warning/CometGUI" native-warning
     expect native-warning "${st}/native-warning.tar.gz" "" "" \
         "S9:WARNING: A restricted method"
+
+    # J: the launcher as jpackage made it, before PHASE-16 unit 8: its native
+    # launcher at bin/CometGUI, started with whatever locale the user has.
+    copy_image native-launcher
+    mv -f -- "${st}/native-launcher/CometGUI/lib/CometGUI" "${st}/native-launcher/CometGUI/bin/CometGUI"
+    pack "${st}/native-launcher/CometGUI" native-launcher
+    expect native-launcher "${st}/native-launcher.tar.gz" "" "" \
+        "S12:resolves to 'ANSI_X3.4-1968', not UTF-8" "S13:resolves to 'ANSI_X3.4-1968', not UTF-8" \
+        "S14:resolves to 'ANSI_X3.4-1968', not UTF-8"
+
+    # K: that launcher with the inert remedy, -Dsun.jnu.encoding=UTF-8, in its
+    # configuration (which build-app-image.sh refuses; STATUS.rst, "Risks
+    # currently live", item 1).
+    copy_image inert-remedy
+    mv -f -- "${st}/inert-remedy/CometGUI/lib/CometGUI" "${st}/inert-remedy/CometGUI/bin/CometGUI"
+    printf 'java-options=-Dsun.jnu.encoding=UTF-8\n' >> "${st}/inert-remedy/CometGUI/lib/app/CometGUI.cfg"
+    pack "${st}/inert-remedy/CometGUI" inert-remedy
+    expect inert-remedy "${st}/inert-remedy.tar.gz" "" "" \
+        "S12:resolves to 'ANSI_X3.4-1968', not UTF-8" "S13:resolves to 'ANSI_X3.4-1968', not UTF-8" \
+        "S14:resolves to 'ANSI_X3.4-1968', not UTF-8"
 
     # I: a converter JAR that is not the pinned one.
     printf 'not the converter\n' > "${st}/not-the-converter.jar"

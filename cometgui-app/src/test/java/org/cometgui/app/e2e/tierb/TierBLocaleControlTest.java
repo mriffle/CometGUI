@@ -26,7 +26,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -46,28 +45,33 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The harness's locale control in Tier B (Phase 14 unit 7; design decision P14-9): the installed
- * application launched exactly as the Tier B scenarios launch it, except that its environment names
- * no locale at all -- no {@code LC_ALL}, {@code LC_CTYPE} or {@code LANG}, this build host's own
- * state -- and the assertion every Tier B launch makes, {@link RunnerLocale#assertUtf8()} over what
- * the <em>launched process</em> reports through its bridge, must then fail loudly, naming the
+ * The launcher's locale in Tier B: the harness's own locale control (Phase 14 unit 7; design
+ * decision P14-9), and the Linux launcher's repair of it (Phase 16 unit 8), each through the
+ * installed archive, each launched exactly as the Tier B scenarios launch it except that its
+ * environment names no locale at all -- no {@code LC_ALL}, {@code LC_CTYPE} or {@code LANG}, this
+ * build host's own state.
+ *
+ * <p><strong>The control, through jpackage's native launcher</strong> ({@link
+ * InstalledCometGui#nativeLauncher()}, which the installed {@code bin/CometGUI} execs): started
+ * directly, it starts the JVM in whatever locale it is given, as the whole installed launcher did
+ * before Phase 16. The assertion every Tier B launch makes, {@link RunnerLocale#assertUtf8()} over
+ * what the <em>launched process</em> reports through its bridge, must then fail loudly, naming the
  * encoding. A harness whose locale check could not go red here would let a runner with no UTF-8
  * locale lose the non-ASCII coverage without a word.
  *
- * <p>It then records, without repairing anything (the launcher's locale is Phase 16's, {@code
- * STATUS.rst} <em>Risks currently live</em> item 1), what the packaged application does with a home
- * under a path with an accented letter in that locale: whether its window appears, where its
- * application data directory went, what a first install does, and what it printed. Those
- * observations are printed for the report; they are not asserted, because they describe the defect
- * Phase 16 is to remove.
- *
- * <p><strong>Measured on 2026-10-23</strong>: the window appears and the interface reads normally;
- * the launched JVM sees the home's accented letter as two U+FFFD characters, so {@code
- * PlatformFileSystemAccess} cannot represent {@code XDG_DATA_HOME}, ignores it without a word, and
- * falls back to {@code user.home} -- the account's home from the password database, not {@code
- * HOME} -- where the first install then writes the tool cache and the default project. So that the
- * record cannot write into the real account's home, this one launch is given {@code -Duser.home}
- * naming a directory of the test's own ({@code account-home}); the Tier B scenarios are not.
+ * <p><strong>The repair, through the installed launcher</strong> ({@code bin/CometGUI}, {@code
+ * packaging/linux/CometGUI.sh}): with the same environment, the launched process reports a UTF-8
+ * {@code sun.jnu.encoding} and {@code LC_CTYPE=C.UTF-8}, which the launcher set and nothing else
+ * did; it reads its {@code XDG_DATA_HOME} -- under a home whose name has a space and an accented
+ * letter -- unharmed; and the product's own path handling then uses it: the Tool Manager installs
+ * Comet into the application data directory under that home, and the installed executable is there
+ * on disk. Measured on 2026-10-23, before the repair: the launched JVM saw the accented letter as
+ * two U+FFFD characters, so {@code PlatformFileSystemAccess} could not represent {@code
+ * XDG_DATA_HOME}, ignored it without a word, and fell back to {@code user.home} -- the account's
+ * home from the password database, not {@code HOME} -- where the install then wrote the tool cache.
+ * So that neither launch can write into the real account's home, each is given {@code -Duser.home}
+ * naming a directory of the test's own, which the repaired launch must leave empty; the Tier B
+ * scenarios are not.
  *
  * <p>Reads outside the module: as {@link TierBApplication}, minus the {@code D-006} fixture.
  */
@@ -79,60 +83,36 @@ class TierBLocaleControlTest {
     /** How long the bridge, and then the window, may take to appear. */
     private static final Duration START = Duration.ofMinutes(3);
 
-    /** How long the application is given to show a window in a locale it cannot represent. */
-    private static final int WINDOW_SECONDS = 60;
-
-    /** The Comet the record tries to install. */
+    /** The Comet the repaired launch installs. */
     private static final String COMET = "2026.03.0";
 
+    /** The locale the launcher sets when the environment names none (L1). */
+    private static final String REPAIRED_CTYPE = "C.UTF-8";
+
     private Path work;
+
+    private Path bridgeJar;
 
     private InstalledCometGui installed;
 
     private PackagedDisplay display;
 
-    private FreshHome home;
-
-    private Path accountHome;
-
     private LaunchedCometGui launched;
 
-    private Map<String, String> reported;
-
     @BeforeAll
-    void installAndLaunchWithoutALocale(@TempDir Path scratch) throws IOException {
+    void install(@TempDir Path scratch) throws IOException {
         work = scratch.toRealPath();
-        Path bridgeJar = BridgeJar.build(work.resolve("bridge").resolve("cometgui-e2e-bridge.jar"));
+        bridgeJar = BridgeJar.build(work.resolve("bridge").resolve("cometgui-e2e-bridge.jar"));
         installed =
                 InstalledCometGui.install(
                         InstalledCometGui.builtArchive(), work.resolve("install"));
         display = PackagedDisplay.start(work.resolve("display"));
-        home =
-                FreshHome.create(
-                        Files.createDirectories(work.resolve("homes")),
-                        FreshHome.Naming.SPACE_AND_NON_ASCII);
-        accountHome = Files.createDirectories(work.resolve("account-home"));
-        Path launch = work.resolve("launch");
-        launched =
-                LaunchedCometGui.start(
-                        installed,
-                        display,
-                        home.home(),
-                        launch.resolve("cwd"),
-                        bridgeJar,
-                        launch.resolve("bridge.port"),
-                        List.of("-Duser.home=" + accountHome),
-                        Set.of("LC_ALL"));
     }
 
     @AfterAll
     void stopAndUninstall() throws IOException {
         try {
-            if (launched != null) {
-                launched.close();
-                System.out.println(
-                        "[locale control] the application printed: " + launched.output());
-            }
+            stop();
             if (display != null) {
                 display.close();
             }
@@ -146,122 +126,186 @@ class TierBLocaleControlTest {
     @Test
     @Order(1)
     @DisplayName(
-            "with no locale in its environment, the launched process reports a non-UTF-8"
-                    + " sun.jnu.encoding, and the harness's assertion fails naming it")
-    void theLocaleAssertionFailsLoudly() {
+            "the control: jpackage's native launcher, started with no locale in its environment,"
+                    + " gives a process with a non-UTF-8 sun.jnu.encoding, and the harness's"
+                    + " assertion fails naming it")
+    void theLocaleAssertionFailsLoudly() throws IOException {
+        Path accountHome = Files.createDirectories(work.resolve("account-home-native"));
+        launch("native", installed.nativeLauncher(), accountHome);
         launched.connect(START);
-        reported = launched.environment();
+        Map<String, String> reported = launched.environment();
         RunnerLocale locale = launched.locale();
         AssertionError refused = assertThrows(AssertionError.class, locale::assertUtf8);
         System.out.println("[locale control] the assertion's message: " + refused.getMessage());
         String encoding = reported.get(RunnerLocale.SUN_JNU_ENCODING);
-        assertAll(
-                "the launched process, with no locale: " + reported,
-                () -> assertFalse(reported.containsKey("LC_ALL"), "LC_ALL is unset"),
-                () -> assertFalse(reported.containsKey("LC_CTYPE"), "LC_CTYPE is unset"),
-                () -> assertFalse(reported.containsKey("LANG"), "LANG is unset"),
-                () ->
-                        assertEquals(
-                                installed.runtime().toString(),
-                                reported.get("java.home"),
-                                "it is the installed runtime"),
-                () -> assertFalse(locale.isUtf8(), "sun.jnu.encoding=" + encoding),
-                () ->
-                        assertTrue(
-                                refused.getMessage()
-                                        .startsWith(
-                                                "The end-to-end harness needs a UTF-8 runner, and"
-                                                        + " the packaged CometGUI (pid "
-                                                        + launched.endpoint().pid()
-                                                        + ") has sun.jnu.encoding="
-                                                        + encoding
-                                                        + ", not UTF-8"),
-                                refused.getMessage()),
-                () ->
-                        assertTrue(
-                                refused.getMessage()
-                                        .contains("LC_ALL unset, LC_CTYPE unset, LANG unset"),
-                                refused.getMessage()));
+        try {
+            assertAll(
+                    "the launched process, with no locale: " + reported,
+                    () -> assertFalse(reported.containsKey("LC_ALL"), "LC_ALL is unset"),
+                    () -> assertFalse(reported.containsKey("LC_CTYPE"), "LC_CTYPE is unset"),
+                    () -> assertFalse(reported.containsKey("LANG"), "LANG is unset"),
+                    () ->
+                            assertEquals(
+                                    installed.runtime().toString(),
+                                    reported.get("java.home"),
+                                    "it is the installed runtime"),
+                    () ->
+                            assertEquals(
+                                    installed.nativeLauncher().toString(),
+                                    reported.get("jpackage.app-path"),
+                                    "it is jpackage's native launcher"),
+                    () -> assertFalse(locale.isUtf8(), "sun.jnu.encoding=" + encoding),
+                    () ->
+                            assertTrue(
+                                    refused.getMessage()
+                                            .startsWith(
+                                                    "The end-to-end harness needs a UTF-8 runner,"
+                                                            + " and the packaged CometGUI (pid "
+                                                            + launched.endpoint().pid()
+                                                            + ") has sun.jnu.encoding="
+                                                            + encoding
+                                                            + ", not UTF-8"),
+                                    refused.getMessage()),
+                    () ->
+                            assertTrue(
+                                    refused.getMessage()
+                                            .contains("LC_ALL unset, LC_CTYPE unset, LANG unset"),
+                                    refused.getMessage()));
+        } finally {
+            stop();
+        }
     }
 
     @Test
     @Order(2)
     @DisplayName(
-            "recorded, not asserted (Phase 16's repair): what the application does with a"
-                    + " non-ASCII home in that locale")
-    void whatHappensToTheNonAsciiHome() throws IOException {
-        assertEquals(
-                accountHome.toString(),
-                reported.get("user.home"),
-                "the record's writes fall back to the test's own directory, never the account's"
-                        + " real home");
-        List<String> observed = new ArrayList<>();
-        observed.add("reported HOME=" + reported.get("HOME"));
-        observed.add("reported XDG_DATA_HOME=" + reported.get("XDG_DATA_HOME"));
-        observed.add("reported user.home=" + reported.get("user.home"));
-        String window;
-        try {
-            window =
-                    "shown, titled "
-                            + launched.bridge().text("bridge.awaitApplication", WINDOW_SECONDS);
-        } catch (AssertionError | RuntimeException failed) {
-            window = "not shown within " + WINDOW_SECONDS + " s: " + failed.getMessage();
+            "the repair: the installed launcher, started with no locale in its environment, gives"
+                    + " a UTF-8 process that reads a non-ASCII XDG_DATA_HOME unharmed and installs"
+                    + " a tool under it")
+    void theInstalledLauncherStartsTheJvmInAUtf8Locale() throws IOException {
+        Path accountHome = Files.createDirectories(work.resolve("account-home-installed"));
+        FreshHome home = launch("installed", installed.launcher(), accountHome);
+        assertEquals(LaunchedCometGui.WINDOW_TITLE, launched.attach(START));
+        Map<String, String> reported = launched.environment();
+        System.out.println("[locale repair] the launched process reports: " + reported);
+        launched.locale().assertUtf8();
+        assertAll(
+                "the launched process, started through bin/CometGUI with no locale: " + reported,
+                () -> assertFalse(reported.containsKey("LC_ALL"), "LC_ALL is still unset"),
+                () ->
+                        assertEquals(
+                                REPAIRED_CTYPE,
+                                reported.get("LC_CTYPE"),
+                                "the launcher set LC_CTYPE, and only that"),
+                () -> assertFalse(reported.containsKey("LANG"), "LANG is still unset"),
+                () ->
+                        assertEquals(
+                                installed.nativeLauncher().toString(),
+                                reported.get("jpackage.app-path"),
+                                "bin/CometGUI exec'd jpackage's native launcher"),
+                () ->
+                        assertEquals(
+                                home.dataHome().toString(),
+                                reported.get("XDG_DATA_HOME"),
+                                "XDG_DATA_HOME, with its accented letter, reached the JVM"
+                                        + " unharmed"),
+                () ->
+                        assertEquals(
+                                accountHome.toString(),
+                                reported.get("user.home"),
+                                "a fallback could only have written into the test's own"
+                                        + " directory"));
+
+        Screen screen = new Screen(launched.driver());
+        screen.show("tool-manager");
+        screen.await(
+                "tool-manager-summary",
+                "the Tool Manager to read its list",
+                said -> !"The tool list has not been read yet.".equals(said),
+                Duration.ofMinutes(2));
+        String row = "tool-row-comet-" + COMET.replace('.', '_') + "-1";
+        screen.ui().clickOn(row + "-install");
+        String state =
+                screen.await(
+                        row + "-state",
+                        "the Comet install to end",
+                        said ->
+                                said.equals("CometGUI-managed: installed")
+                                        || said.contains("did not succeed"),
+                        Duration.ofMinutes(5));
+        String failure =
+                screen.ui().exists(row + "-failure") ? screen.ui().textOf(row + "-failure") : "";
+        String path = screen.ui().exists(row + "-path") ? screen.ui().textOf(row + "-path") : "";
+        System.out.println("[locale repair] Install Comet " + COMET + ": " + state + "; " + path);
+        String prefix = "Installed at: " + home.applicationDataDirectory() + "/";
+        assertAll(
+                "the product's own path handling, under " + home.applicationDataDirectory(),
+                () ->
+                        assertEquals(
+                                "CometGUI-managed: installed",
+                                state,
+                                () -> "the row says why it failed: " + failure),
+                () ->
+                        assertTrue(
+                                path.startsWith(prefix),
+                                () -> "installed under the non-ASCII data directory: " + path),
+                () ->
+                        assertTrue(
+                                path.startsWith(prefix)
+                                        && Files.isExecutable(
+                                                Path.of(path.substring("Installed at: ".length()))),
+                                () -> "the installed executable is on disk at " + path),
+                () ->
+                        assertEquals(
+                                List.of(),
+                                contents(accountHome),
+                                "nothing fell back to user.home"));
+    }
+
+    /**
+     * Starts one launch with no locale in its environment, from a fresh home whose name has a space
+     * and an accented letter.
+     *
+     * @param name the launch's own directory name
+     * @param executable the installation's launcher or its native launcher
+     * @param accountHome what {@code user.home} is to be
+     * @return the fresh home
+     */
+    private FreshHome launch(String name, Path executable, Path accountHome) throws IOException {
+        FreshHome home =
+                FreshHome.create(
+                        Files.createDirectories(work.resolve("homes-" + name)),
+                        FreshHome.Naming.SPACE_AND_NON_ASCII);
+        Path launch = work.resolve("launch-" + name);
+        launched =
+                LaunchedCometGui.start(
+                        installed,
+                        display,
+                        home.home(),
+                        launch.resolve("cwd"),
+                        bridgeJar,
+                        launch.resolve("bridge.port"),
+                        List.of("-Duser.home=" + accountHome),
+                        Set.of("LC_ALL"),
+                        executable);
+        return home;
+    }
+
+    private void stop() {
+        if (launched != null) {
+            LaunchedCometGui ending = launched;
+            launched = null;
+            ending.close();
+            System.out.println("[locale control] the application printed: " + ending.output());
         }
-        observed.add("window: " + window);
-        if (window.startsWith("shown")) {
-            Screen screen = new Screen(launched.driver());
-            try {
-                screen.show("tool-manager");
-                observed.add(
-                        "Tool Manager: "
-                                + screen.await(
-                                        "tool-manager-summary",
-                                        "the Tool Manager to read its list",
-                                        said ->
-                                                !"The tool list has not been read yet."
-                                                        .equals(said),
-                                        Duration.ofMinutes(2)));
-                String row = "tool-row-comet-" + COMET.replace('.', '_') + "-1";
-                screen.ui().clickOn(row + "-install");
-                String state =
-                        screen.await(
-                                row + "-state",
-                                "the Comet install to end",
-                                said ->
-                                        said.equals("CometGUI-managed: installed")
-                                                || said.contains("did not succeed"),
-                                Duration.ofMinutes(5));
-                observed.add("Install Comet " + COMET + ": " + state);
-                for (String part : List.of("diagnostic", "path")) {
-                    if (screen.ui().exists(row + "-" + part)) {
-                        observed.add("  " + part + ": " + screen.ui().textOf(row + "-" + part));
-                    }
-                }
-            } catch (AssertionError | RuntimeException failed) {
-                observed.add("the interface could not be read: " + failed.getMessage());
-            }
-        }
-        observed.add("process alive: " + !launched.hasExited());
-        observed.add(
-                "the fresh home's application data directory "
-                        + home.applicationDataDirectory()
-                        + (Files.exists(home.applicationDataDirectory())
-                                ? " exists"
-                                : " does not exist"));
-        for (Path tree : List.of(work.resolve("homes"), accountHome)) {
-            try (Stream<Path> walk = Files.walk(tree)) {
-                observed.add(
-                        "under "
-                                + tree
-                                + ": "
-                                + walk.map(path -> tree.relativize(path).toString())
-                                        .filter(path -> !path.isEmpty())
-                                        .sorted()
-                                        .toList());
-            }
-        }
-        for (String line : observed) {
-            System.out.println("[locale control] " + line);
+    }
+
+    private static List<String> contents(Path tree) throws IOException {
+        try (Stream<Path> walk = Files.walk(tree)) {
+            return walk.map(path -> tree.relativize(path).toString())
+                    .filter(path -> !path.isEmpty())
+                    .sorted()
+                    .toList();
         }
     }
 }

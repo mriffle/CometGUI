@@ -285,7 +285,10 @@ final class TierBApplication implements AutoCloseable {
         assertAll(
                 "what the launched packaged JVM reports about itself: " + jvm,
                 () -> assertEquals(installed.runtime().toString(), jvm.get("java.home")),
-                () -> assertEquals(installed.launcher().toString(), jvm.get("jpackage.app-path")),
+                () ->
+                        assertEquals(
+                                installed.nativeLauncher().toString(),
+                                jvm.get("jpackage.app-path")),
                 () ->
                         assertEquals(
                                 "org.cometgui.app.bootstrap.CometGuiLauncher",

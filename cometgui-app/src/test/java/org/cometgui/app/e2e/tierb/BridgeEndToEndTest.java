@@ -226,7 +226,8 @@ class BridgeEndToEndTest {
                 () -> assertEquals(installed.runtime().toString(), reported.get("java.home")),
                 () ->
                         assertEquals(
-                                installed.launcher().toString(), reported.get("jpackage.app-path")),
+                                installed.nativeLauncher().toString(),
+                                reported.get("jpackage.app-path")),
                 () ->
                         assertEquals(
                                 "org.cometgui.app.bootstrap.CometGuiLauncher",

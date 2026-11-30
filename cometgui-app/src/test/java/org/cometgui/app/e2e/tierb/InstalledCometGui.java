@@ -127,12 +127,26 @@ public final class InstalledCometGui {
     }
 
     /**
-     * The installed native launcher a user runs.
+     * The installed launcher a user runs: on Linux, {@code packaging/linux/CometGUI.sh}, which
+     * starts the JVM in a UTF-8 locale when the user's is not one and execs {@link
+     * #nativeLauncher()} (Phase 16 unit 8).
      *
      * @return {@code <install>/CometGUI/bin/CometGUI}
      */
     public Path launcher() {
         return applicationDirectory().resolve("bin").resolve("CometGUI");
+    }
+
+    /**
+     * jpackage's native launcher, which {@link #launcher()} execs in the same process: the
+     * executable the launched JVM runs in, and the path it reports as {@code jpackage.app-path}.
+     * Started directly it starts the JVM in whatever locale it is given -- the launcher as it was
+     * before Phase 16 unit 8, which the locale control uses.
+     *
+     * @return {@code <install>/CometGUI/lib/CometGUI}
+     */
+    public Path nativeLauncher() {
+        return applicationDirectory().resolve("lib").resolve("CometGUI");
     }
 
     /**
