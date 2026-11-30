@@ -4100,6 +4100,19 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        ``timeout`` is uutils' (Ubuntu 26.04), which answers 124 for its
        own SIGTERM (unit 7d's finding, fixed in the test's wrapper,
        ``5913560``). Log ``_build/p16-orch/prp3/``.
+   * - ``phase16/pr-pipeline-4``
+     - ``5913560`` (unit 7d's fix) plus trigger commit ``d4e2b79`` (the
+       same trigger, naming this branch), pushed 2026-11-30 03:46 UTC
+     - https://github.com/mriffle/CometGUI/actions/runs/46349149312 --
+       job ``141618378349``, **failure**, 03:46-03:59 UTC, runner image
+       ubuntu-26.04, 4 CPUs. Steps 1-7 green (x11 17 s, inputs 93 s;
+       ``maven-verify.sh`` from 03:48:42); reactor: parent 11 s, domain
+       41 s, provenance 59 s, process 1:05, results 1:47, **tools SUCCESS
+       4:54**, install FAILURE 44 s (1090 tests, 2 failures:
+       ``RealBinaryProbeTest.theRealSymbolVersionFailure``, the stub;
+       ``HostCxxRuntimeTest.whatIsReadIsInsideTheBracket``, GLIBCXX 3.4.35
+       read against this host's bound 3.4.32); later modules SKIPPED. Log
+       ``_build/p16-orch/prp4/``.
 
 Rejections and rework
 =====================
