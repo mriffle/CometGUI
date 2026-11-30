@@ -223,6 +223,20 @@ P16-15 -- unit 7 is split into 7a, 7b and 7c (eighth orchestrator, 2026-11-29, b
    brief with the file and section named (6b's lesson). Cost: two more
    sign-offs; one ``--only tests`` run in 7a.
 
+P16-16 -- unit 7d is one agent with runner round trips, and its runner red is a branch of its own (tenth orchestrator, 2026-11-30, before dispatch)
+   One fresh agent builds the provisioning, proves it in a scratch-less
+   sandbox confined to four cores, and pauses for each runner run; I push
+   and read every run (P16-1). If its context runs short, a fresh agent
+   continues from its report, recorded as a round. Tier 1's condition 6
+   (red on a one-byte wrong pin) is shown in the sandbox by the agent and
+   **on a runner by me**, on a branch ``phase16/pr-pipeline-red-<n>``
+   whose tip is the trigger commit plus **one** further commit that alters
+   one byte of one pin, its whole diff recorded beside the run. That is
+   the one amendment to P16-1's "one commit": a planted defect, never
+   merged, which can only make the run red. The full-job green is a
+   separate branch ``phase16/pr-pipeline-<n>`` with the trigger commit
+   only.
+
 **How 4d is briefed, beyond its row and P16-12** (``scratch/p16/orch/briefs/u4d.txt``):
 the PIN's ranks and the pepXML's ``hit_rank`` differ (the dropped row is
 PIN rank 3, the pepXML's 1 and 2 tie), so the row-to-hit correspondence is
@@ -275,8 +289,42 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-29, ninth orchestrator)
+Current state -- a checkpoint kept true (last written 2026-11-30, tenth orchestrator)
 =====================================================================================
+
+**The tenth orchestrator** was dispatched by tier 1 on 2026-11-30 at
+``1a10764`` (the brief, *Tier 1's rulings -- 2026-11-30, for the tenth
+orchestrator: unit 7d*). What I found, checked myself: ``git status`` clean
+on ``main`` at ``1a10764``, equal to ``origin/main``; no Maven, Java,
+``build.sh`` or verify process; no ``INJECTION-IN-PROGRESS.txt`` under
+``_build/``; ``/tmp/cometgui-*-probe-*`` empty; load average 0.2 on 64
+cores; on ``origin`` the branches ``phase16/raw-trial-1``,
+``phase16/fixture-ci-1`` and ``phase16/pr-pipeline-1``.
+
+**Tier 1's ruling for me:** unit 7d (the pull-request pipeline provisioned
+on a runner) before unit 8, on seven conditions -- every missing input
+fetched by pin (the four mirror artefacts by their manifest pins; 3.09
+extracted from the pinned ``.deb`` by the same commands, the binary checked
+against a pin; ``limelightSubmitImport.jar`` v8.3.1 pinned with its
+upstream URL and this host's SHA-256); ``run-percolator-3.09.sh``
+committed, its pin kept (re-pinned with a review record only if its bytes
+change); the X11 stack from a named, versioned source; no
+``--fail-at-end``, skipped module or excluded class; the job measured on a
+4-core hosted runner against its 90-minute timeout, never raised; red on a
+one-byte wrong pin, then green, the full job green on a ``phase16/``
+branch with every suite's outcome from the log; split if one agent cannot
+hold it. A later module needing an input no pinned source gives, or a job
+that does not fit, stops the unit and goes to tier 1 with the figures.
+
+**7d dispatched** (2026-11-30) from ``scratch/p16/orch/briefs/u7d.txt``
+(copy in ``_build/p16-orch/briefs/``; tier 1's section and the
+build-economy section copied in verbatim, checked by program), one fresh
+agent, P16-16. My reading for it, **for tier 1 to read**: the importer
+jar is not put in ``manifests/tools.json``, which the product ships and
+reads with an enum-typed ``tool`` field; it is pinned (URL, size,
+SHA-256) in a committed record the provisioner refuses to run without,
+as the Percolator and Boost packages are, and checked by the manifest
+verification only if that can be done additively.
 
 **The ninth orchestrator** was dispatched by tier 1 on 2026-11-29 at
 ``58e430a`` (the brief, *The owner's answer and tier 1's rulings --
@@ -1266,6 +1314,19 @@ Work units
        accepted; the 22 classes' pins with tier 1; *Unit 7c*). **7c round 2
        accepted 2026-11-30** at ``25916b3`` (*Unit 7c, round 2*). **Unit 7
        is accepted.**
+   * - 7d
+     - **The pull-request pipeline provisioned on a runner** (added
+       2026-11-30 by tier 1, from run 46330660173). Every gitignored input
+       the job's suites and gates read fetched on the runner by pin (or the
+       pin added: the importer jar, the extracted 3.09 binary); the 3.09
+       wrapper committed; the X11 stack from a named, versioned source; no
+       ``--fail-at-end``, skipped module or excluded class; the job timed
+       on a 4-core hosted runner against its 90-minute timeout, never
+       raised; red on a one-byte wrong pin, then the full job green on a
+       ``phase16/`` branch, every suite's outcome read from its log.
+     - Gate 7; the brief, *Tier 1's rulings -- 2026-11-30, for the tenth
+       orchestrator: unit 7d*
+     - in progress (tenth orchestrator)
    * - 8
      - **The launcher and the release scripts.** The packaged launcher starts
        the JVM in a UTF-8 locale on every platform's launcher and with

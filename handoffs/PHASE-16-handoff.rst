@@ -24,7 +24,17 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-30 01:15, the ninth orchestrator, STOPPED at a
+   **True now -- 2026-11-30 02:00, the tenth orchestrator: unit 7d IN
+   PROGRESS** (tier 1's ruling of 2026-11-30: the pull-request pipeline
+   provisioned on a runner, before unit 8). One agent, from
+   ``scratch/p16/orch/briefs/u7d.txt`` (P16-16); it pauses for each
+   runner run, which I push (``phase16/pr-pipeline-2`` onward). Units 1
+   to 7 accepted. If this session ends: 7d is **not accepted**; read the
+   work log's *Current state* and the agent's ``_build/p16u7d/REPORT.txt``
+   and ``report-draft.txt``, check ``_build/p16u7d/INJECTION-IN-PROGRESS.txt``,
+   and finish 7d with one fresh agent. Then unit 8.
+
+   **Earlier -- 2026-11-30 01:15, the ninth orchestrator, STOPPED at a
    unit boundary** (its context long). **Unit 7 is accepted** (7c round 2
    at ``25916b3``). The ``phase16/pr-pipeline-1`` run (46330660173) is read
    and with tier 1 (work log, *Blockers escalated*, the ninth
