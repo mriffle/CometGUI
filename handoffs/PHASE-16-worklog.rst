@@ -289,8 +289,60 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-30, tenth orchestrator)
-=====================================================================================
+Current state -- a checkpoint kept true (last written 2026-11-30, eleventh orchestrator)
+========================================================================================
+
+**The eleventh orchestrator** was dispatched by tier 1 on 2026-11-30 at
+``39bea51`` (the brief, *Tier 1's rulings -- 2026-11-30, for the eleventh
+orchestrator: unit 7d round 2*). What I found, checked myself: ``git
+status`` clean on ``main`` at ``39bea51``, equal to ``origin/main``; no
+Maven, Java, ``build.sh`` or verify process; no ``INJECTION-IN-PROGRESS.txt``
+under ``_build/``; ``/tmp/cometgui-*-probe-*`` empty; load average 0.1 on
+64 cores; on ``origin`` the branches ``phase16/raw-trial-1``,
+``phase16/fixture-ci-1`` and ``phase16/pr-pipeline-1`` to ``-4``.
+``unit-standing.txt`` and ``briefs/u8.txt`` hold the brief's *Build
+economy* section verbatim (compared by program).
+
+**Tier 1's ruling for me: option A** -- the pull-request job's build and
+test steps in a Debian 12 container pinned by image digest, the digest in
+one place and required by ``check-workflows.py``; ``stub.c`` committed
+under ``scripts/fixtures/`` with its bytes unchanged and the stub built in
+provisioning (its ``.so`` pinned if the build is reproducible, else the
+source and the compiler's package version); the X11 packages from
+``snapshot.debian.org`` at a fixed timestamp with the same pins, and
+anything the image supplies named, versioned and checked; no test's
+expected value changed or test excluded; ``LimelightUploadUiTest``'s
+home-directory sweep and ``FileSizeLimitRunTest``'s ``prlimit`` watched;
+the round-1 ruling still binding (no ``--fail-at-end``, skipped module or
+excluded class; the 90-minute timeout not raised; figures to tier 1 if it
+does not fit). Accepted from the tenth orchestrator: the importer jar
+pinned beside the Percolator and Boost packages, not in ``tools.json``;
+P16-16's red branch; the ``--preserve-status`` fix, subject to my
+sign-off. The tenth orchestrator's acceptance duties are mine: my own
+``--only pipeline``, ``hardening``, ``pdv`` and ``limelight``, the runner
+red on a one-byte wrong pin, one full green job with its time. Unit 8
+may go ahead while 7d waits on a runner, one unit agent in the tree.
+
+**P16-17 -- unit 7d round 2, and unit 8 beside its runner waits**
+(recorded before dispatch). One fresh agent from
+``scratch/p16/orch/briefs/u7d-2.txt`` (copy in ``_build/p16-orch/briefs/``;
+both tier 1 sections and the build-economy section copied in verbatim,
+checked by program), rounds as P16-16, its green branches
+``phase16/pr-pipeline-5`` onward and the red ``phase16/pr-pipeline-red-1``.
+Risks I put to it to prove or refute, none a licence to change a test:
+a job container runs as **root**, and at least 18 test files expect a
+permission refusal root does not get, so the build and test steps run as
+an unprivileged user, required by ``check-workflows.py``; the X11
+closure left out what *this host's* full system has, which the minimal
+image may lack, so the container's prerequisites are found from the
+image's own package list and installed by name and exact version from
+the snapshot, apt's checks on; the font stack has the X11 stack's
+vanishing risk and is recorded for tier 1, not changed. **Unit 8 runs
+only while the 7d agent is paused at a clean point** (its round
+committed, nothing of it running) and a runner run is in flight; the 7d
+agent resumes only when unit 8's agent has reported and ended. My own
+acceptance ``--only`` runs are made on a quiet tree with no unit agent
+working.
 
 **The tenth orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``1a10764`` (the brief, *Tier 1's rulings -- 2026-11-30, for the tenth

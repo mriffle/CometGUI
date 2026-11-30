@@ -24,7 +24,20 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-30 05:00, the tenth orchestrator, STOPPED on a
+   **True now -- 2026-11-30, the eleventh orchestrator: unit 7d round 2 IN
+   PROGRESS** (tier 1's ruling, option A: the pull-request job in a Debian
+   12 container pinned by digest; ``stub.c`` committed; the X11 packages
+   from ``snapshot.debian.org``). One agent from
+   ``scratch/p16/orch/briefs/u7d-2.txt`` (P16-17); it pauses for each
+   runner run, which I push (``phase16/pr-pipeline-5`` onward, the red
+   ``phase16/pr-pipeline-red-1``). Units 1 to 7c accepted; 7d **not
+   accepted**. If this session ends: read the work log's *Current state*,
+   ``_build/p16u7d2/REPORT.txt`` and ``report-draft.txt``, check every
+   ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, and finish 7d with one
+   fresh agent; unit 8 from ``scratch/p16/orch/briefs/u8.txt`` may run
+   while a 7d runner run is in flight.
+
+   **Earlier -- 2026-11-30 05:00, the tenth orchestrator, STOPPED on a
    question for tier 1.** Unit 7d stopped on its stop rule at ``5913560``
    (not accepted): every input with a pinned source is provisioned on the
    runner and ``cometgui-tools`` is green there (run 46349149312); the
