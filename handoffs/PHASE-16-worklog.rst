@@ -4166,6 +4166,25 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        read against this host's bound 3.4.32); later modules SKIPPED. Log
        ``_build/p16-orch/prp4/``.
 
+   * - ``phase16/pr-pipeline-5``
+     - ``e2fd73e`` (unit 7d round 2: the job in a Debian 12 container) plus
+       trigger commit ``41a22e5`` (the same push trigger, naming this
+       branch, nothing else), pushed by the eleventh orchestrator
+       2026-11-30 05:08 UTC. Purpose: the first run in the container --
+       every suite's outcome and the job's time against 90 minutes
+     - https://github.com/mriffle/CometGUI/actions/runs/46357607355 --
+       in progress
+   * - ``phase16/pr-pipeline-red-1``
+     - ``e2fd73e`` plus trigger commit ``2bf8a2a`` (the push trigger naming
+       this branch) plus planted defect ``95987e7`` (P16-16): one byte of
+       one pin, ``gcc-12``'s SHA-256 in ``scripts/ci/debian-12-container.tsv``
+       ``...360e49d`` to ``...360e490``, nothing else. Purpose: the runner
+       red on a one-byte wrong pin, on the root path in the container the
+       agent could not run here
+     - https://github.com/mriffle/CometGUI/actions/runs/46357608779 --
+       in progress; must be red at the packages step, before anything is
+       installed
+
 Rejections and rework
 =====================
 
