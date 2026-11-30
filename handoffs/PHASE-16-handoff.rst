@@ -24,12 +24,13 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-29 15:00, the ninth orchestrator, running.** Tier
-   1 answered (``bc2af11``): option A for the 14 pins. **Unit 7c round 2 in
-   progress** (``scratch/p16/orch/briefs/u7c-2.txt``); not accepted until
-   signed off in the work log. Then ``phase16/pr-pipeline-1`` once, then 8
-   to 16. If this session has ended: the work log's *Current state*, then
-   ``git log``, ``_build/p16u7c2/`` and any ``INJECTION-IN-PROGRESS.txt``.
+   **True now -- 2026-11-30 01:30, the ninth orchestrator, running.**
+   **Unit 7 is accepted** (7c round 2 at ``25916b3``: the 14 pins
+   normalised, Phase 00's outputs made in the pull-request job). Next: the
+   ``phase16/pr-pipeline-1`` run (pushed by me, read for tier 1) and unit 8
+   (``scratch/p16/orch/briefs/u8.txt``). If this session has ended: the
+   work log's *Current state* and *Runner runs relied on*, then ``git
+   log``, ``_build/p16u8/`` and any ``INJECTION-IN-PROGRESS.txt``.
 
    **Earlier -- 2026-11-29 14:30, the ninth orchestrator, STOPPED on a
    question for tier 1.** ``D-016`` decided by the owner, option C for this

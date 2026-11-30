@@ -351,6 +351,14 @@ file's; both in the review record, each shown red. **For tier 1 to read.**
 (gitignored): not fetched, by tier 1's ruling; the pull-request run
 measures it.
 
+**Accepted by me: 7c round 2** (``25916b3``; *Unit 7c, round 2*): the 14
+pins normalised by one helper, the size pins by my reading, the
+pull-request step. The agent went silent after its last check (22:54) and
+wrote no final report; I ran the remaining checks myself. **Unit 7 is
+accepted.** **Next:** push ``phase16/pr-pipeline-1`` (trigger commit only,
+P16-1) and read it for tier 1; meanwhile unit 8 from
+``scratch/p16/orch/briefs/u8.txt``.
+
 **The eighth orchestrator** was dispatched by tier 1 on 2026-11-29 at
 ``3b8a994``. What I found, checked myself: ``git status`` clean on
 ``main`` at ``3b8a994``; no Maven, Java, ``build.sh`` or verify process;
@@ -1237,7 +1245,9 @@ Work units
        2026-11-29** at ``2d20c8f`` (*Unit 7a*). **7b accepted
        2026-11-29** at ``a4386e3`` (*Unit 7b*). **7c stopped on its stop
        rule 2026-11-29** (documentation commits ``416434b``, ``af1adc3``
-       accepted; the 22 classes' pins with tier 1; *Unit 7c*).
+       accepted; the 22 classes' pins with tier 1; *Unit 7c*). **7c round 2
+       accepted 2026-11-30** at ``25916b3`` (*Unit 7c, round 2*). **Unit 7
+       is accepted.**
    * - 8
      - **The launcher and the release scripts.** The packaged launcher starts
        the JVM in a UTF-8 locale on every platform's launcher and with
@@ -3686,6 +3696,109 @@ commit, and the stop does not depend on it. Held for tier 1.
 
 **Stopped 2026-11-29**: the two documentation commits accepted; the unit's
 own task (the 34 classes run on a runner) is not done and waits on tier 1.
+
+Unit 7c, round 2 -- the 14 pins normalised; Phase 00's outputs in the pull-request job (accepted 2026-11-30)
+------------------------------------------------------------------------------------------------------------
+
+One fresh agent, one round with one pause for my answers, brief
+``scratch/p16/orch/briefs/u7c-2.txt`` (tier 1's section *The owner's
+answer and tier 1's rulings -- 2026-11-29, unit 7c* copied in verbatim;
+copy in ``_build/p16-orch/briefs/``); its notes ``_build/p16u7c2/`` (the
+last ``REPORT.txt`` is the first pause's; the agent went silent after its
+last check at 22:54 and wrote no final report, so this entry and my own
+checks are the record). Commits ``fb90599``, ``3ff7cb8``, ``25916b3``.
+Nothing rejected.
+
+**What landed.** ``Phase00Normalizer`` (``cometgui-tools`` test helpers),
+the one normalizer: every pin of the 14 files goes through
+``pinDigest``/``pinLength``; ``NORMALIZED`` lists the 14 and nothing else
+(any other path gets its exact SHA-256). It touches two things only: an
+ISO date-time in pepXML ``msms_pipeline_analysis/@date`` and Limelight
+``conversion_program/@conversion_date`` (to ``@RUN_DATE@``), and the
+checkout root followed by ``/`` (to ``@CHECKOUT_ROOT@``), also inside the
+Limelight XML's base64 ``comet.params`` (decoded, normalised, re-encoded).
+The root is the checkout's own, or -- ``25916b3`` -- the parent of
+``scratch/``'s target when ``scratch`` is a symbolic link, because the gate
+sandboxes link the working tree's ``scratch/`` and the files then name the
+root they were made in; a named root, never "any path". The workflow and
+app modules reach the same source through a ``Phase00Pins`` loader that
+compiles it at test time (no POM change). Self-test
+``Phase00NormalizerTest``, 9 named tests: the five red cases of condition
+3, the two green ones, the list, and the linked-scratch root. The review
+record is in ``test_fixtures.rst`` (*The fourteen normalized pins*): each
+old exact digest, new normalised digest, why. **The two size pins of**
+``limelight.xml`` (``LimelightXmlJudgeTest``, ``LimelightUploadClientTest``;
+``11_239_398``) follow my reading of the owner's answer (*Current state*,
+first pause): the pinned constant is the normalised length
+``11_239_213``, and the size the product reports must equal the actual
+file's; both in the review record. The step: ``scripts/fixtures/make-phase00-outputs.sh``
+(only pinned inputs by SHA-256 -- Comet, converter, PDV from the manifest;
+the Percolator packages and two CentOS Boost packages by digests it refuses
+unless ``percolator-artefacts.rst`` or the manifest records them; the
+spectra through ``fetch-fixture.sh``; then ``run_scientific_path.sh
+--skip-fetch``; makes only what is absent, never overwrites) behind
+``scripts/ci/phase00-outputs.sh``, a ``pull-request.yml`` step before
+``maven-verify.sh``, required by ``check-workflows.py``. No tool, spectrum
+or FASTA checksum changed; ``--preflight`` unchanged (24 files).
+
+**The agent's evidence, read by me from its logs.** The step: 84-85 s in a
+scratch-less ``git archive`` under ``taskset -c 0-3`` (rc 0); 1 s and
+nothing written on this tree; red, writing nothing, with Comet's pin
+altered by one character. The 34 classes and the self-test: 35 of 35 on
+this host's directory (2026-11-27), 1223 tests; in the scratch-less
+sandbox at ``3ff7cb8`` (``sb4-34.mvn.log``) 34 of 35 -- only
+``FakeLimelightServerTest`` (2 tests) red, for the upload-spike importer
+jar the sandbox lacks, not fetched by tier 1's ruling. A planted residue
+change (W to G) in the sandbox: 16 classes red, every new failure naming
+the normalised digest. Size pins: (a) one byte of science added, the
+judge's normalised-length check red; (b) the product's size off by one,
+3 of 37 red; restored. Normaliser injection (blank every digit): 2 of 8
+red. Module verify ``-pl cometgui-tools,cometgui-workflow,cometgui-app -am
+verify`` at ``3ff7cb8``: BUILD SUCCESS, 2938 s; ``cometgui-tools -am
+verify`` at ``25916b3``: BUILD SUCCESS, 605 s, 0 failures. ``--only
+quality,limelight,pdv,flakiness`` at ``25916b3``: 4 PASS (42, 130, 107,
+44); before ``25916b3`` limelight and pdv were red at baseline (the linked
+``scratch/``), which is what ``25916b3`` repairs.
+
+**What I ran and saw myself** (load under 4 on 64 cores):
+
+* The diff: the normaliser (read whole), its loaders, the size helper
+  ``LimelightFixtures.sizeOf``, the step script's ``fetch`` and
+  ``recorded`` functions and its callers, ``pull-request.yml`` and
+  ``check-workflows.py``. No production Java, POM, golden, other pin,
+  floor or threshold changed.
+* **My injection, a defect the agent did not use** (recorded first;
+  ``sha256sum -c`` OK restored): a too-broad normaliser that also wipes
+  every absolute directory path. ``Phase00NormalizerTest``: 9 run, **1
+  failed** -- ``aPathDifferingOutsideTheRootIsRed``, 5 of 5 sub-assertions;
+  restored, 9 of 9 green.
+* **The step cannot be dropped quietly:** ``check-workflows.py --root`` on
+  a ``git archive`` of ``HEAD``: rc 0; with the step removed from
+  ``pull-request.yml``: rc 1, "no step runs scripts/ci/phase00-outputs.sh".
+* ``--only workflows,docs,traceability,proteome,manifest``: 5 PASS (23, 1,
+  8, 32, 19), 105 s. ``--only pipeline``: PASS, 37 steps, 1750 s.
+  ``--only hardening`` alone: PASS, 35 controls, 597 s. (A first hardening run
+  was refused by its own shared-resource check because I wrote a
+  ``git archive`` under ``scratch/`` during it -- my error, not the unit's;
+  its 35 controls had passed.)
+* ``git status`` empty; no injection file; ``/tmp/cometgui-*-probe-*`` 0.
+
+**Test time:** the self-test about 10 s; each workflow and app JVM that
+pins one of the files compiles the normaliser once, about 1 s; on a
+runner the step adds about 85 s before ``maven-verify.sh``.
+
+**Placed by me:** ``verify-test-gates.sh``'s preflight comment ("a remade
+directory matches the tables' pins but not the XML files'") is stale --
+**unit 16**, with the gate scripts. The upload-spike importer jar, the
+artefact mirror's other files, ``scratch/phase06``,
+``scratch/phase10/large``, ``scratch/percolator/3.09``'s wrapper -- the
+``phase16/pr-pipeline-1`` run measures them, for tier 1.
+
+**For tier 1:** my reading of the owner's answer for the two size pins;
+``25916b3``'s linked-scratch root (a named root, shown by the self-test);
+condition 5's runner green is the ``pr-pipeline-1`` run below.
+
+**Accepted 2026-11-30 at** ``25916b3``.
 
 The outage (2026-11-13)
 -----------------------
