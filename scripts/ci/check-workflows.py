@@ -371,6 +371,9 @@ PR_ALSO_REQUIRED = [
     ("format-evidence.sh", "proves Spotless, Checkstyle and SpotBugs inspected the code rather than nothing"),
     ("phase00-outputs.sh", "Phase 00's outputs, which a runner lacks; without them the tests that "
                            "read them fail (PHASE-16 unit 7c)"),
+    ("x11stack.sh", "the project-local X11 stack (Debian 12, the committed closure manifest's 139 "
+                    "pinned packages) the display tests start Xvfb from; without it they fail "
+                    "(PHASE-16 unit 7d)"),
     ("check-workflows.sh", "this check itself, so the workflows are verified by the pipeline they define"),
     ("flakiness-check.sh", "the specification's flakiness policy (PHASE-15 gate item 6): no retry, no "
                            "unregistered quarantine, no release-critical test quarantined"),

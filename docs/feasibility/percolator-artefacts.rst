@@ -892,6 +892,13 @@ Every file this work unit fetched. Also written to
    * - ``rel-3-09/percolator-v3-09-linux-amd64.deb``
      - 3 278 718
      - ``3488743548d607d468f5b1bdbc06e7d99d03af4f0bf00264a0a086e32d662cf1``
+   * - ``usr/bin/percolator`` extracted from that ``.deb`` by
+       ``scripts/feasibility/extract_deb.py`` (Phase 16 unit 7d: taken from
+       this host's ``scratch/phase05/extract/deb-3.09``, which the same
+       command reproduces file for file; ``make-phase00-outputs.sh`` holds
+       its extraction to this pin)
+     - 1 786 248
+     - ``1f067b5d438a3a88be8a88f636844baea824e239fd2c5c053462ae56fd0e7c15``
    * - ``rel-3-09/percolator-v3-09-linux-x86_64.rpm``
      - 2 227 716
      - ``45f083884853e5199e651e3a63c3d4d6b0c1629049342e46fd792a1fa5df4ba0``

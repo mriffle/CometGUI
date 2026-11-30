@@ -82,12 +82,24 @@ jobs:
       - name: Project virtualenv for the documentation toolchain
         run: bash scripts/ci/python-env.sh
 
-      # Phase 00's outputs (scratch/scientific-path) and the few other local
-      # inputs the tests of them read, made from pinned inputs by SHA-256,
-      # about 83 s.  Without them those tests fail rather than skip; their
+      # The X11 stack the display tests start their own Xvfb from
+      # (tools/x11-bookworm-20260829): Debian 12 "bookworm", main, amd64, from
+      # https://deb.debian.org/debian/ -- the 139 packages of the committed
+      # closure manifest scripts/feasibility/gui-spike/headed-x11-closure.tsv,
+      # fetched 2026-08-29, each by its SHA-256, extracted without root (no
+      # dpkg, no apt, nothing installed on the runner).  Phase 16 unit 7d.
+      - name: Project-local X11 stack (Debian 12 bookworm, 139 pinned packages) for the display tests
+        run: bash scripts/ci/x11stack.sh
+
+      # Phase 00's outputs (scratch/scientific-path) and every other local
+      # input the Maven suites read: the artefact mirror (every file
+      # manifests/tools.json records), the Percolator payloads taken out of it,
+      # Percolator 3.09 with the committed launcher, Comet 2024.01.0 and the
+      # Limelight importer jar -- each from its pinned upstream URL by
+      # SHA-256.  Without them those tests fail rather than skip; the
       # fourteen dated, path-bearing files are pinned by a digest that leaves
-      # out only the run's date and the checkout root (Phase 16 unit 7c).
-      - name: Phase 00's outputs, from pinned inputs, for the tests that read them
+      # out only the run's date and the checkout root (Phase 16 units 7c, 7d).
+      - name: Phase 00's outputs and the suites' other local inputs, from pinned inputs
         run: bash scripts/ci/phase00-outputs.sh
 
       # One Maven invocation, six specification clauses: compile on the

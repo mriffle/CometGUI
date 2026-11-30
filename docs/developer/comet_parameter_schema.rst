@@ -4347,7 +4347,9 @@ Capture record:
      - ``2834f928594ae57a1fdc0f4a5591bfc0e2b5c91e3e9c33a5ab2e9f508a942379``
        -- two independent downloads on 2026-10-02 agreed; pinned in
        ``MigrationFixtures.ROW`` (test sources), the one place it is recorded
-       in code
+       in code besides ``scripts/fixtures/make-phase00-outputs.sh``, which
+       fetches the binary on a runner by this digest and refuses to run if
+       this row no longer records it (Phase 16 unit 7d)
    * - Licence
      - Apache-2.0: ``LICENSE`` at the tag is the plain Apache License 2.0 text
        (10 173 bytes, SHA-256 ``a6cba85b...3ff9``); 2026.02.2's adds a

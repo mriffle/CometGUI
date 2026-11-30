@@ -19,7 +19,8 @@
 #   2. fetch each package, verify its SHA-256 against that manifest, and
 #      extract the payload with work unit 3's extract_deb.py into
 #      tools/x11-bookworm-20260829/root/ -- no dpkg, no maintainer scripts,
-#      no root;
+#      no root (since PHASE-16 unit 7d, by scripts/fetch-x11stack.sh, which
+#      the pull-request job's X11 step also runs);
 #   3. work around the one thing that cannot be relocated: Xvfb runs xkbcomp
 #      at the absolute path baked in at build time, /usr/bin/xkbcomp.  /usr/bin
 #      is not writable (and writing there would be a host install), and user
@@ -47,7 +48,6 @@ CLASSES="${BUILD}/classes"
 M2REPO="${ROOT}/_build/m2repo"
 
 X11_DIR="${ROOT}/tools/x11-bookworm-20260829"
-X11_DEBS="${X11_DIR}/debs"
 X11_ROOT="${X11_DIR}/root"
 FONT_ROOT="${ROOT}/tools/fontstack-bookworm-20260829/root"
 
@@ -89,26 +89,12 @@ trap cleanup EXIT
 
 # ---------------------------------------------------------------------------
 note "Stage H1: fetch and verify the X11 + GTK3 closure"
-mkdir -p -- "${X11_DEBS}" "${X11_ROOT}"
-n_pkgs=0
-while IFS=$'\t' read -r name version url sha size rest; do
-    case "${name}" in ''|'#'*) continue ;; esac
-    file="${X11_DEBS}/$(basename -- "${url}")"
-    if [ ! -f "${file}" ]; then
-        curl -fsSL --retry 3 -o "${file}.part" "${url}" || die "download failed: ${url}"
-        mv -- "${file}.part" "${file}"
-    fi
-    got="$(sha256sum -- "${file}" | cut -d' ' -f1)"
-    [ "${got}" = "${sha}" ] || die "SHA-256 mismatch for ${name}: got ${got}, manifest ${sha}"
-    n_pkgs=$((n_pkgs + 1))
-done < "${MANIFEST}"
-printf 'verified %s package(s) against %s\n' "${n_pkgs}" "${MANIFEST}"
-
-while IFS=$'\t' read -r name version url sha size rest; do
-    case "${name}" in ''|'#'*) continue ;; esac
-    python3 "${SCRIPT_DIR}/extract_deb.py" --dest "${X11_ROOT}" \
-        "${X11_DEBS}/$(basename -- "${url}")" >/dev/null || die "extraction failed: ${name}"
-done < "${MANIFEST}"
+# The provisioning is scripts/fetch-x11stack.sh's (PHASE-16 unit 7d factored it
+# out of this stage, so a runner's step and this spike are one implementation):
+# every package of the closure manifest by SHA-256, extracted without root,
+# made only if tools/x11-bookworm-20260829/root is absent.
+n_pkgs="$(grep -vc '^#' "${MANIFEST}")"
+bash "${ROOT}/scripts/fetch-x11stack.sh" || die "scripts/fetch-x11stack.sh refused the X11 closure"
 
 if [ -x "${X11_ROOT}/usr/bin/Xvfb" ] && [ -x "${X11_ROOT}/usr/bin/xkbcomp" ] \
    && [ -s "${X11_ROOT}/usr/lib/x86_64-linux-gnu/libgtk-3.so.0" ]; then

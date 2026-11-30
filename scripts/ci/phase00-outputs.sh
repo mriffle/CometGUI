@@ -4,9 +4,12 @@
 # Copyright (C) 2026 The CometGUI authors.
 # SPDX-License-Identifier: GPL-3.0-only (see LICENSE at the repository root)
 #
-# phase00-outputs.sh -- make Phase 00's outputs on a runner, before the Maven
-# suites that read them (PHASE-16 unit 7c round 2).  A runner has no scratch/;
-# the tests of those outputs fail rather than skip without it.
+# phase00-outputs.sh -- make Phase 00's outputs, and the other local inputs
+# the Maven suites read (the artefact mirror, the Percolator payloads, Percolator
+# 3.09 with its committed launcher, Comet 2024.01.0, the Limelight importer
+# jar), on a runner, before the suites (PHASE-16 unit 7c round 2, unit 7d).  A
+# runner has no scratch/; the tests of those inputs fail rather than skip
+# without it.
 #
 # There is no second implementation: this runs
 # scripts/fixtures/make-phase00-outputs.sh, which a developer runs the same way
