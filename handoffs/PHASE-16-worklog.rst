@@ -3850,6 +3850,14 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        ``141305808432`` still running at 10:25 UTC (not this unit's);
        **completed, success**, 09:58:26-10:20:50 UTC (read by the ninth
        orchestrator from the API).
+   * - ``phase16/pr-pipeline-1``
+     - ``8ac0e55`` plus trigger commit ``273a25d`` (adds ``push: branches:
+       [phase16/pr-pipeline-1]`` to ``.github/workflows/pull-request.yml``,
+       5 lines with a comment, nothing else), pushed by the ninth
+       orchestrator 2026-11-30 00:44 UTC (tier 1's ruling, the brief's
+       section *... unit 7c*: once, after 7c round 2)
+     - https://github.com/mriffle/CometGUI/actions/runs/46330660173 --
+       ``pull-request``; in progress at 00:45 UTC.
 
 Rejections and rework
 =====================
