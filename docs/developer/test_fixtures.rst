@@ -2398,9 +2398,13 @@ this host's packages, 93 of them, each by name, exact version and SHA-256
 from ``scripts/ci/debian-12-container.tsv``, from ``snapshot.debian.org`` at
 the one timestamp in that list's ``@snapshot`` row (apt's signature and hash
 checks on); ``scripts/ci/container-user.sh`` makes the user ``cometgui``
-with the runner account's uid and gives it the checkout. The X11 step's 139
-packages come from the same snapshot, at the same timestamp, by the same
-pins. The font stack (``scripts/fetch-fontstack.sh``) still comes from
+with the runner account's uid and gives it the checkout. Outside that
+container neither script installs or makes anything (as root on a host
+each refuses); ``bash scripts/ci/container-packages.sh --check-download
+DIR`` proves the list without root, downloading all 93 from the snapshot
+into ``DIR`` and holding each to its row by the check the container makes.
+The X11 step's 139 packages come from the same snapshot, at the same
+timestamp, by the same pins. The font stack (``scripts/fetch-fontstack.sh``) still comes from
 ``deb.debian.org``: a superseded version vanishes from there, so that step
 will fail the day Debian drops one of its packages.
 
