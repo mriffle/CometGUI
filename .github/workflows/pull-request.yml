@@ -40,6 +40,11 @@
 name: pull-request
 
 on:
+  # TRIAL TRIGGER (Phase 16, decision P16-1): one measuring run of this
+  # pipeline on a phase16/ branch, by a trigger commit there only.
+  push:
+    branches:
+      - phase16/pr-pipeline-2
   pull_request:
     branches:
       - main
