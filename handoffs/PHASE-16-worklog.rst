@@ -4416,6 +4416,26 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        api.github.com): ``Pull-request gate`` and ``PIT mutation gate --
        cometgui-<module>`` for the nine modules, all success
 
+   * - ``phase16/pr-pipeline-7``
+     - ``3d7d7a7`` (7d round 3: R3-T ``2f39d4b``; each piece's timeout by
+       ``ceil(2 x seconds / 60)`` from run 46494894019; the figures and the
+       owner's steps in ``testing.rst``) plus trigger commit ``3b2a68d``
+       (the push trigger naming this branch, nothing else), pushed by the
+       twelfth orchestrator 2026-11-30 21:36 UTC. Purpose: the full set
+       green at the final timeouts
+     - https://github.com/mriffle/CometGUI/actions/runs/46518512248 --
+       in progress
+   * - ``phase16/pr-pipeline-red-2``
+     - ``3d7d7a7`` plus trigger commit ``740fd29`` plus planted defect
+       ``add6887`` (P16-16): four lines in
+       ``cometgui-params-percolator``'s ``validation/FdrValues.checked``, a
+       covered computation whose result decides nothing, so its mutants
+       survive (``_build/p16u7d3/red.patch``), nothing else. Purpose: one
+       planted surviving-mutant defect turns its piece red
+       (``org.cometgui.params.percolator.validation`` below 80%)
+     - https://github.com/mriffle/CometGUI/actions/runs/46518515613 --
+       in progress
+
 Rejections and rework
 =====================
 
