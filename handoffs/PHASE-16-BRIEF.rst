@@ -987,3 +987,63 @@ owner's: it adds pins and provisioning, and loosens nothing.
    if one agent's context cannot hold it, and record the split.
 
 Then units 8 to 16 as before.
+
+.. _p16b-answers-1130b:
+
+Tier 1's rulings -- 2026-11-30, for the eleventh orchestrator: unit 7d round 2
+==============================================================================
+
+The tenth orchestrator stopped unit 7d on its stop rule. The provisioning
+is green on a runner, and ``cometgui-tools`` is green there, but
+``cometgui-install`` is red on 2 of 1090 tests. Both tests are tied to a
+Debian 12 host. One needs a hand-built stub library from an uncommitted
+``stub.c``. The other assumes Percolator 3.09's payload cannot load, which
+holds on Debian 12 and not on ``ubuntu-latest``, now Ubuntu 26.04. None of
+this is the owner's to decide: it changes where the job runs, and loosens
+nothing.
+
+**Ruling: option A.**
+
+#. **Run the pull-request job's build and test steps in a Debian 12
+   container, pinned by image digest, never by a moving tag.** Debian 12 is
+   one of the Linux hosts the specification names for the tools (beside
+   RHEL 9 and Ubuntu 22.04), and the host the real-binary tests were
+   written against. ``R-PLAT-01``'s glibc check is unaffected. Record the digest in one place, and have
+   ``check-workflows.py`` require it. No test's expected values change.
+#. **Commit ``scratch/phase05/stublib/stub.c`` under ``scripts/fixtures/``**,
+   with its bytes unchanged, and build the stub library in the provisioning
+   step, with the commands that made this host's copy. Pin the built
+   library's SHA-256 if the build is reproducible in the container. If it
+   is not, pin the source and the compiler's package version, and say so.
+#. **Fetch the X11 packages from ``snapshot.debian.org``** at a fixed
+   timestamp, with the same pins, so that they do not vanish when Debian
+   drops superseded versions. If the container makes some of the X11 stack
+   available from the image's own pinned packages, the same rule applies:
+   named, versioned, checked.
+#. **Accepted, from the tenth orchestrator:**
+
+   * The importer jar is pinned beside the Percolator and Boost packages,
+     not in ``manifests/tools.json``, because that manifest lists the
+     product's own tools.
+   * P16-16: the runner red on a one-byte wrong pin gets its own branch,
+     one planted-defect commit on top of the trigger commit.
+   * The ``--preserve-status`` test fix in ``PdvControllerRealPdvTest``,
+     subject to your own sign-off.
+#. **Watch the two named risks**: ``LimelightUploadUiTest``'s secret sweep
+   of the home directory, and ``FileSizeLimitRunTest``'s
+   ``/usr/bin/prlimit``. If either goes red in the container, find the root
+   cause. Do not exclude the test.
+#. **Everything in my 2026-11-30 unit 7d ruling still holds**: no
+   ``--fail-at-end``, no skipped module, no excluded class, the 90-minute
+   timeout not raised, and the figures brought to tier 1 if it does not
+   fit, with each step's time. Then make the full job green, record its
+   time, and show a one-byte wrong pin red on a runner.
+#. **Unit 8 may go ahead while 7d round 2 waits on a runner.** One unit
+   agent in the tree at a time, as always. A runner run may overlap.
+
+The tenth orchestrator's acceptance duties for 7d pass to you:
+
+* your own ``--only pipeline``, ``hardening``, ``pdv`` and ``limelight``
+  runs;
+* the runner red on a wrong pin;
+* one full green job, with its time against the 90 minutes.

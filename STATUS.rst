@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-11-30
-:Updated by: Main orchestrator, session 13 (2026-11-30: unit 7 accepted;
+:Updated by: Main orchestrator, session 13 (2026-11-30, later: 7d
+   stopped on two Debian-12-bound tests; tier 1 ruled on a pinned Debian 12
+   container; an eleventh orchestrator dispatched. Earlier: unit 7 accepted;
    unit 7d added for the pull-request pipeline; a tenth orchestrator
    dispatched. 2026-11-29, last: 7c stopped;
    the owner chose normalized pins, leaving out only date and folder; the
@@ -56,8 +58,10 @@ Project Status
    (``D-016`` left out for this release, the owner's choice of 2026-11-29),
    7a and 7b, and stopped for context. A ninth finished unit 7 (7c
    round 2, on the owner's ruling of 2026-11-29) and stopped for context.
-   **A tenth phase orchestrator is running**; its first job is unit 7d,
-   which provisions the pull-request pipeline on a runner.
+   A tenth provisioned the pull-request pipeline on a runner (unit 7d, not
+   yet green) and stopped for context. **An eleventh phase orchestrator is
+   running**; its first job is 7d round 2, the job in a pinned Debian 12
+   container.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5164,6 +5168,22 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-30
+     - 16
+     - **Unit 7d stopped; tier 1 ruled.** The pull-request job's inputs are
+       now provisioned on a runner by pin, with the Percolator 3.09
+       launcher committed and the X11 stack built from pinned packages.
+       ``cometgui-tools`` is green on the runner (run 46349149312). The
+       job is red in ``cometgui-install`` on 2 of 1090 tests, both tied
+       to a Debian 12 host: an uncommitted stub library, and a test that
+       expects Percolator 3.09 not to load, while ``ubuntu-latest`` is now
+       Ubuntu 26.04. **Tier 1 ruled:** run the job in a Debian 12 container
+       pinned by digest, commit ``stub.c``, and fetch the X11 packages from
+       ``snapshot.debian.org``. No test is changed or excluded (brief,
+       *Tier 1's rulings -- 2026-11-30, for the eleventh orchestrator*).
+       The 90-minute timeout is still unmeasured. ``main`` pushed at
+       ``a9646df``. The tenth orchestrator stopped for context. An eleventh
+       dispatched; first job 7d round 2, with unit 8 allowed meanwhile.
    * - 2026-11-30
      - 16
      - **Unit 7 accepted in full by tier 2** (7c round 2 at ``25916b3``).
