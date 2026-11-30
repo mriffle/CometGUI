@@ -4424,7 +4424,19 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        twelfth orchestrator 2026-11-30 21:36 UTC. Purpose: the full set
        green at the final timeouts
      - https://github.com/mriffle/CometGUI/actions/runs/46518512248 --
-       in progress
+       gate job ``142200579435`` **success**, 21:36:31-22:25:48 UTC, **49 min
+       17 s** against 90. Pieces at their final timeouts, all success but
+       one: params-percolator 4:03 (timeout 9), domain 5:58 (10), provenance
+       7:01 (17), process 12:20 (31), params-comet 13:42 (35), install 15:05
+       (34), results 33:45 (86), tools 1:22:08 (247). **workflow
+       ``142200579978`` failure after 2 min 34 s, before PIT**: the piece's
+       install step could not resolve ``org.junit:junit-bom:pom:5.14.4``
+       from Maven Central ("Could not find artifact ... (absent)") -- the
+       same first artefact that drew Central's 429 in run 46345438261; no
+       project input; the other 19 jobs of this run and the next resolved
+       it. An outside service's failure, not the pipeline's; recorded for
+       tier 1 as a risk of a ten-job required gate. Log
+       ``_build/p16-orch/prp7/``
    * - ``phase16/pr-pipeline-red-2``
      - ``3d7d7a7`` plus trigger commit ``740fd29`` plus planted defect
        ``add6887`` (P16-16): four lines in
@@ -4434,7 +4446,24 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        planted surviving-mutant defect turns its piece red
        (``org.cometgui.params.percolator.validation`` below 80%)
      - https://github.com/mriffle/CometGUI/actions/runs/46518515613 --
-       in progress
+       **red as planted**: piece params-percolator ``142200593155``
+       **failure**, 3 min 30 s -- "BELOW org.cometgui.params.percolator.validation
+       11/15 73.3%", four SURVIVED mutants named (``FdrValues.checked`` lines
+       57-58, three MathMutator, one ConditionalsBoundaryMutator), "FATAL: 1
+       mutation-gate check(s) failed in PIT piece
+       cometgui-params-percolator"; its other three packages PASS at 100%.
+       Every other job green: the gate job 54 min 4 s (the build, tests and
+       JaCoCo do not see the plant), domain 4:43, provenance 7:04, process
+       11:10, install 13:55, params-comet 16:56, results 35:51, tools
+       1:36:39, **workflow 1:47:23** (timeout 172). Log
+       ``_build/p16-orch/prr2/``
+   * - ``phase16/pr-pipeline-8``
+     - ``3d7d7a7`` plus trigger commit ``a8103b1`` (the push trigger naming
+       this branch, nothing else), pushed by the twelfth orchestrator
+       2026-11-30 23:30 UTC. Purpose: the full set green at the final
+       timeouts in one run, after run 46518512248's workflow piece failed
+       at Maven Central before PIT
+     - https://github.com/mriffle/CometGUI/actions/runs/46536764436 -- in progress
 
 Rejections and rework
 =====================
