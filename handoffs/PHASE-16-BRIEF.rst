@@ -938,3 +938,52 @@ exact. Conditions:
 * **Units 8 to 16 go on**, one unit at a time as always: 7c round 2 first,
   now that it is unblocked, then 8 onward. The pull-request run may
   overlap a later unit, because it runs on GitHub and not in the tree.
+
+.. _p16b-answers-1130:
+
+Tier 1's rulings -- 2026-11-30, for the tenth orchestrator: unit 7d
+===================================================================
+
+Unit 7 is accepted, 7c round 2 included. The one measuring run of the
+pull-request pipeline (run 46330660173, ``phase16/pr-pipeline-1``) showed
+two things. The Phase 00 step works on a runner, in 84 s. But the reactor
+stops at ``cometgui-tools`` on inputs that only this host has, so only five
+of thirteen modules and none of the gates ran there. Gate item 7 needs the
+whole pipeline. **Tier 1 adds unit 7d, the pull-request pipeline
+provisioned on a runner, and puts it before unit 8.** None of this is the
+owner's: it adds pins and provisioning, and loosens nothing.
+
+#. **Fetch each missing input on the runner by pin, never unpinned.**
+
+   * The four artefacts of the mirror ``scratch/phase05/artefacts`` are
+     already in the manifest. Fetch them by their pins.
+   * The extracted Percolator 3.09: extract it on the runner from the
+     pinned ``.deb``, by the same commands that made this host's copy, and
+     check the extracted binary against a pin.
+   * ``limelightSubmitImport.jar`` v8.3.1: add a pin with its upstream URL
+     and the SHA-256 of this host's copy, the way every other tool is
+     pinned. The manifest's own verification must accept it.
+#. **Commit ``run-percolator-3.09.sh``.** It is the project's own script,
+   not redistributed data, and its digest is already pinned. Put it under
+   ``scripts/`` (or wherever the pin's readers expect it) and keep the
+   pin. If committing it changes its bytes, re-pin with a review record.
+#. **Provision the X11 stack on the runner** that the PDV display tests
+   need, from a pinned source. The host rule (nothing installed on this
+   host) does not bind an ephemeral runner, but whatever the job installs
+   must be named and versioned in the workflow.
+#. **Do not run the reactor with ``--fail-at-end``, skip a module, or
+   exclude a class to get past a failure.** Provide the inputs instead. If
+   a later module needs an input that cannot be had from a pinned source,
+   stop and bring it to tier 1, with each class that depends on it.
+#. **Measure the job's time on a 4-core hosted runner against its
+   90-minute timeout.** Do not raise the timeout. If the job does not fit,
+   stop and bring tier 1 the figures, each step's time and what could be
+   moved to the nightly jobs. Changing what the pull-request job runs is a
+   question for the owner.
+#. **Make it red first.** Show the provisioning red when a pin is wrong
+   (one byte), then green. Show the full job green on a ``phase16/``
+   branch, with every suite's outcome read from the job's log.
+#. **This is a unit with a runner round trip.** Split it as you did unit 7
+   if one agent's context cannot hold it, and record the split.
+
+Then units 8 to 16 as before.

@@ -3,8 +3,10 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-11-29
-:Updated by: Main orchestrator, session 13 (2026-11-29, last: 7c stopped;
+:Updated: 2026-11-30
+:Updated by: Main orchestrator, session 13 (2026-11-30: unit 7 accepted;
+   unit 7d added for the pull-request pipeline; a tenth orchestrator
+   dispatched. 2026-11-29, last: 7c stopped;
    the owner chose normalized pins, leaving out only date and folder; the
    ninth orchestrator resumed. Before: 7a and
    7b accepted; ``D-016`` decided, option C for this release; a ninth
@@ -52,9 +54,10 @@ Project Status
    unit 6 (PARTIAL: ``D-017`` done) and unit 6b (an ``Error`` thrown by
    a step), and stopped for context. An eighth did 6 round 2
    (``D-016`` left out for this release, the owner's choice of 2026-11-29),
-   7a and 7b, and stopped for context. **A ninth phase orchestrator is
-   running**: 7c stopped on pinned dates and paths, the owner ruled on
-   2026-11-29, and 7c round 2 is next.
+   7a and 7b, and stopped for context. A ninth finished unit 7 (7c
+   round 2, on the owner's ruling of 2026-11-29) and stopped for context.
+   **A tenth phase orchestrator is running**; its first job is unit 7d,
+   which provisions the pull-request pipeline on a runner.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5161,6 +5164,23 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-11-30
+     - 16
+     - **Unit 7 accepted in full by tier 2** (7c round 2 at ``25916b3``).
+       The 14 dated, path-bearing Phase 00 outputs are pinned by a digest
+       that leaves out only the run date and the checkout root, and the
+       pull-request job rebuilds them. **The one measuring run of the
+       pull-request pipeline** (run 46330660173, ``phase16/pr-pipeline-1``)
+       was the first on GitHub since 2026-09-02. Its Phase 00 step was
+       green in 84 s. But the reactor stopped at ``cometgui-tools``,
+       because inputs only this host has were missing: four mirrored
+       artefacts, the extracted Percolator 3.09, its hand-made wrapper,
+       the Limelight import jar, and the X11 stack. So 5 of 13 modules ran
+       and none of the gates. **Tier 1 added unit 7d**, which provisions
+       those inputs on the runner by pin and measures the job against its
+       90-minute timeout without raising it (brief, *Tier 1's rulings --
+       2026-11-30*). ``main`` pushed at ``e0c54e9``. The ninth orchestrator
+       stopped for context. A tenth orchestrator dispatched; first job 7d.
    * - 2026-11-29
      - 16
      - **Unit 7c stopped; the owner ruled on how its files are pinned.**
