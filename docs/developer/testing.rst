@@ -2980,6 +2980,15 @@ and ``handoffs/`` up to 2026-11-13:
        Install and the list scrolled to it, away from the Install the test
        had just aimed at.
      - Fixed in the product (Phase 16 unit 4c), below.
+   * - ``PercolatorCancellationTest.cancelWhilePercolatorRuns`` and
+       ``EngineLifecycleTest.theEnginesThreadsAreDaemonsAndEndWithTheRun``
+       (``cometgui-workflow``)
+     - Runner run 46536764436's workflow PIT piece (one execution of the
+       module in seven on a 4-CPU runner)
+     - The test fixture. A launch was recorded after its tool's first line
+       could be seen, and the failed test then left its run going, whose
+       threads the lifecycle test, later in the same JVM, found alive.
+     - Fixed in the fixture (Phase 16 unit 7d round 4), below.
 
 None is quarantined.
 
@@ -3196,6 +3205,63 @@ the focus going from Comet's Cancel to Comet's state label in the task that
 sets the text, and Percolator's Install not moving again before the press. At
 60 Hz ``NetworkUnavailableUiTest`` green 30 runs in a row unconfined and 15
 in a row under ``taskset -c 0-1`` (load average 3 to 16).
+
+A launch recorded after its output, and a run left going (Phase 16, unit 7d round 4)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Runner run 46536764436, the workflow PIT piece's first Maven run (the
+module's ordinary tests, 1079 run, on a 4-CPU runner): two reds, one the
+cause of the other.
+
+* ``PercolatorCancellationTest.cancelWhilePercolatorRuns``, line 119,
+  "Multiple Failures (2 failures)", 0.047 s (the test takes 0.07 s there
+  when green). The test waits for the stand-in Percolator's ``pid`` line and
+  then reads ``RealProject.CountingRunner``'s launches. The runner recorded a
+  launch only once the real process service had returned it, on the step's
+  worker thread, while the stand-in prints its pid at once on the pump thread:
+  the test could read the list before the launch was in it -- "Percolator was
+  launched once ==> expected: <1> but was: <0>" and, from ``launched.get(0)``,
+  an ``IndexOutOfBoundsException``: the two failures.
+* ``EngineLifecycleTest.theEnginesThreadsAreDaemonsAndEndWithTheRun``,
+  "cometgui-run-events-1 outlived its run", after its 30 s bound. The failed
+  test above never reached its cancel, so its run went on -- the stand-in's
+  child sleeps for 300 s -- with its engine threads alive; this test, later in
+  the same surefire JVM (surefire's order put the steps package's class first
+  there and here), checks every engine thread in the JVM.
+
+*Shown, not supposed* (``taskset -c 4-7``, the two classes in that order): the
+old code with a 200 ms pause between the process service's return and the
+recording gave exactly the runner's two reds -- the same assertion texts at
+line 119, and a thread of the stranded run outliving its run after 30.60 s.
+
+*The fix, in the test fixture* (the product was not at fault):
+``CountingRunner`` hands a tool's output on only after the launch is recorded
+(a latch released in a ``finally``; no wait, no bound), and
+``RealProject.close()`` stops any tool its project launched that is still
+running and fails naming it, so a test that fails before ending its run is red
+for that leak itself, beside its own failure, and no later test is. The
+lifecycle test is unchanged in what it checks -- every engine thread in the
+JVM, 30 s -- but waits one deadline for all of them rather than 30 s each,
+and its red names each thread, whether it was alive before its own run
+started, and its stack. With the same 200 ms pause the fixed code is green;
+an assertion failing before the cancel is red with "the project closed with a
+tool it launched still running ... stopped: [.../bin/percolator (pid N)]"
+suppressed beneath it, and the lifecycle test after it green; a production
+leak (``RunExecution`` never shutting its event thread down) is red in 30.62 s
+naming four threads, three left by the class's earlier tests and one by its
+own run. A PIT piece's failed build now prints each failed test's own block,
+trace and all, before its ``ERROR`` lines (``build.sh``,
+``maven_test_failures``), which run 46536764436's log could not show.
+
+*Repetitions*, 2026-12-01, each a run of the module's test classes in
+surefire's own order in one JVM, pinned to four cores (``taskset``, disjoint
+sets of four, several at once): the whole module, quiet -- 24 runs on the old
+code and 24 on the fixed, every run all 1079 tests and none red (each 9 to 12
+minutes); and the two classes alone, with four busy loops pinned to the same
+four cores -- on the old code 23 runs red of 100, every one of them red in
+both tests with the runner's words, and on the fixed code 0 of 100. (Twelve
+whole-module runs under that load, before and after, were stopped unfinished:
+at that load a run takes over an hour.)
 
 
 Falsifiability
