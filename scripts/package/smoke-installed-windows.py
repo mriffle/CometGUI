@@ -62,7 +62,9 @@ FAILED = []
 
 
 def say(text):
-    sys.stdout.write(text + "\n")
+    # The paths printed hold characters outside the runner's ANSI code page,
+    # which is what Python's stdout to a pipe defaults to; write UTF-8.
+    sys.stdout.buffer.write((text + "\n").encode("utf-8", "backslashreplace"))
     sys.stdout.flush()
 
 

@@ -183,7 +183,7 @@ witness() {
 import os, sys, unicodedata
 want = "protéomique łódź"
 names = [unicodedata.normalize("NFC", n) for n in os.listdir(sys.argv[1])]
-print(f"  witness: Python lists {names!r}")
+print(f"  witness: Python lists {ascii(names)}")
 sys.exit(0 if want in names else 1)
 PY
 }
