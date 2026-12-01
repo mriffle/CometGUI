@@ -1525,6 +1525,19 @@ gates_evidence_currency() {
     done
 }
 
+# maven_test_failures LOG -- every failed or errored test's own block from a
+# Maven log: surefire's "<<< FAILURE!" or "<<< ERROR!" line, the assertion
+# message and the stack trace (with any thread dump a test put in its message),
+# up to the next "[LEVEL]" line.  A PIT piece's Maven output goes to a file that
+# dies with the runner's container, and its console used to get the ERROR lines
+# alone, which carry no trace (PHASE-16 unit 7d round 4: run 46536764436's two
+# reds left nothing to diagnose them by).  Prints nothing on a green build.
+maven_test_failures() {
+    awk '/<<< (FAILURE|ERROR)!$/ { on = 1; print; next }
+         on && /^\[[A-Z]+\] / { on = 0 }
+         on { print }' "$1"
+}
+
 # pit_piece -- --pit-piece M[,M]: one piece of the pull-request workflow's PIT
 # job (PHASE-16 unit 7d round 3; the owner's answer of 2026-11-30 made PIT a
 # check of its own, split into parallel pieces).  PIT runs in the piece's own
@@ -1584,7 +1597,8 @@ pit_piece() {
     echo "+ mvn -B ${MVN_OFFLINE} -Dmaven.repo.local=${head#"${ROOT}/"} -Dmaven.repo.local.tail=${M2REPO#"${ROOT}/"} -pl ${list} -am install"
     mvn -B ${MVN_OFFLINE} -Dmaven.repo.local="${head}" -Dmaven.repo.local.tail="${M2REPO}" \
         -pl "${list}" -am install > "${ROOT}/_build/pit-piece-install.log" 2>&1 \
-        || { sed -n '/ERROR/p' "${ROOT}/_build/pit-piece-install.log" | head -20; \
+        || { maven_test_failures "${ROOT}/_build/pit-piece-install.log"; \
+             sed -n '/ERROR/p' "${ROOT}/_build/pit-piece-install.log" | head -20; \
              die "the piece's modules did not build. Full log: _build/pit-piece-install.log"; }
     sed -n '/Reactor Summary/,/BUILD SUCCESS/p' "${ROOT}/_build/pit-piece-install.log" | sed 's/^\[INFO\] /   /'
 

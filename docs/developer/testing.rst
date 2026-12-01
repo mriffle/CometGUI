@@ -519,7 +519,10 @@ merge waits as little as is practical (Phase 16 unit 7d round 3).
    --pit-piece M``. It builds ``M`` and what it depends on -- ``install``,
    tests and all -- into a local repository of its own,
    ``_build/pit-piece-repo``, in front of ``_build/m2repo``, which is only
-   read; then it runs the gates stage's own PIT goal with ``-pl M`` alone,
+   read (its Maven output goes to ``_build/pit-piece-install.log``, which
+   dies with the container, so when it fails the job's log gets every failed
+   test's own message and stack trace from it, then its ``ERROR`` lines --
+   unit 7d round 4); then it runs the gates stage's own PIT goal with ``-pl M`` alone,
    the POM's targets, mutators, threshold and threads rule unchanged (half
    the cores, floor 4, cap 16). A reactor with ``-am`` would run PIT in every
    module it builds; this way a piece's reports are its own modules' and
@@ -1136,6 +1139,49 @@ local run they fetch into the sandbox's ``_build/``, never the linked
 later ones find them and verify them. On a runner each job fetches its own.
 What each runs, its thread settings at two and four cores and its measured
 time are in :ref:`dev-test-fixtures-ci`.
+
+.. _dev-maven-download-retry:
+
+**Maven Central's "429 Too Many Requests": a download retry, not a test
+retry** (Phase 16 unit 7d round 4; tier 1's ruling of 2026-12-01). Three
+runner jobs failed at Maven Central before compiling anything: run
+46345438261 (a 429, recorded in the Phase 16 work log); and, on the first
+artefact Maven fetched, ``org.junit:junit-bom:pom:5.14.4``, run
+46536764436's gate job, "status code: 429, reason phrase: Too Many Requests"
+30.4 s after the request (which is Maven's default retry spent: three more
+requests 5, 10 and 15 s apart); and run 46518512248's workflow piece, "Could
+not find artifact" 1.3 s after Maven started -- a 404 answered at once, which
+no rule here retries. Maven's own HTTP transport (maven-resolver 1.9.27 in
+the pinned Maven 3.9.16) now waits longer on the two codes that mean "not
+now", set once in ``.mvn/maven.config``, which every ``mvn`` run from the
+repository, every harness sandbox (a ``git archive`` of the tree, or a copy of
+``.mvn/``) and every runner job reads:
+
+* **what is retried**: a download answered HTTP **429 or 503**, nothing else
+  -- a 404, a 500, a refused connection and a test failure fail as before;
+* **how often and how long**: at most **3** more requests, after the
+  server's ``Retry-After`` when it sends one, otherwise 20 s, 40 s and 60 s
+  apart; a single wait above **60 s** is not made (a ``Retry-After`` asking
+  for more fails the download at once). Worst case **180 s** of waiting per
+  request; 120 s when the server names no time. The defaults were 3 requests
+  more over 30 s, which Central's 429 outlasted;
+* **what it does not change**: the transport's retry of a dropped connection,
+  which the same count bounds, stays at its default of 3.
+
+``scripts/ci/check-workflows.py`` holds the setting in place -- removed,
+widened to another code, its cap removed, its count raised past 5 or its
+total wait past 300 s, Maven switched to another transport, or a script or
+workflow setting it itself, each red, six damaged copies of its self-test --
+and ``python3 scripts/ci/maven-retry-proof.py`` shows it working with a real
+``mvn`` against a stub repository on 127.0.0.1 (no network; about four
+minutes). Measured 2026-12-01: a 429 that never clears, red after four
+requests in 7.4 s with ``Retry-After: 2``; a 503 that never clears, red
+after four requests at 0, 20, 60 and 120 s (121.4 s); a ``Retry-After`` of
+3600, one request; a 404 and a 500, one request each; one 429 and then the
+artefact, green; a 429 lasting 45 s, green on the third request at 60 s,
+and red with the setting removed (four requests at 0, 5, 15 and 30 s). A
+429 is not remembered (the next run asks again); a 404 is, in the local
+repository, until its update interval passes.
 
 .. _dev-manifest-verify:
 
@@ -2755,6 +2801,11 @@ Each is red with its own words:
   A *network transport* retry is not a test retry and is allowed where it is:
   ``manifest_verify.py`` retries a transfer (never a verdict), at most three
   times, each printed, and ``curl --retry`` fetches an artefact.
+  Maven's own download of an artefact retries on HTTP 429 and 503 only,
+  bounded, set once in ``.mvn/maven.config`` (:ref:`Maven Central's 429
+  <dev-maven-download-retry>`):
+  a transport rule, never a test retry -- no test is run again, and a red
+  that is not a 429 or a 503 is never retried.
 * **Disabling without a register entry** (``[UNREGISTERED]``): ``@Disabled``,
   ``@DisabledIf``/``@EnabledIf``, a system-property or environment condition
   on a property the policy does not recognise, a ``@Tag`` it does not

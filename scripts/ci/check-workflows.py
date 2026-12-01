@@ -147,7 +147,7 @@ files themselves rather than from a hand-written copy of them.
 
 ``--self-test`` copies the workflows and scripts under ``_build/`` (and, for
 the PIT split, ``pom.xml`` and each module's POM and main sources), damages the
-copy thirty-eight ways and requires each damaged copy to be rejected and the
+copy forty-four ways and requires each damaged copy to be rejected and the
 undamaged one accepted.  Nine damages are the original ones: renaming a script,
 removing its executable bit, deleting a required step, adding
 ``continue-on-error``, adding ``|| true``, putting a stub in the pull-request
@@ -172,8 +172,12 @@ put in a module of another piece; a piece naming a module that is not a
 target; the PIT job removed; its container removed; its build user removed;
 the container digest written a second time instead of by alias; and a piece
 removed, its module's switch turned off, while empty directories, one holding
-only ``package-info.java``, stand for its packages in another piece's module.  The working tree is never
-touched.
+only ``package-info.java``, stand for its packages in another piece's module.
+Six more came with Maven's download retry on 429 and 503 (unit 7d round 4,
+``.mvn/maven.config``): the setting removed; widened to retry 500 as well;
+its per-wait cap removed (no bound); its count raised to 20; Maven switched to
+the wagon transport, which would not read it; and a script overriding it.  The
+working tree is never touched.
 
 Exit status
 -----------
@@ -640,6 +644,96 @@ def collect_steps(document, path: Path):
     return rows
 
 
+# --- Maven's download retry on 429 and 503 (PHASE-16 unit 7d round 4) -------
+# Tier 1's ruling of 2026-12-01 on Maven Central's "429 Too Many Requests":
+# Maven's own HTTP transport retries a download on HTTP 429 and 503 ONLY,
+# honours Retry-After, stops after a small fixed number of attempts with a
+# bounded total wait, and is set ONCE, in .mvn/maven.config, so that this host,
+# every harness sandbox and every runner job use the same setting.  It is a
+# download retry, never a test retry (flakiness_check.py holds that side).
+# This keeps the setting where it is and as narrow as it is: removed, widened
+# to another status code, unbounded, given more attempts, overridden by a
+# script or a workflow, or bypassed by switching Maven to another transport,
+# each is red.  scripts/ci/maven-retry-proof.py shows the setting itself
+# working against a local stub.
+RETRY_PREFIX = "aether.connector.http.retryHandler."
+RETRY_KEYS = ("serviceUnavailable", "count", "interval", "intervalMax")
+RETRY_CODES = {"429", "503"}
+RETRY_MAX_COUNT = 5
+#: The bound on the total wait for one request: count x intervalMax, in ms.
+RETRY_MAX_TOTAL_MS = 300_000
+#: The two scripts that name the properties for a reason: this check, and the
+#: proof that removes them from a sandbox's copy to show the defaults.
+RETRY_NAMERS = ("scripts/ci/check-workflows.py", "scripts/ci/maven-retry-proof.py")
+
+
+def download_retry_problems(root: Path) -> list[str]:
+    problems = []
+    config = root / ".mvn" / "maven.config"
+    if not config.is_file():
+        return [".mvn/maven.config is missing: Maven's download retry on 429 and 503 is set there, "
+                "once, for every mvn run"]
+    found: dict[str, list[str]] = {}
+    for raw in config.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        for token in line.split():
+            match = re.fullmatch(r"-D" + re.escape(RETRY_PREFIX) + r"([\w.]+)=(\S*)", token)
+            if match:
+                found.setdefault(match.group(1), []).append(match.group(2))
+            elif "maven.resolver.transport" in token:
+                problems.append(f".mvn/maven.config: {token} -- the download retry is set for Maven's "
+                                "own HTTP transport; another transport would not read it")
+    for key in RETRY_KEYS:
+        if key not in found:
+            problems.append(f".mvn/maven.config: no -D{RETRY_PREFIX}{key} -- Maven's download retry "
+                            "on 429 and 503 is not set (tier 1's ruling of 2026-12-01)")
+    for key, values in found.items():
+        if key not in RETRY_KEYS:
+            problems.append(f".mvn/maven.config: -D{RETRY_PREFIX}{key} -- only {', '.join(RETRY_KEYS)} "
+                            "are set; anything else changes what is retried")
+        elif len(values) > 1:
+            problems.append(f".mvn/maven.config: -D{RETRY_PREFIX}{key} is set {len(values)} times; the "
+                            "last would silently win")
+    codes = found.get("serviceUnavailable", [""])[-1]
+    if "serviceUnavailable" in found and set(codes.split(",")) != RETRY_CODES:
+        problems.append(f".mvn/maven.config: the download retry answers {codes!r}; it retries HTTP 429 "
+                        "and 503 only -- every other status fails at once")
+    try:
+        count = int(found.get("count", ["0"])[-1])
+        interval = int(found.get("interval", ["0"])[-1])
+        cap = int(found.get("intervalMax", ["0"])[-1])
+    except ValueError:
+        problems.append(".mvn/maven.config: a download retry count or interval is not a whole number")
+    else:
+        if "count" in found and not 1 <= count <= RETRY_MAX_COUNT:
+            problems.append(f".mvn/maven.config: the download retry makes {count} attempt(s) more; a "
+                            f"small fixed number is 1 to {RETRY_MAX_COUNT}")
+        if "interval" in found and interval <= 0:
+            problems.append(".mvn/maven.config: the download retry's interval is not positive")
+        if "intervalMax" in found and (cap <= 0 or count * cap > RETRY_MAX_TOTAL_MS):
+            problems.append(f".mvn/maven.config: the download retry may wait {count} x {cap} ms; the "
+                            f"bound is {RETRY_MAX_TOTAL_MS // 1000} s in all")
+    for item in (".github", "scripts"):
+        base = root / item
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*")):
+            relative = path.relative_to(root).as_posix()
+            if not path.is_file() or relative in RETRY_NAMERS or "__pycache__" in path.parts:
+                continue
+            data = path.read_bytes()
+            if b"\0" in data:
+                continue  # a binary file sets nothing
+            text = data.decode("utf-8", errors="replace")
+            for number, line in enumerate(text.splitlines(), 1):
+                if RETRY_PREFIX in line or "maven.resolver.transport" in line:
+                    problems.append(f"{relative}:{number}: sets Maven's download retry or transport "
+                                    "itself; it is set once, in .mvn/maven.config")
+    return problems
+
+
 def check(root: Path, verbose: bool = True) -> int:
     problems: list[str] = []
     workflow_dir = root / ".github" / "workflows"
@@ -994,6 +1088,12 @@ def check(root: Path, verbose: bool = True) -> int:
     say(f"check-workflows: runners -- pull-request {sorted(pr_runners)}, "
         f"nightly {sorted(nightly_runners)}, release {sorted(release_runners)}")
 
+    retry_problems = download_retry_problems(root)
+    problems += retry_problems
+    if not retry_problems:
+        say("check-workflows: .mvn/maven.config sets Maven's download retry on HTTP 429 and 503 "
+            "only, bounded, and nothing overrides it")
+
     if problems:
         print("\ncheck-workflows: FAILED", file=sys.stderr)
         for problem in problems:
@@ -1259,6 +1359,8 @@ def self_test(root: Path) -> int:
     tree.mkdir(parents=True)
     for item in (".github", "scripts"):
         shutil.copytree(root / item, tree / item, symlinks=True)
+    # Maven's download retry on 429 and 503 is set in .mvn/maven.config.
+    shutil.copytree(root / ".mvn", tree / ".mvn", symlinks=True)
     shutil.copy2(root / "specification.rst", tree / "specification.rst")
     # What the PIT split is checked against: pom.xml's targets, and each
     # module's POM (its mutation switch) and main sources (its packages).
@@ -1674,17 +1776,62 @@ def self_test(root: Path) -> int:
     case("PIT piece removed, empty dirs elsewhere",
          put_decoys, take_decoys, EXIT_PROBLEMS)
 
+    # Maven's download retry on 429 and 503 (unit 7d round 4): removed, widened
+    # to another status code, unbounded, given many more attempts, switched to
+    # another transport, and overridden by a script, each red.
+    mvn_config = tree / ".mvn" / "maven.config"
+    pristine_config = mvn_config.read_text(encoding="utf-8")
+    retry_lines = [line for line in pristine_config.splitlines(keepends=True)
+                   if line.startswith("-D" + RETRY_PREFIX)]
+
+    def put_config(text):
+        return lambda: mvn_config.write_text(text, encoding="utf-8")
+
+    def take_config():
+        mvn_config.write_text(pristine_config, encoding="utf-8")
+
+    case("download retry removed",
+         put_config("".join(line for line in pristine_config.splitlines(keepends=True)
+                            if line not in retry_lines)),
+         take_config, EXIT_PROBLEMS)
+    case("download retry on 500 as well",
+         put_config(pristine_config.replace("serviceUnavailable=429,503",
+                                            "serviceUnavailable=429,500,503")),
+         take_config, EXIT_PROBLEMS)
+    case("download retry with no wait bound",
+         put_config("".join(line for line in pristine_config.splitlines(keepends=True)
+                            if "retryHandler.intervalMax=" not in line)),
+         take_config, EXIT_PROBLEMS)
+    case("download retry count raised to 20",
+         put_config(re.sub(r"retryHandler\.count=\d+", "retryHandler.count=20", pristine_config)),
+         take_config, EXIT_PROBLEMS)
+    case("Maven switched to the wagon transport",
+         put_config(pristine_config + "-Dmaven.resolver.transport=wagon\n"),
+         take_config, EXIT_PROBLEMS)
+    verify_script = tree / "scripts" / "ci" / "maven-verify.sh"
+    pristine_verify = verify_script.read_text(encoding="utf-8")
+    case("download retry overridden by a script",
+         lambda: verify_script.write_text(
+             pristine_verify + "export MAVEN_ARGS=-D" + RETRY_PREFIX + "count=50\n", encoding="utf-8"),
+         lambda: verify_script.write_text(pristine_verify, encoding="utf-8"), EXIT_PROBLEMS)
+    # Not a damaged copy, so not counted as one: a precondition, like the stub
+    # specimen's, without which "download retry removed" removed nothing.
+    retry_damage_ok = len(retry_lines) == len(RETRY_KEYS)
+    print(f"  {'ok  ' if retry_damage_ok else 'FAIL'} {'the retry lines were found to damage':<38} "
+          f"{len(retry_lines)} of {len(RETRY_KEYS)}")
+
     control = check(tree, verbose=False)
     control_ok = control == EXIT_OK
     results.append(control_ok)
     print(f"  {'ok  ' if control_ok else 'FAIL'} {'control-undamaged-copy':<38} exit {control} (expected 0)")
 
-    if all(results) and specimen_is_stub:
+    if all(results) and specimen_is_stub and retry_damage_ok:
         print(f"\ncheck-workflows: self-test OK -- {len(results) - 1} damaged copies rejected, "
               f"the undamaged one accepted.")
         return EXIT_OK
     print("\ncheck-workflows: SELF-TEST FAILED -- a damaged copy was accepted, the undamaged "
-          "one was rejected, or the stub specimen is no longer a stub.", file=sys.stderr)
+          "one was rejected, the stub specimen is no longer a stub, or the download retry's "
+          "lines were not found to damage.", file=sys.stderr)
     return EXIT_UNFALSIFIABLE
 
 
