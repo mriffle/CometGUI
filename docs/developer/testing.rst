@@ -1170,8 +1170,11 @@ repository, every harness sandbox (a ``git archive`` of the tree, or a copy of
 
 ``scripts/ci/check-workflows.py`` holds the setting in place -- removed,
 widened to another code, its cap removed, its count raised past 5 or its
-total wait past 300 s, Maven switched to another transport, or a script or
-workflow setting it itself, each red, six damaged copies of its self-test --
+total wait past 300 s, its wait with no ``Retry-After`` shortened below 60 s
+in all (twice the 30 s Central's 429 lasted; an interval of 1 s passed the
+check until the orchestrator's sign-off showed the stub proof red on it),
+Maven switched to another transport, or a script or workflow setting it
+itself, each red, seven damaged copies of its self-test --
 and ``python3 scripts/ci/maven-retry-proof.py`` shows it working with a real
 ``mvn`` against a stub repository on 127.0.0.1 (no network; about four
 minutes). Measured 2026-12-01: a 429 that never clears, red after four
@@ -3398,12 +3401,13 @@ pass is worse than no aggregator at all.
        endpoint lies.
 
    * - CI definitions
-     - Thirty-eight damaged copies of ``.github/``: among them a renamed step
+     - Forty-five damaged copies of ``.github/``: among them a renamed step
        script, a dropped required step, ``continue-on-error``, a trailing ``||
        true``, a ``git push`` added to ``release.yml``, an action pinned to
        a tag, the pull-request job's container image named by a tag, its
-       build steps let run as root, and the PIT job's split dropping a
-       target package or putting one in two pieces.
+       build steps let run as root, the PIT job's split dropping a
+       target package or putting one in two pieces, and Maven's download
+       retry on 429 and 503 removed, widened, unbounded or shortened.
      - e.g. ``names scripts/ci/traceability.sh, which does not exist``.
 
    * - CI stubs

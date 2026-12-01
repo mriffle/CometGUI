@@ -147,7 +147,7 @@ files themselves rather than from a hand-written copy of them.
 
 ``--self-test`` copies the workflows and scripts under ``_build/`` (and, for
 the PIT split, ``pom.xml`` and each module's POM and main sources), damages the
-copy forty-four ways and requires each damaged copy to be rejected and the
+copy forty-five ways and requires each damaged copy to be rejected and the
 undamaged one accepted.  Nine damages are the original ones: renaming a script,
 removing its executable bit, deleting a required step, adding
 ``continue-on-error``, adding ``|| true``, putting a stub in the pull-request
@@ -175,7 +175,9 @@ removed, its module's switch turned off, while empty directories, one holding
 only ``package-info.java``, stand for its packages in another piece's module.
 Six more came with Maven's download retry on 429 and 503 (unit 7d round 4,
 ``.mvn/maven.config``): the setting removed; widened to retry 500 as well;
-its per-wait cap removed (no bound); its count raised to 20; Maven switched to
+its per-wait cap removed (no bound); its count raised to 20; (a seventh, at
+the orchestrator's sign-off) its interval shrunk to 1 s, too short to outlast
+Central's 429; Maven switched to
 the wagon transport, which would not read it; and a script overriding it.  The
 working tree is never touched.
 
@@ -662,6 +664,14 @@ RETRY_CODES = {"429", "503"}
 RETRY_MAX_COUNT = 5
 #: The bound on the total wait for one request: count x intervalMax, in ms.
 RETRY_MAX_TOTAL_MS = 300_000
+#: The floor on the same wait when the server sends no Retry-After: the sum of
+#: min(n x interval, intervalMax) over the count, in ms.  Twice the 30.4 s of
+#: 429 that Maven's defaults (5, 10, 15 s) lost to on runner run 46536764436;
+#: a setting that waits less retries without outlasting what Central was seen
+#: to do, which is the setting removed in all but name (the thirteenth
+#: orchestrator's sign-off of unit 7d round 4: an interval of 1 s passed here
+#: while maven-retry-proof.py's 45-second case went red).
+RETRY_MIN_SPAN_MS = 60_000
 #: The two scripts that name the properties for a reason: this check, and the
 #: proof that removes them from a sandbox's copy to show the defaults.
 RETRY_NAMERS = ("scripts/ci/check-workflows.py", "scripts/ci/maven-retry-proof.py")
@@ -715,6 +725,12 @@ def download_retry_problems(root: Path) -> list[str]:
         if "intervalMax" in found and (cap <= 0 or count * cap > RETRY_MAX_TOTAL_MS):
             problems.append(f".mvn/maven.config: the download retry may wait {count} x {cap} ms; the "
                             f"bound is {RETRY_MAX_TOTAL_MS // 1000} s in all")
+        span = sum(min(n * interval, cap) for n in range(1, count + 1))
+        if all(key in found for key in ("count", "interval", "intervalMax")) and \
+                interval > 0 and cap > 0 and span < RETRY_MIN_SPAN_MS:
+            problems.append(f".mvn/maven.config: with no Retry-After the download retry waits {span} ms "
+                            f"in all; it must outlast at least {RETRY_MIN_SPAN_MS // 1000} s of 429 "
+                            "(twice the 30 s Maven Central refused for on a runner)")
     for item in (".github", "scripts"):
         base = root / item
         if not base.is_dir():
@@ -1804,6 +1820,9 @@ def self_test(root: Path) -> int:
          take_config, EXIT_PROBLEMS)
     case("download retry count raised to 20",
          put_config(re.sub(r"retryHandler\.count=\d+", "retryHandler.count=20", pristine_config)),
+         take_config, EXIT_PROBLEMS)
+    case("download retry's interval shrunk to 1 s",
+         put_config(re.sub(r"retryHandler\.interval=\d+", "retryHandler.interval=1000", pristine_config)),
          take_config, EXIT_PROBLEMS)
     case("Maven switched to the wagon transport",
          put_config(pristine_config + "-Dmaven.resolver.transport=wagon\n"),

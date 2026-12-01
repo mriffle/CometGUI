@@ -13,13 +13,13 @@
 #   bash scripts/ci/check-workflows.sh --help
 #
 # --self-test copies .github/ and scripts/ under _build/, damages the copy
-# forty-four ways -- among them renaming a script the workflow names, using
+# forty-five ways -- among them renaming a script the workflow names, using
 # an action outside a workflow's allowlist, dropping, from each of the two
 # platform-verification workflows, the `if: always()` that makes a FAILING run
 # still upload its evidence, and naming the pull-request job's container image
 # by a tag, or letting its build steps run as root, or dropping a target
 # package from the PIT job's pieces or putting one in two, or removing or
-# widening Maven's download retry on 429 and 503 in .mvn/maven.config -- and
+# widening or shortening Maven's download retry on 429 and 503 in .mvn/maven.config -- and
 # requires every damaged copy to be rejected
 # and the undamaged one accepted.  The count is a floor, not a fixture:
 # scripts/verify-all-gates.sh fails if it ever goes down.
