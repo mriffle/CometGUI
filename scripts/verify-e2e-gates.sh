@@ -1301,7 +1301,9 @@ control_P() {
     # AC-INS-01 and item 2's "bundled runtime starts": the archive installed
     # read-only outside the repository and smoke-tested with no java on PATH
     # (S1-S11; since PHASE-16 unit 8 also S12-S14, the launcher starting the
-    # JVM in a UTF-8 locale from an environment that names none), then the
+    # JVM in a UTF-8 locale from an environment that names none; since
+    # PHASE-16 unit 9 round 2 also S15, a java on PATH and JAVA_HOME
+    # ignored), then the
     # smoke script's own self-test, whose damaged artefacts must each be
     # caught.  Added by the phase orchestrator at sign-off.
     local inst slog="${LOGS}/P-smoke.log" src=0
@@ -1309,8 +1311,8 @@ control_P() {
     rmdir -- "${inst}"
     ( cd -- "${SANDBOX}" && bash scripts/package/install-archive.sh "${ARCHIVE}" "${inst}" \
         && python3 "${REAPER}" bash scripts/package/smoke-installed.sh "${inst}" ) >"${slog}" 2>&1 || src=$?
-    if [ "${src}" -eq 0 ] && grep -q 'smoke-installed.sh: PASSED -- every check (S1-S14)' "${slog}"; then
-        record_pass "  ... installed read-only outside the repository, smoke S1-S14 pass with no java on PATH ($(rel "${slog}"))"
+    if [ "${src}" -eq 0 ] && grep -q 'smoke-installed.sh: PASSED -- every check (S1-S15)' "${slog}"; then
+        record_pass "  ... installed read-only outside the repository, smoke S1-S15 pass with no java on PATH (and S15 with a decoy one) ($(rel "${slog}"))"
     else
         record_fail "the installed archive's smoke failed (exit ${src}): $(grep -E 'FAIL' "${slog}" | head -2 | tr '\n' ' ' | cut -c1-240)"
     fi
