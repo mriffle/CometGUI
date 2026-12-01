@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.cometgui.domain.ports.FileHashes;
 import org.cometgui.domain.run.AttemptOutcome;
@@ -46,7 +47,10 @@ import org.junit.jupiter.api.io.TempDir;
 /** How a run starts and ends: its threads, a run with nothing to do, and odd actions. */
 class EngineLifecycleTest {
 
-    /** A failure bound for an engine thread to end once its run is over. */
+    /**
+     * A failure bound for the engine's threads to end once their run is over: one deadline for all
+     * of them, so that many leaked threads cost one bound, not one bound each (unit 7d round 4).
+     */
     private static final long THREAD_END_MILLIS = 30_000L;
 
     @TempDir private Path tmp;
@@ -116,8 +120,10 @@ class EngineLifecycleTest {
             // Every engine thread in the JVM, not only this run's: one that a run of an earlier
             // test left behind is a leak too, and is named as such below.
             List<Thread> outlived = new ArrayList<>();
+            long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(THREAD_END_MILLIS);
             for (Thread thread : engineThreads()) {
-                thread.join(THREAD_END_MILLIS);
+                thread.join(
+                        Math.max(1L, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())));
                 if (thread.isAlive()) {
                     outlived.add(thread);
                 }
