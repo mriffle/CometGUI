@@ -4454,7 +4454,7 @@ gate job and all nine pieces green at the final timeouts; my own
 ``--only`` runs for what round 4 changes.
 
 Unit 7d, round 4 -- the 429 retry and the two flaky tests at their cause (accepted 2026-12-01; 7d accepted)
----------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------
 
 One fresh agent (P16-19), brief ``scratch/p16/orch/briefs/u7d-4.txt``
 (copy in ``_build/p16-orch/briefs/``), amended by me with part E and tier
