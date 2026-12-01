@@ -3,8 +3,10 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-11-30
-:Updated by: Main orchestrator, session 13 (2026-11-30, last: the owner
+:Updated: 2026-12-01
+:Updated by: Main orchestrator, session 13 (2026-12-01: unit 8 accepted;
+   7d round 3 done but not accepted; tier 1 ruled on Maven Central's 429;
+   a thirteenth orchestrator dispatched. 2026-11-30, last: the owner
    moved PIT to a separate required check; a twelfth orchestrator
    dispatched. Before that: 7d
    stopped on two Debian-12-bound tests; tier 1 ruled on a pinned Debian 12
@@ -63,9 +65,11 @@ Project Status
    A tenth provisioned the pull-request pipeline on a runner (unit 7d, not
    yet green) and stopped for context. An eleventh put the job in a pinned
    Debian 12 container, where everything is green but PIT does not fit in
-   90 minutes, and stopped for context. **A twelfth phase orchestrator is
-   running**; its first job is to move PIT to a separate required check
-   (the owner's answer of 2026-11-30), with unit 8 allowed meanwhile.
+   90 minutes, and stopped for context. A twelfth made PIT a separate check
+   of nine pieces (7d round 3, green on a runner but not yet accepted) and
+   finished unit 8, then stopped for context. **A thirteenth phase
+   orchestrator is running**; its first job is 7d round 4 (two flaky tests
+   and Maven Central's 429s).
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -3247,7 +3251,12 @@ Risks currently live
 #. **A scientist with a non-ASCII character in a directory name cannot run this
    product, and the obvious fix does not work.** Found by Phase 04 unit 7 on
    2026-08-31 and reproduced independently by the main orchestrator before being
-   routed.
+   routed. **Linux: repaired 2026-11-30** (Phase 16 unit 8, ``55e7458``): the
+   launcher ``packaging/linux/CometGUI.sh`` exports a UTF-8 locale before the
+   JVM starts. That is proved through the installed launcher run from an
+   accented folder (smoke checks S12-S14, ``TierBLocaleControlTest``), and
+   shown red with the export removed. **macOS and Windows are still open**,
+   for Phase 16 units 9 and 10, which need runners.
 
    Where no ``LANG``/``LC_ALL`` is exported, the JDK reports::
 
@@ -5175,6 +5184,30 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-01
+     - 16
+     - **Unit 8 accepted by tier 2.** The Linux launcher starts the JVM in a
+       UTF-8 locale, which repairs risk item 1 on Linux. The release
+       packaging, checksum and smoke scripts now do real work. **Unit 7d
+       round 3 is done but not accepted.**
+
+       * PIT is now a separate check of nine parallel pieces, one per
+         module. ``check-workflows.py`` refuses a split that drops or
+         doubles a package.
+       * On a runner the gate job was green in 49 to 55 minutes, inside its
+         90. All nine pieces were green over the 47 target packages; the
+         slowest took 2 h 3 min. The planted red was red.
+
+       Two things keep it from acceptance. Two ``cometgui-workflow`` tests
+       were flaky on one runner run, and Maven Central refused a first
+       download with "429 Too Many Requests" for the third time. **Tier 1
+       ruled on the 429**: a bounded download retry, in Maven's own
+       transport, on 429 and 503 only (brief, *Tier 1's rulings --
+       2026-12-01*). The flaky tests are fixed at the root, never retried.
+       The owner's steps for marking the ten checks required are in
+       ``testing.rst``. ``main`` pushed at ``b0b5902``. The twelfth
+       orchestrator stopped for context. A thirteenth dispatched; first job
+       7d round 4.
    * - 2026-11-30
      - 16
      - **Unit 7d round 2 stopped on the 90-minute timeout; the owner

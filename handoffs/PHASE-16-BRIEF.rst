@@ -1101,3 +1101,48 @@ Conditions:
 * the PIT pieces green, with their times;
 * the planted-defect red;
 * your own ``--only`` runs for what changed.
+
+.. _p16b-answers-1201:
+
+Tier 1's rulings -- 2026-12-01, for the thirteenth orchestrator: unit 7d round 4
+================================================================================
+
+Unit 8 is accepted. Unit 7d round 3 is done but not accepted: PIT is a
+separate check of nine pieces, green on a runner, with the gate job at 49
+to 55 minutes. Two things remain. Tier 1 rules on both. Neither is the
+owner's.
+
+**Maven Central's "429 Too Many Requests": option A.** It happened three
+times, always on the first artefact, in 2 of the last 20 jobs. Conditions:
+
+#. Use Maven's own download transport. Retry only on HTTP 429 and 503,
+   honour the server's ``Retry-After``, and stop after a small fixed number
+   of attempts with a bounded total wait (a few minutes at most). Set it once,
+   in ``.mvn/maven.config`` or the equivalent, so that this host and every
+   runner use the same setting.
+#. **It is a download retry, never a test retry.** No test, no Surefire or
+   Failsafe ``rerunFailingTestsCount``, and no job-level re-run is added.
+   The specification's *Do not hide instability with unconditional
+   retries* is about tests. This retry is conditional on two named status
+   codes, and it gives up.
+#. Show it red: a 429 that never clears fails the build after the bound,
+   with the status code in the log. A local stub server is enough. Show a
+   single 429 followed by success going green.
+#. ``check-workflows.py`` or a self-test holds the setting in place, so that
+   removing it is red.
+
+**The two flaky ``cometgui-workflow`` tests: find the root cause, as round
+4's brief says.** A flaky test is a defect (the specification, *A flaky
+test is a defect*). Fix the cause, in the test or the product. Do not
+retry, quarantine or loosen. If the cause is a thread that an earlier test
+left behind, fix the test that leaks it. Make the next red diagnosable
+(stack traces and thread dumps in the log). Then run the module's tests
+repeatedly on a runner-like core count (``taskset -c 0-3``) to show the
+fix holds, and state how many repetitions.
+
+**Then** push one ``phase16/pr-pipeline-9`` run with all ten jobs green at
+the final timeouts. That, with your own ``--only`` runs, accepts 7d.
+Unit 9 may run while 7d waits on a runner.
+
+**For tier 1, not you:** relaying the owner's steps in ``testing.rst``
+(*Making the mutation gate required*).

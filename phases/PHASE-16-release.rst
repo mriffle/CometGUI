@@ -29,6 +29,9 @@ PHASE-16: Documentation and Release Qualification
    ``--enable-native-access=ALL-UNNAMED`` java-option Phase 02 left for this
    phase. See ``STATUS.rst``, *Risks currently live*, item 1.
 
+   **Linux: done** (unit 8, ``55e7458``, accepted 2026-12-01). macOS and
+   Windows remain, for units 9 and 10.
+
 Purpose
 -------
 Everything that stands between a working application and a release someone else
