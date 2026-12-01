@@ -985,16 +985,33 @@
                   <version>[${cometgui.minimumJavaVersion},)</version>
                   <message>CometGUI requires a Java ${cometgui.minimumJavaVersion} JDK (pinned: BellSoft Liberica JDK 25.0.4.1+1, which bundles JavaFX). Source tools/env.sh.</message>
                 </requireJavaVersion>
-                <!--
-                  The product version is defined once, in this POM's
-                  <version>.  Maven makes every module name its parent's
-                  version again in its <parent> element, and a module that
-                  named an older one would not fail: Maven would resolve that
-                  parent from _build/m2repo, where every earlier build left
-                  one.  This rule holds them equal: every module of the
-                  reactor has this version and names this version as its
-                  parent's, or validate fails (PHASE-16 unit 9 round 2).
-                -->
+              </rules>
+              <fail>true</fail>
+            </configuration>
+          </execution>
+          <!--
+            The product version is defined once, in this POM's <version>.
+            Maven makes every module name its parent's version again in its
+            <parent> element, and a module that named an older one would not
+            fail: Maven would resolve that parent from _build/m2repo, where
+            every earlier build left one.  reactorModuleConvergence holds them
+            equal: every module of the reactor has this version and names it
+            as its parent's, or validate fails (PHASE-16 unit 9 round 2).
+            It runs in this POM's own execution only (inherited false), so it
+            judges the whole reactor whenever this POM is in it (a full
+            build, or -pl MODULE -am) and does not refuse a build of one
+            module alone (-pl MODULE), whose reactor holds no parent to
+            compare with.
+          -->
+          <execution>
+            <id>enforce-one-version</id>
+            <phase>validate</phase>
+            <inherited>false</inherited>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
                 <reactorModuleConvergence>
                   <message>Every CometGUI module must carry the parent POM's version and name it as its parent's: the version is set once, in pom.xml.</message>
                 </reactorModuleConvergence>
