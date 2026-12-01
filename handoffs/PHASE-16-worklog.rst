@@ -338,6 +338,42 @@ same number under condition 2 unless the agent finds a reason, which
 comes to me. Runner runs: the agent pauses; I push ``phase16/release-2``
 with its purpose stated; at most two more release runs in this unit.
 
+**Unit 9 round 2's work** (2026-12-01; ``_build/p16u9/r2/REPORT.txt``):
+commits ``59fd599`` (the version 1.0.0, written once in ``pom.xml``;
+maven-enforcer's ``reactorModuleConvergence`` holds the 12 module POMs'
+parent version equal, shown red; ``docs/conf.py`` and three gate
+harnesses read the version from ``pom.xml``; ``minimumCometGuiVersion``
+0.1.0 to 1.0.0 in 26 records; a 0.x app-version refused before jpackage
+on every platform, with a self-test) and ``7558cd5`` (the Linux smoke in
+the pull-request job's Debian 12 container, its image read from
+``pull-request.yml``, ``check-workflows.py`` refusing a second copy of
+the digest, floor 47 to 48; S15, a decoy JDK on PATH and as
+``JAVA_HOME`` that the installed app must ignore; the Windows junction's
+cause, Git Bash turning ``/J`` into ``J:/``, repaired in
+``scripts/ci/venv-bin-junction.sh`` with a self-test reproducing run 1's
+message; macOS packaging, checksums, smoke ``smoke-installed-macos.py``
+and no-test-bridge made real). The agent's reading of run 1: S1 is a
+precondition on the launch environment (S7 showed the bundled runtime
+ran), red only on the bare runner; S9, S12-S14 red only on the bare
+runner (its own Mesa drivers beside the project's Debian 12 Xvfb). No
+``-SNAPSHOT`` question arose. Its gate runs at ``7558cd5``:
+``workflows`` (48), ``docs``, ``sbom``, ``depscan``, ``manifest``,
+``flakiness``, ``proteome``, ``hardening`` (35) PASS; ``pipeline`` PASS
+(38 steps, 2699 s, serial); ``e2e``, then ``params``, ``paramui``,
+``workflow``, ``install`` still running at the push.
+
+**Pushed** ``phase16/release-2`` (``7558cd5`` plus trigger ``393fa57``, a
+push trigger naming this branch in ``release.yml``, nothing else; made
+with a temporary index, the working tree untouched while the agent's
+gates ran) at 18:58 UTC, run 46720987942, after the ``pipeline`` control
+(which runs the release job's steps in a sandbox) passed. Purpose: the
+release job on three runners at 1.0.0 -- macOS packaging, checksums,
+smoke (the locale through the packaged launcher) and no-test-bridge for
+the first time; Linux's smoke in the Debian 12 container with S15;
+Windows past the venv junction to its first platform checks (NTFS moves,
+the narrow-argv probe), MSI, smoke and no-test-bridge. Each job is
+expected to end at the Tier B end-to-end step, exit 70 (unit 10's).
+
 
 **The thirteenth orchestrator** was dispatched by tier 1 on 2026-12-01 at
 ``0b009a4`` (the brief, *Tier 1's rulings -- 2026-12-01, for the
