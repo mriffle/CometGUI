@@ -37,11 +37,15 @@
 # build identity cometgui-app is built with), the input directory, the main
 # JAR, the module list and the destination.
 #
-# PLATFORMS.  Linux x86-64 is built and verified here.  macOS and Windows are
-# configured (packaging/jpackage/macos.args, windows.args) but NEVER EXECUTED:
-# jpackage is not a cross-compiler and no such host exists in this
-# environment.  On those hosts this script runs jpackage and checks only that
-# an installer file appeared; nothing about them has been shown to work.
+# PLATFORMS.  Linux x86-64 is built and verified here.  jpackage is not a
+# cross-compiler, so macOS and Windows build only on their own runners
+# (.github/workflows/release.yml; PHASE-16 unit 9).  Windows: the MSI is made
+# with the pinned WiX in tools/ and checked for being one MSI; its contents
+# are checked by installing it (release-smoke.sh, release-no-test-bridge.sh).
+# macOS: jpackage refuses the build's 0.x version (exit 3, below) until the
+# release-version decision is taken.  Exit status: 0 built and checked; 1 a
+# failure (named); 2 misuse; 3 macOS only, jpackage's expected version
+# refusal.
 #
 # THE LINUX LAUNCHER (PHASE-16 unit 8).  jpackage's native launcher cannot
 # start the JVM in a UTF-8 locale -- that is the environment, which
@@ -122,6 +126,26 @@ case "${PLATFORM}:$(uname -m)" in
     *) ARCH="$(uname -m)" ;;
 esac
 
+# A path as the JDK's own tools read it.  On Windows (Git Bash) that is the
+# mixed form C:/a/b, made explicitly for every path that reaches a Java tool
+# inside an argument file, an @file argument, a -Dname=value or a class path,
+# where Git Bash's own argument conversion does not reach (PHASE-16 unit 9).
+native() {
+    if [ "${PLATFORM}" = windows ]; then cygpath -m -- "$1"; else printf '%s' "$1"; fi
+}
+
+# Python 3: the project virtualenv's when it is there (the release job makes it
+# before this runs), else the host's python3 or python, tested by running it.
+PYTHON=""
+for candidate in "${ROOT}/.venv/bin/python" python3 python; do
+    if { [ -x "${candidate}" ] || command -v "${candidate}" > /dev/null 2>&1; } \
+        && "${candidate}" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' > /dev/null 2>&1; then
+        PYTHON="${candidate}"
+        break
+    fi
+done
+[ -n "${PYTHON}" ] || die "no Python 3 (tried .venv/bin/python, python3, python)"
+
 [ -f "${ROOT}/tools/env.sh" ] || die "tools/env.sh is missing; run scripts/feasibility/install-toolchain.sh"
 # shellcheck disable=SC1091
 . "${ROOT}/tools/env.sh"
@@ -151,7 +175,7 @@ if [ "${SKIP_MAVEN}" -eq 0 ]; then
     # relative local repository resolves against the working directory.
     rm -rf -- "${APP_MODULE}/target/dependency"
     # shellcheck disable=SC2086
-    (cd -- "${ROOT}" && mvn -B ${MVN_OFFLINE} -Dmaven.repo.local="${M2REPO}" \
+    (cd -- "${ROOT}" && mvn -B ${MVN_OFFLINE} -Dmaven.repo.local="$(native "${M2REPO}")" \
         -pl cometgui-app -am -DskipTests \
         package dependency:copy-dependencies -DincludeScope=runtime) \
         > "${LOGS}/maven.log" 2>&1 \
@@ -192,7 +216,7 @@ for jar in "${INPUT}"/*.jar; do
         die "test machinery staged for the image: $(basename -- "${jar}")"
     fi
 done
-python3 - "${ROOT}" "${INPUT}" <<'PY' || die "test classes found among the staged JARs (above)"
+"${PYTHON}" - "${ROOT}" "${INPUT}" <<'PY' || die "test classes found among the staged JARs (above)"
 import glob, os, sys, zipfile
 root, staged = sys.argv[1], sys.argv[2]
 test_classes = set()
@@ -222,7 +246,7 @@ PY
 
 # ---------------------------------------------------------------------------
 note "2. the version, from the build identity cometgui-app was built with"
-IDENTITY="$(python3 - "${INPUT}/${MAIN_JAR}" "${IDENTITY_ENTRY}" <<'PY'
+IDENTITY="$("${PYTHON}" - "${INPUT}/${MAIN_JAR}" "${IDENTITY_ENTRY}" <<'PY'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as archive:
     sys.stdout.write(archive.read(sys.argv[2]).decode("utf-8"))
@@ -247,7 +271,7 @@ echo "${MODULES}"
 # What the application itself needs, by static analysis; checked against the
 # runtime once it exists.
 jdeps --print-module-deps --ignore-missing-deps --multi-release 25 \
-    --class-path "${INPUT}/*" "${INPUT}/${MAIN_JAR}" > "${LOGS}/jdeps.txt" 2>&1 \
+    --class-path "$(native "${INPUT}")/*" "$(native "${INPUT}/${MAIN_JAR}")" > "${LOGS}/jdeps.txt" 2>&1 \
     || { cat "${LOGS}/jdeps.txt" >&2; die "jdeps failed over the staged JARs"; }
 APP_NEEDS="$(grep -E '^[a-z][a-z0-9.,]*$' "${LOGS}/jdeps.txt" | tail -1)"
 [ -n "${APP_NEEDS}" ] || die "jdeps printed no module list; see ${LOGS}/jdeps.txt"
@@ -259,17 +283,52 @@ BUILD_ARGS="${OUT}/jpackage-build.args"
 {
     echo "# Written by scripts/package/build-app-image.sh: the values only a build knows."
     echo "--app-version ${APP_VERSION}"
-    echo "--input \"${INPUT}\""
+    echo "--input \"$(native "${INPUT}")\""
     echo "--main-jar ${MAIN_JAR}"
     echo "--add-modules ${MODULES}"
 } > "${BUILD_ARGS}"
-JPACKAGE_CMD=(jpackage "@${CONFIG}/jpackage/common.args" "@${CONFIG}/jpackage/${PLATFORM}.args"
-    "@${BUILD_ARGS}" --dest "${IMAGE_DEST}" --verbose)
+JPACKAGE_CMD=(jpackage "@$(native "${CONFIG}/jpackage/common.args")" "@$(native "${CONFIG}/jpackage/${PLATFORM}.args")"
+    "@$(native "${BUILD_ARGS}")" --dest "$(native "${IMAGE_DEST}")" --verbose)
+if [ "${PLATFORM}" = windows ]; then
+    # jpackage makes the MSI with WiX's candle.exe and light.exe, which it
+    # finds on PATH: the pinned WiX 3.14.1 that scripts/feasibility/
+    # install-toolchain.sh put in tools/ (PHASE-16 unit 9), never a copy the
+    # runner image happens to carry.
+    WIX_DIR="${ROOT}/tools/wix-3.14.1"
+    [ -f "${WIX_DIR}/candle.exe" ] && [ -f "${WIX_DIR}/light.exe" ] \
+        || die "the pinned WiX is not at ${WIX_DIR}; run scripts/feasibility/install-toolchain.sh"
+    PATH="${WIX_DIR}:${PATH}"
+    export PATH
+fi
 printf '%q ' "${JPACKAGE_CMD[@]}" > "${OUT}/jpackage-command.txt"; echo >> "${OUT}/jpackage-command.txt"
 cat "${OUT}/jpackage-command.txt"
 T2="$(now)"
-"${JPACKAGE_CMD[@]}" > "${LOGS}/jpackage.log" 2>&1 \
-    || { tail -40 "${LOGS}/jpackage.log" >&2; die "jpackage failed; see ${LOGS}/jpackage.log"; }
+# macOS: jpackage's own macOS bundler refuses an app-version whose first
+# number is 0 (CFBundleVersion.of, called by MacApplicationBuilder.create for
+# every macOS application it makes; read from the pinned macOS JDK's
+# jdk.jpackage module by PHASE-16 unit 9), and the build's version is 0.x.
+# That is a refusal this script expects and says so, exit 3, so that
+# scripts/ci/release-package.sh can exit 70 naming it; jpackage ACCEPTING a 0.x
+# version here would contradict that reading and is a failure (exit 1).  Which
+# version a release carries is the release-version decision escalated to tier
+# 1 (2026-12-01), not this script's.
+MAC_REFUSAL="The first number in an app-version cannot be zero or negative"
+jpackage_status=0
+"${JPACKAGE_CMD[@]}" > "${LOGS}/jpackage.log" 2>&1 || jpackage_status=$?
+if [ "${PLATFORM}" = macos ] && [ "${APP_VERSION%%.*}" = 0 ]; then
+    if [ "${jpackage_status}" -ne 0 ] && grep -qF -- "${MAC_REFUSAL}" "${LOGS}/jpackage.log"; then
+        grep -F -- "${MAC_REFUSAL}" "${LOGS}/jpackage.log" | head -3
+        printf 'build-app-image.sh: REFUSED BY JPACKAGE, AS EXPECTED: --app-version %s on macOS (jpackage exit %s): "%s".\n' \
+            "${APP_VERSION}" "${jpackage_status}" "${MAC_REFUSAL}"
+        printf 'build-app-image.sh: no macOS application was made; it waits on the release-version decision (tier 1).\n'
+        exit 3
+    fi
+    [ "${jpackage_status}" -ne 0 ] || die "jpackage ACCEPTED --app-version ${APP_VERSION} on macOS, contrary to the refusal read from its own module: the macOS path must now be made real and checked (PHASE-16 unit 9's record is wrong)"
+    tail -40 "${LOGS}/jpackage.log" >&2
+    die "jpackage failed on macOS without the expected version refusal; see ${LOGS}/jpackage.log"
+fi
+[ "${jpackage_status}" -eq 0 ] \
+    || { tail -40 "${LOGS}/jpackage.log" >&2; die "jpackage failed (exit ${jpackage_status}); see ${LOGS}/jpackage.log"; }
 T3="$(now)"
 JPACKAGE_SECONDS="$(elapsed "${T2}" "${T3}")"
 echo "jpackage: ${JPACKAGE_SECONDS} s"
@@ -280,16 +339,26 @@ case "${JLINK_LINE}" in
 esac
 
 if [ "${PLATFORM}" != linux ]; then
-    # NEVER EXECUTED (see the header).  Only the existence of an installer is
-    # checked; nothing here has been run on such a host.
+    # Windows (PHASE-16 unit 9): jpackage's MSI, checked here for being one
+    # MSI with the Windows Installer (OLE compound file) signature.  What is in
+    # it is checked by installing it: scripts/ci/release-smoke.sh and
+    # scripts/ci/release-no-test-bridge.sh.  macOS reaches this only with a
+    # version jpackage accepts there (see above), which no build has yet.
     shopt -s nullglob
     produced=("${IMAGE_DEST}"/CometGUI*)
     shopt -u nullglob
     [ "${#produced[@]}" -ge 1 ] || die "jpackage produced nothing in ${IMAGE_DEST}"
+    if [ "${PLATFORM}" = windows ]; then
+        [ "${#produced[@]}" -eq 1 ] || die "expected one installer in ${IMAGE_DEST}, found ${#produced[@]}"
+        case "${produced[0]}" in *.msi) ;; *) die "jpackage made ${produced[0]}, not an .msi" ;; esac
+        [ "$(head -c 8 "${produced[0]}" | od -An -tx1 | tr -d ' \n')" = d0cf11e0a1b11ae1 ] \
+            || die "${produced[0]} does not begin with the Windows Installer (OLE compound file) signature"
+        echo "WiX: $(grep -m1 -iE 'candle|wix' "${LOGS}/jpackage.log" | sed 's/^[[:space:]]*//')"
+    fi
     for f in "${produced[@]}"; do
         [ -f "${f}" ] && (cd -- "$(dirname -- "${f}")" && sha256sum -- "$(basename -- "${f}")" > "$(basename -- "${f}").sha256")
     done
-    note "UNVERIFIED ${PLATFORM} output (this path has never been executed by the project)"
+    note "${PLATFORM} output (its contents are checked by installing it, not here)"
     ls -l "${IMAGE_DEST}"
     exit 0
 fi

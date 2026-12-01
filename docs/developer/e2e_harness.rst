@@ -755,18 +755,30 @@ real; each runs the scripts above and adds no second implementation:
    downloaded and checked against ``manifests/tools.json``; then the release
    archive -- the one ``release-package.sh`` made, never a fresh build --
    installed with ``install-archive.sh`` outside the checkout and
-   ``smoke-installed.sh`` (S1-S14) run on it. About 21 s here. On macOS and
-   Windows it exits 70 through ``scripts/ci/release-smoke-unbuilt.sh``, which
-   names what it waits for: ``smoke-installed.sh`` reads an X11 display and
-   ``/proc``.
+   ``smoke-installed.sh`` (S1-S14) run on it. About 21 s here. On Windows
+   (Phase 16 unit 9) the same verification and converter, then
+   ``scripts/package/smoke-installed-windows.py`` installs the release MSI
+   with ``msiexec`` outside the checkout, starts the installed
+   ``CometGUI.exe`` with no Java on its ``PATH`` and an ``APPDATA`` whose
+   name is not ASCII, and checks W0-W11 (its header): the window, the
+   process and its ``jvm.dll``, a clean close, nothing written into the
+   installation, and the uninstall. On macOS it exits 70 through
+   ``scripts/ci/release-macos-unbuilt.sh``: jpackage's macOS bundler refuses
+   an app-version whose first number is 0, and CometGUI's is 0.1.0 (the
+   release-version decision is with tier 1), so there is no macOS
+   application; ``release-package.sh`` shows the refusal on the runner.
 
-The ``stub-lib.sh`` reference for macOS and Windows lives in
-``release-smoke-unbuilt.sh`` rather than in ``release-smoke.sh`` because
-``run-pipeline-locally.sh`` classifies a step by its own script, and on Linux
-this step must exit 0. Signing, notarising and publishing
-(``release-sign-notarise.sh``, ``release-publish.sh``) and the packaged
-end-to-end steps (``release-e2e-*.sh``) are still stubs; no runner has run any
-of the three steps above yet.
+The ``stub-lib.sh`` reference for macOS lives in ``release-macos-unbuilt.sh``
+rather than in the release scripts because ``run-pipeline-locally.sh``
+classifies a step by its own script, and on Linux these steps must exit 0.
+Signing, notarising and publishing (``release-sign-notarise.sh``,
+``release-publish.sh``) have no infrastructure and exit 70 naming what they
+would need; the packaged end-to-end steps (``release-e2e-*.sh``) are still
+stubs. ``scripts/ci/release-platform-checks.sh`` runs on every runner before
+anything needs a package: ``ToolCache``'s replacing writes on that runner's
+file system, the pinned JDK's ``Files.move`` onto an existing target, and the
+pinned JDK's ``sun.jnu.encoding`` with an accented path (the JDK's own
+behaviour, not the packaged launcher's).
 
 .. _dev-e2e-failure-paths:
 

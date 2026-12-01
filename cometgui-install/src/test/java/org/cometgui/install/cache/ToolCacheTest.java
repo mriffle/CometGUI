@@ -281,6 +281,35 @@ class ToolCacheTest {
         }
     }
 
+    /**
+     * {@link ToolCache#writeMarker} moves with a bare {@code ATOMIC_MOVE}, and what that does to an
+     * existing target is left to the file system by {@code Files.move}'s contract. This pins what
+     * it does: the second marker replaces the first, whole. It runs on the release runners' NTFS
+     * and APFS as well as here ({@code scripts/ci/release-platform-checks.sh}, PHASE-16 unit 9).
+     */
+    @Test
+    @DisplayName("a second marker written over a first replaces it, whole, and leaves nothing else")
+    void aSecondMarkerReplacesTheFirst() throws IOException, InterruptedException {
+        Path directory = Files.createDirectories(temporary.resolve("entry"));
+        InstallationMarker first = markerFor(ToolName.PERCOLATOR, "3.07.1", "one", "two", 2);
+        InstallationMarker second = markerFor(ToolName.PERCOLATOR, "3.07.1", "three", "four", 7);
+
+        ToolCache.writeMarker(directory, first);
+        InstallationMarker afterTheFirst =
+                InstallationMarker.parse(
+                        Files.readString(directory.resolve(InstallationMarker.FILE_NAME)));
+        Path written = ToolCache.writeMarker(directory, second);
+
+        assertEquals(first, afterTheFirst, "the first marker was on disk before the second");
+        assertEquals(second, InstallationMarker.parse(Files.readString(written)));
+        try (var entries = Files.list(directory)) {
+            assertEquals(
+                    List.of(InstallationMarker.FILE_NAME),
+                    entries.map(path -> String.valueOf(path.getFileName())).toList(),
+                    "one marker: neither temporary name is left");
+        }
+    }
+
     @Test
     @DisplayName("counting the payload ignores the marker and follows no link")
     void countingThePayloadIgnoresTheMarker() throws IOException, InterruptedException {

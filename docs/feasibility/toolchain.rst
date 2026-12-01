@@ -324,6 +324,61 @@ with ``bin/`` directly inside it (no ``Contents/Home`` wrapper).
        ``47e93cea18997caea7a8f220bd147c4c2c41ee2862c434e4a9a6d8e75240eab8``
      - Tier-3, unsupported in release 1; recorded because the artefact exists.
 
+.. _toolchain-release-runner-pins:
+
+The release runners' pins
+-------------------------
+
+Phase 16 unit 9 (2026-12-01) made the Windows x64 and macOS arm64 rows above
+pins of ``scripts/feasibility/install-toolchain.sh``, beside the Linux one: a
+row per host, the same install directory ``tools/liberica-jdk-25.0.4.1+1`` on
+each, so ``tools/env.sh`` is the same file everywhere. Both archives were
+downloaded again on 2026-12-01 and hashed locally; the SHA-256 values equal
+those above **and** the SHA-256 digests GitHub publishes for the two release
+assets (the release's asset metadata). The release workflow runs the
+installer on ``windows-latest`` and ``macos-latest``.
+
+To make the MSI, jpackage needs the WiX Toolset (``candle.exe`` and
+``light.exe``, or WiX 4/5's ``wix.exe``) on ``PATH``. It is pinned too,
+Windows only, and put on ``PATH`` by ``scripts/package/build-app-image.sh``
+rather than by ``tools/env.sh``; the copy a runner image happens to carry is
+not used.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 16 84
+
+   * - Field
+     - Value
+   * - Name
+     - WiX Toolset v3 (binaries)
+   * - Version
+     - ``3.14.1`` (release tag ``wix3141rtm``; ``candle.exe`` reports
+       ``3.14.1.8722``, which the installer requires to begin ``3.14.1.``)
+   * - File
+     - ``wix314-binaries.zip`` (41 297 555 bytes; no top-level directory)
+   * - URL
+     - ``https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip``
+   * - Date fetched
+     - 2026-12-01
+   * - SHA-256 (computed locally)
+     - ``6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31``
+   * - Published checksum
+     - None: the release publishes no checksum and GitHub shows no digest for
+       this asset, so the pinned SHA-256 is ours.
+   * - Licence
+     - Microsoft Reciprocal License (MS-RL); ``LICENSE.TXT`` in the archive:
+       "Copyright (c) .NET Foundation and contributors. This software is
+       released under the Microsoft Reciprocal License (MS-RL)". Used at build
+       time, on the Windows runner. **For the licence audit:** with WiX 3.6
+       or later jpackage enables its "advanced cleanup action" (its own
+       message, ``message.use-wix36-features``), which uses WiX's utility
+       extension; such a custom action's DLL is carried inside the MSI, so an
+       MS-RL file may be redistributed in the installer. Not yet inspected
+       (the MSI's ``Binary`` table would show it).
+   * - Installed at
+     - ``tools/wix-3.14.1`` (Windows runners only)
+
 Reproducing the toolchain
 =========================
 

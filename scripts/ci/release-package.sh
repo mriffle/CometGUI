@@ -36,14 +36,18 @@
 # these files; scripts/ci/release-smoke.sh installs the archive from here, so
 # the smoke test runs on the artefact this step made, never a fresh build.
 #
-# PLATFORMS.  Linux x86-64 is built and checked here.  On macOS and Windows
-# this runs the same two scripts; build-app-image.sh has never been executed
-# there (its header), and the files jpackage makes there are copied as they
-# are.  PHASE-16 units 9 and 10 run it on those runners.
+# PLATFORMS (PHASE-16 unit 9).  Linux x86-64: the archive, as above.
+# Windows x64: the one .msi jpackage made with the pinned WiX, which
+# build-app-image.sh checks is an MSI; release-smoke.sh installs it.  macOS:
+# build-app-image.sh runs Maven and jpackage on the runner and jpackage
+# refuses the build's 0.x version (its exit 3, the refusal shown in the log);
+# this step then exits 70 through scripts/ci/release-macos-unbuilt.sh naming
+# that rule.  If jpackage ever accepts, build-app-image.sh fails (exit 1):
+# the macOS path then has to be made real, not passed.
 #
 # Exit status: 0 the release directory holds the artefact(s) and the SBOM, as
 # produced; 1 a step failed or produced something other than this expects
-# (named); 2 misuse.
+# (named); 2 misuse; 70 macOS, no application (see above).
 
 set -Eeuo pipefail
 
@@ -80,7 +84,12 @@ sha256_of() {
 rm -rf -- "${OUT}"
 T0="$(now)"
 printf '== 1. scripts/package/build-app-image.sh --online\n'
-bash "${ROOT}/scripts/package/build-app-image.sh" --online || die "scripts/package/build-app-image.sh failed (above)"
+build_status=0
+bash "${ROOT}/scripts/package/build-app-image.sh" --online || build_status=$?
+if [ "${PLATFORM}" = macos ] && [ "${build_status}" -eq 3 ]; then
+    exec bash "${SCRIPT_DIR}/release-macos-unbuilt.sh" package
+fi
+[ "${build_status}" -eq 0 ] || die "scripts/package/build-app-image.sh failed, exit ${build_status} (above)"
 T1="$(now)"
 printf '\n== 2. scripts/ci/sbom.sh\n'
 bash "${SCRIPT_DIR}/sbom.sh" || die "scripts/ci/sbom.sh failed (above)"
@@ -101,12 +110,12 @@ if [ "${PLATFORM}" = linux ]; then
         || die "${artefacts[0]} does not match the checksum build-app-image.sh wrote for it"
     copies=("${artefacts[0]}" "${artefacts[0]}.sha256")
 else
-    copies=()
-    for f in "${PACKAGE}"/image/CometGUI*; do
-        case "${f}" in *.sha256) continue ;; esac
-        [ -f "${f}" ] && copies+=("${f}")
-    done
-    [ "${#copies[@]}" -ge 1 ] || die "jpackage left no installer file in ${PACKAGE}/image"
+    # Windows: the one .msi (build-app-image.sh has checked it is one).
+    artefacts=("${PACKAGE}/image/CometGUI-${VERSION%%-*}.msi")
+    [ -s "${artefacts[0]}" ] || die "expected CometGUI-${VERSION%%-*}.msi in ${PACKAGE}/image; it holds: $(ls -A "${PACKAGE}/image" | paste -sd' ' -)"
+    [ "$(ls -A "${PACKAGE}/image" | grep -vc '\.sha256$')" -eq 1 ] \
+        || die "jpackage left more than the .msi in ${PACKAGE}/image: $(ls -A "${PACKAGE}/image" | paste -sd' ' -)"
+    copies=("${artefacts[0]}")
 fi
 shopt -u nullglob
 for f in "${copies[@]}"; do

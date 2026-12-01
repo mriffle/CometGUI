@@ -93,6 +93,14 @@ ARCHIVE_SUFFIXES = (".jar", ".zip", ".war", ".ear", ".jmod")
 TEXT_LIMIT = 32 * 1024 * 1024
 MODULES_IMAGE = os.path.join("lib", "runtime", "lib", "modules")
 
+# Where jpackage puts the runtime's module image and the launcher configuration
+# in an application image, by platform (--layout).  Linux: lib/runtime and
+# lib/app; Windows (PHASE-16 unit 9): runtime and app beside CometGUI.exe.
+LAYOUTS = {
+    "linux": (MODULES_IMAGE, os.path.join("lib", "app")),
+    "windows": (os.path.join("runtime", "lib", "modules"), "app"),
+}
+
 
 class Inspection:
     def __init__(self, test_classes):
@@ -214,7 +222,8 @@ class Inspection:
                 self.check_class(f"{where} (module {module})", entry)
 
     # -- the image -------------------------------------------------------------------
-    def inspect(self, image, jimage):
+    def inspect(self, image, jimage, layout="linux"):
+        modules_image, cfg_directory = LAYOUTS[layout]
         for directory, subdirectories, files in os.walk(image):
             subdirectories.sort()
             for name in sorted(files):
@@ -224,7 +233,7 @@ class Inspection:
                     continue
                 self.files += 1
                 lower = name.lower()
-                if relative == MODULES_IMAGE:
+                if relative == modules_image:
                     self.check_modules(path, jimage, relative)
                     continue
                 if FORBIDDEN_ARCHIVE_NAME.search(name):
@@ -239,7 +248,7 @@ class Inspection:
                         data = handle.read()
                     if b"\0" in data[:65536]:
                         continue
-                    is_cfg = lower.endswith(".cfg") and os.path.dirname(relative) == os.path.join("lib", "app")
+                    is_cfg = lower.endswith(".cfg") and os.path.dirname(relative) == cfg_directory
                     if is_cfg:
                         self.cfgs += 1
                     self.texts += 1
@@ -268,6 +277,7 @@ def main():
     parser.add_argument("--jimage", required=True)
     parser.add_argument("--image", required=True)
     parser.add_argument("--label", default=None)
+    parser.add_argument("--layout", choices=sorted(LAYOUTS), default="linux")
     args = parser.parse_args()
 
     image = os.path.abspath(args.image)
@@ -280,13 +290,13 @@ def main():
               " classes could not be looked for", file=sys.stderr)
         return 2
     inspection = Inspection(test_classes)
-    inspection.inspect(image, args.jimage)
+    inspection.inspect(image, args.jimage, args.layout)
 
     label = args.label or image
     print(f"inspected {label}:")
     print(f"  {inspection.files} files; {inspection.jars} JAR(s) and {inspection.nested} nested"
           f" archive(s); {inspection.classes} class entries in them and loose;"
-          f" {inspection.cfgs} launcher configuration(s) (lib/app/*.cfg); {inspection.texts} text"
+          f" {inspection.cfgs} launcher configuration(s) ({LAYOUTS[args.layout][1]}/*.cfg); {inspection.texts} text"
           f" files and entries; {inspection.modules} runtime modules holding"
           f" {inspection.module_classes} classes; checked against {len(test_classes)} project test"
           f" classes, {len(FORBIDDEN_PACKAGES)} forbidden packages and {len(FORBIDDEN_TEXT)}"

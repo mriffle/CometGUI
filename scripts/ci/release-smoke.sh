@@ -35,14 +35,21 @@
 #      UTF-8 locale from an environment that names none;
 #   6. the installation is removed.
 #
-# On macOS and Windows there is no such check yet: smoke-installed.sh reads an
-# X11 display and Linux's /proc.  The step exits 70 through
-# scripts/ci/release-smoke-unbuilt.sh, naming what it waits for (PHASE-16
-# units 9 and 10), and never 0.
+# On Windows (PHASE-16 unit 9) steps 1 and 3 are the same; then
+# scripts/package/smoke-installed-windows.py installs the release .msi with
+# msiexec into a new directory outside the checkout, starts the installed
+# CometGUI.exe with no Java on its PATH and a home whose name is not ASCII,
+# and checks W0-W11 (its header), uninstalling it at the end.  smoke-
+# installed.sh itself reads an X11 display and Linux's /proc and cannot run
+# there.
+#
+# On macOS there is no application (scripts/ci/release-macos-unbuilt.sh says
+# why: jpackage refuses the 0.x version); the step exits 70 through it, never
+# 0.
 #
 # Exit status: 0 every check passed on the release artefact; 1 a check
-# failed (named); 2 misuse or a broken environment; 70 (macOS, Windows) not
-# built yet.
+# failed (named); 2 misuse or a broken environment; 70 (macOS) no
+# application.
 
 set -Eeuo pipefail
 
@@ -62,12 +69,31 @@ case "${1:-}" in
 esac
 
 case "$(uname -s)" in
-    Linux) ;;
-    Darwin) exec bash "${SCRIPT_DIR}/release-smoke-unbuilt.sh" macos ;;
-    MINGW*|MSYS*|CYGWIN*) exec bash "${SCRIPT_DIR}/release-smoke-unbuilt.sh" windows ;;
+    Linux) PLATFORM=linux ;;
+    Darwin) exec bash "${SCRIPT_DIR}/release-macos-unbuilt.sh" smoke ;;
+    MINGW*|MSYS*|CYGWIN*) PLATFORM=windows ;;
     *) printf 'release-smoke.sh: unrecognised host %s\n' "$(uname -s)" >&2; exit 2 ;;
 esac
 
+# Python 3: the project virtualenv's (the release job makes it first), else
+# the host's python3.
+PY="${ROOT}/.venv/bin/python"
+[ -x "${PY}" ] || PY="$(command -v python3 || :)"
+[ -n "${PY}" ] || { printf 'release-smoke.sh: no Python 3 (.venv/bin/python or python3)\n' >&2; exit 2; }
+
+if [ "${PLATFORM}" = windows ]; then
+    OUT="${ROOT}/_build/release/windows"
+    WORK="${ROOT}/_build/release-smoke"
+    T0="$(date +%s)"
+    printf '== 1. the release directory matches its checksums\n'
+    bash "${SCRIPT_DIR}/release-checksums.sh" --verify || die "the release directory does not match its SHA256SUMS; nothing was installed"
+    shopt -s nullglob
+    installers=("${OUT}"/CometGUI-*.msi)
+    shopt -u nullglob
+    [ "${#installers[@]}" -eq 1 ] || die "expected one CometGUI-*.msi in ${OUT}, found ${#installers[@]}"
+    MSI="${installers[0]}"
+    grep -q "  $(basename -- "${MSI}")\$" "${OUT}/SHA256SUMS" || die "SHA256SUMS does not name $(basename -- "${MSI}")"
+else
 OUT="${ROOT}/_build/release/linux"
 WORK="${ROOT}/_build/release-smoke"
 T0="$(date +%s)"
@@ -84,11 +110,12 @@ grep -q "  $(basename -- "${ARCHIVE}")\$" "${OUT}/SHA256SUMS" || die "SHA256SUMS
 printf '\n== 2. the display: the project-local X11 closure and font stack\n'
 if [ -d "${X11_DIR}" ]; then echo "present: ${X11_DIR#"${ROOT}/"}"; else bash "${SCRIPT_DIR}/x11stack.sh" || die "scripts/ci/x11stack.sh failed"; fi
 if [ -d "${FONT_DIR}" ]; then echo "present: ${FONT_DIR#"${ROOT}/"}"; else bash "${SCRIPT_DIR}/fontstack.sh" || die "scripts/ci/fontstack.sh failed"; fi
+fi
 
 printf '\n== 3. the pinned Limelight converter\n'
 rm -rf -- "${WORK}"
 mkdir -p -- "${WORK}"
-CONVERTER="$(python3 - "${ROOT}/manifests/tools.json" "${CONVERTER_URL_SUFFIX}" "${LOCAL_CONVERTER}" "${WORK}/cometPercolator2LimelightXML.jar" <<'PY'
+CONVERTER="$("${PY}" - "${ROOT}/manifests/tools.json" "${CONVERTER_URL_SUFFIX}" "${LOCAL_CONVERTER}" "${WORK}/cometPercolator2LimelightXML.jar" <<'PY'
 import hashlib, json, os, sys, urllib.request
 manifest, suffix, local, target = sys.argv[1:5]
 found = set()
@@ -130,6 +157,20 @@ print(f"downloaded {url} (SHA-256 {got}, the pin)", file=sys.stderr)
 print(target)
 PY
 )" || die "the converter JAR could not be had at its pinned SHA-256 (above)"
+
+if [ "${PLATFORM}" = windows ]; then
+    printf '\n== 4. scripts/package/smoke-installed-windows.py on %s\n' "$(basename -- "${MSI}")"
+    # Outside the checkout, on the runner's own temporary drive.
+    SMOKE_WORK="$(cygpath -u -- "${RUNNER_TEMP:-${TMPDIR:-/tmp}}")/cometgui-release-smoke-$$"
+    status=0
+    "${PY}" "${ROOT}/scripts/package/smoke-installed-windows.py" --msi "$(cygpath -w -- "${MSI}")" \
+        --converter-jar "$(cygpath -w -- "${CONVERTER}")" --work "$(cygpath -w -- "${SMOKE_WORK}")" || status=$?
+    rm -rf -- "${SMOKE_WORK}" "${WORK}"
+    [ "${status}" -eq 0 ] || die "the Windows smoke test failed on $(basename -- "${MSI}") (exit ${status}; above)"
+    printf 'release-smoke.sh: PASSED -- the clean-home smoke test (W0-W11) on %s, the release artefact, in %s s\n' \
+        "${MSI#"${ROOT}/"}" "$(( $(date +%s) - T0 ))"
+    exit 0
+fi
 
 printf '\n== 4. install %s, as a user does\n' "$(basename -- "${ARCHIVE}")"
 INSTALL_PARENT="$(mktemp -d "${TMPDIR:-/tmp}/cometgui-release-smoke.XXXXXX")"

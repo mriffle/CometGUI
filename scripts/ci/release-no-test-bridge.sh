@@ -46,9 +46,12 @@
 # class, no launcher configuration or no runtime module is exit 2.
 #
 # PLATFORMS.  The Linux artefact (a tar.gz of a jpackage app-image) is
-# inspected here.  The macOS and Windows installers (.dmg/.pkg, .msi/.exe) are
-# not unpacked by this script yet, so on those hosts it exits 1 saying so: an
-# artefact that has not been inspected has not passed (Phase 16 builds those).
+# inspected here.  Windows (PHASE-16 unit 9): the release .msi in
+# _build/release/windows/ is unpacked by an administrative install (msiexec
+# /a, which extracts and registers nothing) and the application directory in
+# it -- CometGUI.exe with app/ and runtime/ beside it -- is inspected with the
+# inspector's Windows layout.  macOS has no application yet
+# (scripts/ci/release-macos-unbuilt.sh says why) and exits 70 through it.
 #
 # Exit status: 0 inspected and clean; 1 something forbidden found, or a
 # self-test variant graded wrongly; 2 misuse, or nothing inspected.
@@ -125,7 +128,7 @@ inspect() {
     fi
     echo "artefact: ${artefact}"
     "${PYTHON}" "${INSPECTOR}" --root "${ROOT}" --jimage "${JIMAGE}" --image "${image}" \
-        --label "${artefact}" || status=$?
+        --label "${artefact}" --layout "${LAYOUT:-linux}" || status=$?
     [ -z "${extracted}" ] || rm -rf -- "${extracted}"
     return "${status}"
 }
@@ -298,10 +301,31 @@ case "${1:-}" in
     --help|-h) usage; exit 0 ;;
     --self-test) [ "$#" -eq 1 ] || die "--self-test takes no other argument"; self_test ;;
     "")
-        [ "${PLATFORM}" = linux ] \
-            || die "the ${PLATFORM} artefact is an installer this check does not unpack yet; it has NOT been inspected, so it has not passed (Phase 16 builds it)" 1
-        archive="$(built_archive)" || exit $?
-        inspect "${archive}"
+        case "${PLATFORM}" in
+            macos) exec bash "${SCRIPT_DIR}/release-macos-unbuilt.sh" no-test-bridge ;;
+            windows)
+                shopt -s nullglob
+                installers=("${ROOT}"/_build/release/windows/CometGUI-*.msi)
+                shopt -u nullglob
+                [ "${#installers[@]}" -eq 1 ] || die "expected one CometGUI-*.msi in _build/release/windows (run scripts/ci/release-package.sh), found ${#installers[@]}" 1
+                unpacked="${WORK_ROOT}/msi-admin"
+                rm -rf -- "${unpacked}"
+                mkdir -p -- "${unpacked}"
+                echo "msiexec /a $(basename -- "${installers[0]}") TARGETDIR=${unpacked}"
+                MSYS_NO_PATHCONV=1 msiexec /a "$(cygpath -w -- "${installers[0]}")" /qn TARGETDIR="$(cygpath -w -- "${unpacked}")" \
+                    || die "msiexec /a could not unpack ${installers[0]}" 1
+                launchers="$(find "${unpacked}" -name CometGUI.exe -type f)"
+                [ "$(printf '%s\n' "${launchers}" | grep -c .)" -eq 1 ] \
+                    || die "expected one CometGUI.exe in the unpacked MSI, found: ${launchers:-none}" 1
+                LAYOUT=windows
+                status=0
+                inspect "$(dirname -- "${launchers}")" || status=$?
+                rm -rf -- "${unpacked}"
+                exit "${status}" ;;
+            *)
+                archive="$(built_archive)" || exit $?
+                inspect "${archive}" ;;
+        esac
         ;;
     -*) die "unknown option $1 (try --help)" ;;
     *) [ "$#" -eq 1 ] || die "one artefact at a time"; inspect "$1" ;;

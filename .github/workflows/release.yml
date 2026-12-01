@@ -20,22 +20,40 @@
 # a `git push`, a write permission or an action other than checkout.
 #
 # Every step that cannot be honest yet is a stub that exits 70 and names its
-# owning phase.  The steps that can be honest today -- the strict
-# documentation build and the SBOM, the same scripts the pull-request pipeline
-# runs, and since Phase 15 unit 5 the tool manifest verification (R-TEST-08),
-# the same script the nightly runs -- are real.  Since PHASE-16 unit 8 so are
-# the first three on Linux: release-package.sh builds the archive and puts it
-# with the SBOM in _build/release/linux/, release-checksums.sh writes and
-# verifies SHA256SUMS beside them, and release-smoke.sh verifies that, installs
-# that exact archive and runs the clean-home smoke test on it.  On macOS and
-# Windows release-package.sh and release-checksums.sh run the same way and
-# have never been executed; release-smoke.sh exits 70 there.
+# owning phase or what it waits for; none exits 0 having done nothing.
 #
-# WINDOWS AND MACOS ARE NAMED BUT UNVERIFIABLE HERE.  This environment has one
-# Linux machine, and GitHub has executed only one scheduled nightly here, so
-# the two non-Linux matrix entries have never run. They are written down so that a later phase turns them on rather
-# than writes them; D-004 records that the macOS Percolator payload is x86-64
-# and runs under Rosetta 2 on Apple silicon.
+# PHASE-16 unit 9 made the job run on all three runners (each step's script
+# says what it does on each platform):
+#   * toolchain: the pinned JDK for this platform (Linux x86-64, macOS
+#     aarch64, Windows x64; scripts/feasibility/install-toolchain.sh) and, on
+#     Windows, the pinned WiX that jpackage makes the MSI with;
+#   * platform checks (release-platform-checks.sh), before anything needs a
+#     package so that every runner reaches them: ToolCache's replacing writes
+#     run by Maven on this runner's file system and graded from their surefire
+#     report; the pinned JDK's Files.move onto an existing target; the pinned
+#     JDK's sun.jnu.encoding with an accented path -- the JDK's behaviour, not
+#     the packaged launcher's; on Windows, what a native tool's narrow argv
+#     receives;
+#   * the platform-independent checks next (manifest, documentation, SBOM),
+#     so they too run on every runner;
+#   * package, checksums, smoke: real on Linux (the archive) and Windows (the
+#     MSI, installed with msiexec and started with an accented home).  On
+#     macOS jpackage refuses CometGUI's 0.x version; release-package.sh shows
+#     that refusal and exits 70 (release-macos-unbuilt.sh), which ends the
+#     macOS job there until the release-version decision is taken;
+#   * no-test-bridge on the packaged application; then the three end-to-end
+#     steps (PHASE-16 unit 10; exit 70 today); then signing and notarisation,
+#     which have no infrastructure and exit 70 naming what they would need;
+#     then publish, last, a refusing guard that exits 70.
+# The job stops at its first red step, so publish is reached only when every
+# step above it has exited 0.
+#
+# Linux runs on the bare ubuntu-latest runner, not the pull-request job's
+# Debian 12 container: the artefact is self-contained, and a runner of another
+# distribution than the build reference is the clean machine gate item 3
+# asks for (PHASE-16 unit 9, accepted by the orchestrator 2026-12-01).
+# D-004 records that the macOS Percolator payload is x86-64 and runs under
+# Rosetta 2 on Apple silicon.
 
 name: release
 
@@ -71,23 +89,8 @@ jobs:
       - name: Project virtualenv for the documentation toolchain
         run: bash scripts/ci/python-env.sh
 
-      - name: Build the native packaged application with its bundled runtime
-        run: bash scripts/ci/release-package.sh
-
-      - name: Compute release checksums
-        run: bash scripts/ci/release-checksums.sh
-
-      - name: Clean-home packaged smoke test
-        run: bash scripts/ci/release-smoke.sh
-
-      - name: Tier B canonical end-to-end on that exact artefact
-        run: bash scripts/ci/release-e2e-canonical.sh
-
-      - name: XML-capable full Limelight end-to-end
-        run: bash scripts/ci/release-e2e-limelight.sh
-
-      - name: No-XML compatibility end-to-end
-        run: bash scripts/ci/release-e2e-noxml.sh
+      - name: Platform checks -- file system and the pinned JDK's locale on this runner
+        run: bash scripts/ci/release-platform-checks.sh
 
       - name: Verify the tool download manifest
         run: bash scripts/ci/nightly-manifest-verify.sh
@@ -98,8 +101,26 @@ jobs:
       - name: Generate and validate the SBOM
         run: bash scripts/ci/sbom.sh
 
+      - name: Build the native packaged application with its bundled runtime
+        run: bash scripts/ci/release-package.sh
+
+      - name: Compute release checksums
+        run: bash scripts/ci/release-checksums.sh
+
+      - name: Clean-home packaged smoke test
+        run: bash scripts/ci/release-smoke.sh
+
       - name: Verify that no test bridge is present (R-TEST-06)
         run: bash scripts/ci/release-no-test-bridge.sh
+
+      - name: Tier B canonical end-to-end on that exact artefact
+        run: bash scripts/ci/release-e2e-canonical.sh
+
+      - name: XML-capable full Limelight end-to-end
+        run: bash scripts/ci/release-e2e-limelight.sh
+
+      - name: No-XML compatibility end-to-end
+        run: bash scripts/ci/release-e2e-noxml.sh
 
       - name: Sign and notarise where infrastructure permits
         run: bash scripts/ci/release-sign-notarise.sh

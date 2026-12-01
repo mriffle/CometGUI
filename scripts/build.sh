@@ -186,7 +186,8 @@ USAGE
 # Fingerprint of ~/.m2 so the last stage can prove this run did not write to it.
 m2_state() {
     if [ -e "${HOME}/.m2" ]; then
-        printf 'exists, mtime %s' "$(stat -c %Y "${HOME}/.m2")"
+        # GNU stat, else BSD stat (a macOS release runner, PHASE-16 unit 9).
+        printf 'exists, mtime %s' "$(stat -c %Y "${HOME}/.m2" 2>/dev/null || stat -f %m "${HOME}/.m2")"
     else
         printf 'absent'
     fi
@@ -261,8 +262,10 @@ stage_python() {
     if [ ! -d "${VENV}" ]; then
         [ -z "${MVN_OFFLINE}" ] || die ".venv is missing and --offline forbids creating it."
         echo ".venv is missing; creating it from requirements-dev.txt ..."
-        command -v python3 >/dev/null || die "python3 is not available."
-        python3 -m venv "${VENV}"
+        local python=""
+        python="$(host_python3)" || die "python3 is not available."
+        "${python}" -m venv "${VENV}"
+        venv_bin_on_windows
         "${VENV}/bin/pip" install --disable-pip-version-check --quiet \
             -r "${ROOT}/requirements-dev.txt"
     else
@@ -274,6 +277,37 @@ stage_python() {
     echo
     "${VENV}/bin/sphinx-build" --version
     echo "OK: documentation toolchain available in .venv (nothing installed on the host)."
+}
+
+# The host's Python 3, by running it: on a Windows runner's Git Bash python3
+# is often absent while python is there, and either may be a Microsoft Store
+# stub that exists and does not run (PHASE-16 unit 9; as
+# scripts/ci/windows-percolator-verify.sh found).
+host_python3() {
+    local candidate
+    for candidate in python3 python; do
+        if command -v "${candidate}" > /dev/null 2>&1 \
+            && "${candidate}" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' > /dev/null 2>&1; then
+            command -v "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# A Windows virtualenv keeps its programs in Scripts\, not bin/, and every
+# script here names .venv/bin/<program>.  On Windows, .venv/bin is made a
+# directory junction to .venv/Scripts (no privilege needed), so the same names
+# reach the same programs; Git Bash finds <program>.exe for <program>.
+venv_bin_on_windows() {
+    case "$(uname -s)" in
+        MINGW*|MSYS*|CYGWIN*) ;;
+        *) return 0 ;;
+    esac
+    [ -d "${VENV}/Scripts" ] || die "the Windows virtualenv has no Scripts directory"
+    [ -e "${VENV}/bin" ] || cmd //c mklink /J "$(cygpath -w "${VENV}/bin")" "$(cygpath -w "${VENV}/Scripts")" \
+        || die "could not make the junction .venv\\bin -> .venv\\Scripts"
+    [ -x "${VENV}/bin/python" ] || die ".venv/bin/python does not run through the junction"
 }
 
 stage_build() {

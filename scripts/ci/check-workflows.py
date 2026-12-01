@@ -503,6 +503,29 @@ RELEASE_REQUIRED = [
     ("publish only if every gate passes", "release-publish.sh"),
 ]
 
+# Release steps the specification does not name, each with why it is there
+# (PHASE-16 unit 9).
+RELEASE_ALSO_REQUIRED = [
+    ("toolchain.sh", "the pinned JDK (and on Windows WiX) for this runner, instead of a setup-java action"),
+    ("python-env.sh", "the virtualenv the documentation build and the release scripts' Python need"),
+    ("release-platform-checks.sh", "the product's replacing writes on this runner's file system and the "
+                                   "pinned JDK's sun.jnu.encoding, measured on every runner"),
+]
+
+# The release job's order (PHASE-16 unit 9, approved by the orchestrator
+# 2026-12-01): the checks that need no package before the package, so that a
+# runner with no package (macOS today) still reaches them; the end-to-end steps
+# after everything that is not end-to-end; signing after them; publish last.
+# The job stops at its first red step, so publish then runs only when every
+# other step has passed.
+RELEASE_ORDER = [
+    "toolchain.sh", "python-env.sh", "release-platform-checks.sh",
+    "nightly-manifest-verify.sh", "docs-build.sh", "sbom.sh",
+    "release-package.sh", "release-checksums.sh", "release-smoke.sh", "release-no-test-bridge.sh",
+    "release-e2e-canonical.sh", "release-e2e-limelight.sh", "release-e2e-noxml.sh",
+    "release-sign-notarise.sh", "release-publish.sh",
+]
+
 FORBIDDEN_IN_RUN = [
     ("|| true", "swallows a failure"),
     ("|| :", "swallows a failure"),
@@ -940,6 +963,19 @@ def check(root: Path, verbose: bool = True) -> int:
     for script, why in PR_ALSO_REQUIRED:
         if f"scripts/ci/{script}" not in scripts_used.get("pull-request.yml", set()):
             problems.append(f"pull-request pipeline: no step runs scripts/ci/{script} ({why})")
+
+    for script, why in RELEASE_ALSO_REQUIRED:
+        if f"scripts/ci/{script}" not in scripts_used.get("release.yml", set()):
+            problems.append(f"release pipeline: no step runs scripts/ci/{script} ({why})")
+    release_runs = []
+    for row in all_steps.get("release.yml", []):
+        match = re.search(r"scripts/ci/([A-Za-z0-9_.-]+\.sh)", str(row[3] or ""))
+        if match:
+            release_runs.append(match.group(1))
+    if release_runs != RELEASE_ORDER:
+        problems.append(
+            f"release pipeline: the steps run {release_runs}; the order is {RELEASE_ORDER} -- "
+            f"no package before the checks that need none, publish last (PHASE-16 unit 9)")
 
     # --- the pull-request job: Debian 12 by digest, steps as the build user --
     if PR_WORKFLOW in documents:
@@ -1480,6 +1516,22 @@ def self_test(root: Path) -> int:
          lambda: rel.write_text(
              pristine_rel.replace("run: bash scripts/ci/release-publish.sh",
                                   "run: git push origin main"),
+             encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("release: publish before signing",
+         lambda: rel.write_text(
+             pristine_rel.replace("run: bash scripts/ci/release-sign-notarise.sh", "run: bash scripts/ci/SWAP.sh")
+             .replace("run: bash scripts/ci/release-publish.sh", "run: bash scripts/ci/release-sign-notarise.sh")
+             .replace("run: bash scripts/ci/SWAP.sh", "run: bash scripts/ci/release-publish.sh"),
+             encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("release: package before platform checks",
+         lambda: rel.write_text(
+             pristine_rel.replace("run: bash scripts/ci/release-platform-checks.sh", "run: bash scripts/ci/SWAP.sh")
+             .replace("run: bash scripts/ci/release-package.sh", "run: bash scripts/ci/release-platform-checks.sh")
+             .replace("run: bash scripts/ci/SWAP.sh", "run: bash scripts/ci/release-package.sh"),
              encoding="utf-8"),
          restore, EXIT_PROBLEMS)
 

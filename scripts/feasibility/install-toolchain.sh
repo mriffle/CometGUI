@@ -37,19 +37,43 @@ NO_CACHE="${COMETGUI_TOOLCHAIN_NO_CACHE:-0}"
 # Pinned toolchain.
 #
 # Fields, tab-separated:
-#   1 id             short identifier used in log lines
-#   2 install_dir    directory created under tools/ (versioned; stable path)
-#   3 archive        file name in the cache
-#   4 url            exact download URL
-#   5 sha256         SHA-256 of the archive, computed locally with sha256sum
-#   6 strip_top      name of the single top-level directory inside the archive
-#   7 sentinel       file that must exist under install_dir after unpacking
+#   1 host           which host the row is for: linux-x86_64, macos-aarch64,
+#                    windows-x86_64, or "any"
+#   2 id             short identifier used in log lines
+#   3 install_dir    directory created under tools/ (versioned; stable path)
+#   4 archive        file name in the cache
+#   5 url            exact download URL
+#   6 sha256         SHA-256 of the archive, computed locally with sha256sum
+#   7 strip_top      name of the single top-level directory inside the archive,
+#                    or "." for an archive with no top-level directory
+#   8 sentinel       file that must exist under install_dir after unpacking
+#
+# The JDK is the same release on every host, and installs into the same
+# directory name, so tools/env.sh is the same file everywhere.  The macOS and
+# Windows rows and WiX were added by PHASE-16 unit 9 for the release runners;
+# their provenance is in docs/feasibility/toolchain.rst ("The release
+# runners' pins").  WiX (light.exe, candle.exe) is what jpackage needs to make
+# an MSI; it is Windows-only and is put on PATH by
+# scripts/package/build-app-image.sh, not by tools/env.sh.
 # --------------------------------------------------------------------------
 PINS=$(cat <<'EOF'
-jdk	liberica-jdk-25.0.4.1+1	bellsoft-jdk25.0.4.1+1-linux-amd64-full.tar.gz	https://github.com/bell-sw/Liberica/releases/download/25.0.4.1%2B1/bellsoft-jdk25.0.4.1%2B1-linux-amd64-full.tar.gz	74de69863cfa8d58dd49992a97249ad041169ad01daa14a545ef9c7ef173cbd0	jdk-25.0.4.1-full	bin/jpackage
-maven	apache-maven-3.9.16	apache-maven-3.9.16-bin.tar.gz	https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.tar.gz	80ffca22aed9e8b9713a232f3394fd81d7f20322df75efdb2b047dbd3e3a23bb	apache-maven-3.9.16	bin/mvn
+linux-x86_64	jdk	liberica-jdk-25.0.4.1+1	bellsoft-jdk25.0.4.1+1-linux-amd64-full.tar.gz	https://github.com/bell-sw/Liberica/releases/download/25.0.4.1%2B1/bellsoft-jdk25.0.4.1%2B1-linux-amd64-full.tar.gz	74de69863cfa8d58dd49992a97249ad041169ad01daa14a545ef9c7ef173cbd0	jdk-25.0.4.1-full	bin/jpackage
+macos-aarch64	jdk	liberica-jdk-25.0.4.1+1	bellsoft-jdk25.0.4.1+1-macos-aarch64-full.tar.gz	https://github.com/bell-sw/Liberica/releases/download/25.0.4.1%2B1/bellsoft-jdk25.0.4.1%2B1-macos-aarch64-full.tar.gz	18c273997a63db044401571bfeace4b3c57abaa76f12979f27f2af564a9682c0	jdk-25.0.4.1-full.jdk	bin/jpackage
+windows-x86_64	jdk	liberica-jdk-25.0.4.1+1	bellsoft-jdk25.0.4.1+1-windows-amd64-full.zip	https://github.com/bell-sw/Liberica/releases/download/25.0.4.1%2B1/bellsoft-jdk25.0.4.1%2B1-windows-amd64-full.zip	656ccc6c963925070df048c2d185fcce2903d3c5700c768d178ace72bee4d223	jdk-25.0.4.1-full	bin/jpackage.exe
+windows-x86_64	wix	wix-3.14.1	wix314-binaries.zip	https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip	6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31	.	candle.exe
+any	maven	apache-maven-3.9.16	apache-maven-3.9.16-bin.tar.gz	https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.tar.gz	80ffca22aed9e8b9713a232f3394fd81d7f20322df75efdb2b047dbd3e3a23bb	apache-maven-3.9.16	bin/mvn
 EOF
 )
+
+# The host this run installs for.  Anything else is refused: there is no pin
+# for it, and an unpinned JDK is not this project's toolchain.
+case "$(uname -s):$(uname -m)" in
+    Linux:x86_64) HOST=linux-x86_64 ;;
+    Darwin:arm64) HOST=macos-aarch64 ;;
+    MINGW*:x86_64|MSYS*:x86_64|CYGWIN*:x86_64) HOST=windows-x86_64 ;;
+    *) printf '[toolchain] FATAL: no pinned toolchain for %s %s (pinned: linux-x86_64, macos-aarch64, windows-x86_64)\n' "$(uname -s)" "$(uname -m)" >&2; exit 1 ;;
+esac
+EXPECTED_WIX_VERSION="3.14.1"
 
 # Exact versions asserted after installation. If the archive ever changes
 # behind its URL the checksum catches it first; these catch a mis-pin.
@@ -60,7 +84,37 @@ EXPECT_JAVAFX_MODULES="javafx.base javafx.controls javafx.fxml javafx.graphics j
 log()  { printf '[toolchain] %s\n' "$*"; }
 fail() { printf '\n[toolchain] FATAL: %s\n' "$*" >&2; exit 1; }
 
-sha256_of() { sha256sum -- "$1" | cut -d' ' -f1; }
+# sha256sum where it exists (Linux, Git Bash), else macOS's shasum.
+sha256_of() {
+    if command -v sha256sum > /dev/null 2>&1; then
+        sha256sum -- "$1" | cut -d' ' -f1
+    else
+        shasum -a 256 -- "$1" | cut -d' ' -f1
+    fi
+}
+
+# Unpack ARCHIVE into DIR: a .tar.gz with tar, a .zip with unzip or, where
+# there is none (a Git Bash may lack it), Python's zipfile.
+unpack() {
+    local archive="$1" dir="$2" py=""
+    case "${archive}" in
+        *.tar.gz) tar -xzf "${archive}" -C "${dir}" ;;
+        *.zip)
+            if command -v unzip > /dev/null 2>&1; then
+                unzip -q "${archive}" -d "${dir}"
+            else
+                for py in python3 python; do
+                    if command -v "${py}" > /dev/null 2>&1 && "${py}" -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' > /dev/null 2>&1; then
+                        "${py}" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "${archive}" "${dir}"
+                        return
+                    fi
+                done
+                fail "no unzip and no Python 3 to unpack ${archive}"
+            fi
+            ;;
+        *) fail "do not know how to unpack ${archive}" ;;
+    esac
+}
 
 # Download <url> to <path> unless a cached copy already matches <sha256>.
 # Verifies the checksum of whatever ends up on disk and fails loudly if it
@@ -121,12 +175,16 @@ install_archive() {
     log "${id}: unpacking into ${dest}"
     rm -rf -- "${dest}" "${dest}.tmp"
     mkdir -p -- "${dest}.tmp"
-    tar -xzf "${archive}" -C "${dest}.tmp" \
+    unpack "${archive}" "${dest}.tmp" \
         || fail "${id}: extraction of ${archive} failed"
-    [ -d "${dest}.tmp/${strip_top}" ] \
-        || fail "${id}: expected top-level directory '${strip_top}' inside ${archive}"
-    mv -- "${dest}.tmp/${strip_top}" "${dest}"
-    rmdir -- "${dest}.tmp" 2>/dev/null || rm -rf -- "${dest}.tmp"
+    if [ "${strip_top}" = "." ]; then
+        mv -- "${dest}.tmp" "${dest}"
+    else
+        [ -d "${dest}.tmp/${strip_top}" ] \
+            || fail "${id}: expected top-level directory '${strip_top}' inside ${archive}"
+        mv -- "${dest}.tmp/${strip_top}" "${dest}"
+        rmdir -- "${dest}.tmp" 2>/dev/null || rm -rf -- "${dest}.tmp"
+    fi
     [ -e "${dest}/${sentinel}" ] \
         || fail "${id}: sentinel ${dest}/${sentinel} missing after extraction"
     printf '%s\n' "${want}" > "${stamp}"
@@ -141,18 +199,21 @@ main() {
 
     command -v curl     >/dev/null || fail "curl is required and was not found"
     command -v tar      >/dev/null || fail "tar is required and was not found"
-    command -v sha256sum>/dev/null || fail "sha256sum is required and was not found"
+    command -v sha256sum >/dev/null || command -v shasum >/dev/null \
+        || fail "sha256sum (or macOS's shasum) is required and was not found"
+    log "host       ${HOST}"
 
-    while IFS=$'\t' read -r id install_dir archive url sha256 strip_top sentinel; do
+    while IFS=$'\t' read -r host id install_dir archive url sha256 strip_top sentinel; do
         [ -n "${id}" ] || continue
+        [ "${host}" = "${HOST}" ] || [ "${host}" = any ] || continue
         fetch_verified   "${id}" "${url}" "${CACHE_DIR}/${archive}" "${sha256}"
         install_archive  "${id}" "${install_dir}" "${CACHE_DIR}/${archive}" \
                          "${sha256}" "${strip_top}" "${sentinel}"
     done <<< "${PINS}"
 
     local java_home maven_home java_dir maven_dir
-    java_dir="$(printf '%s\n' "${PINS}" | awk -F'\t' '$1=="jdk"{print $2}')"
-    maven_dir="$(printf '%s\n' "${PINS}" | awk -F'\t' '$1=="maven"{print $2}')"
+    java_dir="$(printf '%s\n' "${PINS}" | awk -F'\t' -v h="${HOST}" '$1==h && $2=="jdk"{print $3}')"
+    maven_dir="$(printf '%s\n' "${PINS}" | awk -F'\t' '$2=="maven"{print $3}')"
     java_home="${TOOLS_DIR}/${java_dir}"
     maven_home="${TOOLS_DIR}/${maven_dir}"
 
@@ -195,7 +256,7 @@ EOF
     log "java.version = ${jv}"
 
     for t in javac jlink jpackage jar; do
-        [ -x "${java_home}/bin/${t}" ] || fail "missing ${java_home}/bin/${t}"
+        [ -x "${java_home}/bin/${t}" ] || [ -x "${java_home}/bin/${t}.exe" ] || fail "missing ${java_home}/bin/${t}"
     done
     "${java_home}/bin/jpackage" --version >/dev/null \
         || fail "jpackage is present but did not run"
@@ -216,6 +277,19 @@ EOF
     [ "${mv}" = "${EXPECT_MAVEN_VERSION}" ] \
         || fail "Apache Maven version is '${mv}', expected '${EXPECT_MAVEN_VERSION}'"
     log "Apache Maven ${mv}"
+
+    if [ "${HOST}" = windows-x86_64 ]; then
+        local wix_dir wv
+        wix_dir="${TOOLS_DIR}/$(printf '%s\n' "${PINS}" | awk -F'\t' '$2=="wix"{print $3}')"
+        for t in candle.exe light.exe; do
+            [ -f "${wix_dir}/${t}" ] || fail "missing ${wix_dir}/${t}"
+        done
+        wv="$("${wix_dir}/candle.exe" -? 2>&1 | sed -n 's/.*version \([0-9.]*\).*/\1/p' | head -1 | tr -d '\r')"
+        case "${wv}" in
+            "${EXPECTED_WIX_VERSION}".*) log "WiX ${wv} at ${wix_dir}" ;;
+            *) fail "WiX candle.exe reports version '${wv}', expected ${EXPECTED_WIX_VERSION}.x" ;;
+        esac
+    fi
 
     cat <<EOF
 

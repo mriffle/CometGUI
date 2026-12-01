@@ -63,6 +63,12 @@ case "$(uname -s)" in
 esac
 OUT="${ROOT}/_build/release/${PLATFORM}"
 PACKAGE="${ROOT}/_build/package/${PLATFORM}"
+# macOS has no application to checksum yet (scripts/ci/release-macos-unbuilt.sh
+# says why); the step exits 70 there, never 0.  --self-test and --help run
+# anywhere.
+if [ "${PLATFORM}" = macos ] && [ "$#" -eq 0 ]; then
+    exec bash "${SCRIPT_DIR}/release-macos-unbuilt.sh" checksums
+fi
 
 sha256_of() {
     if command -v sha256sum > /dev/null 2>&1; then
