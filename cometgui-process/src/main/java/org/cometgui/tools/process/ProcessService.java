@@ -65,6 +65,13 @@ import org.cometgui.domain.ports.ToolCommand;
  * missing directory produces {@code error=2, No such file or directory} naming the
  * <em>executable</em>, which sends the reader looking for the wrong problem.
  *
+ * <h2>On Windows, a command line the tool would receive damaged is refused</h2>
+ *
+ * <p>Comet, Percolator and the JDK's {@code java.exe} receive their command line converted to the
+ * system's ANSI code page, which loses any character the code page cannot hold. {@link
+ * NarrowCommandLineGuard} refuses such a command before the start, with an {@link IOException} that
+ * names the argument and says what the user can do; on Linux and macOS it checks nothing.
+ *
  * <h2>Standard input is closed, not inherited</h2>
  *
  * <p>No tool in this workflow reads standard input, with one exception added by phase 12: {@link
@@ -99,6 +106,7 @@ public final class ProcessService implements ProcessRunner {
     private final Clock clock;
     private final Charset charset;
     private final Duration terminationGrace;
+    private final NarrowCommandLineGuard commandLineGuard;
 
     /**
      * A service decoding tool output as UTF-8 and allowing five seconds for a polite termination.
@@ -123,6 +131,25 @@ public final class ProcessService implements ProcessRunner {
      * @throws IllegalArgumentException if {@code terminationGrace} is not positive
      */
     public ProcessService(Clock clock, Charset charset, Duration terminationGrace) {
+        this(clock, charset, terminationGrace, NarrowCommandLineGuard.ofThisJvm());
+    }
+
+    /**
+     * A service with an explicit command-line guard, so that a test on any host can be Windows.
+     *
+     * @param clock the injectable clock
+     * @param charset how tool output is decoded
+     * @param terminationGrace how long a cancelled process is given to end; must be positive
+     * @param commandLineGuard the guard every command passes before it is started
+     * @throws NullPointerException if any argument is null
+     * @throws IllegalArgumentException if {@code terminationGrace} is not positive
+     */
+    ProcessService(
+            Clock clock,
+            Charset charset,
+            Duration terminationGrace,
+            NarrowCommandLineGuard commandLineGuard) {
+        this.commandLineGuard = Objects.requireNonNull(commandLineGuard, "commandLineGuard");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.charset = Objects.requireNonNull(charset, "charset");
         this.terminationGrace = Objects.requireNonNull(terminationGrace, "terminationGrace");
@@ -142,8 +169,10 @@ public final class ProcessService implements ProcessRunner {
      * @param command the validated argument array, working directory and environment
      * @param listener receives output lines and the exit code, on the service's own threads
      * @return the handle on the started process
-     * @throws IOException if the working directory is missing or the process cannot be started; the
-     *     message names the directory or renders the command, and never prints an environment value
+     * @throws IOException if the working directory is missing, if on Windows an argument would
+     *     reach the tool damaged ({@link NarrowCommandLineGuard}), or if the process cannot be
+     *     started; the message names the directory, the argument or renders the command, and never
+     *     prints an environment value
      * @throws NullPointerException if either argument is null
      */
     @Override
@@ -166,8 +195,9 @@ public final class ProcessService implements ProcessRunner {
      * @param standardInput at most {@value #MAXIMUM_STANDARD_INPUT} bytes
      * @param listener receives output lines and the exit code, on the service's own threads
      * @return the handle on the started process
-     * @throws IOException if the process cannot be started or its input cannot be written; the
-     *     process is then destroyed, and the message never contains the input
+     * @throws IOException if on Windows an argument would reach the tool damaged ({@link
+     *     NarrowCommandLineGuard}), if the process cannot be started or if its input cannot be
+     *     written; the process is then destroyed, and the message never contains the input
      * @throws IllegalArgumentException if the input is larger than {@value #MAXIMUM_STANDARD_INPUT}
      *     bytes
      */
@@ -199,6 +229,7 @@ public final class ProcessService implements ProcessRunner {
                             + " -- required by R-PROC-04 for "
                             + command);
         }
+        commandLineGuard.check(command);
         ProcessBuilder builder = new ProcessBuilder(command.argv());
         builder.directory(workingDirectory.toFile());
         builder.environment().clear();
