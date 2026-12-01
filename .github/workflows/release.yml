@@ -59,6 +59,11 @@ name: release
 
 on:
   workflow_dispatch:
+  # TRIAL TRIGGER (Phase 16, decision P16-1): one release-qualification run
+  # on a phase16/ branch, by a trigger commit there only.
+  push:
+    branches:
+      - phase16/release-1
 
 permissions:
   contents: read
