@@ -24,16 +24,19 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-01, the thirteenth orchestrator: unit 7d
-   round 4 IN PROGRESS** (tier 1's rulings of 2026-12-01: Maven Central's
-   429 by a bounded download retry on 429/503 only, never a test retry;
-   the two flaky cometgui-workflow tests fixed at their cause). One agent
-   from ``scratch/p16/orch/briefs/u7d-4.txt`` (P16-19). Units 1 to 8
-   accepted but 7d. If this session ends: read the work log's *Current
-   state*, ``_build/p16u7d4/REPORT.txt`` and ``report-draft.txt``, check
-   every ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, and finish 7d
-   round 4 with one fresh agent; then ``phase16/pr-pipeline-9`` and 7d's
-   acceptance; unit 9 may run while that runner run is in flight.
+   **True now -- 2026-12-01 08:45, the thirteenth orchestrator: unit 7d
+   ACCEPTED** (round 4: ``65ece3f``, ``43e6ecc``, ``5bf72ea``,
+   ``81a2a48``; my repair ``3378f85``; run 46590636892 all ten jobs green
+   at the final timeouts). Units 1 to 8 accepted, 7d included. Nothing
+   running, no injection in place. **Next:** unit 9 (the release workflow
+   on three runners) from ``_build/p16-orch/briefs/u9.txt``; if it is in
+   progress when this session ends, read ``_build/p16u9/REPORT.txt`` and
+   ``report-draft.txt``, check every ``INJECTION-IN-PROGRESS.txt`` under
+   ``_build/``, and finish it with one fresh agent.
+
+   **Earlier -- 2026-12-01, the thirteenth orchestrator: unit 7d round 4
+   IN PROGRESS** (P16-19), one agent from
+   ``scratch/p16/orch/briefs/u7d-4.txt``.
 
    **Earlier -- 2026-12-01 03:45, the twelfth orchestrator, STOPPED at a
    unit boundary** (tier 1's instruction: context). **Unit 8 accepted**

@@ -350,6 +350,15 @@ went red on it; the check now requires 60 s of waiting in all with no
 Not in the pushed run; it touches only the static check, which I run
 myself at ``3378f85``.
 
+**Accepted by me: unit 7d** (round 4 and the whole unit; *Unit 7d, round
+4*): run 46590636892 all ten jobs green at the final timeouts (gate 44 min
+21 s against 90), my two injections, the stub proof 11 of 11, the
+module's ``verify``, and ``--only tests`` (87), ``pipeline``,
+``workflow``, ``hardening``, ``quality``, ``workflows`` (45) and
+``flakiness`` all PASS at ``3378f85``. **Next: unit 9** from
+``_build/p16-orch/briefs/u9.txt`` (drafted by me; copied to
+``scratch/p16/orch/briefs/u9.txt`` at dispatch).
+
 
 **The twelfth orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``a3150b9`` (the brief, *The owner's answer -- 2026-11-30, for the twelfth
@@ -1595,7 +1604,11 @@ Work units
        the runner in 49-55 min, all nine PIT pieces green, the planted red
        seen; **not accepted**: the last full run showed two flaky
        cometgui-workflow tests and Maven Central 429s (*Unit 7d, round 3*
-       below). Round 4's brief is ready.
+       below). **Round 4** (tier 1's rulings of 2026-12-01, P16-19):
+       ``65ece3f``, ``43e6ecc``, ``5bf72ea``, ``81a2a48``, my repair
+       ``3378f85``; run 46590636892 all ten jobs green at the final
+       timeouts. **Accepted 2026-12-01; unit 7d is accepted** (*Unit 7d,
+       round 4* below).
    * - 8
      - **The launcher and the release scripts.** The packaged launcher starts
        the JVM in a UTF-8 locale on every platform's launcher and with
@@ -4440,6 +4453,112 @@ tier 1's to rule on (*Blockers escalated*, the twelfth orchestrator).
 gate job and all nine pieces green at the final timeouts; my own
 ``--only`` runs for what round 4 changes.
 
+Unit 7d, round 4 -- the 429 retry and the two flaky tests at their cause (accepted 2026-12-01; 7d accepted)
+---------------------------------------------------------------------------------------------------------
+
+One fresh agent (P16-19), brief ``scratch/p16/orch/briefs/u7d-4.txt``
+(copy in ``_build/p16-orch/briefs/``), amended by me with part E and tier
+1's 2026-12-01 section verbatim; report ``_build/p16u7d4/REPORT.txt``.
+Commits ``65ece3f`` (the retry, its proof and check; the piece's failed
+build prints each failed test's trace), ``43e6ecc`` (the fix, in the test
+fixture), ``5bf72ea`` (one 30 s deadline for all engine threads),
+``81a2a48`` (``testing.rst``); mine ``3378f85`` (the repair below).
+Nothing rejected. No production Java changed.
+
+**The causes** (the agent's, checked by me against the code and its
+logs). ``PercolatorCancellationTest``'s "Multiple Failures (2 failures)":
+``RealProject.CountingRunner`` recorded a launch only after the process
+service returned, while the stand-in Percolator prints its pid at once, so
+the test could read an empty launch list -- ``assertEquals(1, 0)`` and
+``get(0)`` out of bounds, exactly two. ``EngineLifecycleTest``'s
+"cometgui-run-events-1 outlived its run" follows from it: the failed test
+never cancelled its run, whose stand-in lives 300 s, and the lifecycle
+test, later in the same surefire JVM, checks every engine thread. Fixed in
+the fixture: output is handed on only after the launch is recorded (a
+latch, no wait, no bound changed); ``RealProject.close()`` stops a tool
+still running and fails naming it, so a leak is red in the test that made
+it; the lifecycle test still checks every engine thread within 30 s and
+its red names each thread, whether an earlier test left it, and its
+stack. Repetitions (agent's, one JVM each in surefire's order, disjoint
+4-core ``taskset`` sets): the pair under load **23 of 100 red before, 0
+of 100 after**; the whole module quiet 24 runs before and 24 after, 0 red
+(1079 tests each). **The retry**: ``.mvn/maven.config`` sets Maven's own
+transport (resolver 1.9.27, HttpClient) to retry 429 and 503 only,
+``Retry-After`` honoured up to 60 s, otherwise 20/40/60 s, at most 3 more
+requests: worst case 180 s of waiting **per request** -- my reading of
+tier 1's "bounded total wait", recorded for tier 1. The defaults (5/10/15
+s) were spent on the runner: run 46536764436's request and its 429 were
+30.4 s apart. Run 46518512248's "Could not find" was a fresh 404 1.3 s
+after Maven started, which no 429/503 policy covers, by design.
+
+**What I ran and saw myself:**
+
+* The diff: ``.mvn/maven.config``, ``RealProject``, ``EngineLifecycleTest``,
+  ``build.sh``'s ``maven_test_failures`` (``--pit-piece`` only; nothing on
+  green), ``check-workflows.py``'s ``download_retry_problems``,
+  ``maven-retry-proof.py``, the floors; ``PercolatorCancellationTest``'s
+  assertions unchanged (its stand-in predates this round); no
+  ``rerunFailingTestsCount``, loop, skip or quarantine.
+* **My injection 1** (``.mvn/maven.config``, recorded): the interval line
+  deleted -- ``check-workflows.sh`` rc 1 naming it; then **interval 20000
+  to 1000 -- ``check-workflows.sh`` rc 0 (a gap)** while
+  ``maven-retry-proof.py --only 429-for-45s-then-ok`` went red (4 requests
+  at 0, 1, 3, 6 s). Restored, ``sha256sum -c`` OK. **My repair**
+  ``3378f85``: the check requires the wait with no ``Retry-After`` to total
+  at least 60 s (twice the 30.4 s seen; the setting waits 120 s); a seventh
+  retry case in its self-test, red for its own message (one occurrence of
+  "must outlast at least 60 s", none on the real tree); the ``workflows``
+  floor 44 to 45; ``testing.rst`` to match.
+* **My injection 2** (production, recorded):
+  ``RunExecution.cancel()`` no longer calls ``requestCancellation()``;
+  ``taskset -c 0-3`` surefire of ``PercolatorCancellationTest`` then
+  ``EngineLifecycleTest``: the cancel test **red** in 61.7 s with the
+  suppressed "the project closed with a tool it launched still running ...
+  stopped: [.../bin/percolator (pid N)]", and the lifecycle test after it
+  5 of 5 green -- the leak contained in the test that made it. Restored,
+  ``sha256sum -c`` OK; the stand-in's pid gone.
+* ``maven-retry-proof.py`` in full at ``3378f85``: **11 of 11** as stated
+  (never-clearing 429 red after 4 requests, "status code: 429, reason
+  phrase: Too Many Requests" in Maven's log; never-clearing 503 red at 0,
+  20, 60, 120 s; ``Retry-After: 3600``, 404 and 500 one request each; one
+  429 then green; 45 s of 429 green at 0, 20, 60 s; the same with the
+  setting removed red at 0, 5, 15, 30 s).
+* ``mvn -o -B -pl cometgui-workflow -am verify`` at ``3378f85``: BUILD
+  SUCCESS, 8010 tests (workflow 1079), 0 failures, 3 skipped, coverage
+  checks met.
+* **Runner run 46590636892** (``phase16/pr-pipeline-9``, ``81a2a48``),
+  read from the ten jobs' own logs (``_build/p16-orch/prp9/``): **all ten
+  green at the final timeouts.** Gate job 44 min 21 s against 90 (Maven
+  40:37, 10,590 tests, 0 failures; ``PercolatorCancellationTest`` and
+  ``EngineLifecycleTest`` green; every step through the flakiness policy
+  success). Pieces: params-percolator 5:06 (9), domain 5:27 (10),
+  provenance 8:42 (17), params-comet 14:21 (35), install 15:21 (34),
+  process 17:30 (31), results 43:07 (86), workflow 1:27:50 (172; its
+  install of the module, tests included, BUILD SUCCESS), tools 1:39:00
+  (247); PASS lines 7+7+8+6+1+1+4+9+4 = **47 packages**, 0 ``BELOW``,
+  each "OK: PIT piece".
+* At ``3378f85``, quiet tree: ``--only tests,pipeline,workflow``:
+  **tests PASS 87, 5778 s**; pipeline PASS 37 steps, 2903 s; workflow PASS
+  110, 513 s; ``.venv`` and the shared resources unchanged.
+  ``--only hardening,quality,workflows,flakiness``: hardening PASS 35, 609
+  s; quality PASS 42; **workflows PASS 45**; flakiness PASS 44.
+  ``docs-build.sh`` rc 0. ``e2e`` not run: no engine, interface or
+  packaging behaviour changed, ``build.sh``'s change is in
+  ``--pit-piece`` only, and the retry is inert offline.
+* ``git status`` clean; no Maven or Java process; no injection file;
+  ``/tmp/cometgui-*-probe-*`` 0.
+
+**7d is accepted**: the owner's four conditions (one full green gate job
+with its time, 44 min 21 s against 90; the PIT pieces green with their
+times; the planted red, run 46518515613; my own ``--only`` runs) and
+tier 1's 2026-12-01 conditions. **For tier 1:** my repair ``3378f85``
+touches only the static check and is not in run 46590636892 (its gate
+job ran ``check-workflows.sh`` at ``81a2a48``); my reading of "bounded
+total wait" as per request; from the agent, ``check-workflows.py``'s
+self-test grades each case by exit code alone (a case red for another
+reason would pass), and ``NoFixedSleepInStepsTest`` reads the live source
+tree.
+
 Unit 8 -- the launcher and the release scripts (accepted 2026-12-01)
 --------------------------------------------------------------------
 
@@ -4740,6 +4859,19 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        green: domain 5:58, params-percolator 4:48, provenance 8:14, process
        14:35, install 15:08, params-comet 17:15, results 35:28, tools
        1:25:27. Logs ``_build/p16-orch/prp8/``
+   * - ``phase16/pr-pipeline-9``
+     - ``81a2a48`` (7d round 4: the 429/503 download retry, the two flaky
+       tests fixed in the fixture, the piece's failed-test traces) plus
+       trigger commit ``198b251`` (the push trigger naming this branch,
+       nothing else), pushed by the thirteenth orchestrator 2026-12-01
+       06:27 UTC. Purpose: the gate job and all nine PIT pieces green at
+       the final timeouts in one run
+     - https://github.com/mriffle/CometGUI/actions/runs/46590636892 --
+       **all ten jobs success**: gate ``142447335172`` 44 min 21 s against
+       90 (10,590 tests, 0 failures); params-percolator 5:06, domain 5:27,
+       provenance 8:42, params-comet 14:21, install 15:21, process 17:30,
+       results 43:07, workflow 1:27:50, tools 1:39:00, each within its
+       timeout; 47 packages PASS, 0 ``BELOW``. Logs ``_build/p16-orch/prp9/``
 
 Rejections and rework
 =====================
