@@ -289,8 +289,54 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-01, twelfth orchestrator)
-=======================================================================================
+Current state -- a checkpoint kept true (last written 2026-12-01, thirteenth orchestrator)
+==========================================================================================
+
+**The thirteenth orchestrator** was dispatched by tier 1 on 2026-12-01 at
+``0b009a4`` (the brief, *Tier 1's rulings -- 2026-12-01, for the
+thirteenth orchestrator: unit 7d round 4*). What I found, checked myself:
+``git status`` clean on ``main`` at ``0b009a4``, equal to
+``origin/main``; no Maven, Java, ``build.sh`` or verify process; no
+``INJECTION-IN-PROGRESS.txt`` under ``_build/``;
+``/tmp/cometgui-*-probe-*`` empty; load average 0.3 on 64 cores; on
+``origin`` the branches ``phase16/raw-trial-1``, ``phase16/fixture-ci-1``,
+``phase16/pr-pipeline-1`` to ``-8`` and ``phase16/pr-pipeline-red-1`` and
+``-2``. ``scratch/p16/orch/build-economy.txt`` equals the brief's *Build
+economy* section (compared by program).
+
+**Tier 1's ruling for me** (2026-12-01): Maven Central's 429 by option A
+-- Maven's own download transport retries on 429 and 503 only, honours
+``Retry-After``, stops after a small fixed number of attempts with a
+bounded total wait, set once (``.mvn/maven.config`` or the equivalent)
+for this host and every runner; never a test retry (no
+``rerunFailingTestsCount``, no job re-run); shown red on a 429 that never
+clears and green on a single 429, with a local stub; held in place by
+``check-workflows.py`` or a self-test. The two flaky
+``cometgui-workflow`` tests fixed at their cause (no retry, quarantine or
+loosening; the leaking test fixed if a leaked thread is the cause), the
+next red made diagnosable, the fix shown over stated repetitions under
+``taskset -c 0-3``. Then one ``phase16/pr-pipeline-9`` run with all ten
+jobs green at the final timeouts and my own ``--only`` runs accept 7d.
+Unit 9 may run while 7d waits on a runner.
+
+**P16-19 -- unit 7d round 4** (recorded before dispatch). One fresh agent
+from ``scratch/p16/orch/briefs/u7d-4.txt`` (copy in
+``_build/p16-orch/briefs/``; the twelfth's text before my amendment kept
+as ``u7d-4.round3-orch.txt`` there), amended by me with part E (the 429,
+under tier 1's four conditions) and tier 1's 2026-12-01 section, the
+owner's 2026-11-30 section and the build-economy section copied in
+verbatim (all three checked by program). My readings in part E, for the
+agent to confirm, not trust: the pinned Maven 3.9.16 carries
+maven-resolver 1.9.27 with the HttpClient transport, which may already
+retry 429/503 by default -- so the setting must be shown to add something
+over the defaults on the stub, and whether run 46518512248's "Could not
+find ... (absent)" is a cached 429 is to be found out; the stub is local
+(127.0.0.1) and Maven is pointed at it in a sandbox, never through the
+real repository list or ``_build/m2repo``; ``check-workflows.py`` may
+change additively for the check, its ``workflows`` floor raised, never
+lowered. No unit 9 agent runs while the 7d agent works: unit 9 starts
+only when the 7d agent has reported and a runner run is in flight.
+
 
 **The twelfth orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``a3150b9`` (the brief, *The owner's answer -- 2026-11-30, for the twelfth

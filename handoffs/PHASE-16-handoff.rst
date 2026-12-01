@@ -24,7 +24,18 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-01 03:45, the twelfth orchestrator, STOPPED at a
+   **True now -- 2026-12-01, the thirteenth orchestrator: unit 7d
+   round 4 IN PROGRESS** (tier 1's rulings of 2026-12-01: Maven Central's
+   429 by a bounded download retry on 429/503 only, never a test retry;
+   the two flaky cometgui-workflow tests fixed at their cause). One agent
+   from ``scratch/p16/orch/briefs/u7d-4.txt`` (P16-19). Units 1 to 8
+   accepted but 7d. If this session ends: read the work log's *Current
+   state*, ``_build/p16u7d4/REPORT.txt`` and ``report-draft.txt``, check
+   every ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, and finish 7d
+   round 4 with one fresh agent; then ``phase16/pr-pipeline-9`` and 7d's
+   acceptance; unit 9 may run while that runner run is in flight.
+
+   **Earlier -- 2026-12-01 03:45, the twelfth orchestrator, STOPPED at a
    unit boundary** (tier 1's instruction: context). **Unit 8 accepted**
    (``55e7458``, ``1af4e22``, ``fffeed4``). **Unit 7d not accepted**:
    round 3 (``bd13a85``, ``eacb761``, ``2f39d4b``, ``3d7d7a7``) put PIT in
