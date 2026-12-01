@@ -5067,6 +5067,34 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        S9, S12-S14 "Error in glXCreateNewContext"); Windows
        ``142607534122`` red at the venv step (the ``.venv\bin``
        junction). Logs ``_build/p16-orch/rel1/``
+   * - ``phase16/release-2``
+     - ``7558cd5`` (unit 9 round 2: the version 1.0.0, the Linux smoke in
+       the Debian 12 container with S15, the Windows junction, macOS made
+       real) plus trigger commit ``393fa57`` (a push trigger naming this
+       branch in ``release.yml``, nothing else), pushed by the fourteenth
+       orchestrator 2026-12-01 18:58 UTC. Purpose: the release job on three
+       runners at 1.0.0, each expected to end at the Tier B step (exit 70)
+     - https://github.com/mriffle/CometGUI/actions/runs/46720987942 --
+       **Linux** ``142906043585`` green to its expected end: steps 3-12
+       success (package ``CometGUI-1.0.0-linux-x86_64.tar.gz``, checksums,
+       the smoke S1-S15 PASSED in the Debian 12 container by its digest, S9
+       "only the expected no-GLX lines", S15 the decoy JDK ignored;
+       no-test-bridge PASSED), then Tier B exit 70 (unit 10's stub).
+       **Windows** ``142906044150``: the junction made (``cmd /c mklink /J``,
+       python and pip run through it), platform checks PASSED on NTFS (C:
+       and D:, both moves replaced), ``sun.jnu.encoding`` Cp1252, the
+       narrow argv **measured: ANSI code page 1252, "łódź" LOST** (RESIDUE
+       line); docs, SBOM, MSI (WiX 3.14.1.8722), checksums success; the
+       smoke red at its step 3 before any install: the converter's URL
+       became ``C:/Program Files/Git/v2.8.1/...`` (Git Bash's argument
+       conversion; a script defect). **macOS** ``142906044291``: platform
+       checks, docs, SBOM, package (``CometGUI-1.0.0.dmg``) and checksums
+       success; the smoke M0-M6, M8-M12, L5, L6, L8-L11 PASS (the window, the
+       installed launcher and libjvm, the decoy JDK never ran, exit 0 on
+       quit, nothing written outside the accented home), **M7 and L7 red**:
+       ``sun.jnu.encoding=UTF-8`` and ``user.dir`` the accented path, but
+       ``user.home='/Users/runner'``, not the accented ``HOME`` the smoke
+       set. Logs ``_build/p16-orch/rel2/``
 
 Rejections and rework
 =====================
