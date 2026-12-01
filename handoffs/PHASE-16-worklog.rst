@@ -381,6 +381,29 @@ purpose stated before the push. The three end-to-end steps still exit 70
 propose to me a step order that runs every platform-independent check
 before them, publish last, nothing skipped.
 
+**Unit 9's first questions, and my answers** (2026-12-01, before any
+runner run; ``_build/p16u9/REPORT.txt``). (1) **jpackage refuses version
+0.1.0 on macOS**: "The first number in an app-version cannot be zero or
+negative", for every macOS package type, no option overriding it (the
+agent read it in the pinned macOS JDK's jpackage). Options: A, the
+product version 1.0.0 or above (the release number: **not ours -- for
+tier 1 or the owner**, and it moves texts and a golden quoting
+``0.1.0-SNAPSHOT``); B, a stand-in version for jpackage, the bundle
+rewritten afterwards and the ``.dmg`` made by ``hdiutil`` -- **rejected**:
+it patches a release artefact and departs from the specification's
+packaging by jpackage; **C, chosen**: macOS packaging exits 70 naming
+the rule until A is decided, the macOS job still showing the toolchain,
+the file-system tests and the platform-independent steps. A goes to
+tier 1 (*Blockers escalated*). (2) **The release job's order**, approved:
+checkout, toolchain, venv, package, checksums, smoke; the new
+``ATOMIC_MOVE`` and replace-on-write tests graded from their surefire
+reports; manifest, docs, SBOM, no-test-bridge; the three end-to-end
+steps; sign and notarise; publish last. Nothing skipped, no
+``continue-on-error`` or ``if:``. (3) Accepted, to be shown on the
+runner: Linux on the bare ``ubuntu-latest`` runner (a clean machine of
+another distribution than the build); WiX fetched by a pinned SHA-256
+into ``tools/``; a JDK pin per platform.
+
 
 **The twelfth orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``a3150b9`` (the brief, *The owner's answer -- 2026-11-30, for the twelfth
@@ -5476,3 +5499,17 @@ not accepted; round 4 ready, one question for tier 1.**
 #. **GitHub's release download answered "HTTP status 618"** once, for
    Percolator 3.07.1 in the nightly version matrix (my ``--only
    pipeline``; the rerun green). Upstream, recorded only.
+
+Escalated by the thirteenth orchestrator, 2026-12-01: **macOS cannot be
+packaged at version 0.1.0** (unit 9). jpackage on macOS refuses an
+app-version whose first number is 0, for every macOS package type, with
+no option to override it. CometGUI's version is ``0.1.0``. **Options**: A
+-- the release version becomes 1.0.0 or above (the owner's: it is the
+number people will cite; texts and a golden quoting ``0.1.0-SNAPSHOT``
+move with it, the golden with a review record); B -- a stand-in version
+given to jpackage and the bundle rewritten afterwards (rejected by me: it
+patches a release artefact); C -- macOS packaging refuses with exit 70
+naming the rule until A is decided (in force now, so unit 9 goes on).
+**My recommendation: A**, put to the owner plainly ("the first release
+must be numbered 1.0 or higher on a Mac; is 1.0.0 right?"). Until then
+gate item 3 cannot be met on macOS.
