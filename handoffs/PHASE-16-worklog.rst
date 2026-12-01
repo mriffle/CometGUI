@@ -337,6 +337,19 @@ change additively for the check, its ``workflows`` floor raised, never
 lowered. No unit 9 agent runs while the 7d agent works: unit 9 starts
 only when the 7d agent has reported and a runner run is in flight.
 
+**7d round 4 reported** (2026-12-01 06:20; ``_build/p16u7d4/REPORT.txt``):
+commits ``65ece3f``, ``43e6ecc``, ``5bf72ea``, ``81a2a48``; it asked
+whether to run ``--only tests`` -- I run it myself, as part of my
+acceptance runs. **Pushed** ``phase16/pr-pipeline-9`` (``81a2a48`` plus
+trigger ``198b251``) at 06:27 UTC, run 46590636892; purpose: the gate
+job and all nine PIT pieces green at the final timeouts after round 4.
+**My repair at sign-off** (``3378f85``): an injected retry interval of
+1 s passed ``check-workflows.sh`` while the stub proof's 45-second case
+went red on it; the check now requires 60 s of waiting in all with no
+``Retry-After`` (a seventh retry case; the ``workflows`` floor 44 to 45).
+Not in the pushed run; it touches only the static check, which I run
+myself at ``3378f85``.
+
 
 **The twelfth orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``a3150b9`` (the brief, *The owner's answer -- 2026-11-30, for the twelfth
