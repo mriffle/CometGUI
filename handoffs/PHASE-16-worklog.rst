@@ -374,6 +374,42 @@ Windows past the venv junction to its first platform checks (NTFS moves,
 the narrow-argv probe), MSI, smoke and no-test-bridge. Each job is
 expected to end at the Tier B end-to-end step, exit 70 (unit 10's).
 
+**Round 2 finished** (21:10; ``_build/p16u9/r2/REPORT.txt``, STATE DONE):
+two more commits, ``9908c6b`` (the one-version enforcer rule in the
+parent's own execution, so ``-pl MODULE`` alone is not refused) and
+``77e7809`` (the ``e2e`` control P requires S1-S15; its first run was
+red only on the old "S1-S14" summary). The agent's further runs:
+``e2e`` PASS 50 (1765 s), ``install`` 95, ``params`` 109, ``paramui``
+87, ``workflow`` 110 PASS (serial); ``cometgui-install`` verify 1091
+tests 0 failures, ``cometgui-app`` verify 601 tests 0 failures (91
+opt-in skipped). ``hardening`` and ``pipeline`` ran before ``9908c6b``;
+I rerun them at sign-off.
+
+**P16-22 -- unit 9 round 3** (recorded before dispatch). One fresh agent
+from ``scratch/p16/orch/briefs/u9-3.txt`` (copy in
+``_build/p16-orch/briefs/``), which binds ``u9-2.txt`` in full (and so
+tier 1's ``p16b-owner-1201`` and the build-economy section, verbatim).
+Its work, from release run 2: (E) the Windows smoke's converter URL
+turned into ``C:/Program Files/Git/v2.8.1/...`` by Git Bash's argument
+conversion, and every other slash-led argument on that path; (F) macOS
+M7/L7 -- ``user.home`` is the account's home, not the accented ``HOME``
+the smoke set (my reading: the JDK reads it from the password database
+on macOS), to be confirmed and the check corrected without weakening
+the ``sun.jnu.encoding`` and accented ``user.dir`` proof, a product
+dependence on ``HOME`` brought to me; (G) **round 2's proposal D1
+approved by me**: on Windows only, the product refuses, loudly and as a
+recorded failure, to start a narrow-argv native tool (Comet,
+Percolator) with an argument the active ANSI code page cannot encode,
+the code page read at run time and injectable for a Linux unit test,
+red on today's code, targeted PIT; the same damage through a file
+(``comet.params``' ``database_name``) examined and brought to me before
+the guard widens; the residue for tier 1 and the paragraph for unit 12
+written in the report. Reason for approving: the round 1 brief already
+asks for a repair or a named residue; a silent wrong path is a defect,
+and a refusal is the honest fix within reach -- the residue (such a user
+cannot run the tools there) goes to tier 1. (H) the stale words with
+run 2's evidence. Then ``phase16/release-3``, meant as the unit's last.
+
 
 **The thirteenth orchestrator** was dispatched by tier 1 on 2026-12-01 at
 ``0b009a4`` (the brief, *Tier 1's rulings -- 2026-12-01, for the

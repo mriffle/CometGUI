@@ -24,7 +24,12 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-01 17:40, the fourteenth orchestrator: unit 9
+   **True now -- 2026-12-01 21:20, the fourteenth orchestrator: unit 9
+   round 3 IN PROGRESS** (P16-22, ``scratch/p16/orch/briefs/u9-3.txt``;
+   report ``_build/p16u9/r3/REPORT.txt``). Round 2 done (``59fd599``,
+   ``7558cd5``, ``9908c6b``, ``77e7809``); release run 2 (46720987942):
+   Linux green to Tier B, Windows smoke and macOS M7/L7 red. **Earlier
+   -- 17:40: unit 9
    round 2 IN PROGRESS** (P16-21), one fresh agent from
    ``scratch/p16/orch/briefs/u9-2.txt`` under the owner's answer (version
    1.0.0) and tier 1's rulings of 2026-12-01 (``p16b-owner-1201``). Units
