@@ -5131,6 +5131,37 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        ``sun.jnu.encoding=UTF-8`` and ``user.dir`` the accented path, but
        ``user.home='/Users/runner'``, not the accented ``HOME`` the smoke
        set. Logs ``_build/p16-orch/rel2/``
+   * - ``phase16/release-3``
+     - ``9ad5da6`` (unit 9 round 3: the Windows smoke's arguments
+       unconverted, macOS M7a/L7a by ``CFFIXED_USER_HOME``, the Windows
+       narrow command-line guard, the stale words) plus trigger commit
+       ``d810234`` (a push trigger naming this branch in ``release.yml``,
+       nothing else), pushed by the fourteenth orchestrator 2026-12-01
+       21:56 UTC while the agent's gate queue ran (the tree untouched; a
+       temporary index). Purpose: Windows' first MSI install, W0-W11/W6a
+       and no-test-bridge; macOS M7/L7 and M7a/L7a and its first
+       no-test-bridge; Linux unchanged
+     - https://github.com/mriffle/CometGUI/actions/runs/46754435268 --
+       **macOS** ``143026018981`` **green to its expected end**: package,
+       checksums, the smoke M0-M12 and L5-L11 PASSED (M7 and L7:
+       ``sun.jnu.encoding=UTF-8`` and the accented ``user.dir``; M7a and
+       L7a: ``user.home`` the accented home, through
+       ``CFFIXED_USER_HOME``, the password database's ``/Users/runner``
+       printed beside it), no-test-bridge PASSED on the attached ``.dmg``,
+       then Tier B exit 70. **Windows** ``143026019116``: the converter
+       fetched by its pin (the run-2 repair holds); W0-W4, W8-W11 PASS
+       (msiexec install and removal, the installed runtime,
+       ``sun.jnu.encoding=Cp1252``); **W5, W6, W6a, W7 red**: CometGUI.exe
+       ran (pid 7044) but showed only a window with an empty title,
+       ``jvm.dll`` was never loaded, ``jcmd`` could not attach, and
+       ``CloseMainWindow`` failed (killed after 60 s) -- the JVM never
+       started; a new finding for round 4. **Linux** ``143026018812`` red
+       at step 6, before anything of this round: ``manifest-verify`` COULD
+       NOT VERIFY, 4 GitHub API requests answered HTTP 403 (the runner's
+       shared address over the unauthenticated limit; the job holds no
+       credential by design); the check refused to pass, correctly. Linux
+       was green to Tier B at ``7558cd5`` in run 2. Logs
+       ``_build/p16-orch/rel3/``
 
 Rejections and rework
 =====================
