@@ -25,6 +25,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -68,6 +72,9 @@ final class RealProject implements AutoCloseable {
 
     /** The cap on concurrent invocations in these tests (P8-6: at most 2). */
     static final int CAP = 2;
+
+    /** How long {@link #close} waits for a tool it stopped to be gone. A bound, never a delay. */
+    private static final Duration STOP_BOUND = Duration.ofSeconds(30);
 
     private final ProjectLayout project;
 
@@ -254,9 +261,44 @@ final class RealProject implements AutoCloseable {
         }
     }
 
+    /**
+     * Releases the project's lock -- and first stops any tool this project launched that is still
+     * running, then fails naming it. A test that fails before it ends its run (an assertion before
+     * the cancel, say) must not leave the run going: the stand-in Percolator would keep its run's
+     * engine threads alive for {@value StandInTools#CHILD_SECONDS} seconds, and a later test in the
+     * same JVM that checks the engine's threads end with their run went red for it (unit 7d round
+     * 4, run 46536764436). Stopped here, the leak is red in the test that made it, beside its own
+     * first failure, and in no other.
+     */
     @Override
     public void close() throws IOException {
-        lock.close();
+        List<String> stillRunning = new ArrayList<>();
+        try {
+            for (Launch launch : runner.launches()) {
+                ProcessHandle tool = ProcessHandle.of(launch.process().pid()).orElse(null);
+                if (launch.process().isAlive() && tool != null) {
+                    stillRunning.add(launch.command().argv().get(0) + " (pid " + tool.pid() + ")");
+                    tool.descendants().forEach(ProcessHandle::destroyForcibly);
+                    tool.destroyForcibly();
+                    try {
+                        tool.onExit().get(STOP_BOUND.toSeconds(), TimeUnit.SECONDS);
+                    } catch (ExecutionException | TimeoutException notEnded) {
+                        stillRunning.add("which did not end within " + STOP_BOUND);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        stillRunning.add("which was not waited for: interrupted");
+                    }
+                }
+            }
+        } finally {
+            lock.close();
+        }
+        if (!stillRunning.isEmpty()) {
+            throw new AssertionError(
+                    "the project closed with a tool it launched still running, so its run had not"
+                            + " ended; stopped: "
+                            + stillRunning);
+        }
     }
 
     /**
@@ -273,14 +315,28 @@ final class RealProject implements AutoCloseable {
             this.delegate = delegate;
         }
 
+        /**
+         * Starts the tool and records the launch <strong>before any of its output is delivered
+         * </strong>. A test that waits for a line the tool prints and then reads {@link
+         * #launchesOf} must find the launch there; without the latch the line could arrive first
+         * (unit 7d round 4: the stand-in Percolator prints its pid at once, and on a 4-core runner
+         * {@code PercolatorCancellationTest} read an empty list -- "Multiple Failures (2
+         * failures)").
+         */
         @Override
         public StartedProcess start(ToolCommand command, ProcessListener listener)
                 throws IOException {
-            StartedProcess started = delegate.start(command, listener);
-            synchronized (launches) {
-                launches.add(new Launch(command, started));
+            CountDownLatch recorded = new CountDownLatch(1);
+            try {
+                StartedProcess started =
+                        delegate.start(command, new AfterRecording(listener, recorded));
+                synchronized (launches) {
+                    launches.add(new Launch(command, started));
+                }
+                return started;
+            } finally {
+                recorded.countDown();
             }
-            return started;
         }
 
         List<Launch> launches() {
@@ -298,6 +354,44 @@ final class RealProject implements AutoCloseable {
                 }
             }
             return of;
+        }
+    }
+
+    /** Hands a tool's output on only once its launch has been recorded (or failed to start). */
+    private record AfterRecording(ProcessListener listener, CountDownLatch recorded)
+            implements ProcessListener {
+
+        @Override
+        public void onStandardOutput(String line) {
+            awaitRecorded();
+            listener.onStandardOutput(line);
+        }
+
+        @Override
+        public void onStandardError(String line) {
+            awaitRecorded();
+            listener.onStandardError(line);
+        }
+
+        @Override
+        public void onExit(int exitCode) {
+            awaitRecorded();
+            listener.onExit(exitCode);
+        }
+
+        private void awaitRecorded() {
+            boolean interrupted = false;
+            while (true) {
+                try {
+                    recorded.await();
+                    break;
+                } catch (InterruptedException again) {
+                    interrupted = true;
+                }
+            }
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 

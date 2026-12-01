@@ -106,24 +106,61 @@ class EngineLifecycleTest {
                             listenerDaemons.add(Thread.currentThread().isDaemon());
                         }
                     };
+            List<Thread> before = engineThreads();
             awaitResult(fixture.engine().start(fixture.request(actions), listener));
             assertEquals(List.of(true), workerDaemons, "steps run on daemon threads");
             synchronized (listenerDaemons) {
                 assertFalse(listenerDaemons.isEmpty());
                 assertFalse(listenerDaemons.contains(false), "callbacks arrive on a daemon thread");
             }
-            List<Thread> engineThreads = new ArrayList<>();
-            for (Thread thread : Thread.getAllStackTraces().keySet()) {
-                String name = thread.getName();
-                if (name.startsWith("cometgui-step-") || name.startsWith("cometgui-run-events-")) {
-                    engineThreads.add(thread);
+            // Every engine thread in the JVM, not only this run's: one that a run of an earlier
+            // test left behind is a leak too, and is named as such below.
+            List<Thread> outlived = new ArrayList<>();
+            for (Thread thread : engineThreads()) {
+                thread.join(THREAD_END_MILLIS);
+                if (thread.isAlive()) {
+                    outlived.add(thread);
                 }
             }
-            for (Thread thread : engineThreads) {
-                thread.join(THREAD_END_MILLIS);
-                assertFalse(thread.isAlive(), thread.getName() + " outlived its run");
+            assertTrue(outlived.isEmpty(), () -> outlivedDump(outlived, before));
+        }
+    }
+
+    private static List<Thread> engineThreads() {
+        List<Thread> engineThreads = new ArrayList<>();
+        for (Thread thread : Thread.getAllStackTraces().keySet()) {
+            String name = thread.getName();
+            if (name.startsWith("cometgui-step-") || name.startsWith("cometgui-run-events-")) {
+                engineThreads.add(thread);
             }
         }
+        return engineThreads;
+    }
+
+    /**
+     * What a red says, so that a red on a runner is diagnosable from the job's log alone (unit 7d
+     * round 4): each thread that outlived its run, whether it was already alive before this test's
+     * run started -- then an earlier test's run left it -- and where it is, by its stack.
+     */
+    private static String outlivedDump(List<Thread> outlived, List<Thread> before) {
+        StringBuilder dump = new StringBuilder();
+        for (Thread thread : outlived) {
+            dump.append(thread.getName())
+                    .append(" outlived its run")
+                    .append(
+                            before.contains(thread)
+                                    ? " (alive before this test's run started: an earlier"
+                                            + " test's run left it)"
+                                    : " (started by this test's run)")
+                    .append(", ")
+                    .append(thread.getState())
+                    .append(':');
+            for (StackTraceElement frame : thread.getStackTrace()) {
+                dump.append("\n        at ").append(frame);
+            }
+            dump.append('\n');
+        }
+        return dump.toString();
     }
 
     @Test
