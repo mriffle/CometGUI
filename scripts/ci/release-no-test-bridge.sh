@@ -50,8 +50,11 @@
 # _build/release/windows/ is unpacked by an administrative install (msiexec
 # /a, which extracts and registers nothing) and the application directory in
 # it -- CometGUI.exe with app/ and runtime/ beside it -- is inspected with the
-# inspector's Windows layout.  macOS has no application yet
-# (scripts/ci/release-macos-unbuilt.sh says why) and exits 70 through it.
+# inspector's Windows layout.  macOS (round 2): the release .dmg in
+# _build/release/macos/ is attached read-only (hdiutil attach -readonly
+# -nobrowse, which installs nothing) and the bundle's Contents/ in it --
+# app/ and the runtime bundle runtime/Contents/Home -- is inspected with the
+# inspector's macOS layout; the image is detached afterwards.
 #
 # Exit status: 0 inspected and clean; 1 something forbidden found, or a
 # self-test variant graded wrongly; 2 misuse, or nothing inspected.
@@ -302,7 +305,27 @@ case "${1:-}" in
     --self-test) [ "$#" -eq 1 ] || die "--self-test takes no other argument"; self_test ;;
     "")
         case "${PLATFORM}" in
-            macos) exec bash "${SCRIPT_DIR}/release-macos-unbuilt.sh" no-test-bridge ;;
+            macos)
+                shopt -s nullglob
+                images=("${ROOT}"/_build/release/macos/CometGUI-*.dmg)
+                shopt -u nullglob
+                [ "${#images[@]}" -eq 1 ] || die "expected one CometGUI-*.dmg in _build/release/macos (run scripts/ci/release-package.sh), found ${#images[@]}" 1
+                mount_point="${WORK_ROOT}/dmg-mount"
+                rm -rf -- "${mount_point}"
+                mkdir -p -- "${mount_point}"
+                echo "hdiutil attach -readonly -nobrowse $(basename -- "${images[0]}")"
+                hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "${mount_point}" "${images[0]}" \
+                    || die "hdiutil could not attach ${images[0]}" 1
+                status=0
+                if [ -d "${mount_point}/CometGUI.app/Contents" ]; then
+                    LAYOUT=macos
+                    inspect "${mount_point}/CometGUI.app/Contents" || status=$?
+                else
+                    echo "release-no-test-bridge: the disk image holds no CometGUI.app: $(ls -A "${mount_point}" | paste -sd' ' -)" >&2
+                    status=1
+                fi
+                hdiutil detach "${mount_point}" || { echo "release-no-test-bridge: hdiutil could not detach ${mount_point}" >&2; status=1; }
+                exit "${status}" ;;
             windows)
                 shopt -s nullglob
                 installers=("${ROOT}"/_build/release/windows/CometGUI-*.msi)

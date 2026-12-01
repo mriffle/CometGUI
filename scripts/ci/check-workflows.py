@@ -1140,6 +1140,29 @@ def check(root: Path, verbose: bool = True) -> int:
     say(f"check-workflows: runners -- pull-request {sorted(pr_runners)}, "
         f"nightly {sorted(nightly_runners)}, release {sorted(release_runners)}")
 
+    # --- the Debian 12 image's digest is written in pull-request.yml alone ---
+    # The release job's Linux smoke runs in the same container (PHASE-16
+    # unit 9 round 2); release-smoke.sh reads the image from pull-request.yml.
+    # No other workflow and no script may write a second copy, which could
+    # drift from the first and qualify a release in another image.
+    digest_re = re.compile(re.escape(PR_IMAGE_PREFIX) + r"[0-9a-f]{64}")
+    elsewhere = []
+    for path in sorted((root / ".github" / "workflows").glob("*.yml")) + sorted((root / "scripts").rglob("*.sh")):
+        if path.name == PR_WORKFLOW:
+            continue
+        if digest_re.search(path.read_text(encoding="utf-8", errors="replace")):
+            elsewhere.append(str(path.relative_to(root)))
+    if elsewhere:
+        problems.append(
+            f"the Debian 12 image's digest is written outside {PR_WORKFLOW}, in {', '.join(elsewhere)}: "
+            f"it is written once, in the job {PR_GATE_JOB}'s container:, and everything else reads it there "
+            f"(release-smoke.sh does)")
+    smoke = root / "scripts" / "ci" / "release-smoke.sh"
+    if smoke.is_file() and PR_WORKFLOW not in smoke.read_text(encoding="utf-8", errors="replace"):
+        problems.append(
+            f"scripts/ci/release-smoke.sh does not read the Debian 12 image from {PR_WORKFLOW}: the release "
+            f"job's Linux smoke runs in the pull-request job's container (PHASE-16 unit 9 round 2)")
+
     retry_problems = download_retry_problems(root)
     problems += retry_problems
     if not retry_problems:
@@ -1525,6 +1548,12 @@ def self_test(root: Path) -> int:
              .replace("run: bash scripts/ci/release-publish.sh", "run: bash scripts/ci/release-sign-notarise.sh")
              .replace("run: bash scripts/ci/SWAP.sh", "run: bash scripts/ci/release-publish.sh"),
              encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    image_line = next(line for line in pristine_pr.splitlines()
+                      if line.strip().startswith("image: docker.io/library/debian@sha256:"))
+    case("container digest written in release.yml",
+         lambda: rel.write_text(pristine_rel + "\n# the smoke's image:" + image_line.strip() + "\n", encoding="utf-8"),
          restore, EXIT_PROBLEMS)
 
     case("release: package before platform checks",

@@ -95,10 +95,13 @@ MODULES_IMAGE = os.path.join("lib", "runtime", "lib", "modules")
 
 # Where jpackage puts the runtime's module image and the launcher configuration
 # in an application image, by platform (--layout).  Linux: lib/runtime and
-# lib/app; Windows (PHASE-16 unit 9): runtime and app beside CometGUI.exe.
+# lib/app; Windows (PHASE-16 unit 9): runtime and app beside CometGUI.exe;
+# macOS (round 2): the bundle's Contents/, which holds app/ and the runtime
+# as a bundle of its own, runtime/Contents/Home.
 LAYOUTS = {
     "linux": (MODULES_IMAGE, os.path.join("lib", "app")),
     "windows": (os.path.join("runtime", "lib", "modules"), "app"),
+    "macos": (os.path.join("runtime", "Contents", "Home", "lib", "modules"), "app"),
 }
 
 

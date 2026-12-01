@@ -265,7 +265,10 @@ stage_python() {
         local python=""
         python="$(host_python3)" || die "python3 is not available."
         "${python}" -m venv "${VENV}"
-        venv_bin_on_windows
+        # Windows: .venv\bin as a junction to .venv\Scripts, and python and
+        # pip run by those names (a no-op elsewhere).
+        bash "${ROOT}/scripts/ci/venv-bin-junction.sh" "${VENV}" \
+            || die "the virtualenv's programs cannot be run as .venv/bin/<program> (above)"
         "${VENV}/bin/pip" install --disable-pip-version-check --quiet \
             -r "${ROOT}/requirements-dev.txt"
     else
@@ -275,7 +278,10 @@ stage_python() {
     [ -x "${VENV}/bin/sphinx-build" ] \
         || die "${VENV}/bin/sphinx-build is missing; delete .venv and re-run to rebuild it."
     echo
-    "${VENV}/bin/sphinx-build" --version
+    # Run, by the names the later steps use (docs-build.sh, sbom.sh, the
+    # release scripts): on Windows through the junction.
+    "${VENV}/bin/python" --version || die "${VENV}/bin/python does not run"
+    "${VENV}/bin/sphinx-build" --version || die "${VENV}/bin/sphinx-build does not run"
     echo "OK: documentation toolchain available in .venv (nothing installed on the host)."
 }
 
@@ -293,21 +299,6 @@ host_python3() {
         fi
     done
     return 1
-}
-
-# A Windows virtualenv keeps its programs in Scripts\, not bin/, and every
-# script here names .venv/bin/<program>.  On Windows, .venv/bin is made a
-# directory junction to .venv/Scripts (no privilege needed), so the same names
-# reach the same programs; Git Bash finds <program>.exe for <program>.
-venv_bin_on_windows() {
-    case "$(uname -s)" in
-        MINGW*|MSYS*|CYGWIN*) ;;
-        *) return 0 ;;
-    esac
-    [ -d "${VENV}/Scripts" ] || die "the Windows virtualenv has no Scripts directory"
-    [ -e "${VENV}/bin" ] || cmd //c mklink /J "$(cygpath -w "${VENV}/bin")" "$(cygpath -w "${VENV}/Scripts")" \
-        || die "could not make the junction .venv\\bin -> .venv\\Scripts"
-    [ -x "${VENV}/bin/python" ] || die ".venv/bin/python does not run through the junction"
 }
 
 stage_build() {

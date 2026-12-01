@@ -80,6 +80,18 @@
 #       application then handles a non-ASCII path itself -- its data directory
 #       and a tool installed into it -- is TierBLocaleControlTest's, through
 #       the test bridge, which this script never uses.
+#   S15 A JAVA ON PATH AND JAVA_HOME ARE IGNORED (PHASE-16 unit 9 round 2).  S1
+#       launches with no java on PATH, so that S7 shows the installed runtime
+#       is the one that runs; a user's machine often has one.  So the
+#       installed bin/CometGUI is launched once more with a decoy JDK first on
+#       PATH and named by JAVA_HOME: <work>/decoy-jdk, whose bin/java records
+#       that it ran and fails, and whose lib/server/libjvm.so is not a
+#       library.  It requires: a viewable CometGUI window owned by the
+#       launched process; /proc/PID/exe the installed native launcher; the
+#       only libjvm.so it has mapped the installed runtime's; a clean stop
+#       with status 0; nothing printed but the no-GLX lines; nothing written
+#       outside its home; and the decoy's java never run (by it, its launcher
+#       or anything they start).
 #
 # THE LAUNCH ENVIRONMENT on this host, exactly (Tier B needs the same):
 #   PATH=/usr/bin:/bin   LC_ALL=C.UTF-8   no JAVA_HOME
@@ -565,11 +577,90 @@ PY
     locale_launch S13 "LANG=C" LANG=C
     locale_launch S14 "LC_ALL=POSIX" LC_ALL=POSIX
 
+    # ---- S15 --------------------------------------------------------------
+    local decoy="${work}/decoy-jdk" decoy_ran="${logs}/S15-decoy-java-ran"
+    mkdir -p -- "${decoy}/bin" "${decoy}/lib/server"
+    {
+        printf '#!/bin/sh\n'
+        printf 'printf "%%s\\n" "$0 $*" >> "%s"\n' "${decoy_ran}"
+        printf 'echo "decoy java: the java on this machine must not be used" >&2\n'
+        printf 'exit 97\n'
+    } > "${decoy}/bin/java"
+    chmod 0755 "${decoy}/bin/java"
+    printf 'not a library: the decoy JDK of smoke-installed.sh S15\n' > "${decoy}/lib/server/libjvm.so"
+    rm -f -- "${decoy_ran}"
+    local s15_home="${work}/S15/home" s15_cwd="${work}/S15/launch directory"
+    mkdir -p -- "${s15_home}/.local/share" "${s15_cwd}"
+    touch -- "${logs}/S15-marker"
+    (
+        cd -- "${s15_cwd}"
+        exec env -i PATH="${decoy}/bin:${launch_path}" JAVA_HOME="${decoy}" LC_ALL=C.UTF-8 \
+            HOME="${s15_home}" XDG_DATA_HOME="${s15_home}/.local/share" DISPLAY="${display}" \
+            LD_LIBRARY_PATH="${x11_libs}" FONTCONFIG_PATH="${FONT_ROOT}/etc/fonts" \
+            FONTCONFIG_FILE="${display_dir}/fonts.conf" \
+            "${launcher}"
+    ) > "${logs}/S15-application.log" 2>&1 < /dev/null &
+    app_pid=$!
+    local s15_problems=() s15_facts=() s15_line="" s15_wid=""
+    if s15_line="$(x11 wait --pid "${app_pid}" --title "${WINDOW_TITLE}" --deadline "${window_deadline}" 2>"${logs}/S15-window-wait.err")"; then
+        s15_wid="${s15_line%% *}"
+        s15_facts+=("window ${s15_wid}")
+    else
+        s15_problems+=("no window: $(cat "${logs}/S15-window-wait.err") -- the application said: $(grep -v -E "${ALLOWED_OUTPUT}" "${logs}/S15-application.log" | sed -n "1,4p" | paste -sd'|' -)")
+    fi
+    if [ -r "/proc/${app_pid}/maps" ] && [ "$(awk '{print $3}' "/proc/${app_pid}/stat" 2>/dev/null)" != Z ]; then
+        local s15_exe s15_jvms
+        s15_exe="$(readlink -f "/proc/${app_pid}/exe" 2>/dev/null || true)"
+        s15_jvms="$(awk '$6 ~ /libjvm\.so$/ {print $6}' "/proc/${app_pid}/maps" | sort -u | paste -sd' ' -)"
+        s15_facts+=("exe ${s15_exe}" "libjvm ${s15_jvms:-none}")
+        [ "${s15_exe}" = "${native}" ] || s15_problems+=("/proc/PID/exe is ${s15_exe:-?}, not ${native}")
+        [ "${s15_jvms}" = "${runtime}/lib/server/libjvm.so" ] \
+            || s15_problems+=("it mapped libjvm ${s15_jvms:-none}, not the installed ${runtime}/lib/server/libjvm.so")
+    else
+        s15_problems+=("process ${app_pid} is no longer running, so what it ran cannot be read")
+    fi
+    if [ -n "${s15_wid}" ]; then
+        x11 close --window "${s15_wid}" > "${logs}/S15-close.out" 2>&1 || true
+        for i in $(seq 1 $((STOP_DEADLINE * 4))); do
+            [ "$(awk '{print $3}' "/proc/${app_pid}/stat" 2>/dev/null || echo Z)" != Z ] || break
+            timeout 0.25 tail -f /dev/null 2>/dev/null || true   # bounded poll interval
+        done
+        if [ "$(awk '{print $3}' "/proc/${app_pid}/stat" 2>/dev/null || echo Z)" = Z ]; then
+            local s15_status=0
+            wait "${app_pid}" || s15_status=$?
+            app_pid=""
+            [ "${s15_status}" -eq 0 ] || s15_problems+=("it exited with status ${s15_status} after WM_DELETE_WINDOW")
+        else
+            s15_problems+=("still running ${STOP_DEADLINE} s after WM_DELETE_WINDOW")
+        fi
+    fi
+    if [ -n "${app_pid}" ]; then
+        kill -TERM "${app_pid}" 2>/dev/null || true
+        for i in $(seq 1 40); do
+            [ "$(awk '{print $3}' "/proc/${app_pid}/stat" 2>/dev/null || echo Z)" != Z ] || break
+            timeout 0.25 tail -f /dev/null 2>/dev/null || true
+        done
+        kill -KILL "${app_pid}" 2>/dev/null || true
+        wait "${app_pid}" 2>/dev/null || true
+        app_pid=""
+    fi
+    [ ! -e "${decoy_ran}" ] || s15_problems+=("the java on PATH ran: $(sed -n "1,2p" "${decoy_ran}" | paste -sd'|' -)")
+    local s15_out s15_stray
+    s15_out="$(grep -v -E "${ALLOWED_OUTPUT}" "${logs}/S15-application.log" || true)"
+    [ -z "${s15_out}" ] || s15_problems+=("it printed: $(printf '%s\n' "${s15_out}" | sed -n "1,4p" | paste -sd'|' -)")
+    s15_stray="$(find "${work}" -newer "${logs}/S15-marker" ! -type d ! -path "${s15_home}/*" ! -path "${logs}/*" ! -path "${display_dir}/*" | sed -n "1,3p" | paste -sd' ' -)"
+    [ -z "${s15_stray}" ] || s15_problems+=("it wrote outside its home: ${s15_stray}")
+    if [ "${#s15_problems[@]}" -eq 0 ]; then
+        pass "S15 a java on PATH and JAVA_HOME ignored: PATH=${decoy}/bin:${launch_path}, JAVA_HOME=${decoy}; $(printf '%s; ' "${s15_facts[@]}")the decoy java never ran; stopped with status 0, printed nothing unexpected"
+    else
+        fail "S15 a java on PATH and JAVA_HOME ignored: $(printf '%s; ' "${s15_problems[@]}")(seen: $(printf '%s; ' "${s15_facts[@]}"))"
+    fi
+
     echo
     echo "== summary"
     printf '  %s\n' "${results[@]}"
     if [ "${failures}" -eq 0 ]; then
-        echo "smoke-installed.sh: PASSED -- every check (S1-S14) on ${install}"
+        echo "smoke-installed.sh: PASSED -- every check (S1-S15) on ${install}"
         return 0
     fi
     echo "smoke-installed.sh: FAILED -- ${failures} check(s) failed on ${install}"
@@ -698,7 +789,26 @@ EOF
     chmod +x "${st}/java-from-path/CometGUI/bin/CometGUI"
     pack "${st}/java-from-path/CometGUI" java-from-path
     expect java-from-path "${st}/java-from-path.tar.gz" "" "--self-test-path-prepend ${JAVA_HOME}/bin" \
-        "S1:finds a java at .*liberica.*/bin/java" "S7:exe=.*liberica.*/bin/java \\(expected"
+        "S1:finds a java at .*liberica.*/bin/java" "S7:exe=.*liberica.*/bin/java \\(expected" \
+        "S15:the java on PATH ran: .*decoy-jdk/bin/java"
+
+    # L: a launcher that prefers the JDK that JAVA_HOME names, and otherwise
+    # starts the packaged launcher unchanged: S1-S14 cannot see it (none of
+    # them sets JAVA_HOME); S15 must.
+    copy_image java-home
+    mv -- "${st}/java-home/CometGUI/bin/CometGUI" "${st}/java-home/CometGUI/bin/CometGUI.packaged"
+    cat > "${st}/java-home/CometGUI/bin/CometGUI" <<'LAUNCHER'
+#!/bin/sh
+if [ -n "${JAVA_HOME:-}" ]; then
+    APPDIR="$(cd "$(dirname "$0")/../lib/app" && pwd)"
+    exec "${JAVA_HOME}/bin/java" --enable-native-access=ALL-UNNAMED --enable-native-access=javafx.graphics -cp "$APPDIR/*" org.cometgui.app.bootstrap.CometGuiLauncher "$@"
+fi
+exec "$(dirname "$0")/CometGUI.packaged" "$@"
+LAUNCHER
+    chmod +x "${st}/java-home/CometGUI/bin/CometGUI"
+    pack "${st}/java-home/CometGUI" java-home
+    expect java-home "${st}/java-home.tar.gz" "" "" \
+        "S15:the java on PATH ran: .*decoy-jdk/bin/java"
 
     # D: an application that writes into its install directory, installed writable.
     copy_image writes-install

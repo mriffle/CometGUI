@@ -36,11 +36,13 @@
 #     receives;
 #   * the platform-independent checks next (manifest, documentation, SBOM),
 #     so they too run on every runner;
-#   * package, checksums, smoke: real on Linux (the archive) and Windows (the
-#     MSI, installed with msiexec and started with an accented home).  On
-#     macOS jpackage refuses CometGUI's 0.x version; release-package.sh shows
-#     that refusal and exits 70 (release-macos-unbuilt.sh), which ends the
-#     macOS job there until the release-version decision is taken;
+#   * package, checksums, smoke: real on every runner -- Linux the archive,
+#     Windows the MSI (installed with msiexec), macOS the .dmg (CometGUI.app
+#     copied out of it) -- each installed outside the checkout and started
+#     with an accented home, a java on PATH it must ignore (Linux S15, macOS
+#     M1) and no locale variable.  The version is 1.0.0, set once in pom.xml
+#     (the owner's answer, 2026-12-01); a 0.x version, which macOS's jpackage
+#     refuses, is refused on every platform before jpackage runs;
 #   * no-test-bridge on the packaged application; then the three end-to-end
 #     steps (PHASE-16 unit 10; exit 70 today); then signing and notarisation,
 #     which have no infrastructure and exit 70 naming what they would need;
@@ -48,10 +50,14 @@
 # The job stops at its first red step, so publish is reached only when every
 # step above it has exited 0.
 #
-# Linux runs on the bare ubuntu-latest runner, not the pull-request job's
-# Debian 12 container: the artefact is self-contained, and a runner of another
-# distribution than the build reference is the clean machine gate item 3
-# asks for (PHASE-16 unit 9, accepted by the orchestrator 2026-12-01).
+# Linux builds on the bare ubuntu-latest runner; its smoke test runs in the
+# pull-request job's Debian 12 container, which release-smoke.sh starts with
+# docker run, reading the image from pull-request.yml -- the one place its
+# digest is written (tier 1's ruling "Linux release qualification",
+# 2026-12-01; PHASE-16 unit 9 round 2).  Release run 1 ran it on the bare
+# runner, whose own java and Mesa drivers turned five checks red for the
+# runner's sake.  The artefact built on Ubuntu is thus installed and started
+# on Debian 12, another distribution than the one it was built on.
 # D-004 records that the macOS Percolator payload is x86-64 and runs under
 # Rosetta 2 on Apple silicon.
 

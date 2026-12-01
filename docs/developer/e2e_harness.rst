@@ -544,9 +544,10 @@ the release pipeline and is executed by the ``pipeline`` control.
 Gate item 7 -- "the bridge-absence check fails when the bridge is deliberately
 included in a build" -- is ``--self-test``: it builds nine bridge-included
 variants and requires each rejected, and an empty image refused as
-uninspected. The macOS and Windows installers are not unpacked yet; on those
-hosts the script exits 1 saying so, because an artefact that has not been
-inspected has not passed.
+uninspected. On Windows the release ``.msi`` is unpacked by an
+administrative install (``msiexec /a``) and on macOS the release ``.dmg`` is
+attached read-only (``hdiutil attach -readonly``), and the application inside
+is inspected with the inspector's Windows or macOS layout (Phase 16 unit 9).
 
 .. _dev-e2e-packaging:
 
@@ -755,23 +756,36 @@ real; each runs the scripts above and adds no second implementation:
    downloaded and checked against ``manifests/tools.json``; then the release
    archive -- the one ``release-package.sh`` made, never a fresh build --
    installed with ``install-archive.sh`` outside the checkout and
-   ``smoke-installed.sh`` (S1-S14) run on it. About 21 s here. On Windows
+   ``smoke-installed.sh`` (S1-S15) run on it. S15 launches it with a decoy
+   JDK first on ``PATH`` and named by ``JAVA_HOME`` and requires the decoy
+   never to run. About 21 s here. On a GitHub runner the Linux smoke runs in
+   the pull-request job's Debian 12 container (the image read from
+   ``pull-request.yml``, the one place its digest is written; its packages
+   and build user made by ``container-packages.sh`` and ``container-user.sh``)
+   -- release run 1 showed the bare runner's own ``java`` and Mesa drivers
+   turning S1, S9 and S12-S14 red for the runner's sake. On Windows
    (Phase 16 unit 9) the same verification and converter, then
    ``scripts/package/smoke-installed-windows.py`` installs the release MSI
    with ``msiexec`` outside the checkout, starts the installed
    ``CometGUI.exe`` with no Java on its ``PATH`` and an ``APPDATA`` whose
    name is not ASCII, and checks W0-W11 (its header): the window, the
    process and its ``jvm.dll``, a clean close, nothing written into the
-   installation, and the uninstall. On macOS it exits 70 through
-   ``scripts/ci/release-macos-unbuilt.sh``: jpackage's macOS bundler refuses
-   an app-version whose first number is 0, and CometGUI's is 0.1.0 (the
-   release-version decision is with tier 1), so there is no macOS
-   application; ``release-package.sh`` shows the refusal on the runner.
+   installation, and the uninstall; W6a reads the packaged JVM's ``user.dir``
+   with ``jcmd`` and requires the accented launch directory. On macOS (round
+   2) ``scripts/package/smoke-installed-macos.py`` attaches the release
+   ``.dmg``, copies ``CometGUI.app`` out of it outside the checkout, and
+   launches it with a decoy JDK on ``PATH`` and ``JAVA_HOME``, no locale
+   variable (then ``LC_ALL=POSIX``) and an accented home and launch
+   directory: M0-M12 and L5-L11 (its header) -- the window, the process and
+   its ``libjvm.dylib``, the packaged JVM's ``sun.jnu.encoding``,
+   ``user.dir`` and ``user.home`` read with ``jcmd``, a clean quit, nothing
+   written into the bundle, and its removal.
 
-The ``stub-lib.sh`` reference for macOS lives in ``release-macos-unbuilt.sh``
-rather than in the release scripts because ``run-pipeline-locally.sh``
-classifies a step by its own script, and on Linux these steps must exit 0.
-Signing, notarising and publishing (``release-sign-notarise.sh``,
+The version is set once, in ``pom.xml`` (1.0.0 for the first release, the
+owner's choice of 2026-12-01). jpackage's macOS bundler refuses an
+app-version whose first number is 0, and a release carries one number on
+every platform, so ``build-app-image.sh`` refuses a 0.x version on every
+platform before jpackage runs. Signing, notarising and publishing (``release-sign-notarise.sh``,
 ``release-publish.sh``) have no infrastructure and exit 70 naming what they
 would need; the packaged end-to-end steps (``release-e2e-*.sh``) are still
 stubs. ``scripts/ci/release-platform-checks.sh`` runs on every runner before

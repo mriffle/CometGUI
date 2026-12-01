@@ -10,7 +10,7 @@ Java of its own on the machine and a home whose name is not ASCII (PHASE-16
 unit 9; the Windows form of scripts/package/smoke-installed.sh, which reads an
 X display and Linux's /proc and cannot run here).
 
-    python smoke-installed-windows.py --msi MSI --converter-jar JAR --work DIR
+    python smoke-installed-windows.py --msi MSI --converter-jar JAR --jcmd JCMD --work DIR
 
 No test bridge: everything is read from Windows itself (msiexec, the process
 table and its window title through PowerShell) and the file system.  Python
@@ -34,6 +34,12 @@ THE CHECKS (each prints [PASS] or [FAIL] with its id; exit 1 if any failed):
       process it started (Get-Process MainWindowTitle), within the deadline
   W6  that process is the installed CometGUI.exe and the jvm.dll it has
       loaded is the installed runtime's
+  W6a THE LAUNCHER'S LOCALE, through the packaged launcher (PHASE-16 unit 9
+      round 2): the JVM it started reports, by jcmd VM.system_properties
+      (the JDK's diagnostic tool, attached from outside; it sets nothing),
+      user.dir the accented launch directory character for character;
+      sun.jnu.encoding, native.encoding and user.home are printed as
+      measured (user.home is the Windows profile's, not USERPROFILE's)
   W7  it stops cleanly: CloseMainWindow (the window's close button) makes it
       exit with status 0 within 60 s
   W8  it printed no exception and no restricted-method or native-access
@@ -101,6 +107,40 @@ def listing(root):
     return sorted(out)
 
 
+def unescape(text):
+    """java.util.Properties.store's escapes undone: \\uXXXX, \\t \\n \\r \\f, and a
+    backslash before any other character (":", "=", "#", "!", " ", "\\")."""
+    out, i = [], 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\" and i + 1 < len(text):
+            nxt = text[i + 1]
+            if nxt == "u" and i + 6 <= len(text):
+                out.append(chr(int(text[i + 2:i + 6], 16)))
+                i += 6
+                continue
+            out.append({"t": "\t", "n": "\n", "r": "\r", "f": "\f"}.get(nxt, nxt))
+            i += 2
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def jvm_properties(jcmd, pid):
+    """The running JVM's system properties, by jcmd VM.system_properties, which
+    prints them as Properties.store does: ASCII, everything else escaped."""
+    done = subprocess.run([jcmd, str(pid), "VM.system_properties"], capture_output=True, timeout=120)
+    text = done.stdout.decode("latin-1")
+    props = {}
+    for line in text.splitlines():
+        if "=" in line and not line.startswith("#"):
+            key, _, value = line.partition("=")
+            props[unescape(key.strip())] = unescape(value)
+    head = (text + done.stderr.decode("utf-8", "replace")).strip().splitlines()[:3]
+    return done.returncode, props, head
+
+
 def same(a, b):
     return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
 
@@ -109,6 +149,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--msi", required=True)
     parser.add_argument("--converter-jar", required=True)
+    parser.add_argument("--jcmd", required=True)
     parser.add_argument("--work", required=True)
     parser.add_argument("--window-deadline", type=int, default=120)
     args = parser.parse_args()
@@ -212,6 +253,14 @@ def main():
             check("W6", same(proc_path, exe) and bool(jvm) and same(jvm.splitlines()[0],
                   os.path.join(runtime, "bin", "server", "jvm.dll")),
                   f"process {proc_path}; jvm.dll {jvm or 'not loaded'}")
+            code, props, head = jvm_properties(args.jcmd, pid)
+            # same(): Windows paths compare without regard to case; an accented
+            # letter lost or replaced still differs.
+            check("W6a", code == 0 and same(props.get("user.dir", ""), launch),
+                  f"jcmd VM.system_properties exit {code}: user.dir={props.get('user.dir')!r} "
+                  f"(launched from {launch!r}); MEASURED sun.jnu.encoding={props.get('sun.jnu.encoding')} "
+                  f"native.encoding={props.get('native.encoding')} user.home={props.get('user.home')!r}"
+                  + ("" if code == 0 else f" ({head})"))
             _, closed, _ = powershell(f"(Get-Process -Id {pid}).CloseMainWindow()")
             try:
                 code = process.wait(timeout=60)
@@ -221,6 +270,7 @@ def main():
             check("W7", code == 0, f"CloseMainWindow() -> {closed}; exit status {code}")
         else:
             check("W6", False, "the process had already exited")
+            check("W6a", False, "no process to read the properties of")
             check("W7", False, f"it exited by itself with status {process.returncode}")
     with open(out_path, encoding="utf-8", errors="replace") as handle:
         output = handle.read()
