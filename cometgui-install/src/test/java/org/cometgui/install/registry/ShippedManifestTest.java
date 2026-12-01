@@ -313,7 +313,7 @@ class ShippedManifestTest {
                                 Optional.of(GlibcVersion.parse("3.4.29")),
                                 Optional.empty(),
                                 List.of()),
-                        ToolVersion.parse("0.1.0"));
+                        ToolVersion.parse("1.0.0"));
 
         ArtefactCompanion expectedCompanion = expected.companions().get(0);
         ArtefactCompanion actualCompanion = actual.companions().get(0);

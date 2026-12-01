@@ -13,12 +13,14 @@
 #   * Signing (--mac-sign, --mac-signing-key-user-name) needs Developer ID
 #     certificates; notarisation is a separate xcrun notarytool step after
 #     jpackage.  Both belong to Phase 16 and are not configured here.
-#   * LIKELY TO FAIL AS IT STANDS, UNVERIFIED: the macOS bundler is believed to
-#     reject an --app-version whose first number is zero (it becomes
-#     CFBundleVersion), and this build's version is 0.1.0.  The message is not
-#     in the Linux JDK's jdk.jpackage resources, so it could not be checked
-#     here.  Recorded rather than worked around: the version is the build
-#     identity's (cometgui-app's build-identity.properties), not this file's.
+#   * The macOS bundler rejects an --app-version whose first number is zero
+#     (it becomes CFBundleVersion): "The first number in an app-version cannot
+#     be zero or negative", shown on the macOS runner by release run 1
+#     (2026-12-01) with the then version 0.1.0.  The owner chose 1.0.0 for
+#     the first release (2026-12-01).  The version is the build identity's
+#     (pom.xml, through cometgui-app's build-identity.properties), never this
+#     file's, and scripts/package/build-app-image.sh refuses a 0.x version on
+#     every platform before jpackage runs (PHASE-16 unit 9 round 2).
 #   * The architecture of the image is the architecture of the JDK running
 #     jpackage: an arm64 JDK makes an arm64 .app.  The x86-64 build is a
 #     separate run on an x86-64 JDK.

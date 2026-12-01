@@ -26,7 +26,7 @@
 #       CometGUI-<version>-linux-x86_64.tar.gz.sha256  and its own checksum,
 #                                                   which install-archive.sh
 #                                                   reads
-#       CometGUI-<version>*.dmg / *.msi             macOS / Windows: what
+#       CometGUI-<version>.dmg / .msi               macOS / Windows: what
 #                                                   jpackage made
 #       CometGUI-<version>-sbom.cdx.json            the SBOM, both formats
 #       CometGUI-<version>-sbom.cdx.xml
@@ -38,16 +38,21 @@
 #
 # PLATFORMS (PHASE-16 unit 9).  Linux x86-64: the archive, as above.
 # Windows x64: the one .msi jpackage made with the pinned WiX, which
-# build-app-image.sh checks is an MSI; release-smoke.sh installs it.  macOS:
-# build-app-image.sh runs Maven and jpackage on the runner and jpackage
-# refuses the build's 0.x version (its exit 3, the refusal shown in the log);
-# this step then exits 70 through scripts/ci/release-macos-unbuilt.sh naming
-# that rule.  If jpackage ever accepts, build-app-image.sh fails (exit 1):
-# the macOS path then has to be made real, not passed.
+# build-app-image.sh checks is an MSI; release-smoke.sh installs it.  macOS
+# (PHASE-16 unit 9 round 2): the one .dmg jpackage made, which
+# build-app-image.sh checks is a disk image; release-smoke.sh installs the
+# application from it.
+#
+# THE VERSION (tier 1's condition 2, 2026-12-01: every platform and every
+# artefact name carries the same number).  The version is the build
+# identity's, set once in pom.xml.  A release's version is three numbers and
+# nothing else (no -SNAPSHOT or other suffix), because jpackage's .msi and .dmg
+# carry only the numbers: with a suffix the archive's name and the
+# installers' names would differ.  Anything else is refused here.
 #
 # Exit status: 0 the release directory holds the artefact(s) and the SBOM, as
 # produced; 1 a step failed or produced something other than this expects
-# (named); 2 misuse; 70 macOS, no application (see above).
+# (named); 2 misuse.
 
 set -Eeuo pipefail
 
@@ -86,9 +91,6 @@ T0="$(now)"
 printf '== 1. scripts/package/build-app-image.sh --online\n'
 build_status=0
 bash "${ROOT}/scripts/package/build-app-image.sh" --online || build_status=$?
-if [ "${PLATFORM}" = macos ] && [ "${build_status}" -eq 3 ]; then
-    exec bash "${SCRIPT_DIR}/release-macos-unbuilt.sh" package
-fi
 [ "${build_status}" -eq 0 ] || die "scripts/package/build-app-image.sh failed, exit ${build_status} (above)"
 T1="$(now)"
 printf '\n== 2. scripts/ci/sbom.sh\n'
@@ -99,6 +101,9 @@ printf '\n== 3. the release directory %s\n' "${OUT#"${ROOT}/"}"
 [ -s "${PACKAGE}/version.txt" ] || die "build-app-image.sh wrote no ${PACKAGE}/version.txt"
 VERSION="$(tr -d '\r\n' < "${PACKAGE}/version.txt")"
 case "${VERSION}" in ''|*/*|*' '*) die "the version '${VERSION}' in ${PACKAGE}/version.txt cannot name a file" ;; esac
+[[ "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+    || die "the version '${VERSION}' is not a release version (three numbers, no suffix): the .msi and .dmg carry only the numbers, so the artefacts would not all carry the same one. It is set once, in pom.xml."
+echo "version ${VERSION}: every artefact below carries it"
 mkdir -p -- "${OUT}"
 
 shopt -s nullglob
@@ -110,11 +115,14 @@ if [ "${PLATFORM}" = linux ]; then
         || die "${artefacts[0]} does not match the checksum build-app-image.sh wrote for it"
     copies=("${artefacts[0]}" "${artefacts[0]}.sha256")
 else
-    # Windows: the one .msi (build-app-image.sh has checked it is one).
-    artefacts=("${PACKAGE}/image/CometGUI-${VERSION%%-*}.msi")
-    [ -s "${artefacts[0]}" ] || die "expected CometGUI-${VERSION%%-*}.msi in ${PACKAGE}/image; it holds: $(ls -A "${PACKAGE}/image" | paste -sd' ' -)"
+    # Windows: the one .msi; macOS: the one .dmg (build-app-image.sh has
+    # checked it is one).
+    suffix=msi
+    [ "${PLATFORM}" = macos ] && suffix=dmg
+    artefacts=("${PACKAGE}/image/CometGUI-${VERSION}.${suffix}")
+    [ -s "${artefacts[0]}" ] || die "expected CometGUI-${VERSION}.${suffix} in ${PACKAGE}/image; it holds: $(ls -A "${PACKAGE}/image" | paste -sd' ' -)"
     [ "$(ls -A "${PACKAGE}/image" | grep -vc '\.sha256$')" -eq 1 ] \
-        || die "jpackage left more than the .msi in ${PACKAGE}/image: $(ls -A "${PACKAGE}/image" | paste -sd' ' -)"
+        || die "jpackage left more than the .${suffix} in ${PACKAGE}/image: $(ls -A "${PACKAGE}/image" | paste -sd' ' -)"
     copies=("${artefacts[0]}")
 fi
 shopt -u nullglob

@@ -11,7 +11,8 @@
 #     wix.exe).  An app-image (--type app-image) needs only the JDK and is the
 #     low-risk fallback.
 #   * An msi version is major.minor.build with major and minor at most 255 and
-#     build at most 65535; 0.1.0 satisfies that.
+#     build at most 65535; the build's version (pom.xml; 1.0.0 for the first
+#     release) satisfies that.
 #   * Comet's Thermo RAW companions (CometWrapper.dll, ThermoFisher.*) are
 #     installed by the product beside the Comet executable at run time, never
 #     baked into this installer.

@@ -44,7 +44,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "comet",
@@ -89,7 +89,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "comet",
@@ -134,7 +134,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "comet",
@@ -255,7 +255,7 @@
           "VCRUNTIME140_1.dll"
         ]
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "comet",
@@ -300,7 +300,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "comet",
@@ -345,7 +345,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "comet",
@@ -390,7 +390,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "comet",
@@ -511,7 +511,7 @@
           "VCRUNTIME140_1.dll"
         ]
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "percolator",
@@ -592,7 +592,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "percolator",
@@ -677,7 +677,7 @@
         "macos": "12.7",
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "percolator",
@@ -767,7 +767,7 @@
           "VCOMP140.DLL"
         ]
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "percolator",
@@ -848,7 +848,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "percolator",
@@ -933,7 +933,7 @@
         "macos": "12.7",
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "percolator",
@@ -1023,7 +1023,7 @@
           "VCOMP140.DLL"
         ]
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "percolator",
@@ -1065,7 +1065,7 @@
         "macos": "15.0",
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "percolator",
@@ -1108,7 +1108,7 @@
           "VCOMP140.DLL"
         ]
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "pdv",
@@ -1142,7 +1142,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "pdv",
@@ -1176,7 +1176,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "pdv",
@@ -1210,7 +1210,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "pdv",
@@ -1244,7 +1244,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "pdv",
@@ -1278,7 +1278,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "limelight-converter",
@@ -1307,7 +1307,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "limelight-converter",
@@ -1336,7 +1336,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "limelight-converter",
@@ -1365,7 +1365,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "limelight-converter",
@@ -1394,7 +1394,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     },
     {
       "tool": "limelight-converter",
@@ -1423,7 +1423,7 @@
         "macos": null,
         "requiredHostLibraries": []
       },
-      "minimumCometGuiVersion": "0.1.0"
+      "minimumCometGuiVersion": "1.0.0"
     }
   ]
 }

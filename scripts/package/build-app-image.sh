@@ -42,10 +42,12 @@
 # (.github/workflows/release.yml; PHASE-16 unit 9).  Windows: the MSI is made
 # with the pinned WiX in tools/ and checked for being one MSI; its contents
 # are checked by installing it (release-smoke.sh, release-no-test-bridge.sh).
-# macOS: jpackage refuses the build's 0.x version (exit 3, below) until the
-# release-version decision is taken.  Exit status: 0 built and checked; 1 a
-# failure (named); 2 misuse; 3 macOS only, jpackage's expected version
-# refusal.
+# macOS: jpackage's .dmg, checked here for being one UDIF disk image; its
+# contents are checked by installing it (release-smoke.sh,
+# release-no-test-bridge.sh).  A version whose first number is 0 is refused on
+# every platform before jpackage runs (step 2, with its self-test): macOS's
+# jpackage refuses one, and a release carries one number on every platform.
+# Exit status: 0 built and checked; 1 a failure (named); 2 misuse.
 #
 # THE LINUX LAUNCHER (PHASE-16 unit 8).  jpackage's native launcher cannot
 # start the JVM in a UTF-8 locale -- that is the environment, which
@@ -260,6 +262,36 @@ case "${VERSION}" in *'${'*) die "the build identity was not filtered: cometgui.
 APP_VERSION="$(printf '%s' "${VERSION}" | grep -Eo '^[0-9]+(\.[0-9]+){0,2}' || true)"
 [ -n "${APP_VERSION}" ] || die "cometgui.version=${VERSION} does not begin with a numeric version"
 echo "cometgui.version=${VERSION}; jpackage --app-version ${APP_VERSION}"
+# A version whose first number is 0 is refused here, on EVERY platform, before
+# jpackage runs.  macOS's jpackage refuses one ("The first number in an
+# app-version cannot be zero or negative": CFBundleVersion.of, which
+# MacApplicationBuilder.create calls for every macOS application; read from the
+# pinned macOS JDK's jdk.jpackage module and shown by release run 1,
+# 2026-12-01), and a release carries the same number on every platform (tier
+# 1's condition 2, 2026-12-01), so a number macOS cannot carry is refused on
+# Linux and Windows too, here and not on the macOS runner after a build.  The
+# check is graded on known cases first, every run, so that it cannot pass by
+# accepting everything (PHASE-16 unit 9 round 2).
+app_version_refused() {
+    # -> 0 (refused, with the reason on stdout) or 1 (accepted)
+    case "$1" in
+        ''|*[!0-9.]*|.*|*.|*..*) echo "'$1' is not a numeric app-version"; return 0 ;;
+    esac
+    [ "$((10#${1%%.*}))" -gt 0 ] && return 1
+    echo "the first number of '$1' is 0, which macOS's jpackage refuses (CFBundleVersion), and a release carries one number on every platform"
+    return 0
+}
+for case_ in 0.1.0:refused 0.0.1:refused 00.9:refused 0:refused 1.0.0:accepted 10.0.0:accepted 1.0:accepted; do
+    got=accepted
+    app_version_refused "${case_%%:*}" > /dev/null && got=refused
+    [ "${got}" = "${case_#*:}" ] \
+        || die "the app-version check graded ${case_%%:*} ${got}, expected ${case_#*:}: the check itself is broken"
+done
+echo "app-version check self-test: 0.1.0, 0.0.1, 00.9 and 0 refused; 1.0.0, 10.0.0 and 1.0 accepted"
+if reason="$(app_version_refused "${APP_VERSION}")"; then
+    die "--app-version ${APP_VERSION} refused: ${reason}. The version is set once, in pom.xml."
+fi
+echo "app-version ${APP_VERSION}: accepted on every platform (first number $((10#${APP_VERSION%%.*})))"
 # For scripts/ci/release-package.sh, which names the SBOM by it on every platform.
 printf '%s\n' "${VERSION}" > "${OUT}/version.txt"
 
@@ -303,30 +335,8 @@ fi
 printf '%q ' "${JPACKAGE_CMD[@]}" > "${OUT}/jpackage-command.txt"; echo >> "${OUT}/jpackage-command.txt"
 cat "${OUT}/jpackage-command.txt"
 T2="$(now)"
-# macOS: jpackage's own macOS bundler refuses an app-version whose first
-# number is 0 (CFBundleVersion.of, called by MacApplicationBuilder.create for
-# every macOS application it makes; read from the pinned macOS JDK's
-# jdk.jpackage module by PHASE-16 unit 9), and the build's version is 0.x.
-# That is a refusal this script expects and says so, exit 3, so that
-# scripts/ci/release-package.sh can exit 70 naming it; jpackage ACCEPTING a 0.x
-# version here would contradict that reading and is a failure (exit 1).  Which
-# version a release carries is the release-version decision escalated to tier
-# 1 (2026-12-01), not this script's.
-MAC_REFUSAL="The first number in an app-version cannot be zero or negative"
 jpackage_status=0
 "${JPACKAGE_CMD[@]}" > "${LOGS}/jpackage.log" 2>&1 || jpackage_status=$?
-if [ "${PLATFORM}" = macos ] && [ "${APP_VERSION%%.*}" = 0 ]; then
-    if [ "${jpackage_status}" -ne 0 ] && grep -qF -- "${MAC_REFUSAL}" "${LOGS}/jpackage.log"; then
-        grep -F -- "${MAC_REFUSAL}" "${LOGS}/jpackage.log" | head -3
-        printf 'build-app-image.sh: REFUSED BY JPACKAGE, AS EXPECTED: --app-version %s on macOS (jpackage exit %s): "%s".\n' \
-            "${APP_VERSION}" "${jpackage_status}" "${MAC_REFUSAL}"
-        printf 'build-app-image.sh: no macOS application was made; it waits on the release-version decision (tier 1).\n'
-        exit 3
-    fi
-    [ "${jpackage_status}" -ne 0 ] || die "jpackage ACCEPTED --app-version ${APP_VERSION} on macOS, contrary to the refusal read from its own module: the macOS path must now be made real and checked (PHASE-16 unit 9's record is wrong)"
-    tail -40 "${LOGS}/jpackage.log" >&2
-    die "jpackage failed on macOS without the expected version refusal; see ${LOGS}/jpackage.log"
-fi
 [ "${jpackage_status}" -eq 0 ] \
     || { tail -40 "${LOGS}/jpackage.log" >&2; die "jpackage failed (exit ${jpackage_status}); see ${LOGS}/jpackage.log"; }
 T3="$(now)"
@@ -340,14 +350,23 @@ esac
 
 if [ "${PLATFORM}" != linux ]; then
     # Windows (PHASE-16 unit 9): jpackage's MSI, checked here for being one
-    # MSI with the Windows Installer (OLE compound file) signature.  What is in
-    # it is checked by installing it: scripts/ci/release-smoke.sh and
-    # scripts/ci/release-no-test-bridge.sh.  macOS reaches this only with a
-    # version jpackage accepts there (see above), which no build has yet.
+    # MSI with the Windows Installer (OLE compound file) signature.  macOS
+    # (round 2): jpackage's .dmg, checked for being one UDIF disk image (its
+    # last 512 bytes are the "koly" trailer).  What is in either is checked by
+    # installing it: scripts/ci/release-smoke.sh and
+    # scripts/ci/release-no-test-bridge.sh.
     shopt -s nullglob
     produced=("${IMAGE_DEST}"/CometGUI*)
     shopt -u nullglob
     [ "${#produced[@]}" -ge 1 ] || die "jpackage produced nothing in ${IMAGE_DEST}"
+    if [ "${PLATFORM}" = macos ]; then
+        [ "${#produced[@]}" -eq 1 ] || die "expected one disk image in ${IMAGE_DEST}, found ${#produced[@]}: ${produced[*]}"
+        [ "$(basename -- "${produced[0]}")" = "CometGUI-${APP_VERSION}.dmg" ] \
+            || die "jpackage made ${produced[0]}, not CometGUI-${APP_VERSION}.dmg"
+        [ "$(tail -c 512 "${produced[0]}" | head -c 4)" = koly ] \
+            || die "${produced[0]} does not end with the UDIF \"koly\" trailer: not a disk image"
+        echo "disk image: $(basename -- "${produced[0]}"), UDIF trailer present"
+    fi
     if [ "${PLATFORM}" = windows ]; then
         [ "${#produced[@]}" -eq 1 ] || die "expected one installer in ${IMAGE_DEST}, found ${#produced[@]}"
         case "${produced[0]}" in *.msi) ;; *) die "jpackage made ${produced[0]}, not an .msi" ;; esac
@@ -356,7 +375,15 @@ if [ "${PLATFORM}" != linux ]; then
         echo "WiX: $(grep -m1 -iE 'candle|wix' "${LOGS}/jpackage.log" | sed 's/^[[:space:]]*//')"
     fi
     for f in "${produced[@]}"; do
-        [ -f "${f}" ] && (cd -- "$(dirname -- "${f}")" && sha256sum -- "$(basename -- "${f}")" > "$(basename -- "${f}").sha256")
+        # sha256sum where there is one (Linux, Git Bash), else macOS's shasum;
+        # the same "<sha256>  <name>" line either way.
+        if [ -f "${f}" ]; then
+            if command -v sha256sum > /dev/null 2>&1; then
+                (cd -- "$(dirname -- "${f}")" && sha256sum -- "$(basename -- "${f}")" > "$(basename -- "${f}").sha256")
+            else
+                (cd -- "$(dirname -- "${f}")" && shasum -a 256 -- "$(basename -- "${f}")" > "$(basename -- "${f}").sha256")
+            fi
+        fi
     done
     note "${PLATFORM} output (its contents are checked by installing it, not here)"
     ls -l "${IMAGE_DEST}"

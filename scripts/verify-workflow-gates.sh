@@ -447,9 +447,14 @@ build_overlay() {
     printf '\n=== MVN EXIT STATUS: %d ===\n' "${rc}" >>"${log}"
     [ "${rc}" -eq 0 ] \
         || harness_error "the sandbox's upstream modules did not build and install into the overlay (exit ${rc}, log: $(rel "${log}"))."
-    local module jar
+    local module jar version
+    # The product version, read from the sandbox's parent POM -- the one place
+    # it is written -- never repeated here (PHASE-16 unit 9 round 2).
+    version="$(sed -n 's|^  <version>\([^<]*\)</version>$|\1|p' "${SANDBOX}/pom.xml")"
+    [ -n "${version}" ] && [ "$(printf '%s\n' "${version}" | wc -l)" -eq 1 ] \
+        || harness_error "the sandbox's pom.xml does not name exactly one project version."
     for module in ${upstream//,/ }; do
-        jar="${OVERLAY}/org/cometgui/${module}/0.1.0-SNAPSHOT/${module}-0.1.0-SNAPSHOT.jar"
+        jar="${OVERLAY}/org/cometgui/${module}/${version}/${module}-${version}.jar"
         [ -s "${jar}" ] && [ "${jar}" -nt "${marker}" ] && [ ! -L "${jar}" ] \
             || harness_error "the overlay has no freshly built ${module} jar at $(rel "${jar}"); the three modules would be built against an older one."
     done

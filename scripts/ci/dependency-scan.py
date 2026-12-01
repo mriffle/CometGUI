@@ -39,7 +39,7 @@ saying so quietly is worse than not running at all.  Three separate defences:
 What it scans
 -------------
 * every Maven component in the CycloneDX SBOM (``scripts/ci/sbom.sh``), except
-  this project's own reactor modules, which are unpublished SNAPSHOTs;
+  this project's own reactor modules (group org.cometgui), which are unpublished;
 * every coordinate the build downloads through a ``maven-dependency-plugin``
   ``<artifactItem>``.  Those are real downloads that never appear in the
   dependency graph, so the SBOM cannot see them -- ``org.testfx:openjfx-monocle``

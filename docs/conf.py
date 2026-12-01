@@ -18,10 +18,27 @@ project = "CometGUI"
 author = "The CometGUI project"
 copyright = "2026, The CometGUI project"
 
-# Single source of truth for the version is the Maven build; until a release
-# exists there is nothing honest to put here but the pre-release marker.
-version = "0.1.0-SNAPSHOT"
-release = "0.1.0-SNAPSHOT"
+# The version is read from the one place it is written, the parent POM's
+# <version> (pom.xml at the repository root), and never repeated here
+# (PHASE-16 unit 9 round 2).  The root is walked up to, as _project_root below
+# does, because docs-build.sh's self-test reads this file from a copy under
+# _build/.  A build that cannot read exactly one version is refused.
+def _project_version():
+    import re
+    from pathlib import Path
+
+    here = Path(__file__).resolve().parent
+    roots = [c for c in (here, *here.parents) if (c / "specification.rst").is_file() and (c / "pom.xml").is_file()]
+    if not roots:
+        raise RuntimeError(f"no project root with pom.xml at or above {here}")
+    pom = roots[0] / "pom.xml"
+    found = re.findall(r"^  <version>([^<]+)</version>$", pom.read_text(encoding="utf-8"), re.M)
+    if len(found) != 1:
+        raise RuntimeError(f"{pom} names {len(found)} project versions; expected exactly one")
+    return found[0]
+
+
+version = release = _project_version()
 
 # -- General configuration ---------------------------------------------------
 

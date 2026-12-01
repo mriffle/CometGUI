@@ -35,7 +35,7 @@ public final class BuildIdentity {
     /** Value recorded for {@code cometgui.commit} when the source commit is not known. */
     public static final String UNKNOWN_COMMIT = "unknown";
 
-    /** Properties key holding the application version, for example {@code 0.1.0-SNAPSHOT}. */
+    /** Properties key holding the application version, for example {@code 1.0.0}. */
     public static final String VERSION_KEY = "cometgui.version";
 
     /** Properties key holding the full 40-character git commit id, or {@value #UNKNOWN_COMMIT}. */
