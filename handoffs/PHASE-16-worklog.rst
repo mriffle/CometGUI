@@ -4463,7 +4463,27 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        2026-11-30 23:30 UTC. Purpose: the full set green at the final
        timeouts in one run, after run 46518512248's workflow piece failed
        at Maven Central before PIT
-     - https://github.com/mriffle/CometGUI/actions/runs/46536764436 -- in progress
+     - https://github.com/mriffle/CometGUI/actions/runs/46536764436 --
+       **two jobs red, neither on the planted kind**: the gate job
+       ``142264636946`` failure after 3 min 23 s at ``maven-verify.sh``'s
+       first resolution -- Maven Central answered ``org.junit:junit-bom:pom:5.14.4``
+       with "status code: 429, reason phrase: Too Many Requests" (the third
+       Central refusal of that same first artefact: runs 46345438261 and
+       46518512248 before; run 46518512248's text read "Could not find");
+       the workflow piece ``142264637279`` failure after 15 min 12 s in its
+       install step, **two cometgui-workflow tests red on the runner**
+       (1079 run, 2 failures): ``EngineLifecycleTest.theEnginesThreadsAreDaemonsAndEndWithTheRun:124``
+       "cometgui-run-events-1 outlived its run ==> expected: <false> but
+       was: <true>" (30.07 s) and
+       ``PercolatorCancellationTest.cancelWhilePercolatorRuns:119`` "Multiple
+       Failures (2 failures)" (0.047 s); stack traces not in the log. Both
+       tests passed in every earlier runner execution of the module (gate
+       jobs of runs 46357607355, 46494894019, 46518512248, 46518515613; the
+       workflow piece of runs 46494894019 and 46518515613): **flaky on a
+       4-core runner**, to be fixed at the cause. The other eight pieces
+       green: domain 5:58, params-percolator 4:48, provenance 8:14, process
+       14:35, install 15:08, params-comet 17:15, results 35:28, tools
+       1:25:27. Logs ``_build/p16-orch/prp8/``
 
 Rejections and rework
 =====================
