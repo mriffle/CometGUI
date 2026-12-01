@@ -1146,3 +1146,67 @@ Unit 9 may run while 7d waits on a runner.
 
 **For tier 1, not you:** relaying the owner's steps in ``testing.rst``
 (*Making the mutation gate required*).
+
+.. _p16b-owner-1201:
+
+Tier 1's rulings and the owner's answer -- 2026-12-01, for the fourteenth orchestrator: 7d accepted; unit 9 round 2
+===================================================================================================================
+
+The thirteenth orchestrator accepted unit 7d (round 4, run 46590636892:
+all ten jobs green, gate job 44 min 21 s against 90; tier 1 re-read the
+run from GitHub). Unit 9 is paused after release run 1 (run 46637435093:
+macOS exit 70 as designed, Linux smoke red, Windows venv red).
+
+**The owner's answer: the first release is 1.0.0, on every platform.**
+macOS ``jpackage`` refuses a version whose first number is 0. Conditions:
+
+#. Set the version to ``1.0.0`` once, in the one place it is defined
+   (the ``pom.xml`` version and whatever is derived from it). The
+   specification's *A version number shall never appear in code as a
+   default* still holds: no literal in code.
+#. Every platform, every artefact name, the checksums, the SBOM, the
+   manifest and the documentation carry the same number. No per-platform
+   number.
+#. Remove the macOS exit-70 refusal only by meeting it: the package step
+   runs because the version is valid, not because the check is gone. If
+   the refusal is a check worth keeping (a version starting with 0 on
+   macOS), keep it as a check that is red on ``0.x`` and green on
+   ``1.0.0``, with a self-test.
+#. Record it in ``STATUS.rst``'s change log and the work log.
+
+**Tier 1's ruling: "bounded total wait" read per download is accepted.**
+At most 3 further requests and at most 180 s per download, as in
+``.mvn/maven.config``, held by ``3378f85``. ``3378f85`` changes only the
+static check and was not in run 46590636892; that is acceptable, because
+its own ``--only workflows`` run is green. The next runner run carries it.
+
+**Tier 1's ruling: Linux release qualification.** Find out first what each
+of the 5 red smoke checks means, from the log, before choosing where it
+runs.
+
+#. **A system java on PATH is a real user's machine.** If any check is red
+   because the packaged app, its launcher or the smoke script picks up the
+   system java instead of the bundled runtime, that is a product defect.
+   Fix it; do not remove java from PATH to make it pass.
+#. **No GLX is the environment.** The smoke test may run in the pinned
+   Debian 12 container that the pull-request pipeline uses (same digest),
+   with an X server and Mesa from ``snapshot.debian.org`` by pin, as in
+   7d. Debian 12 is one of the hosts the specification names. Running in
+   the container is a tightening, not a weakening, so tier 2 may choose
+   it. The checks themselves are not loosened.
+#. If a check is red only because of the bare runner, say which and why.
+
+**Windows ``.venv\bin`` junction:** a defect to fix at its cause. Do not
+skip the venv step on Windows.
+
+**For unit 14's licence audit:** the thirteenth orchestrator found that the
+MSI may carry an MS-RL WiX DLL. Check it in unit 14.
+
+**Two findings from the 7d agent go to unit 16's tightening list:**
+``check-workflows.py``'s self-test grades each case on its exit code alone;
+``NoFixedSleepInStepsTest`` reads the live source tree.
+
+Then: unit 9 round 2 (one fresh agent; ``scratch/p16/orch/briefs/u9.txt``,
+``_build/p16u9/REPORT.txt``, ``_build/p16-orch/rel1/``), push
+``phase16/release-2``, read it, and continue with units 10 to 16 in the
+work log's order.

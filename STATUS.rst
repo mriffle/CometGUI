@@ -4,7 +4,10 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-12-01
-:Updated by: Main orchestrator, session 13 (2026-12-01: unit 8 accepted;
+:Updated by: Main orchestrator, session 13 (2026-12-01, last: 7d accepted;
+   unit 9 paused after release run 1; the owner chose 1.0.0 as the first
+   release's number; a fourteenth orchestrator dispatched. Earlier the same
+   day: unit 8 accepted;
    7d round 3 done but not accepted; tier 1 ruled on Maven Central's 429;
    a thirteenth orchestrator dispatched. 2026-11-30, last: the owner
    moved PIT to a separate required check; a twelfth orchestrator
@@ -67,9 +70,13 @@ Project Status
    Debian 12 container, where everything is green but PIT does not fit in
    90 minutes, and stopped for context. A twelfth made PIT a separate check
    of nine pieces (7d round 3, green on a runner but not yet accepted) and
-   finished unit 8, then stopped for context. **A thirteenth phase
-   orchestrator is running**; its first job is 7d round 4 (two flaky tests
-   and Maven Central's 429s).
+   finished unit 8, then stopped for context. A thirteenth accepted unit 7d
+   (round 4: the pull-request pipeline, all ten jobs green on a runner),
+   began unit 9 (release qualification on three runners) and stopped for
+   context. The owner chose 1.0.0 as the first release's number on
+   2026-12-01, because macOS will not package a version starting with 0.
+   **A fourteenth phase orchestrator is running**; its first job is unit 9
+   round 2.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5184,6 +5191,32 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-01
+     - 16
+     - **Unit 7d accepted by tier 2 (round 4).** The two flaky workflow
+       tests had one cause in a test fixture: a launch read before it was
+       recorded, and a run never cancelled, whose threads a later test
+       found. Fixed; 23 reds in 100 loaded runs before, 0 after. Maven
+       Central's 429 is met by a download retry on 429 and 503 only, at
+       most 180 s per download, held by ``check-workflows.py`` (floor 45).
+       Run 46590636892: all ten jobs green, gate job 44 min 21 s against
+       90, 10,590 tests, the slowest PIT piece 1 h 39 min. Tier 1 re-read
+       the run from GitHub and pushed ``main`` at ``8055d3e``.
+
+       **Unit 9 paused after release run 1** (run 46637435093): macOS stops
+       at the package step as designed, Linux's smoke test is red (a
+       system java on PATH; no GLX), Windows is red at the venv step.
+
+       **The owner's answer: the first release is 1.0.0 on every
+       platform**, because macOS's ``jpackage`` refuses a version starting
+       with 0. Tier 1 ruled on Linux release qualification (find each red
+       check's cause first; a system java on PATH is a real user's machine;
+       the pinned Debian 12 container is allowed for the display). See
+       :ref:`p16b-owner-1201`. A fourteenth orchestrator dispatched.
+
+       **For the owner, when convenient:** mark the ten checks required on
+       ``main``, as ``docs/developer/testing.rst``, *Making the mutation
+       gate required*, describes.
    * - 2026-12-01
      - 16
      - **Unit 8 accepted by tier 2.** The Linux launcher starts the JVM in a
