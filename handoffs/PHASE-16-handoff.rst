@@ -24,7 +24,20 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-01 08:45, the thirteenth orchestrator: unit 7d
+   **True now -- 2026-12-01 11:45, the thirteenth orchestrator, STOPPED at
+   a clean point** (my context). **Unit 7d accepted** (round 4:
+   ``65ece3f``, ``43e6ecc``, ``5bf72ea``, ``81a2a48``; my repair
+   ``3378f85``; run 46590636892 all ten jobs green at the final
+   timeouts). **Unit 9 IN PROGRESS, paused** after release run 1
+   (``98c434e``, ``92e6e12``; run 46637435093: macOS exit 70 as designed
+   on jpackage's refusal of version 0.1.0, Linux's smoke and Windows' venv
+   red). Nothing running, nothing uncommitted, no injection in place.
+   **Escalated for tier 1:** macOS cannot be packaged at 0.1.0 (work log,
+   *Blockers escalated*, the thirteenth orchestrator). **Next:** unit 9's
+   next round with one fresh agent (work log, *Current state*, the
+   thirteenth orchestrator), then ``phase16/release-2``.
+
+   **Earlier -- 2026-12-01 08:45, the thirteenth orchestrator: unit 7d
    ACCEPTED** (round 4: ``65ece3f``, ``43e6ecc``, ``5bf72ea``,
    ``81a2a48``; my repair ``3378f85``; run 46590636892 all ten jobs green
    at the final timeouts). Units 1 to 8 accepted, 7d included. Nothing

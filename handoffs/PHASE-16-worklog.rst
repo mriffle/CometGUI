@@ -426,6 +426,38 @@ packaging (macOS: the refusal, exit 70), checksums, the smoke through
 the installed package, and P16-5's refusals. The unit agent's context
 is above 400k tokens: the next round goes to a fresh agent.
 
+**Release run 1 read** (run 46637435093, logs ``_build/p16-orch/rel1/``,
+read by me from the three jobs' own logs): all three jobs red, each at a
+different step. **macOS** (``142607534362``) red **as designed**: steps 3
+to 8 success (toolchain, venv, the platform checks, manifest, docs,
+SBOM), then the package step ran jpackage, saw it refuse 0.1.0 and exited
+**70** naming the escalated version decision. **Linux**
+(``142607533640``): toolchain, platform checks, package and checksums
+success; **the smoke red**, 5 checks -- S1 (``PATH=/usr/bin:/bin`` finds
+the runner's ``/usr/bin/java``), S9 and S12-S14 (the launcher printed
+"Error in glXCreateNewContext, remote GLX is likely disabled" on the bare
+``ubuntu-latest`` runner). **Windows** (``142607534122``): red at the venv
+step, "FATAL: could not make the junction .venv\bin -> .venv\Scripts"
+(``Parameter format not correct``); nothing after it ran. For the next
+round of unit 9, a fresh agent: the Windows junction, and whether the
+Linux smoke's two findings are the runner's (a system java on PATH, no
+GLX) or the smoke's assumptions -- and whether Linux release
+qualification should then run in the pinned Debian 12 container after
+all (my approval of the bare runner was conditional on the runner
+showing it).
+
+**STOPPED at a clean point** (2026-12-01 11:45), on my own context (well
+past 250k tokens): unit 9 is **IN PROGRESS, paused** after release run 1;
+nothing running, nothing uncommitted, no injection in place,
+``/tmp/cometgui-*-probe-*`` 0. The unit 9 agent is idle and holds
+nothing in the tree (its context is spent; do not resume it). **A
+successor's first job:** unit 9's next round with one fresh agent, from
+``scratch/p16/orch/briefs/u9.txt`` plus ``_build/p16u9/REPORT.txt`` (the
+agent's own record of run 1's design and checks), the answers above
+(macOS option C, the confirmed order, the three accepted decisions) and
+run 1's logs in ``_build/p16-orch/rel1/``; then ``phase16/release-2``.
+Pushed by me: ``phase16/pr-pipeline-9``, ``phase16/release-1``.
+
 
 **The twelfth orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``a3150b9`` (the brief, *The owner's answer -- 2026-11-30, for the twelfth
@@ -4939,6 +4971,19 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        provenance 8:42, params-comet 14:21, install 15:21, process 17:30,
        results 43:07, workflow 1:27:50, tools 1:39:00, each within its
        timeout; 47 packages PASS, 0 ``BELOW``. Logs ``_build/p16-orch/prp9/``
+   * - ``phase16/release-1``
+     - ``92e6e12`` (unit 9: the release workflow on three runners) plus
+       trigger commit ``7a9a5fe`` (a push trigger naming this branch in
+       ``release.yml``, nothing else), pushed by the thirteenth
+       orchestrator 2026-12-01 11:32 UTC. Purpose: the first release run
+       on Linux, Windows and macOS
+     - https://github.com/mriffle/CometGUI/actions/runs/46637435093 --
+       **three jobs red**: macOS ``142607534362`` exit 70 at the package
+       step as designed (jpackage refuses 0.1.0; steps 3-8 success);
+       Linux ``142607533640`` the smoke red (S1 a system java on PATH;
+       S9, S12-S14 "Error in glXCreateNewContext"); Windows
+       ``142607534122`` red at the venv step (the ``.venv\bin``
+       junction). Logs ``_build/p16-orch/rel1/``
 
 Rejections and rework
 =====================
