@@ -28,8 +28,9 @@ THE CHECKS (each prints [PASS] or [FAIL] with its id; exit 1 if any failed):
       and no sun.jnu.encoding
   M1  the launch environment: a decoy JDK first on PATH and named by
       JAVA_HOME (its bin/java records that it ran and fails; its libjvm.dylib
-      is not a library), HOME under <work>/protéomique łódź/, no LANG and no
-      LC_* variable
+      is not a library), HOME and CFFIXED_USER_HOME under
+      <work>/protéomique łódź/ (WHERE macOS's JDK TAKES user.home, below), no
+      LANG and no LC_* variable
   M2  the installed runtime's java runs; its java.home is the installed
       runtime; sun.jnu.encoding and native.encoding are printed
   M3  its --list-modules shows javafx.base, javafx.graphics, javafx.controls
@@ -42,9 +43,11 @@ THE CHECKS (each prints [PASS] or [FAIL] with its id; exit 1 if any failed):
   M6  that process's executable is the installed launcher (proc_pidpath), and
       the only libjvm.dylib it has mapped is the installed runtime's (lsof)
   M7  THE LAUNCHER'S LOCALE, through the packaged launcher: the JVM it
-      started reports, by jcmd VM.system_properties, sun.jnu.encoding UTF-8,
-      user.dir the accented launch directory and user.home the accented home,
-      character for character
+      started reports, by jcmd VM.system_properties, sun.jnu.encoding UTF-8
+      and user.dir the accented launch directory, character for character
+  M7a the same JVM's user.home is the accented home, character for character
+      -- the directory the product's data directory is made under on macOS
+      (user.home/Library/Application Support/CometGUI)
   M8  it stops cleanly: asked to quit as the Dock asks an application
       (NSRunningApplication terminate), it exits with status 0 within 60 s
   M9  it printed no exception and no restricted-method or native-access
@@ -56,8 +59,26 @@ THE CHECKS (each prints [PASS] or [FAIL] with its id; exit 1 if any failed):
       listed
   M12 the installation is removed (a .dmg application has no uninstaller:
       the copied bundle is deleted) and is gone
-Then M5-M9 and M11 again (as L5-L9, L11) for one more launch with
+Then M5-M9, M7a and M11 again (as L5-L9, L7a, L11) for one more launch with
 LC_ALL=POSIX, the locale a POSIX shell gives when it names none.
+
+WHERE macOS's JDK TAKES user.home (PHASE-16 unit 9 round 3).  Not from
+$HOME.  Release run 2 (2026-12-01) set HOME to the accented home and the JVM
+reported user.home='/Users/runner' (its M7 and L7 were red for that alone:
+sun.jnu.encoding UTF-8 and the accented user.dir both FORMED).  OpenJDK's
+java_props_md.c sets user.home on macOS by setUserHome
+(java_props_macosx.c), which is NSHomeDirectory(); $HOME is read only when
+that gives nothing or one character.  NSHomeDirectory is CoreFoundation's
+home lookup, which (CFPlatform.c, _CFCopyHomeDirURLForUser) takes
+CFFIXED_USER_HOME first, when the process is not set-uid, then the password
+database's home -- the account's.  A user whose account home has such a name
+gets it from the password database; the runner's account cannot be renamed,
+so the launch environment names the accented home in CFFIXED_USER_HOME, the
+variable macOS's own lookup honours, and in HOME, for anything that reads
+HOME.  M7a then requires user.home to be that home exactly; its detail prints
+the password database's home and HOME beside it, so a red M7a says which
+source the JVM used.  The product reads no HOME on macOS: its data directory
+is user.home's (cometgui-app PlatformFileSystemAccess).
 """
 
 import argparse
@@ -65,6 +86,7 @@ import ctypes
 import ctypes.util
 import hashlib
 import os
+import pwd
 import shutil
 import subprocess
 import sys
@@ -257,6 +279,7 @@ def launch(label, prefix, app, runtime, exe, base, decoy, extra_env, args, real_
     os.makedirs(cwd)
     ran = os.path.join(decoy, "ran")
     env = {"PATH": f"{decoy}/bin:/usr/bin:/bin:/usr/sbin:/sbin", "JAVA_HOME": decoy, "HOME": home,
+           "CFFIXED_USER_HOME": home,
            "USER": os.environ.get("USER", ""), "LOGNAME": os.environ.get("LOGNAME", ""),
            "TMPDIR": os.environ.get("TMPDIR", "/tmp")}
     env.update(extra_env)
@@ -286,11 +309,14 @@ def launch(label, prefix, app, runtime, exe, base, decoy, extra_env, args, real_
                   f"expected {want_jvm}")
             code, props, head = jvm_properties(args.jcmd, pid)
             jnu, udir, uhome = props.get("sun.jnu.encoding"), props.get("user.dir"), props.get("user.home")
-            check(f"{prefix}7", code == 0 and jnu == "UTF-8" and udir == cwd and uhome == home,
+            check(f"{prefix}7", code == 0 and jnu == "UTF-8" and udir == cwd,
                   f"{label}: jcmd VM.system_properties exit {code}: sun.jnu.encoding={jnu} "
                   f"native.encoding={props.get('native.encoding')} file.encoding={props.get('file.encoding')} "
-                  f"user.dir={udir!r} user.home={uhome!r}"
+                  f"user.dir={udir!r} (launched from {cwd!r})"
                   + ("" if code == 0 else f" ({head})"))
+            check(f"{prefix}7a", code == 0 and uhome == home,
+                  f"{label}: user.home={uhome!r}; the accented home {home!r} (CFFIXED_USER_HOME and HOME); "
+                  f"the password database's home {pwd.getpwuid(os.getuid()).pw_dir!r}")
             asked = terminate(pid)
             try:
                 status = process.wait(timeout=60)
@@ -301,6 +327,7 @@ def launch(label, prefix, app, runtime, exe, base, decoy, extra_env, args, real_
         else:
             check(f"{prefix}6", False, f"{label}: the process had already exited ({process.returncode})")
             check(f"{prefix}7", False, f"{label}: no process to read the properties of")
+            check(f"{prefix}7a", False, f"{label}: no process to read the properties of")
             check(f"{prefix}8", False, f"{label}: it exited by itself with status {process.returncode}")
     with open(out_path, encoding="utf-8", errors="replace") as handle:
         output = handle.read()
@@ -430,7 +457,7 @@ def finish(app):
     if FAILED:
         say(f"smoke-installed-macos.py: FAILED -- {', '.join(FAILED)}")
         return 1
-    say("smoke-installed-macos.py: PASSED -- M0-M12 and L5-L11 on the release .dmg")
+    say("smoke-installed-macos.py: PASSED -- M0-M12 (M0a, M7a) and L5-L11 (L7a) on the release .dmg")
     return 0
 
 
