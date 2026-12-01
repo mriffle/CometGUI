@@ -335,7 +335,7 @@ case "${1:-}" in
                 rm -rf -- "${unpacked}"
                 mkdir -p -- "${unpacked}"
                 echo "msiexec /a $(basename -- "${installers[0]}") TARGETDIR=${unpacked}"
-                MSYS_NO_PATHCONV=1 msiexec /a "$(cygpath -w -- "${installers[0]}")" /qn TARGETDIR="$(cygpath -w -- "${unpacked}")" \
+                MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' msiexec /a "$(cygpath -w -- "${installers[0]}")" /qn TARGETDIR="$(cygpath -w -- "${unpacked}")" \
                     || die "msiexec /a could not unpack ${installers[0]}" 1
                 launchers="$(find "${unpacked}" -name CometGUI.exe -type f)"
                 [ "$(printf '%s\n' "${launchers}" | grep -c .)" -eq 1 ] \

@@ -10,6 +10,7 @@
 # PHASE-14 unit 9, until then).
 #
 #   bash scripts/ci/release-smoke.sh
+#   bash scripts/ci/release-smoke.sh --self-test
 #   bash scripts/ci/release-smoke.sh --help
 #
 # On Linux:
@@ -79,6 +80,24 @@
 # Both read the packaged launcher's JVM's properties with jcmd, the JDK's
 # diagnostic command tool, from the project-local JDK (tools/env.sh).
 #
+# GIT BASH'S ARGUMENT CONVERSION (PHASE-16 unit 9 round 3).  On Windows this
+# script runs in Git Bash, which rewrites any argument that looks like a POSIX
+# path when it hands it to a native Windows program: under a mount it becomes
+# the Windows path ("/d/a/x" -> "D:/a/x"), and anywhere else it is put under
+# Git's own directory.  Release run 2 (2026-12-01) stopped at step 3 for it:
+# the URL suffix "/v2.8.1/cometPercolator2LimelightXML.jar" reached Python as
+# "C:/Program Files/Git/v2.8.1/cometPercolator2LimelightXML.jar" and matched
+# no pin.  So every native program this script starts with an argument is
+# started by native(): conversion off (MSYS_NO_PATHCONV=1 for Git for
+# Windows, MSYS2_ARG_CONV_EXCL='*' for MSYS2), and each path converted on
+# purpose by native_path (cygpath -w on Windows, unchanged elsewhere).  What
+# a native program prints back as a path is turned into this shell's form by
+# shell_path.  --self-test runs step 3 as Windows does on this host, with
+# stand-ins for uname and cygpath and a Python that applies Git Bash's
+# conversion unless it is turned off, and requires: the pin found with
+# conversion off; release run 2's form of the command (conversion on)
+# refused with release run 2's own message, word for word.
+#
 # Exit status: 0 every check passed on the release artefact; 1 a check
 # failed (named); 2 misuse or a broken environment.
 
@@ -91,15 +110,19 @@ LOCAL_CONVERTER="${ROOT}/scratch/phase05/artefacts/v2.8.1__cometPercolator2Limel
 X11_DIR="${ROOT}/tools/x11-bookworm-20260829"
 FONT_DIR="${ROOT}/tools/fontstack-bookworm-20260829"
 
-usage() { sed -n '7,45p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,102p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-smoke.sh: FAILED: %s\n' "$*" >&2; exit 1; }
 STAGE=host
 case "${1:-}" in
     "") ;;
     --help|-h) usage; exit 0 ;;
+    --self-test) [ "$#" -eq 1 ] || { usage >&2; exit 2; }; STAGE=self-test ;;
     # Internal: the two stages inside the Debian 12 container (see above).
     --container-root) STAGE=container-root ;;
     --container-user) STAGE=container-user ;;
+    # Internal: step 3 alone, printing the converter's path (--self-test runs
+    # it in a copy of this script).
+    --converter-only) STAGE=converter-only ;;
     *) printf 'release-smoke.sh: unknown argument %s\n' "$1" >&2; usage >&2; exit 2 ;;
 esac
 
@@ -109,6 +132,150 @@ case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) PLATFORM=windows ;;
     *) printf 'release-smoke.sh: unrecognised host %s\n' "$(uname -s)" >&2; exit 2 ;;
 esac
+
+# native PROGRAM ARGS... -- start a native program with Git Bash's argument
+# conversion off (GIT BASH'S ARGUMENT CONVERSION, above); every path among
+# ARGS is given as native_path made it.  Off Windows the two variables mean
+# nothing to anyone.
+native() { MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$@"; }
+# native_path PATH -- PATH as a native program reads it.
+native_path() { if [ "${PLATFORM}" = windows ]; then cygpath -w -- "$1"; else printf '%s\n' "$1"; fi; }
+# shell_path TEXT -- a path a native program printed, as this shell names it
+# (a Windows Python ends its line with a carriage return; it is dropped).
+shell_path() {
+    local printed="${1%$'\r'}"
+    if [ "${PLATFORM}" = windows ]; then cygpath -u -- "${printed}"; else printf '%s\n' "${printed}"; fi
+}
+
+# pinned_converter -- step 3: print the path of the pinned Limelight
+# converter JAR, taken from LOCAL_CONVERTER when it has the pinned SHA-256,
+# else downloaded into WORK and refused unless it has it.
+pinned_converter() {
+    local printed
+    printed="$(native "${PY}" - "$(native_path "${ROOT}/manifests/tools.json")" "${CONVERTER_URL_SUFFIX}" \
+        "$(native_path "${LOCAL_CONVERTER}")" "$(native_path "${WORK}/cometPercolator2LimelightXML.jar")" <<'PY'
+import hashlib, json, os, sys, urllib.request
+manifest, suffix, local, target = sys.argv[1:5]
+found = set()
+def walk(node):
+    if isinstance(node, dict):
+        if str(node.get("url", "")).endswith(suffix) and "sha256" in node:
+            found.add((node["url"], node["sha256"]))
+        for value in node.values():
+            walk(value)
+    elif isinstance(node, list):
+        for value in node:
+            walk(value)
+walk(json.load(open(manifest, encoding="utf-8")))
+if len(found) != 1:
+    sys.exit(f"manifests/tools.json names {len(found)} pins for a URL ending {suffix}; expected one")
+url, pinned = found.pop()
+def sha(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+if os.path.isfile(local) and sha(local) == pinned:
+    print(f"using {local} (SHA-256 {pinned}, the pin)", file=sys.stderr)
+    print(local)
+    sys.exit(0)
+print(f"downloading {url}", file=sys.stderr)
+with urllib.request.urlopen(url, timeout=300) as response, open(target, "wb") as out:
+    while True:
+        block = response.read(1 << 20)
+        if not block:
+            break
+        out.write(block)
+got = sha(target)
+if got != pinned:
+    os.remove(target)
+    sys.exit(f"{url} has SHA-256 {got}; manifests/tools.json pins {pinned}")
+print(f"downloaded {url} (SHA-256 {got}, the pin)", file=sys.stderr)
+print(target)
+PY
+)" || return 1
+    shell_path "${printed}"
+}
+
+# self_test -- step 3 as Windows runs it, on this host (see GIT BASH'S
+# ARGUMENT CONVERSION, above).
+self_test() {
+    local st real_python="" candidate
+    for candidate in "${ROOT}/.venv/bin/python" "$(command -v python3 || :)"; do
+        if [ -n "${candidate}" ] && "${candidate}" -c 'import sys' > /dev/null 2>&1; then real_python="${candidate}"; break; fi
+    done
+    [ -n "${real_python}" ] || { printf 'release-smoke.sh: no Python 3 that runs\n' >&2; exit 2; }
+    st="$(mktemp -d "${TMPDIR:-/tmp}/release-smoke-selftest.XXXXXX")"
+    # shellcheck disable=SC2064
+    trap "rm -rf -- '${st}'" RETURN
+    mkdir -p -- "${st}/fake" "${st}/root/scripts/ci" "${st}/root/manifests" "${st}/root/scratch/phase05/artefacts" "${st}/root/.venv/bin"
+    cp -- "${BASH_SOURCE[0]}" "${st}/root/scripts/ci/release-smoke.sh"
+    printf 'a stand-in for the converter JAR\n' > "${st}/root/scratch/phase05/artefacts/v2.8.1__cometPercolator2LimelightXML.jar"
+    local pin
+    pin="$("${real_python}" -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' \
+        "${st}/root/scratch/phase05/artefacts/v2.8.1__cometPercolator2LimelightXML.jar")"
+    printf '{"tools": [{"url": "https://github.invalid/releases/download/v2.8.1/cometPercolator2LimelightXML.jar", "sha256": "%s"}]}\n' \
+        "${pin}" > "${st}/root/manifests/tools.json"
+    printf '#!/usr/bin/env bash\necho MINGW64_NT-10.0-20348\n' > "${st}/fake/uname"
+    # cygpath -w|-u [--] PATH: the path unchanged -- on this host the native
+    # form of a path IS its POSIX form, as "D:\a\x" is of "/d/a/x" there.
+    printf '#!/usr/bin/env bash\ncase "$1" in -w|-u) shift ;; *) exit 2 ;; esac\n[ "$1" = -- ] && shift\nprintf "%%s\\n" "$1"\n' > "${st}/fake/cygpath"
+    # The project virtualenv's python, as Git Bash hands arguments to it: unless
+    # conversion is off, an argument beginning with one "/" is a POSIX path --
+    # under a mount (a first component that exists here, as /c and /d exist
+    # there) the same file; anywhere else under Git's own directory.  Then the
+    # real Python, whose text output a Windows Python ends with CR LF.
+    cat > "${st}/root/.venv/bin/python" <<'STANDIN'
+#!/usr/bin/env bash
+args=()
+for a in "$@"; do
+    if [ "${MSYS_NO_PATHCONV:-}" != 1 ] && [ "${MSYS2_ARG_CONV_EXCL:-}" != '*' ]; then
+        case "${a}" in
+            //*) a="${a#/}" ;;
+            /*) first="${a#/}"; first="/${first%%/*}"; [ -d "${first}" ] || a="C:/Program Files/Git${a}" ;;
+        esac
+    fi
+    args+=("${a}")
+done
+"${REAL_PYTHON}" "${args[@]}" | sed 's/$/\r/'
+exit "${PIPESTATUS[0]}"
+STANDIN
+    chmod +x "${st}/fake/"* "${st}/root/.venv/bin/python"
+    # Release run 2's form of step 3: the same command without native().
+    sed 's|printed="$(native "${PY}" - |printed="$("${PY}" - |' "${st}/root/scripts/ci/release-smoke.sh" > "${st}/run2.sh"
+    grep -q 'printed="$("${PY}" - ' "${st}/run2.sh" || { printf 'release-smoke.sh --self-test: could not make release run 2'"'"'s form\n' >&2; exit 2; }
+    cp -- "${st}/run2.sh" "${st}/root/scripts/ci/release-smoke-run2.sh"
+    local verdicts=() missed=0 rc out want_out="${st}/root/scratch/phase05/artefacts/v2.8.1__cometPercolator2LimelightXML.jar"
+    local want_err="manifests/tools.json names 0 pins for a URL ending C:/Program Files/Git/v2.8.1/cometPercolator2LimelightXML.jar; expected one"
+    rc=0
+    out="$(PATH="${st}/fake:${PATH}" REAL_PYTHON="${real_python}" bash "${st}/root/scripts/ci/release-smoke.sh" --converter-only 2> "${st}/now.err")" || rc=$?
+    if [ "${rc}" -eq 0 ] && [ "${out}" = "${want_out}" ]; then
+        verdicts+=("OK      conversion off: the pin found; the path printed exactly (carriage return dropped)")
+    else
+        verdicts+=("MISSED  conversion off: exit ${rc}, printed $(printf '%q' "${out}"); $(tr '\n' '|' < "${st}/now.err")")
+        missed=$((missed + 1))
+    fi
+    rc=0
+    out="$(PATH="${st}/fake:${PATH}" REAL_PYTHON="${real_python}" bash "${st}/root/scripts/ci/release-smoke-run2.sh" --converter-only 2> "${st}/run2.err")" || rc=$?
+    if [ "${rc}" -ne 0 ] && grep -qxF "${want_err}" "${st}/run2.err"; then
+        verdicts+=("OK      release run 2's form: refused as on the runner: ${want_err}")
+    else
+        verdicts+=("MISSED  release run 2's form: exit ${rc}; the stand-in did not reproduce the runner's message: $(tr '\n' '|' < "${st}/run2.err")")
+        missed=$((missed + 1))
+    fi
+    printf '  %s\n' "${verdicts[@]}"
+    if [ "${missed}" -ne 0 ]; then
+        echo "release-smoke.sh --self-test: FAILED -- ${missed} case(s) not graded as expected"
+        return 1
+    fi
+    echo "release-smoke.sh --self-test: PASSED -- ${#verdicts[@]} cases (step 3 with conversion off finds the pin; release run 2's form refused with its own message)"
+}
+
+if [ "${STAGE}" = self-test ]; then
+    self_test
+    exit $?
+fi
 
 # The pull-request job's Debian 12 image, by digest, read from the one place
 # it is written.
@@ -166,6 +333,14 @@ for candidate in "${ROOT}/.venv/bin/python" "$(command -v python3 || :)"; do
 done
 [ -n "${PY}" ] || { printf 'release-smoke.sh: no Python 3 that runs (.venv/bin/python or python3)\n' >&2; exit 2; }
 
+if [ "${STAGE}" = converter-only ]; then
+    WORK="${ROOT}/_build/release-smoke"
+    rm -rf -- "${WORK}"
+    mkdir -p -- "${WORK}"
+    pinned_converter
+    exit $?
+fi
+
 if [ "${PLATFORM}" = windows ]; then
     OUT="${ROOT}/_build/release/windows"
     WORK="${ROOT}/_build/release-smoke"
@@ -212,48 +387,7 @@ fi
 printf '\n== 3. the pinned Limelight converter\n'
 rm -rf -- "${WORK}"
 mkdir -p -- "${WORK}"
-CONVERTER="$("${PY}" - "${ROOT}/manifests/tools.json" "${CONVERTER_URL_SUFFIX}" "${LOCAL_CONVERTER}" "${WORK}/cometPercolator2LimelightXML.jar" <<'PY'
-import hashlib, json, os, sys, urllib.request
-manifest, suffix, local, target = sys.argv[1:5]
-found = set()
-def walk(node):
-    if isinstance(node, dict):
-        if str(node.get("url", "")).endswith(suffix) and "sha256" in node:
-            found.add((node["url"], node["sha256"]))
-        for value in node.values():
-            walk(value)
-    elif isinstance(node, list):
-        for value in node:
-            walk(value)
-walk(json.load(open(manifest, encoding="utf-8")))
-if len(found) != 1:
-    sys.exit(f"manifests/tools.json names {len(found)} pins for a URL ending {suffix}; expected one")
-url, pinned = found.pop()
-def sha(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
-if os.path.isfile(local) and sha(local) == pinned:
-    print(f"using {local} (SHA-256 {pinned}, the pin)", file=sys.stderr)
-    print(local)
-    sys.exit(0)
-print(f"downloading {url}", file=sys.stderr)
-with urllib.request.urlopen(url, timeout=300) as response, open(target, "wb") as out:
-    while True:
-        block = response.read(1 << 20)
-        if not block:
-            break
-        out.write(block)
-got = sha(target)
-if got != pinned:
-    os.remove(target)
-    sys.exit(f"{url} has SHA-256 {got}; manifests/tools.json pins {pinned}")
-print(f"downloaded {url} (SHA-256 {got}, the pin)", file=sys.stderr)
-print(target)
-PY
-)" || die "the converter JAR could not be had at its pinned SHA-256 (above)"
+CONVERTER="$(pinned_converter)" || die "the converter JAR could not be had at its pinned SHA-256 (above)"
 
 if [ "${PLATFORM}" != linux ]; then
     # jcmd from the project-local JDK (the release job's first step put it in
@@ -282,11 +416,11 @@ fi
 if [ "${PLATFORM}" = windows ]; then
     printf '\n== 4. scripts/package/smoke-installed-windows.py on %s\n' "$(basename -- "${MSI}")"
     # Outside the checkout, on the runner's own temporary drive.
-    SMOKE_WORK="$(cygpath -u -- "${RUNNER_TEMP:-${TMPDIR:-/tmp}}")/cometgui-release-smoke-$$"
+    SMOKE_WORK="$(shell_path "${RUNNER_TEMP:-${TMPDIR:-/tmp}}")/cometgui-release-smoke-$$"
     status=0
-    "${PY}" "${ROOT}/scripts/package/smoke-installed-windows.py" --msi "$(cygpath -w -- "${MSI}")" \
-        --converter-jar "$(cygpath -w -- "${CONVERTER}")" --jcmd "$(cygpath -w -- "${JCMD}")" \
-        --work "$(cygpath -w -- "${SMOKE_WORK}")" || status=$?
+    native "${PY}" "$(native_path "${ROOT}/scripts/package/smoke-installed-windows.py")" --msi "$(native_path "${MSI}")" \
+        --converter-jar "$(native_path "${CONVERTER}")" --jcmd "$(native_path "${JCMD}")" \
+        --work "$(native_path "${SMOKE_WORK}")" || status=$?
     rm -rf -- "${SMOKE_WORK}" "${WORK}"
     [ "${status}" -eq 0 ] || die "the Windows smoke test failed on $(basename -- "${MSI}") (exit ${status}; above)"
     printf 'release-smoke.sh: PASSED -- the clean-home smoke test (W0-W11, W6a) on %s, the release artefact, in %s s\n' \
