@@ -24,7 +24,17 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-01 11:45, the thirteenth orchestrator, STOPPED at
+   **True now -- 2026-12-01 17:40, the fourteenth orchestrator: unit 9
+   round 2 IN PROGRESS** (P16-21), one fresh agent from
+   ``scratch/p16/orch/briefs/u9-2.txt`` under the owner's answer (version
+   1.0.0) and tier 1's rulings of 2026-12-01 (``p16b-owner-1201``). Units
+   1 to 8 accepted, 7d included. If this session ends: read the work log's
+   *Current state* (the fourteenth orchestrator's block),
+   ``_build/p16u9/r2/REPORT.txt`` and ``report-draft.txt``, check every
+   ``INJECTION-IN-PROGRESS.txt`` under ``_build/``, and finish unit 9 with
+   one fresh agent; then ``phase16/release-2``.
+
+   **Earlier -- 2026-12-01 11:45, the thirteenth orchestrator, STOPPED at
    a clean point** (my context). **Unit 7d accepted** (round 4:
    ``65ece3f``, ``43e6ecc``, ``5bf72ea``, ``81a2a48``; my repair
    ``3378f85``; run 46590636892 all ten jobs green at the final

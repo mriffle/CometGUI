@@ -289,8 +289,55 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-01, thirteenth orchestrator)
+Current state -- a checkpoint kept true (last written 2026-12-01, fourteenth orchestrator)
 ==========================================================================================
+
+**The fourteenth orchestrator** was dispatched by tier 1 on 2026-12-01 at
+``b6cc1fb`` (the brief, *Tier 1's rulings and the owner's answer --
+2026-12-01, for the fourteenth orchestrator: 7d accepted; unit 9 round 2*,
+label ``p16b-owner-1201``). What I found, checked myself: ``git status``
+clean on ``main`` at ``b6cc1fb``, equal to ``origin/main``; no Maven,
+Java, ``build.sh`` or verify process; no ``INJECTION-IN-PROGRESS.txt``
+under ``_build/``; ``/tmp/cometgui-*-probe-*`` 0; load average 0.5 on 64
+cores; on ``origin`` the branches ``phase16/raw-trial-1``,
+``phase16/fixture-ci-1``, ``phase16/pr-pipeline-1`` to ``-9``,
+``phase16/pr-pipeline-red-1`` and ``-2``, ``phase16/release-1``.
+
+**The owner's answer and tier 1's rulings for me** (``p16b-owner-1201``):
+the first release is **1.0.0** on every platform, set once where the
+version is defined, no literal in code, every artefact, checksum, SBOM,
+manifest and page carrying the same number, the macOS refusal met and
+not removed (kept as a check red on ``0.x`` with a self-test if worth
+keeping), recorded in ``STATUS.rst``'s change log (tier 1's) and here;
+the Maven retry's bound read per download accepted (``3378f85``); the
+Linux smoke's five red checks understood first -- a system java on PATH
+is a real user's machine, so the product picking it up is a defect, and
+no GLX is the environment, so the smoke may run in the pinned Debian 12
+container with an X server and Mesa from ``snapshot.debian.org`` by pin;
+the Windows ``.venv\bin`` junction fixed at its cause, the venv step
+never skipped; unit 14 checks whether the MSI carries an MS-RL WiX DLL;
+unit 16 takes two more tightenings (``check-workflows.py``'s self-test
+grading each case on its exit code alone; ``NoFixedSleepInStepsTest``
+reading the live source tree).
+
+**P16-21 -- unit 9 round 2** (recorded before dispatch). One fresh agent
+(round 1's context is spent; it is not resumed) from
+``scratch/p16/orch/briefs/u9-2.txt`` (copy in ``_build/p16-orch/briefs/``):
+the round-2 part (A, version 1.0.0; B, the Linux smoke's five checks
+understood, then the container; C, the Windows junction at its cause; D,
+round 1's open items after run 2), with tier 1's section
+``p16b-owner-1201`` and round 1's whole brief (which carries obligations
+5 to 7 and the build-economy section) copied in verbatim, all three
+checked by program. Report ``_build/p16u9/r2/REPORT.txt``; round 1's
+``_build/p16u9/REPORT.txt`` kept. Two instructions of mine for tier 1 to
+read: the POM version becomes ``1.0.0`` as condition 1 says, and if
+anything in the tree needs a ``-SNAPSHOT`` form the agent stops and asks
+me rather than choosing; ``manifests/tools.json``'s
+``minimumCometGuiVersion`` (``0.1.0`` in seven rows) is brought to the
+same number under condition 2 unless the agent finds a reason, which
+comes to me. Runner runs: the agent pauses; I push ``phase16/release-2``
+with its purpose stated; at most two more release runs in this unit.
+
 
 **The thirteenth orchestrator** was dispatched by tier 1 on 2026-12-01 at
 ``0b009a4`` (the brief, *Tier 1's rulings -- 2026-12-01, for the
