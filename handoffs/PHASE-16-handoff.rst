@@ -24,7 +24,20 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-11-30 18:05, the twelfth orchestrator: unit 7d round
+   **True now -- 2026-12-01 03:45, the twelfth orchestrator, STOPPED at a
+   unit boundary** (tier 1's instruction: context). **Unit 8 accepted**
+   (``55e7458``, ``1af4e22``, ``fffeed4``). **Unit 7d not accepted**:
+   round 3 (``bd13a85``, ``eacb761``, ``2f39d4b``, ``3d7d7a7``) put PIT in
+   nine parallel pieces; on the runner the gate job is green in 49-55 min
+   against 90, all nine pieces green, the planted red seen; but the last
+   run showed two cometgui-workflow tests flaky on 4 cores and Maven
+   Central's 429. Nothing running, nothing uncommitted, no injection in
+   place. **Next:** tier 1's ruling on the 429 (work log, *Blockers
+   escalated*, the twelfth orchestrator); then 7d round 4 from
+   ``scratch/p16/orch/briefs/u7d-4.txt``; then ``phase16/pr-pipeline-9``
+   and 7d's acceptance; unit 9 may run meanwhile.
+
+   **Earlier -- 2026-11-30 18:05, the twelfth orchestrator: unit 7d round
    3 IN PROGRESS** (the owner's answer of 2026-11-30: PIT as its own
    required merge-gate check, split into parallel pieces; the gate job
    keeps the rest within 90 minutes; the font stack from

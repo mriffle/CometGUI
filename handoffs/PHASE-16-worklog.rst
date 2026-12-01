@@ -289,7 +289,7 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-11-30, twelfth orchestrator)
+Current state -- a checkpoint kept true (last written 2026-12-01, twelfth orchestrator)
 =======================================================================================
 
 **The twelfth orchestrator** was dispatched by tier 1 on 2026-11-30 at
@@ -356,6 +356,29 @@ unseen because no ``--only tests`` ran after it. Checked by me against
 the code. **Placed in 7d round 3 as item R3-T** (fix at its cause, test
 code only, red on the old test in a linked sandbox, then ``--only tests``
 again), because 7d needs that control green.
+
+**Accepted by me: unit 8** (``55e7458``, ``1af4e22``, ``fffeed4``;
+*Unit 8*). **7d round 3 not accepted** (``bd13a85``, ``eacb761``,
+``2f39d4b``, ``3d7d7a7``; *Unit 7d, round 3*): on the runner the gate job
+is green in 49-55 minutes against 90, all nine PIT pieces green (run
+46494894019), the planted surviving-mutant red seen (run 46518515613);
+but run 46536764436 showed two cometgui-workflow tests flaky on 4 cores
+and Maven Central's 429 for the third time. My own ``--only`` runs at
+``fffeed4`` are done and green (``tests`` 87, ``e2e`` 50, ``pipeline``
+on its rerun, ``hardening``, and the seven small gates).
+
+**STOPPED at a unit boundary** (2026-12-01 03:45), on tier 1's
+instruction (my context above every predecessor's stopping point):
+nothing running, nothing uncommitted, no injection in place,
+``/tmp/cometgui-*-probe-*`` 0. The 7d round-3 agent is idle and holds
+nothing in the tree. **A successor's first job:** tier 1's ruling on the
+429 (*Blockers escalated*, the twelfth orchestrator); then **7d round 4**
+from ``scratch/p16/orch/briefs/u7d-4.txt`` (written, both verbatim
+sections checked by program; amend it by tier 1's ruling on the 429),
+then one runner run (``phase16/pr-pipeline-9``) with the gate job and all
+nine pieces green at the final timeouts, then 7d's acceptance; unit 9
+may run while 7d waits on a runner. Pushed by me:
+``phase16/pr-pipeline-6``, ``-7``, ``-8`` and ``phase16/pr-pipeline-red-2``.
 
 **The eleventh orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``39bea51`` (the brief, *Tier 1's rulings -- 2026-11-30, for the eleventh
@@ -1508,6 +1531,12 @@ Work units
        and the one-byte red seen; **stopped 2026-11-30 on condition 5**:
        the job does not fit in 90 minutes, PIT alone does not (*Unit 7d,
        round 2* below; *Blockers escalated*, the eleventh orchestrator).
+       **Round 3** (the owner's answer of 2026-11-30, P16-18): ``bd13a85``,
+       ``eacb761``, ``2f39d4b`` (R3-T), ``3d7d7a7``; the gate job green on
+       the runner in 49-55 min, all nine PIT pieces green, the planted red
+       seen; **not accepted**: the last full run showed two flaky
+       cometgui-workflow tests and Maven Central 429s (*Unit 7d, round 3*
+       below). Round 4's brief is ready.
    * - 8
      - **The launcher and the release scripts.** The packaged launcher starts
        the JVM in a UTF-8 locale on every platform's launcher and with
@@ -1516,7 +1545,9 @@ Work units
        ``release-checksums.sh`` and ``release-smoke.sh`` real; the SBOM
        beside the artefacts.
      - Gate 3, 4; ``AC-REL-01``; the phase document's warning
-     - not started (paused after unit 2)
+     - **Accepted 2026-12-01** at ``55e7458``, ``1af4e22``, ``fffeed4``
+       (*Unit 8* below): Linux only, by design; macOS and Windows are
+       units 9 and 10's.
    * - 9
      - **The release workflow on three runners.** Toolchain, packaging,
        checksums, SBOM and the smoke test on Linux, Windows and macOS
@@ -4243,6 +4274,172 @@ time against 90 minutes, and my own ``--only`` runs again for whatever the
 next change touches. The one-byte runner red and the ``--only pipeline``,
 ``hardening``, ``pdv`` and ``limelight`` runs at ``e2fd73e`` are done.
 
+Unit 7d, round 3 -- PIT as its own required check, in nine pieces: not accepted, two flaky tests and Maven Central's 429 (2026-12-01)
+-------------------------------------------------------------------------------------------------------------------------------------
+
+One fresh agent (P16-18), brief ``scratch/p16/orch/briefs/u7d-3.txt``
+(copy in ``_build/p16-orch/briefs/``); report ``_build/p16u7d3/REPORT.txt``.
+Commits ``bd13a85`` (the font stack from ``snapshot.debian.org``),
+``eacb761`` (PIT as the job ``mutation``), ``2f39d4b`` (R3-T),
+``3d7d7a7`` (the timeouts, the figures, the owner's steps). Nothing
+rejected. **Not accepted**: the owner's condition "the PIT pieces green,
+with their times" is met only across runs, and the last full run
+(46536764436) found two flaky tests and a third Maven Central 429.
+
+**What landed.** The gate job keeps every step; its gates step runs
+``build.sh --only gates --gates-without-pit`` (coverage, the class audit,
+ArchUnit, every target entry compiled in a switched-on module, the
+``OFF`` check). A second job ``mutation`` (check names ``PIT mutation
+gate -- cometgui-<module>``), a matrix of nine pieces, one per module
+that switches the gate on, ``fail-fast: false``, the same container by a
+YAML alias of the one digest line, the same user, the gate job's nine
+provisioning steps, then ``mutation-piece.sh M`` -> ``build.sh
+--pit-piece M``: ``-pl M -am install`` into a fresh
+``_build/pit-piece-repo`` (``_build/m2repo`` only read, as Maven's
+chained tail), then PIT ``-pl M`` by the POM's targets, mutators,
+threshold and threads rule, graded by the same function in a "piece"
+mode (``STALE``/``OUTSIDE`` added; ``OFF`` left to the gate job). A
+plain ``scripts/build.sh`` still runs and grades the whole PIT.
+``check-workflows.py`` reads the split and ``pom.xml``'s targets and
+refuses a dropped or doubled package (nine new self-test cases, 38
+damaged copies; the ``workflows`` floor 29 to 38). Each piece's timeout
+by ``ceil(2 x measured seconds / 60)`` from run 46494894019, at most
+360: domain 10, provenance 17, process 31, tools 247, install 34,
+params-comet 35, params-percolator 9, results 86, workflow 172; the gate
+job stays 90. ``testing.rst``: the figures, the rule, and the owner's
+steps to make the ten checks required (*Making the mutation gate
+required*). R3-T: ``Phase00NormalizerTest`` normalises against the
+checkout the outputs were made in (``Phase00Normalizer.madeIn``), a
+test-only defect from 7c round 2 that the ``tests`` control's
+linked-``scratch/`` sandbox exposed (4 of 9 red there before, 9 of 9
+after).
+
+**What I ran and saw myself:**
+
+* The diff of ``build.sh`` (the two new options, the piece mode, the
+  reactor check), the workflow and the round-2 timeouts; no POM,
+  production Java, threshold, mutator or target changed.
+* **My injection**: ``check-workflows.py``'s "package in two pieces"
+  refusal disabled (``len(owners) > 1`` to ``> 99``; recorded in
+  ``_build/p16-orch/INJECTION-IN-PROGRESS.txt``):
+  ``check-workflows.sh --self-test`` rc 4, exactly one ``FAIL PIT target
+  package in two pieces exit 0 (expected 1)``, 39 ok. Restored,
+  ``sha256sum -c`` OK, rc 0, "38 damaged copies rejected, the undamaged
+  one accepted".
+* **Runner runs**, read from the jobs' own logs (*Runner runs relied
+  on*): 46494894019 -- the gate job green in 54 min 45 s, every step
+  reached for the first time; all nine pieces green at 360 (the slowest
+  tools 2:03:22), PASS lines summing to the 47 target packages, 0
+  ``BELOW``; check-run names read from api.github.com. 46518512248 (final
+  timeouts) -- the gate job green in 49 min 17 s, eight pieces green, the
+  workflow piece red at Central before PIT. 46518515613 -- **red as
+  planted**, params-percolator ``BELOW ... validation 11/15 73.3%``, the
+  four survivors named, everything else green (gate 54 min 4 s; workflow
+  piece 1:47:23, within 172). 46536764436 -- the gate job red on Central's
+  429; the workflow piece red on two flaky tests (below); eight green.
+* At ``fffeed4`` (7d round 3 and unit 8 together), quiet tree:
+  ``docs-build.sh`` rc 0; ``--only
+  workflows,docs,traceability,proteome,quality,flakiness,sbom`` 7 PASS (38,
+  1, 8, 19, 42, 44, 8); ``--only hardening`` alone PASS, 35 controls, 606
+  s; ``--only tests,pipeline,e2e`` side by side: **tests PASS, 87
+  assertions, 5794 s**; **e2e PASS, 50 controls, 1646 s**; shared
+  resources unchanged; **pipeline FAIL** on one nightly matrix row,
+  ``offer:percolator:3.07.1:linux-x86-64`` -- "unexpected HTTP status 618
+  from https://github.com/percolator/percolator/releases/download/rel-3-07-01/..."
+  (GitHub's release download; logs ``_build/p16-orch/acc12/pipeline-run1.log``,
+  ``matrix-run1.log``); **rerun alone: PASS**, 37 steps, 51 across
+  nightly and release, 0 unexpected, matrix RUN-FAILED 0, 2859 s. A
+  first run of that batch was stopped by me and restarted: I had written
+  a brief under ``scratch/`` while it ran, which its shared-resource
+  fingerprint would rightly have refused.
+* The agent's ``--only tests`` at ``2f39d4b`` (``_build/p16u7d3/tests-control-2.log``):
+  PASS, 87, control M reached.
+* ``git status`` clean but my work log; no Maven or Java process; no
+  injection file; ``/tmp/cometgui-*-probe-*`` 1 found after the stopped
+  batch and removed, 0 after.
+
+**Why not accepted, and round 4.** Run 46536764436, the same commit as
+the green runs: (1) the workflow piece's install step red in two
+cometgui-workflow tests, 1079 run, 2 failures --
+``EngineLifecycleTest.theEnginesThreadsAreDaemonsAndEndWithTheRun:124``
+"cometgui-run-events-1 outlived its run" (30.07 s) and
+``PercolatorCancellationTest.cancelWhilePercolatorRuns:119`` "Multiple
+Failures (2 failures)" (0.047 s); no stack trace in the log. Green in six
+earlier runner executions of the module, so flaky on 4 cores; a defect to
+fix at its cause (owner, 2026-10-01). The first test gathers every
+engine thread in the JVM, so a thread left by an earlier test would fail
+it. (2) The gate job red on Maven Central's "429 Too Many Requests" for
+``org.junit:junit-bom:pom:5.14.4``, the first artefact resolved; the
+third such refusal (runs 46345438261, 46518512248 -- there "Could not
+find" -- and 46536764436). Two of the last 20 jobs. **Round 4's brief**
+is ``scratch/p16/orch/briefs/u7d-4.txt`` (copy in
+``_build/p16-orch/briefs/``; the owner's section and build economy
+verbatim, checked by program): the two flaky tests fixed at their cause,
+a runner red made diagnosable; it **excludes** the 429, which is
+tier 1's to rule on (*Blockers escalated*, the twelfth orchestrator).
+**Owed at acceptance:** the round-4 fix signed off; one run with the
+gate job and all nine pieces green at the final timeouts; my own
+``--only`` runs for what round 4 changes.
+
+Unit 8 -- the launcher and the release scripts (accepted 2026-12-01)
+--------------------------------------------------------------------
+
+One fresh agent, brief ``scratch/p16/orch/briefs/u8.txt`` (brought up to
+date by me: its dependence on 7d, 7d's files not its own, the brief's
+obligation 7 quoted); report ``_build/p16u8/REPORT.txt``. Commits
+``55e7458``, ``1af4e22``, ``fffeed4``. Nothing rejected.
+
+**What landed.** Linux: ``packaging/linux/CometGUI.sh``, installed as
+``bin/CometGUI`` (jpackage's native launcher moved to ``lib/CometGUI``):
+a user's working UTF-8 locale is left alone; otherwise ``LC_CTYPE`` is
+set to a UTF-8 locale (``LC_ALL`` only when it must), a warning if none
+exists, then ``exec`` with the arguments unchanged. A locale counts as
+UTF-8 only when ``locale charmap`` says so with no warning (the agent
+found the per-category fallback that fools a simpler test).
+``scripts/package/check-launcher-locale.sh`` (15 rows graded on the
+JVM's own ``sun.jnu.encoding``; self-test of 8 damaged launchers), run on
+every image build; smoke checks S12-S14 through the installed launcher
+with no locale, ``LANG=C`` and ``LC_ALL=POSIX`` from an accented
+directory; ``TierBLocaleControlTest`` installs Comet into an accented
+home through the installed launcher. ``--enable-native-access``
+unchanged and still required. ``release-package.sh`` (archive, its
+``.sha256``, the SBOM beside it, in ``_build/release/linux/``),
+``release-checksums.sh`` (``SHA256SUMS``, ``--verify``, self-test),
+``release-smoke.sh`` (verifies, installs that exact archive, S1-S14; exit
+70 through ``release-smoke-unbuilt.sh`` on macOS and Windows). macOS and
+Windows launchers unchanged, with what only a runner can show named for
+units 9 and 10. The ``e2e`` harness now requires S1-S14 (was S1-S11), a
+tightening.
+
+**What I ran and saw myself:**
+
+* The diff: the launcher script, the e2e harness and release.yml changes,
+  the stub for the unbuilt smoke; no production Java or POM changed; the
+  Java changes are opt-in end-to-end test classes; new files carry
+  today's header unchanged (``D-009`` is unit 14's).
+* **My injection**: ``export LC_CTYPE`` deleted from
+  ``packaging/linux/CometGUI.sh`` (recorded; the line gone, count 0):
+  ``check-launcher-locale.sh`` against the pinned JDK's java, rc 1, "4 of
+  15 row(s)" -- L1, L2, L3 and L11 ``jnu=ANSI_X3.4-1968``. Restored,
+  ``sha256sum -c`` OK, rc 0, 15 of 15 PASS.
+* The same ``--only`` runs as 7d round 3 above, at ``fffeed4``: ``e2e``
+  PASS 50 (its Tier B and smoke S1-S14 included), ``pipeline`` PASS on
+  the rerun, ``hardening``, ``workflows``, ``sbom``, ``docs``,
+  ``traceability``, ``quality`` PASS; ``docs-build.sh`` rc 0;
+  ``mvn -o -B -pl cometgui-app -am verify -DskipTests`` BUILD SUCCESS, 4 min 13 s (Spotless clean, Checkstyle, SpotBugs 0). The
+  whole cometgui-app test suite was not rerun: no production code or
+  POM changed, and the changed classes are the opt-in end-to-end ones
+  the ``e2e`` control runs.
+
+**For later units** (from the agent, checked against the tree): a
+``.deb`` or ``.rpm`` must be built from this app-image or the locale
+launcher is lost (9); the release steps have never run on a runner (9);
+the ``release-e2e-*.sh`` stubs still say ``release-package.sh`` is a stub
+(10); ``releasing.rst`` still says it does not exist (13); STATUS's risk
+item 1 and the phase document's warning should record Linux as repaired
+(tier 1); a JVM started some other way in a non-UTF-8 locale still
+ignores an accented ``XDG_DATA_HOME``.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -5037,3 +5234,32 @@ which tier 1's ruling makes the owner's.
    not the multi-arch index, so it is exactly what the amd64 runner pulls.
 #. **Whether unit 8 goes on while this waits.** It does not depend on the
    answer, and its own runner work is unit 9's. **My recommendation: yes.**
+
+Escalated by the twelfth orchestrator, 2026-12-01: **unit 7d round 3
+not accepted; round 4 ready, one question for tier 1.**
+
+#. **Maven Central's "429 Too Many Requests"** on GitHub-hosted runners,
+   always on the first artefact resolved, ``org.junit:junit-bom:pom:5.14.4``:
+   runs 46345438261, 46518512248 (worded "Could not find") and
+   46536764436 -- two of the last 20 jobs, one of them a gate job. With
+   ten required checks per change, each resolving the whole dependency
+   tree from Central, such a refusal turns a required check red at random
+   until it is re-run. Not a project input and not the pipeline's
+   defect; any repair touches a standing rule (*never add a retry*) or
+   where dependencies come from, so it is not an agent's call. **Options**:
+   A -- Maven's own HTTP transport made to wait and try again on 429 and
+   503 as the server's ``Retry-After`` asks (a setting in
+   ``.mvn/maven.config``, read by every build alike; a transport retry,
+   not a test retry); B -- a second, pinned Maven Central mirror as the
+   repository (a supply-chain change); C -- leave it: a red caused by 429
+   is re-run by hand, and the owner's steps in ``testing.rst`` say so.
+   **My recommendation: A**, recorded in the flakiness policy as a
+   transport rule, shown red on a planted 429 that does not clear. Round
+   4's brief excludes it until tier 1 rules.
+#. **The two flaky cometgui-workflow tests** (run 46536764436): round 4's
+   work, briefed in ``scratch/p16/orch/briefs/u7d-4.txt``; the cause may
+   be a product defect (an engine's events thread outliving a run) or a
+   test that counts every thread in the JVM.
+#. **GitHub's release download answered "HTTP status 618"** once, for
+   Percolator 3.07.1 in the nightly version matrix (my ``--only
+   pipeline``; the rerun green). Upstream, recorded only.
