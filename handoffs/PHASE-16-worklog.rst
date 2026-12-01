@@ -404,6 +404,28 @@ runner: Linux on the bare ``ubuntu-latest`` runner (a clean machine of
 another distribution than the build); WiX fetched by a pinned SHA-256
 into ``tools/``; a JDK pin per platform.
 
+**Unit 9 paused for release run 1** (2026-12-01 11:31;
+``_build/p16u9/REPORT.txt``): commits ``98c434e`` (the release workflow
+on three runners) and ``92e6e12`` (Windows Python output as UTF-8). **One
+change to the approved order, confirmed by me**: the steps needing no
+package (toolchain, venv, the new platform checks, manifest, docs, SBOM)
+run before packaging, so that macOS reaches them past jpackage's version
+refusal; then package, checksums, smoke, no-test-bridge, the three
+end-to-end steps, sign, publish last; ``check-workflows.py`` holds the
+order (the ``workflows`` floor 45 to 47). The agent's own checks:
+``--only workflows``, ``docs``, ``hardening``, and ``e2e,pipeline``
+serially PASS (side by side both were red on GitHub throttling this host:
+"HTTP status 618", 503, a 429 on the link check);
+``cometgui-install`` verify 1091 tests, 0 failures. **Pushed**
+``phase16/release-1`` (``92e6e12`` plus trigger ``7a9a5fe``, a push
+trigger in ``release.yml``, nothing else) at 11:32 UTC, run 46637435093.
+Purpose: the first release run on Linux, Windows and macOS -- each
+platform's toolchain, platform checks (``ToolCache``'s moves on ext4,
+NTFS and APFS; the JDK's ``sun.jnu.encoding``; Windows' narrow argv),
+packaging (macOS: the refusal, exit 70), checksums, the smoke through
+the installed package, and P16-5's refusals. The unit agent's context
+is above 400k tokens: the next round goes to a fresh agent.
+
 
 **The twelfth orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``a3150b9`` (the brief, *The owner's answer -- 2026-11-30, for the twelfth
