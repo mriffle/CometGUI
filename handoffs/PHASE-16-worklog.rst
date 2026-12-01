@@ -359,6 +359,28 @@ module's ``verify``, and ``--only tests`` (87), ``pipeline``,
 ``_build/p16-orch/briefs/u9.txt`` (drafted by me; copied to
 ``scratch/p16/orch/briefs/u9.txt`` at dispatch).
 
+**P16-20 -- unit 9, the release workflow on three runners** (recorded
+before dispatch). One fresh agent from ``scratch/p16/orch/briefs/u9.txt``
+(copy in ``_build/p16-orch/briefs/``; the brief's obligations 5 to 7 and
+the build-economy section copied in verbatim, checked by program). It
+holds the row, P16-5 (each step with no infrastructure exits 70 naming
+what it needs; ``release-publish.sh``'s false "NO GIT REMOTE (D-008,
+open)" comment corrected), the placements for 9 (the two bare
+``ATOMIC_MOVE`` writes and unit 4's replace-on-write examined on NTFS
+and APFS; 4e's separator and cross-drive relative name, with 10), unit
+8's notes (a ``.deb``/``.rpm`` only from this app-image; the release
+steps never run on a runner), and tier 1's dispatch: **the macOS and
+Windows launcher locale**, proved through the packaged launcher with a
+non-ASCII path on the runner, never by ``-Dsun.jnu.encoding``. Runner
+rounds as P16-16 to P16-18: the agent pauses at a clean point, I push
+``phase16/release-1`` onward (a trigger commit adding a push trigger to
+``release.yml``) and save the job logs under ``_build/p16-orch/rel<N>/``;
+at most about three release runs (macOS minutes are dear), each with its
+purpose stated before the push. The three end-to-end steps still exit 70
+(unit 10's), so a release run is red at the first of them; the agent may
+propose to me a step order that runs every platform-independent check
+before them, publish last, nothing skipped.
+
 
 **The twelfth orchestrator** was dispatched by tier 1 on 2026-11-30 at
 ``a3150b9`` (the brief, *The owner's answer -- 2026-11-30, for the twelfth
