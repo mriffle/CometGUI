@@ -85,12 +85,12 @@ kind = "check"
 command = "bash scripts/package/smoke-installed.sh INSTALL_DIR"
 file = "scripts/package/smoke-installed.sh"
 contains = "S1  the launch environment: no java on PATH, JAVA_HOME unset"
-note = "Phase 14 unit 5, Linux x86-64 only. The installed archive with no JDK on PATH: S1 the launch environment, S2 the bundled runtime's bin/java runs with java.home inside the install, through S11; since Phase 16 unit 8, S12-S14 the installed launcher starting the JVM in a UTF-8 locale from an environment that names none. Since Phase 16 unit 8 scripts/ci/release-smoke.sh runs it on the release archive (release.yml's Linux step, after release-checksums.sh --verify); not yet run on a runner, and not on macOS or Windows, where release-smoke.sh exits 70."
+note = "Phase 14 unit 5, Linux x86-64 only. The installed archive with no JDK on PATH: S1 the launch environment, S2 the bundled runtime's bin/java runs with java.home inside the install, through S11; since Phase 16 unit 8, S12-S14 the installed launcher starting the JVM in a UTF-8 locale from an environment that names none. Since Phase 16 unit 8 scripts/ci/release-smoke.sh runs it on the release archive (release.yml's Linux step, after release-checksums.sh --verify); since Phase 16 unit 9 round 2 in the pull-request job's Debian 12 container, with S15 (a java on PATH and JAVA_HOME ignored): release run 2 (2026-12-01, run 46720987942) passed S1-S15 there. On macOS and Windows release-smoke.sh runs scripts/package/smoke-installed-macos.py and smoke-installed-windows.py instead."
 
 [[ac."AC-INS-01".evidence]]
 kind = "planned"
 phase = "14"
-note = "macOS and Windows are UNVERIFIED: packaging/jpackage/macos.args and windows.args have never been executed (no such host). Phase 14 cannot close the criterion on every tier-1 OS; tier 1 must reassign the remainder (no later phase's :Proves: field claims AC-INS-01) or record it unmet before PHASE-14 is marked PASSED, which this entry will otherwise fail."
+note = "macOS and Windows are UNVERIFIED as an install with no Java on the machine. Release run 2 (2026-12-01, run 46720987942) executed packaging/jpackage/macos.args and windows.args on the release runners: the .dmg and .msi were built and checksummed; the macOS smoke test ran the installed application with a decoy java first on PATH and as JAVA_HOME, which never ran (M6, M9), red only on M7/L7's user.home; the Windows smoke test stopped before it installed the .msi (Phase 16 unit 9 round 3 repairs both). Phase 14 cannot close the criterion on every tier-1 OS; tier 1 must reassign the remainder (no later phase's :Proves: field claims AC-INS-01) or record it unmet before PHASE-14 is marked PASSED, which this entry will otherwise fail."
 
 [[ac."AC-INS-02".evidence]]
 kind = "planned"
@@ -1295,7 +1295,7 @@ note = "Phase 14 unit 7, Linux x86-64 only: the no-XML scenario against the inst
 [[ac."AC-TST-07".evidence]]
 kind = "planned"
 phase = "16"
-note = "Not met on macOS or Windows: their packaging configuration has never been executed, and no CI runner runs Tier B (it needs a display on the runner and the packaged artefact; the test fixture is fetched on a runner since Phase 16 unit 7b). Phase 16 closes it on every tier-1 platform."
+note = "Not met on macOS or Windows: their packaging ran on the release runners for the first time in release run 2 (2026-12-01, run 46720987942; the artefacts built, the macOS smoke test ran, the Windows one stopped before installing), and no CI runner runs Tier B (it needs a display on the runner and the packaged artefact; the test fixture is fetched on a runner since Phase 16 unit 7b). Phase 16 closes it on every tier-1 platform."
 
 [[ac."AC-TST-08".evidence]]
 kind = "test"

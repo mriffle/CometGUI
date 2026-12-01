@@ -668,17 +668,25 @@ Three checks, each red on jpackage's launcher as it was:
   same class's control starts the native launcher directly and requires the
   harness's locale assertion to fail.
 
-**macOS and Windows keep jpackage's launcher.** On macOS the JDK is believed
-to take ``sun.jnu.encoding`` as UTF-8 whatever the locale (its native property
-code does so on macOS, where file names are UTF-8) -- known from the JDK's
-source, **not verified here**: if so nothing is needed, and only the macOS
-runner can show it (Phase 16 unit 10). On
+**macOS and Windows keep jpackage's launcher.** On macOS the JDK takes
+``sun.jnu.encoding`` as UTF-8 whatever the locale: release run 2 (2026-12-01,
+run 46720987942) showed it through the packaged launcher, started from an
+accented launch directory with no locale variable and with
+``LC_ALL=POSIX`` -- ``jcmd`` read ``sun.jnu.encoding=UTF-8`` and the accented
+``user.dir`` character for character. Its ``user.home`` was the account's
+home, not the accented ``HOME`` the smoke test had set: macOS's JDK takes
+``user.home`` from ``NSHomeDirectory()`` (``CFFIXED_USER_HOME``, then the
+password database), not from ``HOME``, so the smoke test now names the
+accented home in ``CFFIXED_USER_HOME`` too (Phase 16 unit 9 round 3). On
 Windows ``sun.jnu.encoding`` is the ANSI code page, which no environment
 variable changes, and Java's file paths are UTF-16, so ``Path.of`` takes an
-accented name in any code page; what a code page cannot hold is a native
-tool's narrow ``argv`` (Comet, Percolator), which no launcher can repair. A
-non-ASCII path through the installed Windows and macOS applications is for
-units 9 and 10 to show on their runners.
+accented name in any code page (release run 2's platform checks:
+``Cp1252``, the accented path formed). What the code page cannot hold is lost
+on a native tool's narrow command line -- Comet's, Percolator's and the JDK's
+own ``java.exe``'s, which converts its command line to the ANSI code page --
+and no launcher can repair that: release run 2 measured ``łódź`` arriving as
+``lódz``. The product refuses such a start on Windows, naming the argument
+(``NarrowCommandLineGuard`` in ``cometgui-process``).
 
 The commands::
 
@@ -776,10 +784,15 @@ real; each runs the scripts above and adds no second implementation:
    ``.dmg``, copies ``CometGUI.app`` out of it outside the checkout, and
    launches it with a decoy JDK on ``PATH`` and ``JAVA_HOME``, no locale
    variable (then ``LC_ALL=POSIX``) and an accented home and launch
-   directory: M0-M12 and L5-L11 (its header) -- the window, the process and
-   its ``libjvm.dylib``, the packaged JVM's ``sun.jnu.encoding``,
-   ``user.dir`` and ``user.home`` read with ``jcmd``, a clean quit, nothing
-   written into the bundle, and its removal.
+   directory (the home named in ``HOME`` and in ``CFFIXED_USER_HOME``, where
+   macOS's JDK takes ``user.home`` from): M0-M12 and L5-L11 (its header) --
+   the window, the process and its ``libjvm.dylib``, the packaged JVM's
+   ``sun.jnu.encoding`` and ``user.dir`` (M7) and ``user.home`` (M7a) read
+   with ``jcmd``, a clean quit, nothing written into the bundle, and its
+   removal. On Windows ``release-smoke.sh`` starts every native program with
+   Git Bash's argument conversion off and each path converted on purpose
+   (release run 2's Windows smoke stopped at its step 3 when the converter's
+   URL suffix was rewritten into a path under Git's own directory).
 
 The version is set once, in ``pom.xml`` (1.0.0 for the first release, the
 owner's choice of 2026-12-01). jpackage's macOS bundler refuses an
@@ -987,10 +1000,15 @@ below was changed in the product by Phase 14 except E3 and E4.
      - Gap or finding
 
    * - Platforms
-     - **Linux x86-64 only.** The macOS and Windows argfiles have never been
-       executed; the macOS bundler is believed (unverified) to reject a
-       version whose first number is zero. ``release-no-test-bridge.sh`` does
-       not unpack macOS or Windows installers yet. ``AC-TST-07`` and
+     - **The end-to-end tiers run on Linux x86-64 only.** The macOS and
+       Windows argfiles ran for the first time on the release runners in
+       release run 2 (2026-12-01, run 46720987942): the ``.dmg`` and
+       ``.msi`` built and checksummed, the macOS smoke test ran the
+       installed application (red only on ``user.home``, M7/L7), the
+       Windows smoke test stopped before installing. The macOS bundler
+       rejects a version whose first number is zero (release run 1), hence
+       1.0.0. ``release-no-test-bridge.sh`` unpacks the ``.dmg`` and the
+       ``.msi`` but has not yet run on those runners. ``AC-TST-07`` and
        ``AC-INS-01`` are therefore not met on those platforms.
    * - CI
      - No CI job runs either tier (:ref:`dev-e2e-ci`); it waits on a

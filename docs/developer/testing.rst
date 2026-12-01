@@ -214,8 +214,16 @@ everything that needs spectra.
      - Start the packaged application in a clean environment and drive a real
        workflow.
      - **Linux only, opt-in, not in CI.** Phase 14's Tier B runs both
-       end-to-end scenarios against the installed Linux archive; macOS and
-       Windows packaging has never been executed (:ref:`dev-e2e-gaps`).
+       end-to-end scenarios against the installed Linux archive. On the
+       release runners (release run 2, 2026-12-01, run 46720987942) the
+       packaging itself ran on all three: the Linux archive passed its
+       clean-home smoke test (S1-S15) in the Debian 12 container; the
+       Windows ``.msi`` and the macOS ``.dmg`` were built and checksummed;
+       the macOS smoke test ran the installed application (all checks but
+       M7 and L7, which read ``user.home`` where macOS's JDK does not take
+       it from); the Windows smoke test stopped before it installed
+       anything. No packaged end-to-end scenario has run on any runner yet
+       (:ref:`dev-e2e-gaps`).
 
    * - Nightly / scientific regression
      - Larger real data, version matrices, determinism, performance.

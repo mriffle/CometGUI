@@ -1,9 +1,12 @@
 # CometGUI -- jpackage options for Windows x64 (Phase 14, unit 5).
 #
-# NEVER EXECUTED.  Written on a Linux host: jpackage is not a cross-compiler
-# (the Linux JDK's jdk.jpackage module contains no Windows bundler), and no
-# Windows machine exists in this environment.  Nothing here has been shown to
-# work; Phase 16's Windows runner is the first place it can run.
+# EXECUTED ON THE windows-latest RELEASE RUNNER ONLY.  Written on a Linux
+# host: jpackage is not a cross-compiler (the Linux JDK's jdk.jpackage module
+# contains no Windows bundler), and no Windows machine exists in this
+# environment.  Release run 2 (2026-12-01, run 46720987942) ran it with WiX
+# 3.14.1.8722: CometGUI-1.0.0.msi built and checksummed.  The MSI has not yet
+# been installed or started on any machine (that run's smoke test stopped
+# before installing it -- PHASE-16 unit 9 round 3).  Never signed.
 #
 # What is known without running it (docs/feasibility/toolchain.rst, "The
 # Windows runner"):

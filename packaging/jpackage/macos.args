@@ -1,9 +1,13 @@
 # CometGUI -- jpackage options for macOS arm64 (tier 1) and x86-64 (tier 2).
 #
-# NEVER EXECUTED.  Written in Phase 14, unit 5 on a Linux host: jpackage is
-# not a cross-compiler (the Linux JDK's jdk.jpackage module contains no macOS
-# bundler), and no macOS machine exists in this environment.  Nothing here has
-# been shown to work; Phase 16's macOS runner is the first place it can run.
+# EXECUTED ON THE macos-latest RELEASE RUNNER ONLY.  Written in Phase 14,
+# unit 5 on a Linux host: jpackage is not a cross-compiler (the Linux JDK's
+# jdk.jpackage module contains no macOS bundler), and no macOS machine exists
+# in this environment.  Release run 2 (2026-12-01, run 46720987942) ran it:
+# CometGUI-1.0.0.dmg built and checksummed, and the smoke test installed it
+# and started the application from it (the window, the installed launcher and
+# runtime, a clean quit; only its user.home check, M7/L7, red -- PHASE-16
+# unit 9 round 3).  Never signed or notarised; arm64 only (the runner's).
 #
 # What is known without running it, from the macOS JDK's own jdk.jpackage
 # module and Oracle's JDK 25 packaging guide (docs/feasibility/toolchain.rst,
