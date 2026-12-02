@@ -66,7 +66,7 @@
 #          Each letter by the file route (database_name only) and, for
 #          2026.03.0, also with -D (DatabaseDelivery.COMMAND_LINE).
 #          Printed: SEARCHED with the pepXML's spectrum_query count, FAILED
-#          with Comet's message, or REFUSED by the guard; and the database
+#          with Comet's message, or NOT STARTED (the guard's refusal); the database
 #          path Comet recorded, byte for byte.  Graded: the ASCII control
 #          searches on both releases (the product depends on it; it also
 #          shows the probe can see a search).  The others MEASURED.

@@ -69,7 +69,7 @@ import org.cometgui.tools.process.ProcessService;
  *
  * <p>Prints {@code PROBE|LABEL|key|value} lines: the {@code database_name} line's bytes as written;
  * the outcome (SEARCHED with the pepXML's spectrum_query count, FAILED with the exit and Comet's
- * first error line, or REFUSED before start with the product's message); and the database path
+ * first error line, or NOT STARTED with the product's message); and the database path
  * Comet wrote into its pepXML, with every non-ASCII byte shown as {@code \xNN}. Measures; grades
  * nothing. Exit 0 unless the probe itself could not run a case.
  */
@@ -163,7 +163,7 @@ public final class CometParamsProbe {
         try {
             outcome = runner.run(command);
         } catch (IOException refused) {
-            System.out.println("PROBE|" + label + "|outcome|REFUSED before Comet started: " + refused.getMessage());
+            System.out.println("PROBE|" + label + "|outcome|NOT STARTED (the guard refused it, or the start failed): " + refused.getMessage());
             return;
         }
         long seconds = (System.nanoTime() - started) / 1_000_000_000L;
