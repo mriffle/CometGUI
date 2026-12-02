@@ -289,8 +289,41 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-02, fifteenth orchestrator)
-=========================================================================================
+Current state -- a checkpoint kept true (last written 2026-12-02, sixteenth orchestrator)
+==========================================================================================
+
+**The sixteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
+``e3463ae`` (the brief, *The owner's answer -- 2026-12-02, for the
+sixteenth orchestrator: accented folder names for Comet's files on
+Windows; 10a's sign-off*, label ``p16b-owner-1202b``). What I found,
+checked myself: ``git status`` clean on ``main`` at ``e3463ae``, equal to
+``origin/main``; no Maven, Java, ``build.sh`` or verify process; no
+``INJECTION-IN-PROGRESS.txt`` under ``_build/``;
+``/tmp/cometgui-*-probe-*`` 0; load 0.1 on 64 cores;
+``scratch/p16/orch/build-economy.txt`` equal to the brief's section and
+held verbatim in ``unit-standing.txt`` (compared by program).
+
+**The owner's answer for me** (``p16b-owner-1202b``): option A for this
+release -- on Windows only, before Comet starts, refuse any non-ASCII
+character in ``database_name``, ``peff_obo``, ``compoundmods_file`` and
+``spectral_library_name``, with a plain message in the shape of unit 9's
+guard (``f3928aa``) naming the file and the letters and telling the user
+to move it to a plain-letter folder (e.g. ``C:\proteomics``); no change to
+delivery, ``comet.params`` bytes or digest, goldens or provenance; Linux
+and macOS untouched; proved by a test red without the guard, the guard's
+test (ASCII passes; "é" and "ł" refused for each of the four), a Windows
+runner measurement that the refusal comes before Comet starts, targeted
+PIT; documented for users in unit 12 beside the code-page limitation and
+listed as a known limitation for a later release; options B and C not
+attempted. Order: 10a's sign-off, then 10b with this guard, then 11 to 16.
+
+**The hung 9b agent's leftovers deleted** after looking at each:
+``_build/p16u9b/manifest_verify.py.orig`` (byte-equal to ``5aced3f``'s
+file and to ``HEAD``'s, SHA-256 ``03aa4c48...``), ``orig.sha256`` (that
+digest) and ``scratch/p16/u9b/peek.py`` (a throwaway self-test viewer),
+with the then-empty ``scratch/p16/u9b/``. Its logs and late report under
+``_build/p16u9b/`` are kept as evidence.
+
 
 **The fifteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
 ``4498be1`` (the brief, *The owner's answer and tier 1's rulings --
