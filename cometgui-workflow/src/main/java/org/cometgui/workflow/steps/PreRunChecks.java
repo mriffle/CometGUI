@@ -34,6 +34,7 @@ import org.cometgui.params.comet.model.CometParameters;
 import org.cometgui.params.comet.model.ParameterEntry;
 import org.cometgui.params.comet.model.ParameterValue;
 import org.cometgui.params.comet.schema.ValidatorId;
+import org.cometgui.params.comet.validation.CometParamsPathGuard;
 import org.cometgui.params.comet.validation.CometValidator;
 import org.cometgui.params.comet.validation.ValidationReport;
 import org.cometgui.params.comet.writer.CanonicalParamsWriter;
@@ -78,6 +79,14 @@ import org.cometgui.tools.percolator.PercolatorRefusedException;
  *       spectral_library_name} empty (D-012, the metadata's starting value), so this fires only
  *       when a file or the user names a library. The set is read from the model's metadata, never
  *       listed here.
+ *   <li>On Windows only, {@code database_name} and every other {@code path} parameter (the same
+ *       set, from the same metadata) holds nothing but plain English letters, digits and ordinary
+ *       punctuation (U+0000 to U+007F): Comet on Windows reads {@code comet.params} in the system's
+ *       code page and cannot open a file whose folder or name holds any other character, "é"
+ *       included (release run 7, 2026-12-02). Each such parameter is refused with a message naming
+ *       the file, each character with its U+ code, and a folder to move it to ({@link
+ *       CometParamsPathGuard}; the owner's answer of 2026-12-02, option A). Linux and macOS are not
+ *       checked.
  *   <li>The project's {@code runs/} directory exists and is writable.
  *   <li>The validator judges the model with every fact gathered: the decoy blocks and the index
  *       compatibility rules are its own, so there is no second rule here.
@@ -221,6 +230,7 @@ final class PreRunChecks {
             }
         }
         checkPathParameters(model, problems);
+        problems.addAll(CometParamsPathGuard.refusals(model, windows));
         if (!Files.isDirectory(project.runsDirectory())
                 || !Files.isWritable(project.runsDirectory())) {
             problems.add(

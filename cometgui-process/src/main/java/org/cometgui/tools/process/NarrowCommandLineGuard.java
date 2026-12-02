@@ -67,9 +67,12 @@ import org.cometgui.domain.ports.ToolCommand;
  *
  * <p>On Linux and macOS nothing is checked: their programs receive the bytes the JVM wrote.
  *
- * <p>Only the command line is checked. A path a tool reads from a file the product wrote (Comet's
- * {@code database_name} in {@code comet.params}, written as UTF-8) or from an environment variable
- * is not: that is recorded as residue, not guarded here.
+ * <p>Only the command line is checked. A path Comet reads from {@code comet.params} (written as
+ * UTF-8, read by Comet in the code page; release run 7 measured {@code database_name} in a folder
+ * named with "é" or "ł" failing) is guarded before the run, not here: the workflow's pre-run check
+ * refuses, on Windows, any character outside ASCII in {@code database_name} and every other {@code
+ * path} parameter ({@code org.cometgui.params.comet.validation.CometParamsPathGuard}). A path a
+ * tool reads from an environment variable is not checked.
  */
 final class NarrowCommandLineGuard {
 

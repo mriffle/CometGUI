@@ -18,6 +18,7 @@ package org.cometgui.workflow.steps;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -26,12 +27,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.cometgui.domain.params.FastaDecoyCensus;
 import org.cometgui.domain.project.ProjectId;
 import org.cometgui.domain.project.ProjectLayout;
 import org.cometgui.domain.run.IndexMode;
+import org.cometgui.domain.run.RunId;
 import org.cometgui.domain.tools.ToolVersion;
 import org.cometgui.params.comet.model.CometParameters;
 import org.cometgui.params.comet.model.DecoySource;
@@ -40,7 +44,9 @@ import org.cometgui.params.comet.validation.ValidationReport;
 import org.cometgui.provenance.hashing.CachingHashService;
 import org.cometgui.tools.comet.CometIndexHeaderReader;
 import org.cometgui.tools.comet.FastaDecoyScanner;
+import org.cometgui.workflow.storage.ProjectLock;
 import org.cometgui.workflow.storage.ProjectStore;
+import org.cometgui.workflow.storage.RunStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -347,6 +353,109 @@ class PreRunChecksTest {
                     PreRunChecks.indexedFasta(gone, CometIndexHeaderReader.read(gone)));
         } finally {
             Files.setPosixFilePermissions(unreadable, PosixFilePermissions.fromString("rw-------"));
+        }
+    }
+
+    /**
+     * The Windows guard's refusal of one path, as the pre-run check reports it ({@code
+     * CometParamsPathGuard}; the owner's answer of 2026-12-02).
+     */
+    private static String windowsRefusal(String name, String label, String path, String held) {
+        return name
+                + " ("
+                + label
+                + ") = "
+                + path
+                + ": the file's full path holds "
+                + held
+                + ", which is not a plain English letter, digit or punctuation mark. On Windows,"
+                + " Comet cannot open a file whose folder or file name holds such a character (one"
+                + " outside ASCII), so the search would fail. Move the file to a folder whose full"
+                + " path has only plain English letters, digits and ordinary punctuation -- for"
+                + " example C:\\proteomics -- and choose it again.";
+    }
+
+    @Test
+    @DisplayName(
+            "on Windows a path outside ASCII is refused in every index mode, one problem per"
+                    + " parameter after every other; off Windows the same search is not")
+    void windowsRefusesAPathOutsideAscii() throws IOException {
+        String separator = fake.root().getFileSystem().getSeparator();
+        String database =
+                fake.root().toAbsolutePath() + separator + "fasta-\u0142" + separator + "db.fasta";
+        String obo =
+                fake.root().toAbsolutePath() + separator + "obo-\u00e9" + separator + "mod.obo";
+        CometParameters model = withDatabase(database).withText("peff_obo", obo, ValueOrigin.USER);
+        List<String> guard =
+                List.of(
+                        windowsRefusal(
+                                "database_name",
+                                "Sequence database (FASTA)",
+                                database,
+                                "'\u0142' (U+0142)"),
+                        windowsRefusal(
+                                "peff_obo",
+                                "PEFF modification ontology (OBO) file",
+                                obo,
+                                "'\u00e9' (U+00E9)"));
+        PreRunChecks windows = FakeSearch.checks(hashes, true);
+        for (IndexMode mode : IndexMode.values()) {
+            List<String> elsewhere = check(model, fake.spectra(), mode).report().problems();
+            List<String> expected = new ArrayList<>(elsewhere);
+            expected.addAll(guard);
+            assertEquals(
+                    expected,
+                    windows.check(project, model, fake.spectra(), fake.selection(), mode)
+                            .report()
+                            .problems(),
+                    mode::wireName);
+            assertFalse(
+                    elsewhere.stream().anyMatch(problem -> problem.contains("plain English")),
+                    () -> mode.wireName() + ": " + elsewhere);
+            assertEquals(
+                    List.of(),
+                    windows.check(project, model(), fake.spectra(), fake.selection(), mode)
+                            .report()
+                            .problems(),
+                    () -> "an ASCII search on Windows, " + mode.wireName());
+        }
+    }
+
+    @Test
+    @DisplayName(
+            "on Windows the refusal blocks Run readiness and prepare alike: no run directory, so"
+                    + " nothing is written or started")
+    void windowsRefusalCreatesNoRun() throws IOException {
+        String separator = fake.root().getFileSystem().getSeparator();
+        String database =
+                fake.root().toAbsolutePath() + separator + "fasta-\u00e9" + separator + "db.fasta";
+        String refusal =
+                windowsRefusal(
+                        "database_name",
+                        "Sequence database (FASTA)",
+                        database,
+                        "'\u00e9' (U+00E9)");
+        CometWorkflow workflow = new CometWorkflow(hashes, RealComet.BUILD, true);
+        for (IndexMode mode : IndexMode.values()) {
+            SearchRequest request =
+                    new SearchRequest(
+                            withDatabase(database), fake.spectra(), fake.selection(), mode);
+            PreRunReport readiness = workflow.check(project, request);
+            assertTrue(readiness.problems().contains(refusal), readiness::message);
+            try (ProjectLock lock = ProjectLock.acquire(project, Clock.systemUTC())) {
+                RunStore store =
+                        new RunStore(project, Clock.systemUTC(), () -> new RunId("refused"));
+                RunBlockedException blocked =
+                        assertThrows(
+                                RunBlockedException.class,
+                                () ->
+                                        workflow.prepare(
+                                                store, lock, request, RealProject.application()));
+                assertEquals(readiness.problems(), blocked.report().problems());
+            }
+            try (Stream<Path> runs = Files.list(project.runsDirectory())) {
+                assertEquals(List.of(), runs.toList(), mode::wireName);
+            }
         }
     }
 
