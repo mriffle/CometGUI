@@ -99,9 +99,10 @@ TRACEABILITY = "docs/traceability-map.toml"
 #: "document" runner is a person following that document (stated, not hidden).
 OPT_INS = {
     "cometgui.e2e": {
-        "runners": ["scripts/verify-e2e-gates.sh", "scripts/ci/release-e2e-canonical.sh"],
+        "runners": ["scripts/verify-e2e-gates.sh", "scripts/ci/release-e2e.sh"],
         "why": "the Tier A/B end-to-end scenarios and the failure-path GUI tests: real tools, "
-               "the D-006 fixture; run by the e2e gate harness and the release pipeline",
+               "the D-006 fixture; run by the e2e gate harness and the release pipeline (the "
+               "three release-e2e-*.sh steps run release-e2e.sh, which sets it; PHASE-16 unit 10a)",
     },
     "cometgui.matrix": {
         "runners": ["scripts/matrix/matrix.py", "scripts/matrix/determinism.py"],
