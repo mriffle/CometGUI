@@ -1257,7 +1257,9 @@ there is one), the URL, and expected against actual:
    ``scripts/ci/manifest/not-adopted.json``.
 ``COULD NOT VERIFY``
    No verdict could be reached for that check: a persistent transport failure,
-   a rate-limited API, an archive the reader cannot open. This is never green.
+   any other refusal, a GitHub rate limit that the run's one wait did not
+   lift (or whose reset lies past the one-hour bound), an archive the reader
+   cannot open. This is never green.
    If there is also a red verdict, the exit status is 1 and both are printed.
 
 **What is retried, and why that hides nothing.** Only transport failures, at
@@ -1265,10 +1267,67 @@ most three attempts, each from byte zero and each printed with its cause: a
 refused, reset or aborted connection, a body shorter than its declared length,
 a socket timeout, a DNS failure, HTTP 500/502/503/504. None of those is a fact
 about the artefact. A 404, a 410, a redirect to nothing, a size or digest
-mismatch, a missing member and a rate limit are **never** retried: each is a
-verdict, or a fact a second request cannot change, and asking twice for a
-verdict is how a flaky upstream gets averaged into a green one. The self-test
-counts the requests to prove it.
+mismatch, a missing member and any other HTTP status are **never** retried:
+each is a verdict, or a fact a second request cannot change, and asking twice
+for a verdict is how a flaky upstream gets averaged into a green one. The
+self-test counts the requests to prove it.
+
+**GitHub's rate limit is waited out once** (the owner's decision of
+2026-12-02). The job holds no credential, by design (``check-workflows.py``
+rule 5), so GitHub allows it 60 API requests an hour per address, and a hosted
+runner's address is shared: in release runs 3 and 4 (46754435268,
+46783062008) the four releases listings answered HTTP 403 on
+``ubuntu-latest``, from the first one this job asked for. Such a refusal is
+not a verdict -- it says nothing about an artefact or a release, only that
+GitHub will not answer yet, and when it will. So an HTTP 403 or 429 **whose
+headers show the limit is spent** -- ``x-ratelimit-remaining: 0`` together
+with ``x-ratelimit-reset``, or a ``Retry-After`` (seconds, or an HTTP date) --
+is waited out until the time GitHub gives plus 5 seconds
+(``RATE_LIMIT_MARGIN``: both headers are whole seconds, and a request made on
+the reset second itself can still be counted against the old window), and the
+same request is made once more. The rules:
+
+* **one wait per run**, for the whole run of the script, whichever request
+  meets it; any later spent-limit refusal in the same run, the repeated
+  request's included, is COULD NOT VERIFY;
+* **never longer than 60 minutes**, margin included (``RATE_LIMIT_MAX_WAIT``,
+  3600 s): a reset further away is COULD NOT VERIFY at once, without waiting.
+  Neither number is a parameter; no option or variable turns the wait off or
+  lengthens it;
+* **only a spent limit waits**: a 403 without those headers, a 403 whose
+  ``x-ratelimit-remaining`` is not 0, a 404 or a 5xx is handled exactly as
+  above, at once;
+* each such red prints ``COULD NOT VERIFY``, the status code and the
+  rate-limit headers the response carried (``x-ratelimit-limit``,
+  ``-remaining``, ``-used``, ``-reset``, ``-resource``, ``retry-after``),
+  and no other header;
+* the wait is printed when it starts (how long, until when, by whose clock,
+  why) and when the request is made again. The second answer is judged
+  exactly as a first one would be, so nothing is counted as verified that was
+  not read.
+
+*Whose clock.* ``x-ratelimit-reset`` is an instant on GitHub's clock, so the
+wait is that reset less the instant in the same response's ``Date`` header,
+also GitHub's clock, and the runner then sleeps for that length of time. A
+runner whose clock is wrong neither cuts the wait short nor stretches it. Only
+a response with no usable ``Date`` header falls back to the runner's own clock,
+and the printed wait says so.
+
+*It is a request retry, not a test or job retry*: no job re-run, no
+``continue-on-error``, no skip. The nightly job and the release job run the
+same script, so both get the same behaviour.
+
+*It fits the time limits, which do not change.* The release job's
+``timeout-minutes`` is 360. In release runs 2 and 4 (2026-12-01 and
+2026-12-02) every step up to the end-to-end steps took at most 6 min 49 s
+in all (macOS, run 2; Linux 4 min 53 s, Windows 5 min 18 s), the
+manifest step itself 7 s on Linux and 14 to 15 s on Windows and macOS. With
+the one wait at its bound, 60 minutes, that is at most 66 min 49 s. The three
+end-to-end steps after it are still stubs on the runner; on this host the
+Tier B canonical scenario took 81 s and the no-XML scenario 64 s (Phase 14
+unit 7). That leaves more than 293 minutes of the 360 for them. The nightly
+``manifest-verify`` job (``timeout-minutes: 360``) runs only a checkout and
+this script: at most about 61 minutes with the wait.
 
 **The not-adopted list.** ``scripts/ci/manifest/not-adopted.json`` records a
 newer upstream release the project has decided not to adopt, one entry per
@@ -1310,8 +1369,9 @@ redirect with no ``Location`` (each red (b), in the availability words,
 requested once); an unknown newer tag (red (c) naming it), and known tags out
 of date order, a newer draft and a newer prerelease (each green); a connection
 reset and a 503 that persist (could not verify after exactly three attempts),
-one reset then the asset (green, the retry printed), a rate-limited API (could
-not verify, requested once) and every host refusing (could not verify); a
+one reset then the asset (green, the retry printed), a plain 403 with no
+rate-limit headers (could not verify, requested once, no wait) and every host
+refusing (could not verify); a
 wrong member pin in a ZIP, a traversal-named ZIP member, a ``.deb`` and a
 ``.pkg``, and a pinned member absent (each red (a)); every kind of red at once
 (each named); the not-adopted list honoured, and refused with a placeholder
@@ -1321,13 +1381,36 @@ refused; and the wrapper refusing an unknown option. Two more grade the
 grader: the byte-altered case run **without** its defect, and run with a 404
 instead, must each be reported as a harness failure -- otherwise a grader that
 passes everything would look exactly like a verifier that catches everything.
-32 cases, about two seconds.
+
+The rate-limit cases are graded on a fourth thing as well: every wait the
+verifier asked the injected sleep for, in seconds -- no case really sleeps.
+The stub stamps every response with a fixed ``Date`` and the injected runner's
+clock runs 420 s ahead of it, so a wait measured on the wrong clock comes out
+a different number. A spent limit (403, ``x-ratelimit-remaining: 0``) then the
+listing: green after exactly one wait of the reset plus 5 s, the listing
+requested twice. A spent limit that does not clear: COULD NOT VERIFY with the
+status and the headers, one wait, two requests. A reset beyond the bound
+(3601 s with the margin): COULD NOT VERIFY at once, one request, no wait;
+exactly at the bound (3600 s): green after that wait. A 429 with
+``Retry-After: 30``, and one with ``Retry-After`` as an HTTP date 90 s after
+the ``Date`` header: green after 35 s and 95 s. A spent limit on a second
+listing after the first one's wait was used: COULD NOT VERIFY, one wait in the
+run. A 403 whose headers are not spent (remaining 5), and a 404 carrying spent
+headers: COULD NOT VERIFY at once, no wait. A response with no ``Date``: the
+wait measured on the runner's clock, and said so. No case may print any other
+response header (the stub sends a ``Set-Cookie`` and a request id to catch
+it). The injected sleep stops a run that asks for more than 1000 waits, so a
+wait no longer spent once per run fails its case instead of hanging the
+self-test. One more check reads the bound from its constant: 3600 s, margin
+between 0 and 60 s. Taking out the wait, the bound check or the once-per-run
+limit, raising the bound, or measuring on the runner's clock is each red
+(shown by injection, PHASE-16 unit 9b). 43 checks in all, about two seconds.
 
 **Why the self-test is its own control.** Every other ``scripts/ci/*.sh``
 gate's self-test -- the SBOM, the dependency scan, the workflow checker -- is
 a control of ``scripts/verify-all-gates.sh`` in its own right, graded on its
 markers and a floor, and this one follows that pattern (``manifest``, PHASE-15
-item 5, floor 30). The ``pipeline`` control was the other candidate, but it
+item 5, floor 32). The ``pipeline`` control was the other candidate, but it
 grades the workflows' step classification, and it now runs the *real* job --
 twice, nightly and release, about 170 MB each -- so it needs the network and
 goes red whenever upstream changes. The self-test is loopback-only, takes
