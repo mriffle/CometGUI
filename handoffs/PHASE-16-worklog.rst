@@ -376,6 +376,37 @@ again to Tier B at the same commit. Expected end of every job: step 13,
 Tier B, exit 70 (unit 10's stub). One run; a second only if this one is
 red for a reason found and fixed.
 
+**Unit 10a paused for a runner run** (2026-12-02 ~05:50;
+``_build/p16u10a/REPORT.txt``, STATE PAUSED FOR A RUNNER RUN; the agent
+spent 356k tokens and is not resumed): commits ``97a3185``, ``e48db4a``,
+``2b77cf9``, ``1e0177c``. Part B: ``scripts/ci/release-e2e.sh`` behind the
+three step wrappers (the exact archive by ``cmp`` against SHA256SUMS; the
+Debian 12 container on a runner; one Maven run per class set; graded by
+``release_e2e_grade.py`` from that run's surefire XML; the Limelight step
+grades steps 26-27 from the canonical run instead of running it twice;
+Windows and macOS exit 70 naming 10b); red in a sandbox on three planted
+production defects. Part A: Windows check 5 (5a each Windows tool's
+``RT_MANIFEST`` and imports -- measured on this host from the pinned
+bytes: no ``activeCodePage`` in any of the five, narrow ``fopen`` and
+argv; 5b real Comet searches with "é", "ł" and ASCII database paths by
+the file route and by ``-D``, through the product's own classes, only the
+ASCII control graded). Its gates at ``2b77cf9``/``1e0177c``: workflows,
+docs, traceability, pipeline (38 steps, 2314 s), e2e (50), flakiness (red
+once on its opt-in registry naming the old stub, repaired in ``1e0177c``
+to name ``release-e2e.sh``; then 44 PASS), hardening (35) PASS. **Not yet
+signed off by me.** The stale 9b round-1 agent's injection window (05:07
+UTC) touched no control of this batch (the agent's reading, from its
+sandboxes' archive times; to be checked at sign-off by my own reruns).
+
+**Release run 7, purpose stated before the push**: ``phase16/release-7``
+= the commit adding this paragraph plus the one-line P16-1 trigger.
+Purpose: (1) unit 10a part B -- Linux green through the three release
+end-to-end steps in the Debian 12 container on the exact artefact,
+expected end step 16 "Sign and notarise", exit 70; (2) part A -- the
+Windows job's check 5 lines (5a, 5b) verbatim, the measurement tier 1
+asked for; Windows and macOS expected to end at step 13, exit 70 naming
+unit 10b; (3) the runner time of each new step.
+
 **Units 9 and 9b ACCEPTED** (2026-12-02 ~04:00; *Sign-offs*, *Unit 9*
 and *Unit 9b*): every gate of my batch green, release run 6 green to Tier
 B on all three runners, and 9b's wait seen to fire on the macOS runner.
