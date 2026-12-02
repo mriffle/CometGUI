@@ -324,6 +324,43 @@ digest) and ``scratch/p16/u9b/peek.py`` (a throwaway self-test viewer),
 with the then-empty ``scratch/p16/u9b/``. Its logs and late report under
 ``_build/p16u9b/`` are kept as evidence.
 
+**Unit 10a sign-off, my checks so far** (logs ``_build/p16-orch/u10as/``).
+Read the four commits' diff (``release-e2e.sh``, ``release_e2e_grade.py``,
+the three one-line wrappers, check 5 with ``windows_tool_probe.py`` and
+``CometParamsProbe.java``, the words, the flakiness registry naming
+``release-e2e.sh``). **My production injection:** in a git-archive sandbox
+of ``673941b`` (the working-tree file never altered; recorded in
+``_build/p16-orch/INJECTION-IN-PROGRESS.txt``), ``WeightsSummary.rank``
+counting features with a smaller mean absolute weight (``>`` to ``<``; the
+old anchor gone, count 0); ``sbom.sh``, ``release-package.sh`` (104 s),
+``release-checksums.sh``, then ``release-e2e-canonical.sh`` exit 1 in 51
+s: ``learnedWeights`` FAILED "step 24: cells that differ from the weights
+artefact ... rank '20', not '2' ...", 17 of 24 ran and passed, 6 skipped
+after it, the locale class 2 of 2; ``release-e2e-limelight.sh`` exit 1
+(``limelightConversion`` and ``upload`` SKIPPED). Restored, ``sha256sum
+-c`` OK in the sandbox and on the tracked file; sandbox deleted.
+**My second injection, a finding:** ``release_e2e_grade.py`` with a
+skipped test counted as passed -- its ``--self-test`` red, 3 of 14 cases;
+**but nothing runs that self-test** (``git grep``: no gate harness, no
+workflow), so a grader broken that way would leave every gate green. Not
+acceptable as it stands: unit 10a round 2 holds it in a gate.
+
+**P16-25 -- unit 10a round 2** (recorded before dispatch). One fresh agent
+(round 1's is spent and not resumed, as tier 1 said) from
+``scratch/p16/orch/briefs/u10a-2.txt`` (copy in ``_build/p16-orch/briefs/``)
+with ``unit-standing.txt``; tier 1's *Order of work* paragraph of
+``p16b-owner-1202b`` copied verbatim (checked by program). Work: (A) the
+words with release run 7's ids, per-step runner times and what it does
+and does not show, and check 5's measured outcome in the developer pages;
+(B) the grader's self-test registered additively in the ``e2e`` harness
+(control P runs ``smoke-installed.sh --self-test`` the same way), shown
+red by the agent's own injection with ``--only`` of that control, and
+round 1's hand-shown ``release-e2e.sh`` cases held in a cheap self-test
+if possible, else named for unit 16. No Java, no product behaviour. Report
+``_build/p16u10a/r2/REPORT.txt``. After it, I run the gate batch once:
+``workflows``, ``flakiness``, ``docs``, ``traceability``, then
+``hardening`` alone, then ``pipeline`` and ``e2e`` with ``--jobs 1``.
+
 
 **The fifteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
 ``4498be1`` (the brief, *The owner's answer and tier 1's rulings --
