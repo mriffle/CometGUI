@@ -410,6 +410,26 @@ Expected end of every job as run 7: Linux through the three release
 end-to-end steps to step 16, exit 70; Windows and macOS at step 13, exit
 70.
 
+**Release run 8 read** (46978526937): every job at its expected end;
+Windows check 5c 8 PASS (*Runner runs relied on*). **Unit 10b round 2**
+(words after run 8, ``4c53893``) done. **Unit 10b ACCEPTED** (2026-12-03
+~00:00; *Sign-offs*, *Unit 10b*).
+
+**P16-27 -- unit 10c** (recorded before dispatch). One fresh agent from
+``scratch/p16/orch/briefs/u10c.txt`` (copy in ``_build/p16-orch/briefs/``)
+with ``unit-standing.txt``; unit 10's row and the brief's obligation 7
+quoted verbatim. Order: an inventory and plan first (what Windows and
+macOS Tier B need against what a hosted runner offers); the largest
+honest step on each, one harness made platform-general rather than
+copies, a part graded as that part; the Windows locale through the
+installed application with a code-page letter in a path the product
+supports there (not a Comet path parameter, which 10b refuses); 4e's
+leftovers as a Windows test run on the runner; the release steps'
+"unit 10b" label made true. A stop rule per platform: if Tier B cannot
+run honestly on a hosted runner, stop that platform at the measurement
+and name what blocks it. Pause for my runner run. Report
+``_build/p16u10c/REPORT.txt``.
+
 
 **The fifteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
 ``4498be1`` (the brief, *The owner's answer and tier 1's rulings --
@@ -2225,9 +2245,10 @@ Work units
        first, then Windows and macOS as far as each goes, the remainder named.
      - Gate 3; ``AC-TST-07``, ``AC-TST-08``
      - **10a accepted 2026-12-02** by the sixteenth orchestrator at
-       ``6cad55c`` (Linux real, release run 7); 10b (the Windows guard,
-       ``p16b-owner-1202b``) and 10c (Windows and macOS Tier B as far as
-       each goes) per P16-26.
+       ``6cad55c`` (Linux real, release run 7); **10b accepted
+       2026-12-03** at ``4c53893`` (the Windows guard,
+       ``p16b-owner-1202b``; release run 8); 10c (Windows and macOS Tier
+       B as far as each goes) per P16-26.
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
@@ -5360,6 +5381,68 @@ graded checks (now 52); control P takes about 800 s on this host (296-326
 s earlier), almost all ``smoke-installed.sh --self-test``; the app-image
 archive is not byte-reproducible run to run (three P builds differed in
 size) -- not a defect of 10a, whose ``cmp`` is within one job.
+
+Unit 10b -- on Windows, a Comet file in a folder with a non-plain letter is refused before Comet starts (accepted 2026-12-03, sixteenth orchestrator)
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+
+Under the owner's answer of 2026-12-02 (brief, ``p16b-owner-1202b``,
+option A) and P16-26. Round 1 (``f0aa254``, ``82258ba``, ``d49c029``,
+``0b1bbb6``; ``_build/p16u10b/REPORT.txt``) and round 2, words after the
+runner run (``4c53893``; ``_build/p16u10b/r2/REPORT.txt``). **Signed off
+by me** (logs ``_build/p16-orch/u10bs/``):
+
+* **Diff read.** ``CometParamsPathGuard`` (``org.cometgui.params.comet.validation``,
+  PIT-gated): on Windows only, every code point above U+007F in
+  ``database_name`` and each parameter the release metadata gives the
+  PATH validator -- for both offered releases ``database_name``,
+  ``peff_obo``, ``compoundmods_file``, ``spectral_library_name``,
+  ``protein_modslist_file`` -- one refusal per parameter naming the
+  parameter, its display name, the path, each character with its U+ code,
+  and ``C:\proteomics``; one call in ``PreRunChecks.check``, so readiness
+  shows it and ``prepare`` throws ``RunBlockedException`` before a run
+  directory exists, in every index mode. Delivery, ``comet.params``
+  bytes, goldens and provenance unchanged; Linux and macOS refuse
+  nothing. Check 5c drives ``CometWorkflow.check``/``prepare`` through
+  ``PreRunGuardProbe.java``.
+* **My injection**: ``LAST_PLAIN`` 0x7F to 0xFF (Latin-1 passes) in the
+  working tree, recorded in ``INJECTION-IN-PROGRESS.txt``:
+  ``CometParamsPathGuardTest`` 7 run, 3 failures (``theLine``,
+  ``oneRefusalPerParameter``, ``eAcuteAndLStrokeAreRefusedInEachParameter``:
+  "expected ... holds 'é' (U+00E9) ... but was: <[]>"). Restored,
+  ``sha256sum -c`` OK. The agent's red on the old code (the call
+  removed): ``PreRunChecksTest`` 15 run, 2 failures.
+* **Targeted PIT** over ``CometParamsPathGuard``: 18 generated, 18
+  killed. ``/tmp/cometgui-*-probe-*`` 0 before and after.
+* ``mvn -o -pl cometgui-params-comet,cometgui-workflow -am verify``: BUILD
+  SUCCESS (1150 s); domain 1239, provenance 709 (2 skipped), process 307,
+  results 1312, tools 1194 (1 skipped), params-comet 2130,
+  params-percolator 68, workflow 1081; 0 failures; coverage checks met.
+* **Gates** (batch from ``cbafcb0``; later steps at ``8aa316d``, which
+  adds only ``handoffs/``): ``params`` 109, ``workflow`` 110, ``quality``
+  42, ``docs`` 1 PASS (568 s, ``--jobs 4``); ``hardening`` 35 PASS (593
+  s, alone); ``pipeline`` 38 steps PASS (2650 s); ``e2e`` 52 PASS (1758
+  s). After round 2: ``--only docs`` PASS. The agent also ran the
+  ``percolator``, ``results``, ``pdv``, ``limelight``, ``provenanceui``,
+  ``shell`` and ``paramui`` controls green at ``0b1bbb6`` (not rerun by
+  me: none reads the guard beyond the workflow module, whose control I
+  ran).
+* **Runner evidence**, release run 8 (46978526937; *Runner runs relied
+  on*): Windows check 5c, 8 of 8 -- the ASCII control prepared on both
+  releases; "é" and "ł" refused before Comet with no index mode on both
+  releases, and on 2026.03.0 also "é" with the peptide index and "ł" with
+  the fragment-ion index (six refusals); 0 run directories, 0
+  ``comet.params``, 0 Comet outputs each. (My row for run 8 reads as if
+  every mode ran on both releases; the six cases above are what the log
+  holds -- round 2's agent caught it.)
+
+**Process note:** round 1's agent wrote its report while its own
+``--only e2e`` was still running; I waited for that run (PASS 52) before
+relying on it. **Carried:** user pages and the known-limitations entry
+(conditions 5 and 6) to unit 12, with ``failure-paths.toml`` scenario 20
+(Unicode paths, Linux only) named there; the release end-to-end steps'
+"unit 10b" exit-70 label to unit 10c; a Windows Tier B or RAW scenario
+must keep its FASTA on an ASCII path (10c, 11). **For tier 1:** the guard
+covers ``protein_modslist_file`` too (P16-26).
 
 The outage (2026-11-13)
 -----------------------
