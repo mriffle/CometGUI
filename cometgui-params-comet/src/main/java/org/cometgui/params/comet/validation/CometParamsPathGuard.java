@@ -105,18 +105,21 @@ public final class CometParamsPathGuard {
      */
     public static List<String> refusals(CometParameters model, boolean windows) {
         List<String> refusals = new ArrayList<>();
-        if (!windows) {
-            return refusals;
-        }
-        for (ParameterEntry entry : model.entries()) {
-            if (!entry.definition().validators().contains(ValidatorId.PATH)) {
-                continue;
-            }
-            String path = ((ParameterValue.Text) entry.value()).text();
-            Set<String> characters = notPlain(path);
-            if (!characters.isEmpty()) {
-                refusals.add(
-                        refusal(entry.name(), entry.definition().displayName(), path, characters));
+        if (windows) {
+            for (ParameterEntry entry : model.entries()) {
+                if (!entry.definition().validators().contains(ValidatorId.PATH)) {
+                    continue;
+                }
+                String path = ((ParameterValue.Text) entry.value()).text();
+                Set<String> characters = notPlain(path);
+                if (!characters.isEmpty()) {
+                    refusals.add(
+                            refusal(
+                                    entry.name(),
+                                    entry.definition().displayName(),
+                                    path,
+                                    characters));
+                }
             }
         }
         return refusals;
