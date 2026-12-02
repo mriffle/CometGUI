@@ -599,6 +599,12 @@ def _rate_limit_cases(verified, unverified):
          api_(comet, _limit(status=429, retry_after="30")), 0,
          [waiting(429, "retry-after: 30", 35, "Retry-After"), *ask_again(comet), verified],
          {"api:" + comet: 2}, [35]),
+        ("HTTP 429 with Retry-After as an HTTP date 90 s past the Date header -> green after one wait "
+         "of 95 s, measured on GitHub's clock",
+         api_(comet, _limit(status=429, retry_after=email.utils.formatdate(GITHUB_NOW + 90, usegmt=True))), 0,
+         [waiting(429, "retry-after: " + email.utils.formatdate(GITHUB_NOW + 90, usegmt=True), 95,
+                  "Retry-After"), *ask_again(comet), verified],
+         {"api:" + comet: 2}, [95]),
         ("a spent limit on a second listing after the run's one wait was used -> could not verify, "
          "one wait in the whole run",
          both(api_(comet, _limit(reset_in=1200)), api_("wenbostar/PDV", _limit(reset_in=1200))), 3,
