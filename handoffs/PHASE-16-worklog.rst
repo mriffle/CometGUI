@@ -376,6 +376,33 @@ again to Tier B at the same commit. Expected end of every job: step 13,
 Tier B, exit 70 (unit 10's stub). One run; a second only if this one is
 red for a reason found and fixed.
 
+**STOPPED at a clean point** (2026-12-02 ~06:10, the fifteenth
+orchestrator, my context past 290k). Release run 7 (46819694076) read:
+every job at its expected end; Linux's three release end-to-end steps
+PASSED on the exact artefact in the Debian 12 container; Windows check 5
+measured. **Escalated** (*Blockers escalated*, the fifteenth
+orchestrator): the ``comet.params`` route on Windows, options A/B/C, A
+recommended. **Unit 10a is NOT ACCEPTED**: its agent is spent (356k) and
+paused; a successor (a) signs off 10a by its own checks -- read the diff
+``c0bd255^..1e0177c`` restricted to unit 10a's four commits (``97a3185``,
+``e48db4a``, ``2b77cf9``, ``1e0177c``), its own production or pipeline
+injection (e.g. ``release_e2e_grade.py`` counting a skipped method as
+passed; ``release-e2e.sh`` skipping the ``cmp`` against SHA256SUMS),
+``docs-build.sh``, ``--only`` ``workflows``, ``flakiness``, ``hardening``,
+``pipeline`` and ``e2e`` (the agent's runs were green; mine are owed);
+and (b) has a fresh agent (10a round 2) finish the words with run 7's
+ids and measured step times ("not yet run on a runner" in
+``testing.rst``, ``e2e_harness.rst``, the AC-TST-07/08 map notes) -- no
+runner run needed for that. Then 10b (Windows/macOS Tier B as far as each
+goes, the Windows launcher's locale through the application, 4e's
+leftovers, and tier 1's answer on the route), then 11 to 16. Nothing
+running, no injection in place, ``/tmp/cometgui-*-probe-*`` 0. Pushed by
+me: ``phase16/release-5``, ``-6``, ``-7``. Unit 9b round 1's stale agent
+finished at 05:07 (its injections restored, ``sha256sum -c`` OK; the 10a
+agent showed no control of its batch read the working-tree file then);
+its leftovers ``_build/p16u9b/manifest_verify.py.orig``, ``orig.sha256``
+and ``scratch/p16/u9b/peek.py`` are untracked litter, safe to delete.
+
 **Unit 10a paused for a runner run** (2026-12-02 ~05:50;
 ``_build/p16u10a/REPORT.txt``, STATE PAUSED FOR A RUNNER RUN; the agent
 spent 356k tokens and is not resumed): commits ``97a3185``, ``e48db4a``,
@@ -5539,6 +5566,36 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        ``143172980592``: manifest VERIFIED; ``CometGUI-1.0.0.msi``; smoke
        W0-W11, W6a PASSED; no-test-bridge PASSED. Logs
        ``_build/p16-orch/rel6/``
+   * - ``phase16/release-7``
+     - ``c0bd255`` (unit 10a's ``97a3185``..``1e0177c`` on top of run 6's
+       commit; nothing else but ``handoffs/``) plus trigger ``d0fb627``
+       (the same one-line trigger), pushed by the fifteenth orchestrator
+       2026-12-02 05:47 UTC. Purpose stated before the push (*Current
+       state*): 10a part B on Linux, part A's Windows measurement
+     - https://github.com/mriffle/CometGUI/actions/runs/46819694076 --
+       **every job at its expected end.** **Linux** ``143250041755``:
+       through package, checksums, smoke and no-test-bridge, then
+       "release-e2e.sh: PASSED -- canonical on
+       CometGUI-1.0.0-linux-x86_64.tar.gz (SHA-256 c2e3fea2...): every test
+       method ran and passed (181 s)" in the Debian 12 container by digest;
+       "PASSED -- limelight: steps 26-27 of the canonical run ... (0 s)";
+       "PASSED -- noxml ... (60 s)"; step 16 sign/notarise exit 70 by
+       design. Step wall times 3 min 19 s, 0 s, 1 min 18 s. **Windows**
+       ``143250041378``: check 5 measured (below); smoke W0-W11, W6a and
+       no-test-bridge PASSED; step 13 "NOT RUN ON windows", exit 70.
+       **macOS** ``143250041801``: smoke and no-test-bridge PASSED; step 13
+       "NOT RUN ON macos", exit 70. **Check 5, verbatim in substance:**
+       5a -- Comet 2026.02.2 and 2026.03.0, Percolator 3.07.1 and 3.06.5
+       (and 3.09): ``RT_MANIFEST`` present, 381 bytes, ``activeCodePage``
+       none; narrow ``fopen``/``_Fiopen``/``_configure_narrow_argv``. 5b --
+       Comet 2026.03.0 and 2026.02.2, ``sun.jnu.encoding=Cp1252``: ASCII
+       database path by ``comet.params`` SEARCHED (728 spectrum_query);
+       "é" by ``comet.params`` FAILED, exit 1, "Error (2) - cannot read
+       FASTA sequence database file ...fasta-\xC3\xA9\..."; "ł" by
+       ``comet.params`` FAILED the same way; "é" by ``-D`` (2026.03.0)
+       SEARCHED, 728, and the pepXML records the path "in Windows-1252"
+       (byte E9 in a file that declares UTF-8); "ł" by ``-D`` NOT STARTED,
+       refused by the guard. Logs ``_build/p16-orch/rel7/``
 
 Rejections and rework
 =====================
@@ -5592,6 +5649,52 @@ Blockers escalated
 ==================
 
 What was escalated to the main orchestrator, when, and the outcome.
+
+**Escalated by the fifteenth orchestrator, 2026-12-02 ~06:05: the
+``comet.params`` route on Windows -- a choice of product behaviour (tier
+1's ruling, ``p16b-owner-1202``: "bring it to tier 1 with the evidence
+and a recommendation; do not choose alone").**
+
+*Plainly:* on Windows, if the folder holding the user's FASTA file has any
+accented or non-English letter in its name -- even "é" -- Comet cannot open
+the FASTA and the search fails at once with Comet's own message "cannot
+read FASTA sequence database file". Nothing is searched wrongly; the run
+fails loudly. Measured on a Windows runner (release run 7, 46819694076;
+*Runner runs relied on*): none of the five Windows tool binaries opts
+into UTF-8; ``comet.params`` is written as UTF-8 and Comet reads it in
+the Windows code page. Giving the database on the command line (``-D``)
+instead makes "é" work, but then Comet writes the path into its pepXML
+in Windows-1252 bytes inside a file declared UTF-8 (unmeasured what the
+product's pepXML reader, the Limelight converter and PDV do with that);
+"ł" stays refused by unit 9's guard either way. The same file route
+carries ``peff_obo``, ``compoundmods_file`` and ``spectral_library_name``,
+which have no command-line form.
+
+Options:
+
+* **A (recommended): leave the delivery as it is; refuse early and
+  plainly.** On Windows, CometGUI refuses before starting Comet a
+  non-ASCII character in any of the four path parameters, with a message
+  naming the file and the letters and saying to move it (the guard's
+  shape). Today's outcome (the run fails) stays, but the user is told why
+  by CometGUI instead of by Comet's "Error (2)". No golden, ``R-CMT-04``
+  delivery, provenance or ``comet.params`` byte changes. Documented for
+  users in unit 12 beside the code-page limitation. I can do this in unit
+  10b on my own authority, but put it here so tier 1 sees the whole
+  choice.
+* **B: on Windows always give the database with** ``-D``. "é" (and any
+  code-page letter) works for the FASTA; every Windows run records
+  ``COMMAND_LINE`` delivery, so ``run.json``/provenance differ by platform;
+  the pepXML's Windows-1252 path must first be shown to survive the
+  product's reader, the converter and PDV (a further runner measurement);
+  A still needed for the other three parameters.
+* **C: write** ``comet.params`` **in the Windows code page on Windows.**
+  Covers all four parameters for code-page letters; the canonical bytes,
+  their ``R-PARAM-12`` digest, the ``comet.params`` goldens and the copy
+  embedded in the Limelight XML become platform-dependent. Not
+  recommended.
+
+Until tier 1 answers, unit 10b's part on this waits; nothing else does.
 
 **Escalated by the fourteenth orchestrator, 2026-12-02.**
 

@@ -24,15 +24,20 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-02 ~04:00, the fifteenth orchestrator.** Units
-   9 and 9b are **accepted** (work log, *Sign-offs*; release run 6,
-   46796853883, green to Tier B on Linux, Windows and macOS; 9b's
-   rate-limit wait fired once on macOS and verified after it). **Unit
-   10a** (P16-24, ``scratch/p16/orch/briefs/u10a.txt``: the
-   ``comet.params`` route measured on Windows; Linux's three release
-   end-to-end steps real) is being dispatched. If this session has ended,
-   a successor reads ``_build/p16u10a/REPORT.txt`` and
-   ``_build/p16u10a/INJECTION-IN-PROGRESS.txt`` first.
+   **True now -- 2026-12-02 ~06:10, the fifteenth orchestrator, STOPPED
+   at a clean point** (context). **Accepted:** units 9 and 9b (release run
+   6, 46796853883, green to Tier B on all three runners; the rate-limit
+   wait fired once on macOS and verified after it). **Unit 10a NOT
+   ACCEPTED:** committed (``97a3185``..``1e0177c``), release run 7
+   (46819694076) green at every job's expected end -- Linux's three
+   release end-to-end steps PASSED on the exact artefact -- but my own
+   sign-off checks are owed (work log, *Current state*, the fifteenth
+   block, "STOPPED"). **Escalated to tier 1:** the ``comet.params`` route
+   on Windows (any non-ASCII letter in the FASTA's folder makes Comet fail
+   to read it; options A/B/C, A recommended; work log, *Blockers
+   escalated*). Nothing running, nothing uncommitted, no injection.
+   **Next:** sign off 10a; a fresh agent finishes 10a's words; tier 1's
+   answer; then 10b and 11 to 16.
 
    **Earlier -- 2026-12-02 01:15, the fourteenth orchestrator, STOPPED at
    a clean point** (my context). **Unit 9: all rounds done, NOT
