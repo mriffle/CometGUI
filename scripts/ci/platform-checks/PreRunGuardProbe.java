@@ -1,0 +1,297 @@
+/*
+ * CometGUI -- Comet to Percolator proteomics search workflow with provenance.
+ * Copyright (C) 2026 The CometGUI authors.
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License, version 3, as published
+ * by the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY;
+ * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ * PARTICULAR PURPOSE. See the GNU General Public License for details.
+ *
+ * The full licence is the LICENSE file at the root of this repository. If it
+ * is missing, see <https://www.gnu.org/licenses/gpl-3.0.html>.
+ *
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+import org.cometgui.domain.build.BuildIdentity;
+import org.cometgui.domain.project.ProjectId;
+import org.cometgui.domain.project.ProjectLayout;
+import org.cometgui.domain.run.IndexMode;
+import org.cometgui.domain.run.RunId;
+import org.cometgui.domain.tools.ToolVersion;
+import org.cometgui.params.comet.model.CometParameters;
+import org.cometgui.params.comet.model.DecoySource;
+import org.cometgui.params.comet.model.ValueOrigin;
+import org.cometgui.params.comet.parser.ReleaseDefaults;
+import org.cometgui.params.comet.schema.MetadataLoader;
+import org.cometgui.provenance.hashing.CachingHashService;
+import org.cometgui.provenance.hashing.StreamingHashService;
+import org.cometgui.provenance.manifest.ApplicationRecord;
+import org.cometgui.workflow.steps.CometSelection;
+import org.cometgui.workflow.steps.CometWorkflow;
+import org.cometgui.workflow.steps.PreRunReport;
+import org.cometgui.workflow.steps.PreparedRun;
+import org.cometgui.workflow.steps.RunBlockedException;
+import org.cometgui.workflow.steps.SearchRequest;
+import org.cometgui.workflow.storage.ProjectLock;
+import org.cometgui.workflow.storage.ProjectStore;
+import org.cometgui.workflow.storage.RunStore;
+
+/**
+ * The product's own pre-run path with the FASTA in a folder whose name holds a given letter
+ * (PHASE-16 unit 10b; {@code release-platform-checks.sh} check 5c). Run with the single-file source
+ * launcher and the product's module jars on the class path:
+ *
+ * <pre>
+ *   java -cp JARS PreRunGuardProbe.java COMET RELEASE WORK SPECTRUM FASTA [--force-windows] CASE...
+ * </pre>
+ *
+ * <p>A CASE is {@code LABEL:MODE}, LABEL one of {@code ascii}, {@code e-acute} and {@code
+ * l-stroke}, MODE an index mode's wire name ({@code none}, {@code fragment-ion}, {@code peptide}):
+ * the FASTA is copied into {@code WORK/RELEASE/LABEL-MODE/fasta-X/}, X being {@code ascii}, "é"
+ * or "ł" -- named here, not on the command line, because the Java launcher on Windows reads its
+ * own arguments in the ANSI code page. Everything else is the product's, through its public entry
+ * points, as the user interface calls them for a run: a project made by {@link ProjectStore} and
+ * locked by {@link ProjectLock}, a {@link SearchRequest} of the release's starting parameters with
+ * {@code database_name} the FASTA's absolute path (as {@code CometParamsProbe} sets them), the
+ * fetched Comet selected at its own SHA-256, and {@link CometWorkflow#check} (Run readiness) then
+ * {@link CometWorkflow#prepare} -- the check every run passes before anything is written or
+ * started. Whether the host is Windows is the product's own decision ({@code os.name}, read when
+ * the {@link CometWorkflow} is made); {@code --force-windows} sets {@code os.name} to {@code Windows
+ * 11} first, as {@code PreRunChecksTest} does, so that the path can be shown on Linux before a
+ * runner run. Comet is never started by this probe.
+ *
+ * <p>Prints {@code PROBE|LABEL|key|value} lines, every character outside ASCII shown as {@code
+ * \}{@code uXXXX} so that the transcript is the same bytes in any console code page: the host; the
+ * database path; Run readiness's verdict and each problem; the outcome -- REFUSED (prepare threw
+ * {@link RunBlockedException}) or PREPARED (a run was recorded) -- and the guard's refusal when
+ * there is one; and what exists afterwards: the project's run directories, every {@code
+ * comet.params} and every Comet output ({@code .pep.xml}, {@code .pin}) under the case's
+ * directory. Measures; grades nothing. Exit 0 unless the probe itself could not run a case.
+ */
+public final class PreRunGuardProbe {
+
+    /** What every refusal by the Windows guard holds, and nothing else the pre-run check says. */
+    static final String GUARD_PHRASE = "On Windows, Comet cannot open a file whose folder";
+
+    private PreRunGuardProbe() {}
+
+    public static void main(String[] args) throws Exception {
+        if (args.length < 6) {
+            System.err.println(
+                    "usage: PreRunGuardProbe COMET RELEASE WORK SPECTRUM FASTA [--force-windows]"
+                            + " CASE...");
+            System.exit(2);
+        }
+        Path comet = Path.of(args[0]).toAbsolutePath();
+        String release = args[1];
+        Path work = Path.of(args[2]).toAbsolutePath().resolve(release);
+        Path served = Path.of(args[3]).toAbsolutePath();
+        Path fasta = Path.of(args[4]).toAbsolutePath();
+        int first = 5;
+        if ("--force-windows".equals(args[first])) {
+            System.setProperty("os.name", "Windows 11");
+            first++;
+        }
+        Files.createDirectories(work);
+        // The fixture's spectra are kept as served, with carriage returns added in transit; every
+        // reader searches its own copy with them removed (as CometParamsProbe does).
+        Path spectrum = work.resolve("k562_3.mzML");
+        byte[] raw = Files.readAllBytes(served);
+        ByteArrayOutputStream repaired = new ByteArrayOutputStream(raw.length);
+        for (byte value : raw) {
+            if (value != '\r') {
+                repaired.write(value);
+            }
+        }
+        Files.write(spectrum, repaired.toByteArray());
+        CachingHashService hashes = new CachingHashService(new StreamingHashService());
+        // Made after --force-windows: the workflow reads os.name when it is made, as at start-up.
+        CometWorkflow workflow =
+                new CometWorkflow(hashes, BuildIdentity.of("1.0.0", "unknown", Instant.now()));
+        CometSelection selection =
+                new CometSelection(
+                        comet, ToolVersion.parse(release), sha256(comet), false, Optional.empty());
+        System.out.println(
+                "PROBE|pre-run "
+                        + release
+                        + "|host|os.name="
+                        + System.getProperty("os.name")
+                        + (first == 6 ? " (forced by --force-windows)" : "")
+                        + " sun.jnu.encoding="
+                        + System.getProperty("sun.jnu.encoding"));
+        int broken = 0;
+        for (int index = first; index < args.length; index++) {
+            String[] parts = args[index].split(":", 2);
+            String letters =
+                    switch (parts[0]) {
+                        case "ascii" -> "ascii";
+                        case "e-acute" -> "é";
+                        case "l-stroke" -> "ł";
+                        default -> throw new IllegalArgumentException("unknown case " + args[index]);
+                    };
+            IndexMode mode = IndexMode.fromWireName(parts[1]);
+            String label = "pre-run " + release + " " + parts[0] + " " + mode.wireName();
+            try {
+                runCase(
+                        label,
+                        letters,
+                        mode,
+                        work.resolve(parts[0] + "-" + mode.wireName()),
+                        spectrum,
+                        fasta,
+                        selection,
+                        workflow);
+            } catch (RuntimeException | IOException failure) {
+                System.out.println("PROBE|" + label + "|probe-error|" + plain(failure.toString()));
+                broken++;
+            }
+        }
+        System.exit(broken == 0 ? 0 : 1);
+    }
+
+    private static void runCase(
+            String label,
+            String letters,
+            IndexMode mode,
+            Path caseDirectory,
+            Path spectrum,
+            Path fasta,
+            CometSelection selection,
+            CometWorkflow workflow)
+            throws IOException {
+        Path folder = caseDirectory.resolve("fasta-" + letters);
+        Files.createDirectories(folder);
+        Path database = folder.resolve("k562-subset.fasta");
+        Files.copy(fasta, database, StandardCopyOption.REPLACE_EXISTING);
+        ProjectLayout project = new ProjectLayout(caseDirectory.resolve("project"));
+        new ProjectStore(Clock.systemUTC()).create(project, new ProjectId("pre-run-probe"));
+        CometParameters model =
+                ReleaseDefaults.load(MetadataLoader.loadBundled(), selection.release())
+                        .withText("database_name", database.toString(), ValueOrigin.USER)
+                        .withDecoySource(DecoySource.COMET_INTERNAL_CONCATENATED, ValueOrigin.USER)
+                        .withWorkflowEnforcedOutputs();
+        SearchRequest request = new SearchRequest(model, List.of(spectrum), selection, mode);
+        System.out.println("PROBE|" + label + "|database|" + plain(database.toString()));
+
+        PreRunReport readiness = workflow.check(project, request);
+        System.out.println(
+                "PROBE|"
+                        + label
+                        + "|readiness|"
+                        + (readiness.blocked() ? "BLOCKED" : "READY")
+                        + ", "
+                        + readiness.problems().size()
+                        + " problem(s), validation errors: "
+                        + readiness.validation().hasErrors());
+        for (String problem : readiness.problems()) {
+            System.out.println("PROBE|" + label + "|problem|" + plain(problem));
+        }
+
+        try (ProjectLock lock = ProjectLock.acquire(project, Clock.systemUTC())) {
+            RunStore store = new RunStore(project, Clock.systemUTC(), () -> new RunId("probe"));
+            try {
+                PreparedRun prepared =
+                        workflow.prepare(
+                                store,
+                                lock,
+                                request,
+                                ApplicationRecord.capture("1.0.0", "pre-run-probe"));
+                System.out.println(
+                        "PROBE|"
+                                + label
+                                + "|outcome|PREPARED: run "
+                                + prepared.layout().root().getFileName()
+                                + " recorded, not refused");
+            } catch (RunBlockedException refused) {
+                List<String> guard =
+                        refused.report().problems().stream()
+                                .filter(problem -> problem.contains(GUARD_PHRASE))
+                                .toList();
+                System.out.println(
+                        "PROBE|"
+                                + label
+                                + "|outcome|REFUSED BEFORE COMET: prepare threw"
+                                + " RunBlockedException, "
+                                + refused.report().problems().size()
+                                + " problem(s), "
+                                + guard.size()
+                                + " by the Windows guard");
+                for (String problem : guard) {
+                    System.out.println("PROBE|" + label + "|guard|" + plain(problem));
+                }
+            }
+        }
+
+        long runs;
+        try (Stream<Path> entries = Files.list(project.runsDirectory())) {
+            runs = entries.filter(Files::isDirectory).count();
+        }
+        List<String> params;
+        List<String> outputs;
+        try (Stream<Path> files = Files.walk(caseDirectory)) {
+            List<Path> all = files.filter(Files::isRegularFile).toList();
+            params =
+                    all.stream()
+                            .filter(f -> f.getFileName().toString().equals("comet.params"))
+                            .map(f -> plain(caseDirectory.relativize(f).toString()))
+                            .toList();
+            outputs =
+                    all.stream()
+                            .filter(
+                                    f -> {
+                                        String name = f.getFileName().toString();
+                                        return name.endsWith(".pep.xml") || name.endsWith(".pin");
+                                    })
+                            .map(f -> plain(caseDirectory.relativize(f).toString()))
+                            .toList();
+        }
+        System.out.println("PROBE|" + label + "|runs|" + runs + " run directories");
+        System.out.println("PROBE|" + label + "|comet-params|" + params.size() + " " + params);
+        System.out.println("PROBE|" + label + "|comet-outputs|" + outputs.size() + " " + outputs);
+    }
+
+    private static String sha256(Path file) throws IOException, NoSuchAlgorithmException {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = Files.newInputStream(file)) {
+            byte[] buffer = new byte[1 << 16];
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                digest.update(buffer, 0, read);
+            }
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    /** The text with every character outside ASCII as {@code \}{@code uXXXX}. */
+    private static String plain(String text) {
+        StringBuilder out = new StringBuilder();
+        text.codePoints()
+                .forEach(
+                        codePoint -> {
+                            if (codePoint < 0x80) {
+                                out.appendCodePoint(codePoint);
+                            } else {
+                                for (char unit : Character.toChars(codePoint)) {
+                                    out.append(String.format("\\u%04X", (int) unit));
+                                }
+                            }
+                        });
+        return out.toString();
+    }
+}

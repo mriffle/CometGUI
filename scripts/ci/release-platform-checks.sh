@@ -69,7 +69,25 @@
 #          with Comet's message, or NOT STARTED (the guard's refusal); the database
 #          path Comet recorded, byte for byte.  Graded: the ASCII control
 #          searches on both releases (the product depends on it; it also
-#          shows the probe can see a search).  The others MEASURED.
+#          shows the probe can see a search).  The others MEASURED: they are
+#          what a later release's fix starts from.
+#      5c. THE PRODUCT REFUSES THEM BEFORE COMET STARTS (PHASE-16 unit 10b;
+#          the owner's answer of 2026-12-02, option A).  The same FASTA in
+#          "fasta-ascii", "fasta-é" and "fasta-ł", through the product's own
+#          pre-run path as a run takes it (scripts/ci/platform-checks/
+#          PreRunGuardProbe.java, on the jars Maven builds for
+#          cometgui-workflow): a project, the fetched Comet selected at its
+#          SHA-256, CometWorkflow.check (Run readiness) and then
+#          CometWorkflow.prepare, which records a run only when nothing
+#          blocks it.  Both releases with no index mode, and 2026.03.0 also
+#          with the peptide and fragment-ion index modes (the database then
+#          reaches Comet by -D).  Graded: the probe saw Windows by the
+#          product's own os.name reading; the ASCII control is PREPARED;
+#          every "é" and "ł" case is REFUSED by prepare with the Windows
+#          guard's message (the letter's U+ code, the C:\proteomics example)
+#          and leaves no run directory, no comet.params and no Comet output
+#          -- nothing exists that could have started Comet.  The probe never
+#          starts Comet.
 #
 # Output under _build/release-platform-checks/ (gitignored); the transcript is
 # printed.  Exit status: 0 every graded check passed; 1 one failed (named);
@@ -83,7 +101,7 @@ PROBE="${SCRIPT_DIR}/platform-checks/PlatformProbe.java"
 WORK="${ROOT}/_build/release-platform-checks"
 TESTS="theMarkerIsWrittenAtomically aSecondMarkerReplacesTheFirst aSecondReasonReplacesTheFirst aFailureIsReplacedAndCleared"
 
-usage() { sed -n '7,76p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,94p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-platform-checks.sh: %s\n' "$*" >&2; exit 2; }
 case "${1:-}" in
     "") ;;
@@ -291,7 +309,7 @@ fi
 
 # ---------------------------------------------------------------------------
 if [ "${PLATFORM}" = windows ]; then
-    printf '\n== 5. Windows: how Comet reads comet.params (MEASURED; PHASE-16 unit 10a)\n'
+    printf '\n== 5. Windows: how Comet reads comet.params (PHASE-16 units 10a and 10b)\n'
     printf -- '-- 5a. the RT_MANIFEST and imports of every offered Windows Comet and Percolator binary\n'
     T5="$(date +%s)"
     tools_log="${WORK}/tool-manifests.txt"
@@ -315,7 +333,7 @@ if [ "${PLATFORM}" = windows ]; then
     jars_status=0
     (cd -- "${ROOT}" && mvn -B -Dmaven.repo.local="$(native "${ROOT}/_build/m2repo")" \
         -Dspotless.check.skip=true -Dcheckstyle.skip=true -Dspotbugs.skip=true -Djacoco.skip=true \
-        -pl cometgui-tools,cometgui-params-comet -am -DskipTests \
+        -pl cometgui-tools,cometgui-params-comet,cometgui-workflow -am -DskipTests \
         package dependency:copy-dependencies -DincludeScope=runtime) > "${WORK}/probe-maven.log" 2>&1 || jars_status=$?
     shopt -s nullglob
     jars=("${ROOT}"/cometgui-tools/target/cometgui-tools-*.jar "${ROOT}"/cometgui-params-comet/target/cometgui-params-comet-*.jar \
@@ -325,6 +343,15 @@ if [ "${PLATFORM}" = windows ]; then
     for jar in "${jars[@]}"; do
         case "${jar}" in *-sources.jar|*-javadoc.jar|*-tests.jar) continue ;; esac
         CLASSPATH_5B="${CLASSPATH_5B}${CLASSPATH_5B:+;}$(native "${jar}")"
+    done
+    # 5c's: the workflow module and everything it needs at run time.
+    shopt -s nullglob
+    jars=("${ROOT}"/cometgui-workflow/target/cometgui-workflow-*.jar "${ROOT}"/cometgui-workflow/target/dependency/*.jar)
+    shopt -u nullglob
+    CLASSPATH_5C=""
+    for jar in "${jars[@]}"; do
+        case "${jar}" in *-sources.jar|*-javadoc.jar|*-tests.jar) continue ;; esac
+        CLASSPATH_5C="${CLASSPATH_5C}${CLASSPATH_5C:+;}$(native "${jar}")"
     done
     if [ "${fixture_status}" -ne 0 ] || [ ! -s "${SPECTRUM}" ]; then
         fail "5b the fixture spectrum could not be fetched (scripts/fixtures/fetch-fixture.sh exit ${fixture_status}; ${WORK#"${ROOT}/"}/fixture.txt)"
@@ -352,6 +379,47 @@ if [ "${PLATFORM}" = windows ]; then
                 [ -n "${got}" ] || continue
                 printf 'MEASURED: Comet %s, FASTA folder %s: %s; recorded database: %s\n' "${release}" "${c}" "${got}" \
                     "$(sed -n "s/^PROBE|comet ${release} ${c}|pepxml-database|//p" "${log}" | tr -d '\r')"
+            done
+        done
+
+        printf -- '-- 5c. the product'"'"'s pre-run check refuses those folders before Comet starts\n'
+        for release in 2026.03.0 2026.02.2; do
+            exe="$(sed -n "s/^PROBE|comet ${release}|file|//p" "${tools_log}" | tr -d '\r' | head -1)"
+            if [ -z "${exe}" ]; then fail "5c no fetched Comet ${release} (5a)"; continue; fi
+            cases=(ascii:none e-acute:none l-stroke:none)
+            [ "${release}" = 2026.03.0 ] && cases+=(e-acute:peptide l-stroke:fragment-ion)
+            log="${WORK}/prerun-${release}.txt"
+            "${JAVA}" -cp "${CLASSPATH_5C}" "$(native "${SCRIPT_DIR}/platform-checks/PreRunGuardProbe.java")" \
+                "${exe}" "${release}" "$(native "${WORK}/prerun")" "$(native "${SPECTRUM}")" "$(native "${FASTA}")" \
+                "${cases[@]}" > "${log}" 2>&1 || :
+            sed 's/^/  /' "${log}"
+            host="$(sed -n "s/^PROBE|pre-run ${release}|host|//p" "${log}" | tr -d '\r')"
+            case "${host}" in
+                os.name=Windows*) ;;
+                *) fail "5c Comet ${release}: the probe did not see Windows by the product's own os.name reading (${host:-no answer}), so it graded nothing" ; continue ;;
+            esac
+            for c in "${cases[@]}"; do
+                label="pre-run ${release} ${c%%:*} ${c#*:}"
+                value() { sed -n "s/^PROBE|${label}|$1|//p" "${log}" | tr -d '\r' | head -1; }
+                outcome="$(value outcome)"
+                left="runs: $(value runs); comet.params: $(value comet-params); Comet outputs: $(value comet-outputs)"
+                if [ "${c%%:*}" = ascii ]; then
+                    case "${outcome}" in
+                        PREPARED*) pass "5c Comet ${release}, the ASCII control (${c#*:}): not refused -- ${outcome}" ;;
+                        *) fail "5c Comet ${release}, the ASCII control (${c#*:}): ${outcome:-no answer} -- a plain path must not be refused, or the probe cannot be read" ;;
+                    esac
+                    continue
+                fi
+                code="U+00E9"; [ "${c%%:*}" = l-stroke ] && code="U+0142"
+                guard="$(value guard)"
+                if [[ "${outcome}" == "REFUSED BEFORE COMET:"*", 1 by the Windows guard" ]] \
+                    && [[ "${guard}" == *"holds '\\u"*"' (${code}), which is not a plain English letter"* ]] \
+                    && [[ "${guard}" == *"for example C:\\proteomics -- and choose it again." ]] \
+                    && [ "${left}" = "runs: 0 run directories; comet.params: 0 []; Comet outputs: 0 []" ]; then
+                    pass "5c Comet ${release}, FASTA folder ${c%%:*} (${c#*:}): refused before Comet started, with the guard's message naming ${code}; ${left}"
+                else
+                    fail "5c Comet ${release}, FASTA folder ${c%%:*} (${c#*:}): ${outcome:-no answer}; guard: ${guard:-none}; ${left} -- the refusal must come from the pre-run check, name ${code}, and leave nothing that could start Comet"
+                fi
             done
         done
     fi
