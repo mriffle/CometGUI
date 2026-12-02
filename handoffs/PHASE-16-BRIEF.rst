@@ -1272,3 +1272,49 @@ it to tier 1 with the evidence and a recommendation; do not choose alone.
 
 Tier 1 has recorded the version change (0.1.0-SNAPSHOT to 1.0.0) in
 ``STATUS.rst``.
+
+.. _p16b-owner-1202b:
+
+The owner's answer -- 2026-12-02, for the sixteenth orchestrator: accented folder names for Comet's files on Windows; 10a's sign-off
+====================================================================================================================================
+
+The fifteenth orchestrator accepted units 9 and 9b, committed unit 10a
+without signing it off, and escalated the ``comet.params`` route on
+Windows (release run 7, 46819694076): Comet reads ``comet.params`` in the
+Windows code page, so a FASTA in a folder whose name holds any non-ASCII
+letter, even "é", cannot be opened, and the run fails with Comet's
+"cannot read FASTA sequence database file". Tier 1 re-read release runs 6
+(46796853883) and 7 from GitHub and pushed ``main`` at ``53d5289``.
+
+**The owner's answer (2026-12-02): option A, refuse clearly, for this
+release.** Conditions:
+
+#. **On Windows only**, before starting Comet, CometGUI refuses any
+   non-ASCII character in each of the four path parameters that reach Comet
+   through ``comet.params`` (``database_name``, ``peff_obo``,
+   ``compoundmods_file``, ``spectral_library_name``).
+#. **The message is plain and actionable**, in the shape of unit 9's guard
+   (``f3928aa``): it names the file and the offending letters, and tells
+   the user to move the file to a folder whose full path has only plain
+   (English) letters, giving an example such as ``C:\proteomics``.
+#. **Nothing else changes:** how the database is delivered to Comet, the
+   ``comet.params`` bytes and digest, the goldens and provenance stay as
+   they are. Linux and macOS are untouched.
+#. **It is proved:** a test red without the guard; the guard's own test
+   that ASCII passes and "é" and "ł" are refused for each of the four
+   parameters; a runner measurement on Windows that the refusal appears
+   before Comet starts. Targeted PIT where gated Java changed.
+#. **Documented for users** in unit 12, beside the code-page limitation,
+   in plain words, with the workaround.
+#. **Recorded as a known limitation for a later release**, in the
+   documentation's known-limitations list, so that a later fix (for
+   example a code-page or command-line route, which needs the pepXML,
+   converter and PDV measured first) is not forgotten. Do not attempt
+   option B or C in this phase.
+
+**Order of work:** unit 10a's sign-off first, from the work log (the diff,
+your own injection, ``--only`` workflows, flakiness, hardening, pipeline and
+e2e; a fresh agent updates the "not yet run on a runner" wording with run
+7's IDs -- do not resume the 10a agent). Your reruns also confirm that the
+hung 9b agent's brief injection into ``manifest_verify.py`` reached none of
+10a's gates. Then unit 10b with this guard, then units 11 to 16.

@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-12-02
-:Updated by: Main orchestrator, session 13 (2026-12-02: unit 9's rounds
+:Updated by: Main orchestrator, session 13 (2026-12-02, last: units 9 and
+   9b accepted; the owner chose a clear refusal for accented FASTA folders
+   on Windows; a sixteenth orchestrator dispatched. Earlier: unit 9's rounds
    done, not yet signed off; the owner chose to wait and retry on GitHub's
    rate limit, with no credential; a fifteenth orchestrator dispatched.
    2026-12-01, last: 7d accepted;
@@ -80,9 +82,11 @@ Project Status
    2026-12-01, because macOS will not package a version starting with 0.
    A fourteenth finished unit 9's rounds (installers built and smoke-tested
    on all three runners) but did not sign it off, and stopped for context.
-   **A fifteenth phase orchestrator is running**; its first jobs are GitHub's
-   rate limit in the release job (the owner's answer of 2026-12-02) and
-   unit 9's sign-off.
+   A fifteenth accepted unit 9 and 9b (GitHub's rate limit waited out
+   once), committed unit 10a without signing it off, and stopped for
+   context. **A sixteenth phase orchestrator is running**; its first jobs
+   are unit 10a's sign-off and unit 10b (the owner's answer of 2026-12-02
+   on accented FASTA folders on Windows).
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5197,6 +5201,26 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-02
+     - 16
+     - **Units 9 and 9b accepted by tier 2.** Release run 6 (46796853883):
+       on Linux, Windows and macOS the installer is built, checksummed,
+       installed and smoke-tested, ending at Tier B as designed; Linux
+       passed all 15 smoke checks in the Debian 12 container. On macOS
+       9b's rate-limit wait fired once (199 s) and the listings were then
+       read. Release run 7 (46819694076): Linux's three release end-to-end
+       tests passed on the exact artefact. Unit 10a is committed, not yet
+       signed off. Tier 1 re-read both runs and pushed ``main`` at
+       ``53d5289``.
+
+       **Measured on Windows:** Comet cannot open a FASTA whose folder name
+       has any non-English letter, even "é", because Comet reads its
+       parameter file in the Windows code page. **The owner's answer: for
+       this release CometGUI refuses clearly**, before starting Comet,
+       naming the file and telling the user to move it to a folder with
+       plain letters. Documented for users and listed as a known
+       limitation for a later release. See :ref:`p16b-owner-1202b`. A
+       sixteenth orchestrator dispatched.
    * - 2026-12-02
      - 16
      - **Unit 9's rounds done, not yet signed off** (release runs
