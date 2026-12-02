@@ -356,6 +356,17 @@ I run it once at sign-off with unit 9's gates. Report
 4: it is new behaviour under a new ruling, with its own acceptance
 conditions; unit 9 is signed off separately on its own diff.
 
+**Unit 9b round 1 hung** (2026-12-02): the agent committed ``5aced3f``
+(parts A and B: the one bounded wait, measured on the response's ``Date``
+header, ``RATE_LIMIT_MAX_WAIT`` 3600 s, margin 5 s; ten self-test cases
+graded on the waits asked of the injected sleep) at 01:39 UTC, then sat in
+one tool call that never ran (its transcript unchanged for 45 minutes, no
+process, the tree clean); it could not be stopped from here. **Round 2**:
+one fresh agent from ``scratch/p16/orch/briefs/u9b-2.txt`` (binds
+``u9b.txt`` in full), logs and report under ``_build/p16u9b/r2/``, told to
+stop at once if round 1's pending command ever writes
+``_build/p16u9b/INJECTION-IN-PROGRESS.txt`` or ``orig.sha256``.
+
 **The fourteenth orchestrator** was dispatched by tier 1 on 2026-12-01 at
 ``b6cc1fb`` (the brief, *Tier 1's rulings and the owner's answer --
 2026-12-01, for the fourteenth orchestrator: 7d accepted; unit 9 round 2*,
