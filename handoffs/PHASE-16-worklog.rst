@@ -356,6 +356,26 @@ I run it once at sign-off with unit 9's gates. Report
 4: it is new behaviour under a new ruling, with its own acceptance
 conditions; unit 9 is signed off separately on its own diff.
 
+**Unit 9b round 2 done** (``_build/p16u9b/r2/REPORT.txt``, STATE DONE);
+my checks are in *Sign-offs*, *Unit 9b*. My gate batch at ``2340531``
+(``workflows``, ``docs``, ``flakiness``, ``manifest``, ``traceability``;
+then ``hardening`` alone; then ``pipeline`` and ``e2e``, each ``--jobs 1``)
+is running detached, ``_build/p16-orch/u9s/gates.sh``, progress in
+``gates.progress``.
+
+**Release run 5, purpose stated before the push** (2026-12-02):
+``phase16/release-5`` = this commit plus a P16-1 trigger commit (a push
+trigger naming the branch in ``release.yml``, nothing else;
+``_build/p16-orch/trigger-rel5.patch``). Purpose: (1) unit 9's missing
+Linux evidence -- package, checksums, the smoke S1-S15 in the Debian 12
+container and no-test-bridge at unit 9's final code; (2) unit 9b on a real
+runner -- if GitHub rate-limits the runner, the log shows one wait and the
+listings read after it (or a red with the headers); if not, the step is
+green as before and the wait is not exercised there; (3) Windows and macOS
+again to Tier B at the same commit. Expected end of every job: step 13,
+Tier B, exit 70 (unit 10's stub). One run; a second only if this one is
+red for a reason found and fixed.
+
 **Unit 9b round 1 hung** (2026-12-02): the agent committed ``5aced3f``
 (parts A and B: the one bounded wait, measured on the response's ``Date``
 header, ``RATE_LIMIT_MAX_WAIT`` 3600 s, margin 5 s; ten self-test cases
@@ -4969,6 +4989,39 @@ the ``release-e2e-*.sh`` stubs still say ``release-package.sh`` is a stub
 item 1 and the phase document's warning should record Linux as repaired
 (tier 1); a JVM started some other way in a non-UTF-8 locale still
 ignores an accented ``XDG_DATA_HOME``.
+
+Unit 9b -- GitHub's API rate limit waited out once in ``manifest-verify`` (checks done 2026-12-02; accepted with unit 9 once the release run is read)
+------------------------------------------------------------------------------------------------------------------------------------------------
+
+Under the owner's answer of 2026-12-02 (brief, ``p16b-owner-1202``). Round
+1 (``5aced3f``) wrote the production change and ten stub cases, then hung
+in a tool call that never ran; round 2 (``ad02071``, ``4534e17``,
+``ebfadf3``, ``e6d6f83``) reviewed it without a production change, added a
+``Retry-After``-as-date case and a runaway-wait guard in the self-test's
+fake sleep (red on the old self-test: a hang killed by ``timeout`` at 40 s),
+made five injections (wait removed; bound check removed; bound 3700 s;
+once-per-run removed; ``Date`` header ignored), each red, and wrote the
+words and the timeout arithmetic (at most 66 min 49 s of the release job's
+360 with the wait at its bound; the nightly job about 61 of 360).
+
+**My checks.** Read ``5aced3f`` and the round 2 diff: the wait sits in
+``fetch`` (every download and listing passes through it); only a 403/429
+with ``x-ratelimit-remaining: 0`` and a numeric reset, or a parseable
+``Retry-After``, is a ``RateLimited``; the bound (3600 s, margin 5 s
+included) is checked before any sleep; ``rate_limit_wait_spent`` is
+``init=False`` on the run's one ``Endpoints``; the wait is GitHub's reset
+less the response's ``Date``; only six named headers are printed; no
+workflow, timeout, rule 5, ``ATTEMPTS`` or ``RETRY_DELAYS`` changed. My
+injection into ``manifest_verify.py`` (any ``x-ratelimit-remaining``
+counted as spent): self-test exit 7, "FAIL a 403 whose rate-limit headers
+are not spent (remaining 5)"; restored, ``sha256sum -c`` OK. **Sign-off
+repair (mine, ``2340531``):** the ``manifest`` control's floor raised 32 to
+43, the cases the self-test now grades (round 2 left it, the brief having
+allowed only words in that file); shown red at 44 ("graded 43 cases, fewer
+than the recorded floor of 44") and green at 43; ``testing.rst``'s
+sentence on the floor updated. Round 2's real run from this host: VERIFIED,
+63 records and members, 4 listings, not rate-limited (the wait did not
+fire). The gates and the runner run are recorded with unit 9's sign-off.
 
 The outage (2026-11-13)
 -----------------------
