@@ -361,6 +361,36 @@ if possible, else named for unit 16. No Java, no product behaviour. Report
 ``workflows``, ``flakiness``, ``docs``, ``traceability``, then
 ``hardening`` alone, then ``pipeline`` and ``e2e`` with ``--jobs 1``.
 
+**Unit 10a ACCEPTED** (2026-12-02 ~20:00; *Sign-offs*, *Unit 10a*): round
+2 done (``be6213a``, ``6cad55c``), my gate batch at ``6cad55c`` all green
+(``workflows``, ``docs``, ``traceability``, ``flakiness``, ``hardening``
+35, ``pipeline`` 38 steps, ``e2e`` 52 controls).
+
+**P16-26 -- the rest of unit 10 split again** (recorded before dispatch).
+What the fifteenth orchestrator called 10b becomes two units: **10b** --
+the owner's option A guard (``p16b-owner-1202b`` conditions 1 to 4 and
+6), with its Windows runner measurement as a new check 5c driving the
+product's own pre-run path; **10c** -- Windows and macOS Tier B as far as
+each goes, the Windows launcher's locale through the application itself,
+and 4e's leftovers (``LimelightWorkingDirectory`` on Windows: the
+separator in relative names, a relative name across drives). Why: the
+guard is small, has its own acceptance conditions from the owner and
+needs its own runner run; Tier B on two more platforms is the larger
+and less certain piece, and one agent cannot hold both (units 9 and 10a
+each took two or more). **The guard covers a fifth parameter**, my
+decision within option A (which tier 1's earlier ruling left to me):
+``protein_modslist_file`` reaches Comet through ``comet.params`` exactly
+as the four named do -- the product's ``PreRunChecks`` reads the set of
+path parameters from the release metadata (the PATH validator), and
+records that a missing ``protein_modslist_file`` stops Comet with exit 1
+-- so the guard reads the same metadata set plus ``database_name``,
+never a hand list. The escalation listed four because it missed it. For
+tier 1 to confirm at sign-off. Brief ``scratch/p16/orch/briefs/u10b.txt``
+(copy in ``_build/p16-orch/briefs/``), with ``p16b-owner-1202b`` copied
+verbatim (checked by program). The guard's decision logic goes in a
+PIT-gated package (``org.cometgui.workflow.*`` is not a target, ``D-016``
+C), called from the pre-run check.
+
 
 **The fifteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
 ``4498be1`` (the brief, *The owner's answer and tier 1's rulings --
@@ -2175,7 +2205,10 @@ Work units
        steps real, on the exact artefact, with the fixture fetched; Linux
        first, then Windows and macOS as far as each goes, the remainder named.
      - Gate 3; ``AC-TST-07``, ``AC-TST-08``
-     - not started (paused after unit 2)
+     - **10a accepted 2026-12-02** by the sixteenth orchestrator at
+       ``6cad55c`` (Linux real, release run 7); 10b (the Windows guard,
+       ``p16b-owner-1202b``) and 10c (Windows and macOS Tier B as far as
+       each goes) per P16-26.
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
@@ -5252,6 +5285,63 @@ sentence on the floor updated. Round 2's real run from this host: VERIFIED,
 63 records and members, 4 listings, not rate-limited (the wait did not
 fire). The gates and the runner run are recorded with unit 9's sign-off.
 
+Unit 10a -- Linux's three release end-to-end steps real; the ``comet.params`` route measured on Windows (accepted 2026-12-02, sixteenth orchestrator)
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+
+Round 1 (P16-24; ``97a3185``, ``e48db4a``, ``2b77cf9``, ``1e0177c``;
+report ``_build/p16u10a/REPORT.txt``) and round 2 (P16-25; ``be6213a``
+the words after release run 7, ``6cad55c`` the release end-to-end steps'
+self-tests held by the ``e2e`` harness's control P; report
+``_build/p16u10a/r2/REPORT.txt``). **Signed off by me**, every check run
+myself (logs ``_build/p16-orch/u10as/``):
+
+* **Diff read**, both rounds: ``release-e2e.sh`` (the release directory
+  verified, the archive Tier B installs ``cmp``-identical to the one
+  ``SHA256SUMS`` names, one Maven run, graded from that run's surefire XML,
+  re-verified after; the Limelight step grades steps 26-27 by name from
+  the canonical run's kept, digested reports; exit 70 naming unit 10b off
+  Linux), ``release_e2e_grade.py``, the three one-line wrappers, Windows
+  check 5, the flakiness registry naming ``release-e2e.sh``, round 2's
+  ``--self-test`` branch (a stand-in tree, no Maven) and control P's two
+  new checks (exit 0 and the whole PASSED line, count included). No Java
+  changed; nothing weakened; no golden, pin, floor or timeout moved.
+* **My production injection** (sandbox of ``673941b``):
+  ``WeightsSummary.rank`` reversed -- the canonical step exit 1,
+  ``learnedWeights`` FAILED on the ranks, 17 of 24 ran and passed; the
+  Limelight step exit 1. Restored, ``sha256sum -c`` OK.
+* **My grader injections** (copies): a skip counted as passed -- the
+  self-test 3 of 14 red; the stale-report check removed -- 1 of 14 red
+  ("MISSED a stale report"). Round 1 left that self-test held by no gate
+  (my finding); round 2 holds it in control P, and showed P red through
+  the harness on a skip counted as passed (11 passed, 2 failed) and on
+  ``release-e2e.sh`` skipping the ``cmp`` (12 passed, 1 failed).
+* ``docs-build.sh`` green (round 2, and the ``docs`` control below).
+* **Gates at** ``6cad55c`` (``gates.progress``): ``workflows`` 48,
+  ``docs`` 1, ``traceability`` 8, ``flakiness`` 44 PASS (108 s together);
+  ``hardening`` 35 PASS (599 s, alone); ``pipeline`` 38 steps PASS (3228
+  s, ``--jobs 1``; the three release end-to-end steps real and green in
+  the sandbox: canonical 78 s, Limelight 0 s, no-XML 54 s; the time grew
+  from 2314 s mostly in the nightly link check, 1832 s -- unit 16's item);
+  ``e2e`` 52 controls PASS (1757 s, ``--jobs 1``; 50 before, the two new
+  self-tests among them). These reruns at a clean ``HEAD`` also settle
+  tier 1's question: the hung 9b agent's injection into
+  ``manifest_verify.py`` reached none of 10a's gates.
+  ``/tmp/cometgui-*-probe-*`` 0, ``/tmp/release-e2e-self-test.*`` 0.
+* **Runner evidence**, release run 7 (46819694076; *Runner runs relied
+  on*): Linux's three release end-to-end steps PASSED in the Debian 12
+  container on the exact archive (3 min 19 s, 0 s, 1 min 18 s); Windows
+  and macOS exit 70 naming unit 10b; check 5 measured. Round 2's words
+  state it.
+
+**What it does not show** (obligation 7): Tier B on a fresh hosted Linux
+runner in Debian 12, not on a desktop with a real display (step 25's PDV
+figure stays unproved, E6), and not Windows or macOS Tier B (unit 10c,
+P16-26). **For unit 16:** ``testing.rst``'s e2e gate row still quotes 48
+graded checks (now 52); control P takes about 800 s on this host (296-326
+s earlier), almost all ``smoke-installed.sh --self-test``; the app-image
+archive is not byte-reproducible run to run (three P builds differed in
+size) -- not a defect of 10a, whose ``cmp`` is within one job.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -5765,6 +5855,10 @@ Options:
   recommended.
 
 Until tier 1 answers, unit 10b's part on this waits; nothing else does.
+
+**Answered 2026-12-02 by the owner** (brief, ``p16b-owner-1202b``):
+option A, refuse clearly, for this release; options B and C are not
+attempted in this phase. Placed in unit 10b (P16-26).
 
 **Escalated by the fourteenth orchestrator, 2026-12-02.**
 

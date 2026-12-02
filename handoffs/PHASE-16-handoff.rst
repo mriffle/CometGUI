@@ -24,7 +24,17 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-02 ~06:10, the fifteenth orchestrator, STOPPED
+   **True now -- 2026-12-02 ~20:10, the sixteenth orchestrator.**
+   **Accepted:** unit 10a (rounds 1 and 2, ``97a3185``..``6cad55c``;
+   release run 7; my gate batch at ``6cad55c`` green). The owner answered
+   the ``comet.params`` route: option A, refuse clearly on Windows
+   (``p16b-owner-1202b``). **Next:** unit 10b, that guard (P16-26, brief
+   ``scratch/p16/orch/briefs/u10b.txt``), then 10c (Windows and macOS
+   Tier B as far as each goes), then 11 to 16. If this session ends,
+   read the work log's *Current state*, the sixteenth block, and check
+   every ``INJECTION-IN-PROGRESS.txt`` under ``_build/``.
+
+   **Earlier -- 2026-12-02 ~06:10, the fifteenth orchestrator, STOPPED
    at a clean point** (context). **Accepted:** units 9 and 9b (release run
    6, 46796853883, green to Tier B on all three runners; the rate-limit
    wait fired once on macOS and verified after it). **Unit 10a NOT
