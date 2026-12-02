@@ -2947,7 +2947,7 @@ else needs a register entry. Counted on 2026-11-07:
 * **The documented opt-in properties** (16 ``@EnabledIfSystemProperty`` and
   the one ``ExecutionCondition``), each with what runs it, which the check
   verifies sets ``-D<property>=``: ``cometgui.e2e`` (``EndToEndExtension``;
-  ``verify-e2e-gates.sh``, ``release-e2e-canonical.sh``), ``cometgui.matrix``
+  ``verify-e2e-gates.sh``, ``release-e2e.sh``), ``cometgui.matrix``
   (``matrix.py``, ``determinism.py``), ``cometgui.perf`` (``performance.py``),
   ``cometgui.limelight.sandbox.url`` (``nightly-limelight-sandbox.sh``) and
   ``cometgui.install.upstream``, which no script sets: its three tests
@@ -3677,7 +3677,10 @@ pass is worse than no aggregator at all.
      - ``scripts/verify-e2e-gates.sh``: both tiers' scenarios run once in a
        ``git archive HEAD`` sandbox, the failure-path map graded over that
        run's reports, the no-fixed-sleep and no-test-bridge checks with their
-       self-tests, and four injections into production code -- the compatible
+       self-tests, the release end-to-end steps' grader and pre-Maven checks
+       by their self-tests (``release_e2e_grade.py --self-test``,
+       ``release-e2e.sh --self-test``, control P, since Phase 16 unit 10a
+       round 2), and four injections into production code -- the compatible
        rerun touching Comet's outputs, ``<=`` made ``<`` in the q-value
        filter, the FASTA dropped from provenance, the Limelight final submit
        skipped -- plus a control H on itself. 48 graded checks in 1084 s at

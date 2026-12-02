@@ -55,6 +55,16 @@
 #   P   item 2's artefact: scripts/package/build-app-image.sh, run in the
 #       sandbox, builds the Linux app-image and its tar.gz; the archive's
 #       .sha256 must verify, before Tier B and again after every control.
+#       The archive installed outside the repository and smoke-tested
+#       (S1-S15), and smoke-installed.sh --self-test.  Since PHASE-16 unit 10a
+#       round 2 also the release end-to-end steps' two self-tests, each PASSED
+#       line matched exactly and anything else red: release_e2e_grade.py
+#       --self-test (the grader that decides those steps: a skip, zero tests,
+#       a failure or a retry graded red) and release-e2e.sh --self-test (its
+#       checks before any Maven run, on a stand-in tree: the package archive a
+#       byte away from the release, no canonical record or one naming another
+#       SHA-256, a kept report changed, step 27 skipped, and Windows and macOS
+#       exiting 70).  Nothing else runs either self-test.
 #   B   items 2 and 3 (Tier B) and the launched-process locale:
 #       TierBCanonicalScenarioTest, TierBNoXmlScenarioTest (cometNotRerun named)
 #       and TierBLocaleControlTest, once, in one Maven run, against the archive
@@ -172,8 +182,10 @@
 #     launched from the installed runtime and fails only for that reason.
 #   * CI: no CI job runs this script yet.  Its fixture is the one fixture
 #     (D-006, decided 2026-11-12), which scripts/fixtures/fetch-fixture.sh makes
-#     on any machine; the release jobs (scripts/ci/release-e2e-*.sh) are not
-#     wired to it yet.
+#     on any machine.  The release job's Linux end-to-end steps
+#     (scripts/ci/release-e2e.sh, PHASE-16 unit 10a) run Tier B on the release
+#     archive themselves, not this script; release run 7 (2026-12-02, run
+#     46819694076) ran them green.
 #
 # EXIT STATUS
 #   0  every control bit
@@ -1323,6 +1335,27 @@ control_P() {
         record_pass "  ... and smoke-installed.sh --self-test: $(grep 'smoke-installed.sh --self-test: PASSED' "${stlog}" | cut -c1-200)"
     else
         record_fail "smoke-installed.sh --self-test did not pass (exit ${strc}): $(tail -2 "${stlog}" | tr '\n' ' ' | cut -c1-240)"
+    fi
+    # The release end-to-end steps' grader and their own checks before Maven
+    # (PHASE-16 unit 10a round 2).  Nothing else runs either self-test, so a
+    # grader broken to count a skipped test as passed would leave every gate
+    # green and a release step pass a run that tested nothing.  Each PASSED
+    # line is matched whole, its case count with it.
+    local grade_ok="release_e2e_grade.py --self-test: PASSED -- 14 cases (one green; zero tests, a skip, every test skipped, a failure, a missing method, a retry, an undeclared test, a duplicate, a stale report and no report red; --named graded alone; @Nested refused)"
+    local gtlog="${LOGS}/P-release-e2e-grade-self-test.log" gtrc=0
+    ( cd -- "${SANDBOX}" && python3 -I scripts/ci/release_e2e_grade.py --self-test ) >"${gtlog}" 2>&1 || gtrc=$?
+    if [ "${gtrc}" -eq 0 ] && grep -qxF -- "${grade_ok}" "${gtlog}"; then
+        record_pass "  ... and scripts/ci/release_e2e_grade.py --self-test: $(printf '%s' "${grade_ok}" | cut -c35-240)"
+    else
+        record_fail "scripts/ci/release_e2e_grade.py --self-test did not pass (exit ${gtrc}): $( { grep -E 'MISSED|FAILED' "${gtlog}" || tail -2 "${gtlog}"; } | head -4 | tr '\n' ' ' | cut -c1-300)"
+    fi
+    local e2e_ok="release-e2e.sh --self-test: PASSED -- 16 cases (the Limelight step green on a record of this archive; canonical and no-XML on to the inputs with the package archive identical; red on the package archive one byte away, the release archive changed after SHA256SUMS, no canonical record, a record of another SHA-256, a kept report changed, step 27 skipped; 70 naming unit 10b on Windows and macOS)"
+    local etlog="${LOGS}/P-release-e2e-self-test.log" etrc=0
+    ( cd -- "${SANDBOX}" && env -u GITHUB_ACTIONS bash scripts/ci/release-e2e.sh --self-test ) >"${etlog}" 2>&1 || etrc=$?
+    if [ "${etrc}" -eq 0 ] && grep -qxF -- "${e2e_ok}" "${etlog}"; then
+        record_pass "  ... and scripts/ci/release-e2e.sh --self-test: $(printf '%s' "${e2e_ok}" | cut -c29-240)"
+    else
+        record_fail "scripts/ci/release-e2e.sh --self-test did not pass (exit ${etrc}): $( { grep -E 'MISSED|FAILED' "${etlog}" || tail -2 "${etlog}"; } | head -4 | tr '\n' ' ' | cut -c1-300)"
     fi
     end_control
 }

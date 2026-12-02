@@ -10,6 +10,7 @@
 # and release-e2e-noxml.sh, each one line that names its step here.
 #
 #   bash scripts/ci/release-e2e.sh canonical|limelight|noxml
+#   bash scripts/ci/release-e2e.sh --self-test
 #   bash scripts/ci/release-e2e.sh --help
 #
 # ON LINUX (the reference platform; the Tier B classes are @EnabledOnOs(LINUX)
@@ -82,6 +83,27 @@
 # run-pipeline-locally.sh and the hardening census classify a step script by
 # whether it names that helper.
 #
+# SELF-TEST (--self-test; PHASE-16 unit 10a round 2).  The checks this file
+# makes before any Maven run, each seen to bite, on a stand-in tree in a
+# temporary directory: a copy of this file, release-checksums.sh and
+# release_e2e_grade.py; a small file as the release archive, its .sha256 and
+# SHA256SUMS; a copy of it in _build/package/linux; empty display
+# directories; and a make-phase00-outputs.sh that stops the run where the
+# inputs would be made, so no Maven runs and nothing is downloaded (seconds).
+# Each case runs the copy and requires its exit status AND its own words:
+#   green: the Limelight step on a canonical record that names this archive;
+#   green as far as step 3: canonical and no-XML with the package archive
+#     identical to the release archive (they stop at the stand-in inputs);
+#   red: the package archive one byte away from the release archive (its own
+#     .sha256 made to agree), for canonical and for no-XML; the release
+#     archive changed after SHA256SUMS; the Limelight step with no canonical
+#     record, with a record naming another SHA-256, with a kept report
+#     changed after its digest, and with step 27 (upload) skipped in it;
+#   70: every step with uname answering as Windows (MINGW64) and as macOS
+#     (Darwin), naming unit 10b.
+# It never runs on the real tree and changes nothing the steps do.  Run by
+# scripts/verify-e2e-gates.sh's control P, which matches its PASSED line.
+#
 # Exit status: 0 graded green; 1 a check failed (named); 2 misuse or a broken
 # environment; 70 Windows or macOS (unit 10b).
 
@@ -97,13 +119,152 @@ EVIDENCE="${ROOT}/_build/release-e2e"
 TIERB="org.cometgui.app.e2e.tierb"
 NOT_YET=70
 
-usage() { sed -n '7,86p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,108p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-e2e.sh: FAILED: %s\n' "$*" >&2; exit 1; }
 misuse() { printf 'release-e2e.sh: %s\n' "$*" >&2; usage >&2; exit 2; }
+
+# ---------------------------------------------------------------- self-test --
+
+ST_NAME="CometGUI-1.0.0-linux-x86_64.tar.gz"
+ST_STOP="release-e2e.sh --self-test: the stand-in make-phase00-outputs.sh stops the run here"
+ST_TIERB_SOURCE="cometgui-app/src/test/java/org/cometgui/app/e2e/tierb/TierBCanonicalScenarioTest.java"
+
+# st_tree DIR -- a stand-in checkout whose release and package archive agree.
+st_tree() {
+    local t="$1"
+    mkdir -p -- "${t}/scripts/ci" "${t}/scripts/fixtures" "${t}/_build/release/linux" "${t}/_build/package/linux" \
+        "${t}/tools/x11-bookworm-20260829" "${t}/tools/fontstack-bookworm-20260829" "$(dirname -- "${t}/${ST_TIERB_SOURCE}")"
+    cp -- "${SCRIPT_DIR}/release-e2e.sh" "${SCRIPT_DIR}/release-checksums.sh" "${SCRIPT_DIR}/release_e2e_grade.py" \
+        "${t}/scripts/ci/"
+    printf '#!/usr/bin/env bash\necho "%s"\nexit 3\n' "${ST_STOP}" > "${t}/scripts/fixtures/make-phase00-outputs.sh"
+    printf 'a stand-in release archive for release-e2e.sh --self-test\n' > "${t}/_build/release/linux/${ST_NAME}"
+    (cd -- "${t}/_build/release/linux" && sha256sum -- "${ST_NAME}" > "${ST_NAME}.sha256" \
+        && sha256sum -- "${ST_NAME}" "${ST_NAME}.sha256" > SHA256SUMS)
+    cp -p -- "${t}/_build/release/linux/${ST_NAME}" "${t}/_build/release/linux/${ST_NAME}.sha256" \
+        "${t}/_build/package/linux/"
+    printf '%s\n' 'package org.cometgui.app.e2e.tierb;' '' 'class TierBCanonicalScenarioTest {' \
+        '    @Test' '    void pdv() {' '    }' '' '    @Test' '    void limelightConversion() {' '    }' '' \
+        '    @Test' '    void upload() {' '    }' '}' > "${t}/${ST_TIERB_SOURCE}"
+}
+
+# st_record DIR SHA256 UPLOAD -- the canonical step's record and kept report,
+# as the canonical step leaves them; UPLOAD is "pass" or "skip".
+st_record() {
+    local t="$1" sum="$2" upload="$3" c="$1/_build/release-e2e/canonical" since class
+    class="org.cometgui.app.e2e.tierb.TierBCanonicalScenarioTest"
+    mkdir -p -- "${c}/reports"
+    since="$(date +%s)"
+    {
+        printf '<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="%s" tests="3">\n' "${class}"
+        printf '  <testcase name="pdv" classname="%s"/>\n' "${class}"
+        printf '  <testcase name="limelightConversion" classname="%s"/>\n' "${class}"
+        if [ "${upload}" = skip ]; then
+            printf '  <testcase name="upload" classname="%s"><skipped message="Assumption failed"/></testcase>\n' "${class}"
+        else
+            printf '  <testcase name="upload" classname="%s"/>\n' "${class}"
+        fi
+        printf '</testsuite>\n'
+    } > "${c}/reports/TEST-${class}.xml"
+    (cd -- "${c}" && find reports -type f -name 'TEST-*.xml' -exec sha256sum -- {} + > reports.sha256)
+    printf 'step=canonical\narchive=%s\narchive-sha256=%s\nclasses=%s\nstarted-epoch=%s\nmaven-exit=0\ngrade-exit=0\n' \
+        "${ST_NAME}" "${sum}" "${class}" "${since}" > "${c}/record.txt"
+}
+
+# st_case LABEL TREE STEP UNAME WANT_EXIT WORDS [ABSENT_WORDS] -- run the
+# tree's copy; the case holds when the exit status is WANT_EXIT, the output
+# holds WORDS and, if given, does not hold ABSENT_WORDS.  UNAME "-" is the
+# host's own; otherwise a uname answering it is first on PATH.
+ST_CASES=0
+ST_MISSED=0
+st_case() {
+    local label="$1" t="$2" step="$3" uname="$4" want="$5" words="$6" absent="${7:-}" got=0 path="${PATH}"
+    if [ "${uname}" != "-" ]; then
+        mkdir -p -- "${t}/fake-bin"
+        printf '#!/bin/sh\necho %s\n' "${uname}" > "${t}/fake-bin/uname"
+        chmod +x -- "${t}/fake-bin/uname"
+        path="${t}/fake-bin:${PATH}"
+    fi
+    env -u GITHUB_ACTIONS -u RUNNER_TEMP PATH="${path}" bash "${t}/scripts/ci/release-e2e.sh" "${step}" \
+        > "${t}.out" 2>&1 || got=$?
+    ST_CASES=$((ST_CASES + 1))
+    if [ "${got}" -eq "${want}" ] && grep -qF -- "${words}" "${t}.out" \
+        && { [ -z "${absent}" ] || ! grep -qF -- "${absent}" "${t}.out"; }; then
+        printf '  OK     %s: exit %s, "%s"\n' "${label}" "${got}" "${words}"
+    else
+        ST_MISSED=$((ST_MISSED + 1))
+        printf '  MISSED %s: exit %s (expected %s and "%s"%s); it printed:\n' "${label}" "${got}" "${want}" \
+            "${words}" "${absent:+, without \"${absent}\"}"
+        tail -6 -- "${t}.out" | sed 's/^/           | /'
+    fi
+}
+
+self_test() {
+    local work n=0 t sum other
+    command -v sha256sum > /dev/null 2>&1 || { echo "release-e2e.sh --self-test: no sha256sum" >&2; return 2; }
+    command -v python3 > /dev/null 2>&1 || { echo "release-e2e.sh --self-test: no python3 for the grader" >&2; return 2; }
+    work="$(mktemp -d "${TMPDIR:-/tmp}/release-e2e-self-test.XXXXXX")" \
+        || { echo "release-e2e.sh --self-test: no temporary directory" >&2; return 2; }
+    # shellcheck disable=SC2064
+    trap "rm -rf -- '${work}'" EXIT
+    fresh() { n=$((n + 1)); t="${work}/t${n}"; st_tree "${t}"; sum="$(sha256sum -- "${t}/_build/release/linux/${ST_NAME}" | cut -d' ' -f1)"; }
+
+    echo "release-e2e.sh --self-test: stand-in trees under ${work}"
+    fresh; st_record "${t}" "${sum}" pass
+    st_case "limelight: the canonical record names this archive and steps 26-27 passed" "${t}" limelight - 0 \
+        "release-e2e.sh: PASSED -- limelight: steps 26-27 of the canonical run of ${ST_NAME} ran and passed"
+    local step
+    for step in canonical noxml; do
+        fresh
+        st_case "${step}: the package archive is the release archive (runs on to the inputs)" "${t}" "${step}" - 1 \
+            "_build/package/linux/${ST_NAME} is byte for byte _build/release/linux/${ST_NAME}, and its .sha256 verifies"
+        grep -qF -- "${ST_STOP}" "${t}.out" || { ST_MISSED=$((ST_MISSED + 1)); echo "  MISSED ${step}: did not reach step 3 (the inputs)"; }
+        fresh
+        printf 'X' | dd of="${t}/_build/package/linux/${ST_NAME}" bs=1 seek=10 conv=notrunc status=none
+        (cd -- "${t}/_build/package/linux" && sha256sum -- "${ST_NAME}" > "${ST_NAME}.sha256")
+        st_case "${step}: the package archive one byte away from the release archive" "${t}" "${step}" - 1 \
+            "is not byte for byte the release archive _build/release/linux/${ST_NAME}: Tier B would test another artefact" \
+            "${ST_STOP}"
+    done
+    fresh
+    printf 'X' | dd of="${t}/_build/release/linux/${ST_NAME}" bs=1 seek=10 conv=notrunc status=none
+    st_case "canonical: the release archive changed after SHA256SUMS" "${t}" canonical - 1 \
+        "the release directory does not match its SHA256SUMS; nothing was run" "${ST_STOP}"
+    fresh
+    st_case "limelight: no canonical record" "${t}" limelight - 1 \
+        "the canonical step did not run in this job"
+    fresh; other="$(printf 'another archive' | sha256sum | cut -d' ' -f1)"; st_record "${t}" "${other}" pass
+    st_case "limelight: the canonical record names another SHA-256" "${t}" limelight - 1 \
+        "the canonical run tested an archive with SHA-256 ${other}, not this release's ${sum}"
+    fresh; st_record "${t}" "${sum}" pass
+    sed -i 's/name="pdv"/name="pdv" time="1"/' "${t}/_build/release-e2e/canonical/reports/"TEST-*.xml
+    st_case "limelight: a kept report changed after its digest was recorded" "${t}" limelight - 1 \
+        "the canonical step's kept reports no longer match the digests recorded with them"
+    fresh; st_record "${t}" "${sum}" skip
+    st_case "limelight: step 27 (upload) skipped in the canonical run" "${t}" limelight - 1 \
+        "steps 26-27 did not both run and pass on ${ST_NAME}"
+    local host platform
+    for host in MINGW64_NT-10.0-20348:windows Darwin:macos; do
+        platform="${host#*:}"
+        for step in canonical limelight noxml; do
+            fresh
+            st_case "${step} on ${platform}" "${t}" "${step}" "${host%%:*}" 70 \
+                "NOT RUN ON ${platform} -- release-e2e-${step}.sh" "${ST_STOP}"
+            grep -qF -- "PHASE-16 unit 10b" "${t}.out" \
+                || { ST_MISSED=$((ST_MISSED + 1)); echo "  MISSED ${step} on ${platform}: unit 10b not named"; }
+        done
+    done
+    if [ "${ST_MISSED}" -ne 0 ]; then
+        echo "release-e2e.sh --self-test: FAILED -- ${ST_MISSED} of ${ST_CASES} case(s) not as expected"
+        return 1
+    fi
+    echo "release-e2e.sh --self-test: PASSED -- ${ST_CASES} cases (the Limelight step green on a record of this archive; canonical and no-XML on to the inputs with the package archive identical; red on the package archive one byte away, the release archive changed after SHA256SUMS, no canonical record, a record of another SHA-256, a kept report changed, step 27 skipped; 70 naming unit 10b on Windows and macOS)"
+    return 0
+}
 
 STEP="${1:-}"
 case "${STEP}" in
     --help|-h) usage; exit 0 ;;
+    --self-test) [ "$#" -eq 1 ] || misuse "--self-test takes no other argument"; self_test; exit $? ;;
     canonical|limelight|noxml) shift ;;
     *) misuse "name the step: canonical, limelight or noxml" ;;
 esac

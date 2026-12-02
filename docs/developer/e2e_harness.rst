@@ -823,6 +823,13 @@ real; each runs the scripts above and adds no second implementation:
    failure or a retry is red (``--self-test``: 14 cases). The release
    directory is verified again afterwards, and the reports, the Maven log and
    a record of the archive's SHA-256 are kept under ``_build/release-e2e/``.
+   ``release-e2e.sh --self-test`` (16 cases, about a second) holds the checks
+   the steps make before Maven, on a stand-in tree in a temporary directory:
+   the package archive a byte away from the release, the release changed
+   after ``SHA256SUMS``, the Limelight step with no canonical record, a record
+   of another SHA-256, a kept report changed or step 27 skipped, and every
+   step exiting 70 when ``uname`` answers as Windows or macOS. The end-to-end
+   harness's control P runs both self-tests (:ref:`dev-e2e-gate-harness`).
    The Limelight half of the canonical scenario is its steps 26-27
    (``limelightConversion``, ``upload``), two of the class's ordered methods
    that later steps build on, so it is not run a second time: the Limelight
@@ -954,7 +961,16 @@ harness failure.
    * - P
      - 2
      - ``build-app-image.sh`` in the sandbox; the archive's ``.sha256``
-       verified before Tier B and after every control.
+       verified before Tier B and after every control; the archive installed
+       and smoke-tested, and ``smoke-installed.sh --self-test``. Since Phase
+       16 unit 10a round 2 also the release end-to-end steps' two
+       self-tests, each ``PASSED`` line matched whole:
+       ``release_e2e_grade.py --self-test`` (the grader those steps depend
+       on: a skip, zero tests, a failure or a retry graded red) and
+       ``release-e2e.sh --self-test`` (its checks before Maven, on a
+       stand-in tree in seconds: the package archive a byte away from the
+       release, no canonical record or one naming another SHA-256, a kept
+       report changed, step 27 skipped, Windows and macOS exiting 70).
    * - B
      - 2, 3
      - The three Tier B classes against that archive, every method run and
