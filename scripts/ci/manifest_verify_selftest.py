@@ -54,6 +54,15 @@ TODAY = _dt.date(2026, 11, 6)
 GITHUB_NOW = int(_dt.datetime(2026, 11, 6, 12, 0, tzinfo=_dt.timezone.utc).timestamp())
 #: The injected runner's clock runs this many seconds ahead of GitHub's.
 RUNNER_SKEW = 420
+#: Far more waits than any case asks for (the transport retries included): the
+#: injected sleep stops a verifier that asks for more. A wait no longer spent
+#: once per run would otherwise loop for ever against a limit that never
+#: clears, and the self-test would hang instead of failing.
+MAX_RECORDED_SLEEPS = 1000
+
+
+class _RunawayWait(BaseException):
+    """Raised by the injected sleep past MAX_RECORDED_SLEEPS; a BaseException so the verifier cannot swallow it."""
 
 
 def _digests(data: bytes) -> dict:
@@ -158,6 +167,12 @@ class World:
         self.no_date = False
         self.not_adopted = {"schema": 1, "comment": "synthetic", "entries": []}
         self.manifest = self._manifest(xsd_a, xsd_b)
+
+    def sleep(self, seconds):
+        """The verifier's injected sleep: records the wait asked for, never sleeps, stops a runaway."""
+        self.sleeps.append(seconds)
+        if len(self.sleeps) > MAX_RECORDED_SLEEPS:
+            raise _RunawayWait(f"the verifier asked for more than {MAX_RECORDED_SLEEPS} waits")
 
     def _record(self, tool, version, tag, os_, arch, kind, path, member=None, companions=()):
         record = {
@@ -638,7 +653,7 @@ def _grade(verifier, port, work, name, inject, want_exit, want_lines, want_hits,
     endpoints = verifier.Endpoints(
         download_from=GH, download_to=f"http://127.0.0.1:{port}/gh/",
         api_base=f"http://127.0.0.1:{port}/api", allow_http=True, attempts=3, delays=(0, 0),
-        timeout=5, deadline=30, sleep=world.sleeps.append, clock=lambda: float(GITHUB_NOW + RUNNER_SKEW),
+        timeout=5, deadline=30, sleep=world.sleep, clock=lambda: float(GITHUB_NOW + RUNNER_SKEW),
         today=TODAY)
     if inject == "NETWORK-DOWN":
         dead = _closed_port()
@@ -652,8 +667,12 @@ def _grade(verifier, port, work, name, inject, want_exit, want_lines, want_hits,
     listing = work / "not-adopted.json"
     listing.write_text(json.dumps(world.not_adopted), encoding="utf-8")
     lines = []
-    code = verifier.run(manifest, listing, endpoints, lambda line="": lines.extend(str(line).split("\n")))
     problems = []
+    try:
+        code = verifier.run(manifest, listing, endpoints, lambda line="": lines.extend(str(line).split("\n")))
+    except _RunawayWait as runaway:
+        code = None
+        problems.append(f"{runaway} ({world.sleeps}): a wait loop with no end; the run was stopped")
     if code != want_exit:
         problems.append(f"expected exit {want_exit}, got {code}")
     for want in want_lines:
