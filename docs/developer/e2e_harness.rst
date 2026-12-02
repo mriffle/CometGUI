@@ -690,7 +690,11 @@ on a native tool's narrow command line -- Comet's, Percolator's and the JDK's
 own ``java.exe``'s, which converts its command line to the ANSI code page --
 and no launcher can repair that: release run 2 measured ``łódź`` arriving as
 ``lódz``. The product refuses such a start on Windows, naming the argument
-(``NarrowCommandLineGuard`` in ``cometgui-process``).
+(``NarrowCommandLineGuard`` in ``cometgui-process``). A path Comet reads from
+``comet.params`` is stricter still: Comet on Windows cannot open it with any
+character outside ASCII, so the pre-run check refuses one on Windows before
+the run exists (``CometParamsPathGuard``, Phase 16 unit 10b; release
+platform check 5c below).
 
 The commands::
 
@@ -885,8 +889,29 @@ Windows-1252 bytes; the ``fasta-ł`` path by ``-D`` was not started, refused by
 the narrow-command-line guard. Tier 1 and the owner chose, for this release,
 that CometGUI on Windows refuses a non-ASCII character in the four path
 parameters Comet reads from ``comet.params`` before Comet starts, and changes
-nothing else (2026-12-02). That refusal is Phase 16 unit 10b's; it does not
-exist yet.
+nothing else (2026-12-02, option A). Phase 16 unit 10b built it:
+``CometParamsPathGuard`` (``org.cometgui.params.comet.validation``, a mutation
+target) refuses, on Windows only, any character above U+007F in
+``database_name`` and in every other parameter the release metadata gives
+the validator ``path`` -- five in Comet 2026.03.0 and 2026.02.2, the fifth
+being ``protein_modslist_file``, which reaches Comet the same way -- one
+message per parameter naming the file, each character with its U+ code, and a
+folder such as ``C:\proteomics`` to move it to. The workflow's pre-run check
+(``PreRunChecks``) adds those refusals to its problems, so Run readiness,
+``prepare`` (no run directory is created) and every attempt's
+``validate-configuration`` step refuse alike, in every index mode; the
+``comet.params`` bytes, the database's delivery, goldens and provenance are
+unchanged, and Linux and macOS are not checked. Check 5c measures it on the
+Windows runner: ``scripts/ci/platform-checks/PreRunGuardProbe.java`` drives
+the product's own ``CometWorkflow.check`` and ``prepare`` with the FASTA in
+``fasta-ascii``, ``fasta-é`` and ``fasta-ł`` (both releases with no index
+mode; 2026.03.0 also in the peptide and fragment-ion modes), and is graded
+that the ASCII control is prepared and every accented case is refused with
+the guard's message, leaving no run directory, no ``comet.params`` and no
+Comet output. Check 5b's measurement of Comet itself is kept: it is where a
+later release's fix (a code-page or command-line route, which needs the
+pepXML, the converter and PDV measured first) starts. Check 5c has not yet
+run on a runner.
 
 .. _dev-e2e-failure-paths:
 

@@ -262,6 +262,11 @@ everything that needs spectra.
        documentation build, the SBOM, packaging, checksums, the clean-home
        smoke test and the no-test-bridge check (:ref:`dev-e2e-no-bridge`)
        are real release steps on all three runners (Phase 16 units 8 and 9).
+       On Windows the platform checks also measure how Comet reads
+       ``comet.params`` (check 5, unit 10a) and grade that the product's
+       pre-run check refuses a FASTA in a folder named with "é" or "ł"
+       before Comet starts (check 5c, unit 10b; not yet run on a runner;
+       :ref:`dev-e2e-release-steps`).
        The three end-to-end steps are real on Linux since Phase 16 unit 10a
        (green on a hosted runner in release run 7, 2026-12-02, run
        46819694076) and exit 70 on Windows and macOS, naming unit 10b
