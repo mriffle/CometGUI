@@ -40,9 +40,10 @@ How it fails, and the exit status
     (c) a new upstream release the manifest does not record
 2   misuse, or an input this job refuses (the manifest, or the not-adopted list)
 3   COULD NOT VERIFY: no red verdict, but at least one check could not be
-    completed (network down, a persistent transport failure, rate limiting, an
-    archive this reader cannot open). **Never green**: an unverified manifest is
-    not a verified one
+    completed (network down, a persistent transport failure, a refusal --
+    including a GitHub rate limit that was not lifted by the run's one wait, or
+    whose reset lies past the bound -- an archive this reader cannot open).
+    **Never green**: an unverified manifest is not a verified one
 7   ``--self-test`` only: a case did not behave as required
 ==  ==============================================================================
 
@@ -59,10 +60,38 @@ the path to it. A retry starts the transfer again from byte zero, so a verdict
 is only ever made over one complete response. Every failed attempt is printed
 with its cause, the number of attempts is fixed (``ATTEMPTS``), and when the
 last one fails too the job exits 3, which is red. **Never retried:** a 404 or
-410, a redirect to nothing, a size or digest mismatch, a missing member, a
-rate limit or any other HTTP status -- each of those is either a verdict or a
-fact that a second request cannot change, and asking twice for a verdict is
-how a flaky upstream gets averaged into a green one.
+410, a redirect to nothing, a size or digest mismatch, a missing member, or any
+other HTTP status -- each of those is either a verdict or a fact that a second
+request cannot change, and asking twice for a verdict is how a flaky upstream
+gets averaged into a green one.
+
+**GitHub's rate limit is waited out once** (the owner's decision of
+2026-12-02). The job holds no credential, by design, so GitHub allows it 60 API
+requests an hour per address -- and a CI runner's address is shared. A refusal
+of that kind is not a verdict: it says nothing about the artefact or the
+release, only that GitHub will not answer yet, and it says when it will. So an
+HTTP 403 or 429 **whose headers show the limit is spent** --
+``x-ratelimit-remaining: 0`` together with ``x-ratelimit-reset``, or a
+``Retry-After`` -- is waited out until the time GitHub gives plus
+``RATE_LIMIT_MARGIN`` (5 s), and the same request is made again. That wait is
+spent **once per run of this script**, and is never longer than
+``RATE_LIMIT_MAX_WAIT`` (60 minutes): a reset further away is COULD NOT VERIFY
+at once, without waiting, and so is any later spent-limit refusal in the same
+run, after the wait has been used. Each such red names the status and the
+rate-limit headers the response carried (``x-ratelimit-limit``,
+``-remaining``, ``-used``, ``-reset``, ``-resource``, ``retry-after``; nothing
+else is printed). Any other 403, a 404 or a 5xx is handled exactly as above.
+The wait is printed when it starts (how long, until when, and why) and when
+the request is made again; whatever the second answer is, it is judged as the
+first would have been, and nothing is counted as verified that was not read.
+
+*Whose clock.* ``x-ratelimit-reset`` is an instant on GitHub's clock (epoch
+seconds), so the wait is measured as that reset less the instant in the same
+response's ``Date`` header -- also GitHub's clock -- and the runner then
+sleeps for that duration. A runner whose clock is wrong therefore neither
+cuts the wait short nor stretches it. Only a response with no usable ``Date``
+header falls back to the runner's own clock, and says so. Both header values
+are whole seconds, which the margin covers.
 
 "Seen, deliberately not adopted"
 --------------------------------
@@ -93,6 +122,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as _dt
+import email.utils
 import gzip
 import hashlib
 import http.client
@@ -136,6 +166,22 @@ ATTEMPTS = 3
 RETRY_DELAYS = (10.0, 30.0)
 #: Seconds any one socket operation may block.
 SOCKET_TIMEOUT = 60.0
+#: The longest wait this job spends on GitHub's spent rate limit, in seconds,
+#: margin included: the owner's bound of 2026-12-02 (never longer than 60
+#: minutes). A reset further away is COULD NOT VERIFY at once, without waiting.
+#: Not a parameter: no option, variable or Endpoints field turns it off or
+#: lengthens it.
+RATE_LIMIT_MAX_WAIT = 3600.0
+#: Seconds added to the reset GitHub gives before asking again: its Date and
+#: x-ratelimit-reset headers are whole seconds, and a request made on the reset
+#: second itself can still be counted against the old window.
+RATE_LIMIT_MARGIN = 5.0
+#: The only statuses that may carry a spent rate limit worth waiting for.
+RATE_LIMIT_STATUS = (403, 429)
+#: The only response headers a rate-limit refusal prints (there is no credential
+#: to leak, but the whole header block is never printed).
+RATE_LIMIT_HEADERS = ("x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-used",
+                      "x-ratelimit-reset", "x-ratelimit-resource", "retry-after")
 #: Seconds one whole transfer attempt may take (the largest artefact is ~100 MB).
 TRANSFER_DEADLINE = 1800.0
 #: Bytes read from one response at most, whatever the record says: a response
@@ -177,7 +223,13 @@ class Endpoints:
     timeout: float = SOCKET_TIMEOUT
     deadline: float = TRANSFER_DEADLINE
     sleep: object = time.sleep
+    #: The runner's wall clock (epoch seconds), read only when a rate-limit
+    #: refusal carries no usable Date header; injectable for the self-test.
+    clock: object = time.time
     today: _dt.date = field(default_factory=lambda: _dt.datetime.now(_dt.timezone.utc).date())
+    #: Set once this run's one rate-limit wait is spent. Not a constructor
+    #: argument: nothing can start a run with the wait already spent or unspendable.
+    rate_limit_wait_spent: bool = field(default=False, init=False)
 
     def download_url(self, url: str) -> str:
         if url.startswith(self.download_from):
@@ -200,6 +252,19 @@ class Transient(Exception):
 
 class Unverifiable(Exception):
     """A check that could not be completed and that a retry cannot help."""
+
+
+class RateLimited(Unverifiable):
+    """HTTP 403/429 whose headers say GitHub's rate limit is spent.
+
+    ``fetch`` waits it out once per run (``_wait_out``); anywhere else, and
+    after that one wait, it is an Unverifiable like any other: COULD NOT VERIFY.
+    """
+
+    def __init__(self, status: int, headers: list, wait: float, until: float, clock: str, basis: str):
+        self.status, self.headers = status, headers
+        self.wait, self.until, self.clock, self.basis = wait, until, clock, basis
+        super().__init__(f"HTTP {status}: GitHub's rate limit is spent ({_header_text(headers)})")
 
 
 class InvalidInput(Exception):
@@ -240,6 +305,67 @@ def _classify_url_error(error: urllib.error.URLError) -> Exception:
     return Unverifiable(f"{reason}")
 
 
+def _header_text(headers: list) -> str:
+    return ", ".join(f"{name}: {value}" for name, value in headers)
+
+
+def _rate_limit_headers(message) -> list:
+    """The rate-limit headers a response carried, lower-cased, in a fixed order; nothing else."""
+    if message is None:
+        return []
+    found = {}
+    for name, value in message.items():
+        key = name.strip().lower()
+        if key in RATE_LIMIT_HEADERS and key not in found:
+            found[key] = str(value).strip()
+    return [(name, found[name]) for name in RATE_LIMIT_HEADERS if name in found]
+
+
+def _github_now(message, endpoints: Endpoints) -> tuple:
+    """(now, whose clock): the response's Date header where it has one, else the runner's clock."""
+    date = message.get("Date") if message is not None else None
+    if date:
+        try:
+            when = email.utils.parsedate_to_datetime(date)
+        except (TypeError, ValueError, IndexError):
+            when = None
+        if when is not None:
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=_dt.timezone.utc)
+            return when.timestamp(), "GitHub's clock (the response's Date header)"
+    return float(endpoints.clock()), "this runner's clock (the response carried no usable Date header)"
+
+
+def _rate_limit_refusal(status: int, message, endpoints: Endpoints):
+    """A RateLimited when a 403/429 says GitHub's limit is spent and when it lifts; else None."""
+    if status not in RATE_LIMIT_STATUS:
+        return None
+    headers = _rate_limit_headers(message)
+    values = dict(headers)
+    now, clock = _github_now(message, endpoints)
+    retry_after = values.get("retry-after")
+    if retry_after is not None:
+        seconds = None
+        if re.fullmatch(r"[0-9]+", retry_after):
+            seconds = float(retry_after)
+        else:
+            try:
+                when = email.utils.parsedate_to_datetime(retry_after)
+                if when.tzinfo is None:
+                    when = when.replace(tzinfo=_dt.timezone.utc)
+                seconds = when.timestamp() - now
+            except (TypeError, ValueError, IndexError):
+                seconds = None
+        if seconds is not None:
+            wait = max(0.0, seconds) + RATE_LIMIT_MARGIN
+            return RateLimited(status, headers, wait, now + wait, clock, "Retry-After")
+    reset = values.get("x-ratelimit-reset")
+    if values.get("x-ratelimit-remaining") == "0" and reset is not None and re.fullmatch(r"[0-9]+", reset):
+        wait = max(0.0, int(reset) - now) + RATE_LIMIT_MARGIN
+        return RateLimited(status, headers, wait, now + wait, clock, "x-ratelimit-reset")
+    return None
+
+
 def _one_attempt(url: str, endpoints: Endpoints, accept: str, sink):
     """One request. Returns (final_url, bytes_read); raises Gone/Transient/Unverifiable."""
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
@@ -248,17 +374,24 @@ def _one_attempt(url: str, endpoints: Endpoints, accept: str, sink):
         response = _opener(endpoints).open(request, timeout=endpoints.timeout)
     except urllib.error.HTTPError as error:
         status = error.code
+        message = error.headers
         error.close()
+        refusal = _rate_limit_refusal(status, message, endpoints)
+        if refusal is not None:
+            raise refusal from None
         if status in GONE_STATUS:
             raise Gone(status, f"HTTP {status}") from None
         if 300 <= status < 400:
             raise Gone(status, f"HTTP {status} redirect with no usable Location (a redirect to nothing)") from None
         if status in TRANSIENT_STATUS:
             raise Transient(f"HTTP {status}") from None
-        if status in (403, 429):
+        if status in RATE_LIMIT_STATUS:
+            shown = _rate_limit_headers(message)
             raise Unverifiable(
                 f"HTTP {status} (refused or rate limited; GitHub allows 60 unauthenticated API "
                 "requests an hour per address, and this job holds no credential by design)"
+                + (f"; its rate-limit headers do not show a spent limit to wait for: {_header_text(shown)}"
+                   if shown else "")
             ) from None
         raise Unverifiable(f"unexpected HTTP {status}") from None
     except urllib.error.URLError as error:
@@ -287,11 +420,40 @@ def _one_attempt(url: str, endpoints: Endpoints, accept: str, sink):
 
 
 def fetch(url: str, endpoints: Endpoints, accept: str, sink_factory, log) -> tuple:
-    """Fetch with bounded retries for transport failures only.
+    """Fetch with bounded retries for transport failures, and GitHub's rate limit waited out once.
 
     ``sink_factory()`` returns a fresh ``write`` callable for each attempt, so
-    a retried transfer starts again from byte zero.
+    a retried transfer starts again from byte zero. A spent rate limit is waited
+    out at most once in the whole run (``_wait_out``); the loop ends because
+    the next spent-limit refusal after that raises.
     """
+    while True:
+        try:
+            return _transfer(url, endpoints, accept, sink_factory, log)
+        except RateLimited as refusal:
+            _wait_out(refusal, url, endpoints, log)
+            log(f"    rate limit: the wait is over; asking again: {url}")
+
+
+def _wait_out(refusal: RateLimited, url: str, endpoints: Endpoints, log):
+    """Sleep until GitHub's limit lifts -- once per run, bounded -- or raise Unverifiable."""
+    if endpoints.rate_limit_wait_spent:
+        raise Unverifiable(f"{refusal}; refused after this run's one rate-limit wait was spent, "
+                           "so it is not waited for again") from None
+    if refusal.wait > RATE_LIMIT_MAX_WAIT:
+        raise Unverifiable(f"{refusal}; the limit lifts {refusal.wait:.0f} s from now by "
+                           f"{refusal.clock}, {refusal.basis} plus {RATE_LIMIT_MARGIN:g} s, past this "
+                           f"job's bound of {RATE_LIMIT_MAX_WAIT:.0f} s, so it is not waited for") from None
+    endpoints.rate_limit_wait_spent = True
+    until = _dt.datetime.fromtimestamp(refusal.until, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    log(f"    rate limit: {refusal} for {url}; waiting {refusal.wait:.0f} s, until {until} by "
+        f"{refusal.clock}, {refusal.basis} plus {RATE_LIMIT_MARGIN:g} s -- this run's one "
+        f"rate-limit wait, at most {RATE_LIMIT_MAX_WAIT:.0f} s")
+    endpoints.sleep(refusal.wait)
+
+
+def _transfer(url: str, endpoints: Endpoints, accept: str, sink_factory, log) -> tuple:
+    """Bounded retries for transport failures only (``ATTEMPTS``, ``RETRY_DELAYS``)."""
     last = None
     for attempt in range(1, endpoints.attempts + 1):
         try:

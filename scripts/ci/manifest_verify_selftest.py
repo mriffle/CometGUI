@@ -15,6 +15,11 @@ lines the verifier must print (a full-line match, or a stated prefix where the
 operating system words a transport error), and the number of requests the
 server saw for a URL -- which is how "a 404 and a digest mismatch are never
 retried" and "a shared URL is downloaded once" are proved rather than claimed.
+The rate-limit cases are graded on a fourth: every wait the verifier asked the
+injected sleep for, in seconds -- no case ever really sleeps. The stub stamps
+every response with a fixed Date (``GITHUB_NOW``) and the injected runner's
+clock runs ``RUNNER_SKEW`` seconds ahead of it, so a wait measured against the
+wrong clock comes out a different number and the case is red.
 
 Two controls grade the grader: a case whose defect is NOT injected, and a case
 injected with a different defect than the one whose words it requires. Each must
@@ -27,6 +32,7 @@ from __future__ import annotations
 
 import copy
 import datetime as _dt
+import email.utils
 import gzip
 import hashlib
 import http.server
@@ -44,6 +50,10 @@ from pathlib import Path
 
 GH = "https://github.com/"
 TODAY = _dt.date(2026, 11, 6)
+#: The instant every stub response's Date header carries (2026-11-06T12:00:00Z).
+GITHUB_NOW = int(_dt.datetime(2026, 11, 6, 12, 0, tzinfo=_dt.timezone.utc).timestamp())
+#: The injected runner's clock runs this many seconds ahead of GitHub's.
+RUNNER_SKEW = 420
 
 
 def _digests(data: bytes) -> dict:
@@ -144,6 +154,8 @@ class World:
             "wenbostar/PDV": [_release("v2.0.0", "2026-08-14T00:00:00Z")],
         }
         self.api_behaviour: dict = {}
+        self.sleeps: list = []
+        self.no_date = False
         self.not_adopted = {"schema": 1, "comment": "synthetic", "entries": []}
         self.manifest = self._manifest(xsd_a, xsd_b)
 
@@ -212,6 +224,15 @@ class _Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def date_time_string(self, timestamp=None):
+        return email.utils.formatdate(GITHUB_NOW, usegmt=True)
+
+    def send_response(self, code, message=None):
+        self.send_response_only(code, message)
+        self.send_header("Server", self.version_string())
+        if not self.server.world.no_date:
+            self.send_header("Date", self.date_time_string())
+
     def _send(self, status, body=b"", headers=()):
         self.send_response(status)
         for name, value in headers:
@@ -249,10 +270,13 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, world.files[key], [("Content-Type", "application/octet-stream")])
         if path.startswith("/api/repos/") and path.endswith("/releases"):
             repo = path[len("/api/repos/"):-len("/releases")]
-            world.hit("api:" + repo)
+            count = world.hit("api:" + repo)
             behaviour = world.api_behaviour.get(repo)
             if behaviour == "403":
                 return self._send(403, b'{"message": "API rate limit exceeded"}')
+            if isinstance(behaviour, dict) and (behaviour["times"] is None or count <= behaviour["times"]):
+                return self._send(behaviour["status"], b'{"message": "API rate limit exceeded"}',
+                                  behaviour["headers"])
             return self._send(200, json.dumps(world.listings.get(repo, [])).encode(),
                               [("Content-Type", "application/json")])
         return self._send(404)
@@ -290,6 +314,35 @@ def _closed_port() -> int:
 COMET = "UWPR/Comet/releases/download/v1.0.0/comet.linux.exe"
 PDV = "wenbostar/PDV/releases/download/v2.0.0/PDV.zip"
 LINUX_ZIP = "percolator/percolator/releases/download/rel-1-0/perc-linux.zip"
+
+
+def _limit(reset_in=None, remaining="0", status=403, times=1, retry_after=None):
+    """A releases-API refusal for the stub: ``times`` answers (None: every one), then the listing."""
+    headers = []
+    if reset_in is not None:
+        headers += [("X-RateLimit-Limit", "60"), ("X-RateLimit-Remaining", remaining),
+                    ("X-RateLimit-Used", str(60 - int(remaining))),
+                    ("X-RateLimit-Reset", str(GITHUB_NOW + reset_in)), ("X-RateLimit-Resource", "core")]
+    if retry_after is not None:
+        headers.append(("Retry-After", retry_after))
+    headers += [("X-GitHub-Request-Id", "SYNTHETIC:0001"), ("Set-Cookie", "never-printed=1")]
+    return {"status": status, "times": times, "headers": headers}
+
+
+def _limit_text(status, reset_in=None, remaining="0", retry_after=None):
+    """The headers part of the verifier's words for a ``_limit`` refusal."""
+    parts = []
+    if reset_in is not None:
+        parts += [f"x-ratelimit-limit: 60", f"x-ratelimit-remaining: {remaining}",
+                  f"x-ratelimit-used: {60 - int(remaining)}", f"x-ratelimit-reset: {GITHUB_NOW + reset_in}",
+                  "x-ratelimit-resource: core"]
+    if retry_after is not None:
+        parts.append(f"retry-after: {retry_after}")
+    return ", ".join(parts)
+
+
+def _iso(epoch):
+    return _dt.datetime.fromtimestamp(epoch, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _flip_byte(world):
@@ -413,11 +466,12 @@ def _cases(world0):
          set_("behaviour", COMET, "503"), 3,
          [f"COULD NOT VERIFY: download of {GH}{COMET} (pinned by comet 1.0.0 linux x86-64): a transport "
           "failure persisted through all 3 attempts; last: HTTP 503", unverified], {COMET: 3}),
-        ("the releases API refusing (403, rate limit) -> could not verify, not retried",
+        ("the releases API refusing with a plain 403 (no rate-limit headers) -> could not verify at once, "
+         "requested once, no wait",
          set_("api_behaviour", "UWPR/Comet", "403"), 3,
          ["COULD NOT VERIFY: the releases listing of UWPR/Comet: HTTP 403 (refused or rate limited; GitHub "
           "allows 60 unauthenticated API requests an hour per address, and this job holds no credential "
-          "by design)", unverified], {"api:UWPR/Comet": 1}),
+          "by design)", unverified], {"api:UWPR/Comet": 1}, []),
         ("the network down (every host refusing) -> could not verify",
          "NETWORK-DOWN", 3,
          [("prefix", f"COULD NOT VERIFY: download of {GH}{COMET} (pinned by comet 1.0.0 linux x86-64): "
@@ -481,16 +535,105 @@ def _cases(world0):
         ("a manifest record that is not https -> the manifest refused (exit 2)",
          pin(3, "url", "http://github.com/wenbostar/PDV/releases/download/v2.0.0/PDV.zip"), 2,
          [("prefix", "manifest-verify: the manifest is refused: ")], None),
+    ] + _rate_limit_cases(verified, unverified)
+
+
+def _rate_limit_cases(verified, unverified):
+    """GitHub's spent rate limit: waited out once per run, bounded; everything else red at once.
+
+    Each is graded on the waits the injected sleep was asked for, as well as the
+    exit, the lines and the requests. Waits are GitHub's reset less the stub's
+    Date (``GITHUB_NOW``) plus the 5 s margin; the runner's clock is 420 s
+    ahead, so a wait taken from the runner's clock would be 420 s shorter.
+    """
+    comet = "UWPR/Comet"
+
+    def ask_again(repo):
+        return ("prefix", "    rate limit: the wait is over; asking again: http://127.0.0.1:"), \
+            ("suffix", f"/api/repos/{repo}/releases?per_page=100")
+
+    def waiting(status, text, wait, basis, clock="GitHub's clock (the response's Date header)", now=GITHUB_NOW):
+        return ("contains", f"    rate limit: HTTP {status}: GitHub's rate limit is spent ({text}) for "
+                f"http://127.0.0.1:", f"/api/repos/{comet}/releases?per_page=100; waiting {wait} s, until "
+                f"{_iso(now + wait)} by {clock}, {basis} plus 5 s -- this run's one rate-limit wait, "
+                "at most 3600 s")
+
+    spent = _limit_text(403, reset_in=1200)
+
+    def api_(repo, behaviour):
+        return lambda world: world.api_behaviour.__setitem__(repo, behaviour)
+
+    def both(*injections):
+        def inject(world):
+            for injection in injections:
+                injection(world)
+        return inject
+
+    def no_date(world):
+        world.no_date = True
+    return [
+        ("a spent rate limit (403, x-ratelimit-remaining 0) then the reset -> green after exactly one wait, "
+         "to GitHub's reset plus 5 s by its Date header, the listing requested twice",
+         api_(comet, _limit(reset_in=1200)), 0,
+         [waiting(403, spent, 1205, "x-ratelimit-reset"), *ask_again(comet), verified],
+         {"api:" + comet: 2}, [1205]),
+        ("a spent rate limit that does not clear (403 twice) -> could not verify, the status and the "
+         "rate-limit headers printed, one wait used",
+         api_(comet, _limit(reset_in=1200, times=None)), 3,
+         [waiting(403, spent, 1205, "x-ratelimit-reset"),
+          f"COULD NOT VERIFY: the releases listing of {comet}: HTTP 403: GitHub's rate limit is spent "
+          f"({spent}); refused after this run's one rate-limit wait was spent, so it is not waited for again",
+          unverified], {"api:" + comet: 2}, [1205]),
+        ("a reset beyond the bound (3601 s with the margin) -> could not verify at once, requested once, "
+         "no wait",
+         api_(comet, _limit(reset_in=3596)), 3,
+         [f"COULD NOT VERIFY: the releases listing of {comet}: HTTP 403: GitHub's rate limit is spent "
+          f"({_limit_text(403, reset_in=3596)}); the limit lifts 3601 s from now by GitHub's clock (the "
+          "response's Date header), x-ratelimit-reset plus 5 s, past this job's bound of 3600 s, so it "
+          "is not waited for", unverified], {"api:" + comet: 1}, []),
+        ("a reset exactly at the bound (3600 s with the margin) -> green after one wait of 3600 s",
+         api_(comet, _limit(reset_in=3595)), 0,
+         [waiting(403, _limit_text(403, reset_in=3595), 3600, "x-ratelimit-reset"), verified],
+         {"api:" + comet: 2}, [3600]),
+        ("HTTP 429 with Retry-After: 30 -> green after one wait of 35 s, the listing requested twice",
+         api_(comet, _limit(status=429, retry_after="30")), 0,
+         [waiting(429, "retry-after: 30", 35, "Retry-After"), *ask_again(comet), verified],
+         {"api:" + comet: 2}, [35]),
+        ("a spent limit on a second listing after the run's one wait was used -> could not verify, "
+         "one wait in the whole run",
+         both(api_(comet, _limit(reset_in=1200)), api_("wenbostar/PDV", _limit(reset_in=1200))), 3,
+         [waiting(403, spent, 1205, "x-ratelimit-reset"),
+          "COULD NOT VERIFY: the releases listing of wenbostar/PDV: HTTP 403: GitHub's rate limit is spent "
+          f"({spent}); refused after this run's one rate-limit wait was spent, so it is not waited for again",
+          unverified], {"api:" + comet: 2, "api:wenbostar/PDV": 1, "api:percolator/percolator": 1}, [1205]),
+        ("a 403 whose rate-limit headers are not spent (remaining 5) -> could not verify at once, no wait",
+         api_(comet, _limit(reset_in=1200, remaining="5", times=None)), 3,
+         [f"COULD NOT VERIFY: the releases listing of {comet}: HTTP 403 (refused or rate limited; GitHub "
+          "allows 60 unauthenticated API requests an hour per address, and this job holds no credential "
+          "by design); its rate-limit headers do not show a spent limit to wait for: "
+          f"{_limit_text(403, reset_in=1200, remaining='5')}", unverified], {"api:" + comet: 1}, []),
+        ("a 404 carrying spent rate-limit headers -> could not verify at once (only a 403 or 429 waits)",
+         api_(comet, _limit(reset_in=1200, status=404, times=None)), 3,
+         [f"COULD NOT VERIFY: the releases listing of {comet}: HTTP 404", unverified],
+         {"api:" + comet: 1}, []),
+        ("a spent limit on a response with no Date header -> the wait measured by the runner's clock, "
+         "and said so",
+         both(no_date, api_(comet, _limit(reset_in=1200))), 0,
+         [waiting(403, spent, 1200 - RUNNER_SKEW + 5, "x-ratelimit-reset",
+                  clock="this runner's clock (the response carried no usable Date header)",
+                  now=GITHUB_NOW + RUNNER_SKEW), verified],
+         {"api:" + comet: 2}, [1200 - RUNNER_SKEW + 5]),
     ]
 
 
-def _grade(verifier, port, work, name, inject, want_exit, want_lines, want_hits):
+def _grade(verifier, port, work, name, inject, want_exit, want_lines, want_hits, want_sleeps=None):
     """Run one case and return the list of problems (empty: the case passed)."""
     world = World()
     endpoints = verifier.Endpoints(
         download_from=GH, download_to=f"http://127.0.0.1:{port}/gh/",
         api_base=f"http://127.0.0.1:{port}/api", allow_http=True, attempts=3, delays=(0, 0),
-        timeout=5, deadline=30, sleep=lambda seconds: None, today=TODAY)
+        timeout=5, deadline=30, sleep=world.sleeps.append, clock=lambda: float(GITHUB_NOW + RUNNER_SKEW),
+        today=TODAY)
     if inject == "NETWORK-DOWN":
         dead = _closed_port()
         endpoints.download_to = f"http://127.0.0.1:{dead}/gh/"
@@ -508,7 +651,15 @@ def _grade(verifier, port, work, name, inject, want_exit, want_lines, want_hits)
     if code != want_exit:
         problems.append(f"expected exit {want_exit}, got {code}")
     for want in want_lines:
-        if isinstance(want, tuple):
+        if isinstance(want, tuple) and want[0] == "suffix":
+            found = any(line.endswith(want[1]) for line in lines)
+            text = "..." + want[1]
+        elif isinstance(want, tuple) and want[0] == "contains":
+            # The loopback port alone varies: the line is matched whole around it.
+            found = any(line.startswith(want[1]) and line.endswith(want[2])
+                        and line[len(want[1]):-len(want[2])].isdigit() for line in lines)
+            text = want[1] + "<port>" + want[2]
+        elif isinstance(want, tuple):
             found = any(line.startswith(want[1]) for line in lines)
             text = want[1] + "..."
         else:
@@ -523,6 +674,11 @@ def _grade(verifier, port, work, name, inject, want_exit, want_lines, want_hits)
     for key, count in (want_hits or {}).items():
         if world.hits.get(key, 0) != count:
             problems.append(f"expected {count} request(s) for {key}, the server saw {world.hits.get(key, 0)}")
+    if want_sleeps is not None and world.sleeps != want_sleeps:
+        problems.append(f"expected the wait(s) {want_sleeps} s, the verifier asked to sleep {world.sleeps}")
+    if any(line.lower().startswith(("set-cookie", "x-github-request-id")) or "never-printed" in line
+           or "SYNTHETIC:0001" in line for line in lines):
+        problems.append("a header other than the rate-limit headers was printed")
     return problems, lines
 
 
@@ -536,8 +692,9 @@ def run_self_test(verifier, log) -> int:
             cases = _cases(World())
             log(f"manifest-verify self-test: loopback 127.0.0.1:{server.port}, {len(cases)} case(s) "
                 "and 2 harness controls\n")
-            for name, inject, want_exit, want_lines, want_hits in cases:
-                problems, lines = _grade(verifier, server.port, work, name, inject, want_exit, want_lines, want_hits)
+            for name, inject, want_exit, want_lines, want_hits, *want_sleeps in cases:
+                problems, lines = _grade(verifier, server.port, work, name, inject, want_exit, want_lines,
+                                         want_hits, *want_sleeps)
                 if problems:
                     failed.append(name)
                     log(f"  FAIL  {name}")
@@ -566,6 +723,16 @@ def run_self_test(verifier, log) -> int:
                 else:
                     failed.append(label)
                     log(f"  FAIL  {label}: the grader did not report it as a HARNESS FAILURE; it said {problems}")
+        # The owner's bound, read from the constant itself (the bound cases above
+        # also hold it, at 3600 s green and 3601 s red).
+        bound, margin = verifier.RATE_LIMIT_MAX_WAIT, verifier.RATE_LIMIT_MARGIN
+        if bound == 3600 and 0 < margin <= 60:
+            passed += 1
+            log(f"  ok    the rate-limit wait is bounded at {bound:g} s (60 minutes), margin {margin:g} s")
+        else:
+            failed.append("rate-limit bound")
+            log(f"  FAIL  the rate-limit wait bound is {bound!r} s and its margin {margin!r} s; the owner's "
+                "bound is 60 minutes (3600 s), margin included")
         # The command line, end to end: misuse is exit 2, through the wrapper.
         wrapper = Path(verifier.__file__).resolve().parent / "nightly-manifest-verify.sh"
         result = subprocess.run(["bash", str(wrapper), "--no-such-option"], capture_output=True, text=True,
