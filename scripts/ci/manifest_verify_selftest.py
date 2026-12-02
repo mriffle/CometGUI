@@ -672,7 +672,8 @@ def _grade(verifier, port, work, name, inject, want_exit, want_lines, want_hits,
         code = verifier.run(manifest, listing, endpoints, lambda line="": lines.extend(str(line).split("\n")))
     except _RunawayWait as runaway:
         code = None
-        problems.append(f"{runaway} ({world.sleeps}): a wait loop with no end; the run was stopped")
+        problems.append(f"{runaway} (the first three: {world.sleeps[:3]} s): a wait loop with no end; "
+                        "the run was stopped")
     if code != want_exit:
         problems.append(f"expected exit {want_exit}, got {code}")
     for want in want_lines:
