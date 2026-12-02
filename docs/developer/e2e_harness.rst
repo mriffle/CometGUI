@@ -120,7 +120,9 @@ It refuses to continue (exit 3) and names what is missing. What it needs:
   alike (``D-006`` and ``D-018``, decided 2026-11-12); since Phase 16 unit 5d
   the tiers read it instead of the old local fixture and the whole proteome,
   which nothing reads any more. Since Phase 16 unit 7b four nightly jobs fetch
-  it on a runner, but no job runs either tier yet (:ref:`dev-e2e-ci`).
+  it on a runner. No pull-request or nightly job runs either tier; the
+  release job's Linux end-to-end steps run Tier B since Phase 16 unit 10a
+  (:ref:`dev-e2e-ci`).
   ``RealSearch`` checks every file's SHA-256 before use; a missing or changed
   file fails the test, never skips it.
 * **Other gitignored inputs**: ``scratch/percolator/3.09/run-percolator-3.09.sh``
@@ -140,8 +142,10 @@ It refuses to continue (exit 3) and names what is missing. What it needs:
   ``scripts/fixtures/libboost-filesystem-stub.c`` with ``gcc``, held to the
   SHA-256 of this host's copy (unit 7d round 2;
   :ref:`on a runner <dev-test-fixtures-runner>`). In the pull-request job all of this runs
-  in its Debian 12 container, as the unprivileged user ``cometgui``; nothing
-  provisions these inputs for the opt-in tiers, which no job runs.
+  in its Debian 12 container, as the unprivileged user ``cometgui``. The
+  opt-in tiers run in no pull-request or nightly job; the release job's
+  Linux end-to-end steps run ``make-phase00-outputs.sh`` themselves before Tier B
+  (:ref:`dev-e2e-release-steps`).
 * **The project-local display**: the X11 closure
   ``tools/x11-bookworm-20260829`` and the font stack
   ``tools/fontstack-bookworm-20260829``, plus the host's ``gcc`` to compile
@@ -829,8 +833,19 @@ real; each runs the scripts above and adds no second implementation:
    container, as the smoke test does; the Limelight step runs nothing of the
    product and stays on the runner. On this host from a sandbox of the
    working tree: canonical 77 s, Limelight 1 s, no-XML 53 s, the reactor
-   built. On Windows and macOS each exits 70 naming unit 10b: the Tier B
-   classes drive the Linux archive only. The three do not use the stub
+   built. Release run 7 (2026-12-02, run 46819694076, Linux job
+   143250041755) ran all three on a fresh hosted runner, on the archive
+   the job had just built and checksummed (SHA-256 ``c2e3fea2...``):
+   canonical green, 24 of 24 scenario methods and 2 of 2 locale-control
+   methods, in 3 min 19 s of the job (container packages 12 s, inputs
+   97 s, Maven 82 s); Limelight green, steps 26-27 graded from that run, in
+   0 s; no-XML green, 16 of 16 and ``cometNotRerun`` by name, in 1 min 18 s
+   (inputs 1 s, already made, Maven 58 s). That shows the steps on a clean
+   runner, in Debian 12 rather than the build's Ubuntu, on the exact
+   released artefact; it does not show a desktop with a real display, nor
+   Windows or macOS Tier B. On Windows and macOS each exits 70 naming unit
+   10b: the Tier B classes drive the Linux archive only; release run 7 saw
+   both exit 70 at the canonical step. The three do not use the stub
    helper, because on Linux they are real steps, and the pipeline control and
    the hardening census classify a step by whether it names that helper.
 
@@ -849,7 +864,22 @@ behaviour, not the packaged launcher's). On Windows it also measures (check 5,
 Phase 16 unit 10a) how Comet reads ``comet.params``: each offered Windows
 Comet and Percolator binary's ``RT_MANIFEST`` and imports, and real Comet
 searches whose ``comet.params``, written by the product's own writer, names a
-FASTA in a folder called ``fasta-é`` or ``fasta-ł``.
+FASTA in a folder called ``fasta-é`` or ``fasta-ł``. Release run 7 (2026-12-02,
+run 46819694076, Windows job 143250041378) measured it. None of the five
+binaries opts into UTF-8: each ``RT_MANIFEST`` is 381 bytes with no
+``activeCodePage``, and each imports the narrow ``fopen``, ``std::_Fiopen`` and
+``_configure_narrow_argv``. Comet 2026.03.0 and 2026.02.2 searched with an
+ASCII FASTA path in ``comet.params`` (728 ``spectrum_query`` elements each).
+With ``fasta-é`` or ``fasta-ł`` in that path both failed, exit 1, with Comet's
+``Error (2) - cannot read FASTA sequence database file``: Comet reads the
+UTF-8 file's path in the ANSI code page. Given by ``-D`` instead, the
+``fasta-é`` path searched on 2026.03.0 (728), and the pepXML recorded it in
+Windows-1252 bytes; the ``fasta-ł`` path by ``-D`` was not started, refused by
+the narrow-command-line guard. Tier 1 and the owner chose, for this release,
+that CometGUI on Windows refuses a non-ASCII character in the four path
+parameters Comet reads from ``comet.params`` before Comet starts, and changes
+nothing else (2026-12-02). That refusal is Phase 16 unit 10b's; it does not
+exist yet.
 
 .. _dev-e2e-failure-paths:
 
@@ -997,7 +1027,8 @@ harness failure.
 CI, D-006 and D-007
 ===================
 
-**No CI job runs the end-to-end tier** (P14-13). Its data is no longer the
+**No pull-request or nightly job runs the end-to-end tier** (P14-13); only
+the release job runs Tier B, on Linux (below). Its data is no longer the
 reason: the test fixture directory, which the owner chose on 2026-11-12 for
 local testing and CI alike (``D-006``, ``D-018``), is fetched on a runner by
 ``scripts/fixtures/fetch-fixture.sh`` since Phase 16 unit 7b, as the nightly's
@@ -1011,7 +1042,8 @@ it waits for, with the local command to run meanwhile; its owner is still
 PHASE-14, and reassigning it is tier 1's decision. The release job's three
 end-to-end steps have all three since Phase 16 unit 10a, on Linux: the
 release artefact the job built, the display and Percolator 3.09 from pinned
-sources, in the Debian 12 container (:ref:`dev-e2e-release-steps`).
+sources, in the Debian 12 container (:ref:`dev-e2e-release-steps`); release
+run 7 (2026-12-02, run 46819694076) ran them green on a hosted Linux runner.
 
 ``release-no-test-bridge.sh`` is real, and since Phase 16 unit 8 so are
 ``release-package.sh``, ``release-checksums.sh`` and, on Linux,
@@ -1058,14 +1090,18 @@ below was changed in the product by Phase 14 except E3 and E4.
    * - CI
      - The release job's three end-to-end steps run Tier B on Linux since
        Phase 16 unit 10a, against the exact release archive, in the Debian 12
-       container (:ref:`dev-e2e-release-steps`); no runner has run them yet.
+       container (:ref:`dev-e2e-release-steps`); release run 7 (2026-12-02,
+       run 46819694076, Linux job 143250041755) ran them green on a fresh
+       hosted runner.
        No pull-request or nightly job runs either tier: ``nightly-gui-tests.sh``
        is a stub (:ref:`dev-e2e-ci`).
    * - Smoke test
      - ``smoke-installed.sh`` runs on the release archive in
-       ``release-smoke.sh`` since Phase 16 unit 8, on Linux, and no runner has
-       run that step yet; its ``--self-test`` is run by hand. Tier B repeats
-       its launch-environment, runtime and install-tree checks.
+       ``release-smoke.sh`` since Phase 16 unit 8, on Linux; release run 7
+       (Linux job 143250041755) ran it green, S1-S15 in 57 s in the Debian 12
+       container. Its ``--self-test`` is run by the end-to-end harness's
+       control P (:ref:`dev-e2e-gate-harness`). Tier B repeats its
+       launch-environment, runtime and install-tree checks.
    * - E1
      - Tools are not installed automatically on Run: the product needs Comet
        and Percolator installed in the Tool Manager first (canonical step 15,

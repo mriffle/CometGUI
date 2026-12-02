@@ -221,8 +221,15 @@ everything that needs spectra.
        (:ref:`dev-e2e-release-steps`); on Windows and macOS they exit 70
        naming unit 10b. Run on this project's Debian 12 host from a
        working-tree sandbox, all three were green and each went red on a
-       production defect planted in the packaged build; no runner has run
-       them yet. On the
+       production defect planted in the packaged build. Release run 7
+       (2026-12-02, run 46819694076, Linux job 143250041755) ran them on a
+       fresh hosted Linux runner, in the Debian 12 container, on the archive
+       that job built and checksummed: canonical green (24 of 24 scenario
+       methods, 2 of 2 locale-control methods) in 3 min 19 s, Limelight
+       green (steps 26-27 graded from that run) in 0 s, no-XML green (16 of
+       16, ``cometNotRerun`` by name) in 1 min 18 s. That is not a desktop
+       with a real display, and not Windows or macOS, where the same step
+       exited 70 naming unit 10b. On the
        release runners (release run 2, 2026-12-01, run 46720987942) the
        packaging itself ran on all three: the Linux archive passed its
        clean-home smoke test (S1-S15) in the Debian 12 container; the
@@ -230,8 +237,8 @@ everything that needs spectra.
        the macOS smoke test ran the installed application (all checks but
        M7 and L7, which read ``user.home`` where macOS's JDK does not take
        it from); the Windows smoke test stopped before it installed
-       anything. No packaged end-to-end scenario has run on any runner yet
-       (:ref:`dev-e2e-gaps`); the next release run is the first.
+       anything. No packaged end-to-end scenario has run on a Windows or
+       macOS artefact yet (:ref:`dev-e2e-gaps`).
 
    * - Nightly / scientific regression
      - Larger real data, version matrices, determinism, performance.
@@ -256,7 +263,8 @@ everything that needs spectra.
        smoke test and the no-test-bridge check (:ref:`dev-e2e-no-bridge`)
        are real release steps on all three runners (Phase 16 units 8 and 9).
        The three end-to-end steps are real on Linux since Phase 16 unit 10a
-       and exit 70 on Windows and macOS, naming unit 10b
+       (green on a hosted runner in release run 7, 2026-12-02, run
+       46819694076) and exit 70 on Windows and macOS, naming unit 10b
        (:ref:`dev-e2e-release-steps`). Signing and publishing exit 70: no
        infrastructure.
 

@@ -1297,7 +1297,7 @@ kind = "check"
 command = "bash scripts/ci/release-e2e-canonical.sh"
 file = "scripts/ci/release-e2e.sh"
 contains = "TierBCanonicalScenarioTest"
-note = "Phase 16 unit 10a, LINUX: the release job's canonical, Limelight and no-XML steps run TierBCanonicalScenarioTest, TierBLocaleControlTest and TierBNoXmlScenarioTest against the exact archive the job built and checksummed (byte for byte the one SHA256SUMS names), in the pull-request job's Debian 12 container on a runner, every @Test method counted from the run's surefire XML (scripts/ci/release_e2e_grade.py); the Limelight step grades steps 26-27 by name from the canonical run. Green on this host from a working-tree sandbox, each red on a planted production defect; not yet run on a runner."
+note = "Phase 16 unit 10a, LINUX: the release job's canonical, Limelight and no-XML steps run TierBCanonicalScenarioTest, TierBLocaleControlTest and TierBNoXmlScenarioTest against the exact archive the job built and checksummed (byte for byte the one SHA256SUMS names), in the pull-request job's Debian 12 container on a runner, every @Test method counted from the run's surefire XML (scripts/ci/release_e2e_grade.py); the Limelight step grades steps 26-27 by name from the canonical run. Green on this host from a working-tree sandbox, each red on a planted production defect. Release run 7 (2026-12-02, run 46819694076, Linux job 143250041755) ran all three green on a fresh hosted Linux runner, in the Debian 12 container, on the archive that job built and checksummed: canonical 24 of 24 and 2 of 2 locale-control methods (3 min 19 s), Limelight steps 26-27 (0 s), no-XML 16 of 16 (1 min 18 s). Not a desktop with a real display; not Windows or macOS, where the step exited 70 naming unit 10b."
 
 [[ac."AC-TST-07".evidence]]
 kind = "planned"
@@ -1321,7 +1321,7 @@ kind = "check"
 command = "bash scripts/ci/release-e2e-noxml.sh"
 file = "scripts/ci/release-e2e.sh"
 contains = "TierBNoXmlScenarioTest#cometNotRerun"
-note = "Phase 16 unit 10a, LINUX: the release job's no-XML step runs TierBNoXmlScenarioTest against the exact release archive, with Percolator 3.09 from its pinned upstream packages, every @Test method counted from the run's surefire XML and cometNotRerun required by name. Green on this host from a working-tree sandbox; red on a planted production defect (the rerun touching the first run's Comet outputs); not yet run on a runner."
+note = "Phase 16 unit 10a, LINUX: the release job's no-XML step runs TierBNoXmlScenarioTest against the exact release archive, with Percolator 3.09 from its pinned upstream packages, every @Test method counted from the run's surefire XML and cometNotRerun required by name. Green on this host from a working-tree sandbox; red on a planted production defect (the rerun touching the first run's Comet outputs). Release run 7 (2026-12-02, run 46819694076, Linux job 143250041755) ran it green on a fresh hosted Linux runner, in the Debian 12 container, on the exact release archive: 16 of 16 methods and cometNotRerun by name, in 1 min 18 s of the job."
 
 [[ac."AC-TST-08".evidence]]
 kind = "check"
