@@ -4991,7 +4991,7 @@ item 1 and the phase document's warning should record Linux as repaired
 ignores an accented ``XDG_DATA_HOME``.
 
 Unit 9b -- GitHub's API rate limit waited out once in ``manifest-verify`` (checks done 2026-12-02; accepted with unit 9 once the release run is read)
-------------------------------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------------------------------
 
 Under the owner's answer of 2026-12-02 (brief, ``p16b-owner-1202``). Round
 1 (``5aced3f``) wrote the production change and ten stub cases, then hung
