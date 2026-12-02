@@ -31,9 +31,12 @@ THE CHECKS (each prints [PASS] or [FAIL] with its id; exit 1 if any failed):
       product launches the converter and PDV
   W5  the installed CometGUI.exe, started in that environment from an
       accented launch directory, shows a window titled CometGUI owned by the
-      process it started (Get-Process MainWindowTitle), within the deadline
-  W6  that process is the installed CometGUI.exe and the jvm.dll it has
-      loaded is the installed runtime's
+      process that runs the JVM (Get-Process MainWindowTitle), within the
+      deadline
+  W6  the process started is the installed CometGUI.exe; the JVM runs in it
+      or in the one CometGUI.exe it restarted itself as (its child, the
+      same installed executable), and the jvm.dll that process has loaded is
+      the installed runtime's
   W6a THE LAUNCHER'S LOCALE, through the packaged launcher (PHASE-16 unit 9
       round 2): the JVM it started reports, by jcmd VM.system_properties
       (the JDK's diagnostic tool, attached from outside; it sets nothing),
@@ -49,6 +52,24 @@ THE CHECKS (each prints [PASS] or [FAIL] with its id; exit 1 if any failed):
       still empty, and the real %APPDATA%\\CometGUI and %LOCALAPPDATA%\\CometGUI
       did not appear; what it wrote under the accented home is listed
   W11 msiexec removes it again, exit 0, and the installation directory is gone
+
+THE LAUNCHER RESTARTS ITSELF (PHASE-16 unit 9 round 3).  jpackage's Windows
+launcher (OpenJDK src/jdk.jpackage/windows/native/applauncher/WinLauncher.cpp,
+needRestartLauncher) starts itself again as a child process, in a job object
+that kills the child when the parent goes, whenever PATH does not already
+hold the application's directory -- on every ordinary start -- and the
+parent only waits and exits with the child's status.  Release run 3
+(2026-12-01) read the window, jvm.dll and jcmd from the PARENT and found
+none (W5, W6, W6a, W7 red, the JVM never seen); the JVM was in the child.
+So W5-W7 now find the process that has the installed jvm.dll loaded -- the
+started one or a CometGUI.exe child of it -- and read the window and the
+properties there, close that window, and require the started process to exit
+0.  If W5 or W6 is red, the smoke prints why: the process tree under the
+started launcher (each executable, main window title, whether jli.dll and
+jvm.dll are loaded), every top-level window those processes own with its
+class, title and the text of its controls (a launcher error dialog's
+message), Windows' hard-error popups (System log, event 26) since the start,
+and the launcher's own trace from one more start with JPACKAGE_DEBUG=true.
 
 The read-only install-tree check of Linux (S5) has no counterpart: the runner
 runs elevated, so the per-machine ACLs that keep a user out of Program Files
@@ -86,6 +107,116 @@ def powershell(script):
         ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     return done.returncode, done.stdout.strip(), done.stderr.strip()
+
+
+def process_tree(pid):
+    """The started process and every descendant, as (pid, parent, executable),
+    the started one first."""
+    _, out, _ = powershell(
+        "Get-CimInstance Win32_Process | ForEach-Object "
+        "{ \"$($_.ProcessId)|$($_.ParentProcessId)|$($_.ExecutablePath)\" }")
+    rows = []
+    for line in out.splitlines():
+        parts = line.strip().split("|", 2)
+        if len(parts) == 3 and parts[0].isdigit() and parts[1].isdigit():
+            rows.append((int(parts[0]), int(parts[1]), parts[2]))
+    found, frontier = [], [pid]
+    while frontier:
+        here = frontier.pop(0)
+        for row in rows:
+            if row[0] == here and row not in found:
+                found.append(row)
+        frontier.extend(r[0] for r in rows if r[1] == here and r[0] != here)
+    return found
+
+
+def leaf(path):
+    """A Windows path's last element, in lower case."""
+    return path.replace("\\", "/").rsplit("/", 1)[-1].lower()
+
+
+def modules_of(pid):
+    _, out, _ = powershell(f"(Get-Process -Id {pid}).Modules | ForEach-Object {{ $_.FileName }}")
+    return [line.strip() for line in out.splitlines() if line.strip()]
+
+
+def jvm_process(pid):
+    """The process of the tree under pid that has a jvm.dll loaded, as
+    (pid, executable, jvm.dll path), or None."""
+    for here, _, executable in process_tree(pid):
+        loaded = [m for m in modules_of(here) if leaf(m) == "jvm.dll"]
+        if loaded:
+            return here, executable, loaded[0]
+    return None
+
+
+def windows_of(pids):
+    """Every top-level window the processes own: (pid, class, title, visible,
+    the text of each child control) -- a launcher's error dialog included."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    found = []
+    proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def text(hwnd):
+        buffer = ctypes.create_unicode_buffer(1024)
+        user32.GetWindowTextW(hwnd, buffer, 1024)
+        return buffer.value
+
+    def klass(hwnd):
+        buffer = ctypes.create_unicode_buffer(256)
+        user32.GetClassNameW(hwnd, buffer, 256)
+        return buffer.value
+
+    def top(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value in pids:
+            controls = []
+
+            def child(chwnd, __):
+                if text(chwnd):
+                    controls.append(f"{klass(chwnd)}:{text(chwnd)}")
+                return True
+            user32.EnumChildWindows(hwnd, proc(child), 0)
+            found.append((owner.value, klass(hwnd), text(hwnd), bool(user32.IsWindowVisible(hwnd)), controls))
+        return True
+    user32.EnumWindows(proc(top), 0)
+    return found
+
+
+def explain_launch(exe, launch, env, pid, started):
+    """Why no window: the tree, its windows and dialogs, hard errors, and the
+    launcher's own trace from one more start with JPACKAGE_DEBUG=true."""
+    say("  WHY -- the process tree under the started launcher:")
+    tree_now = process_tree(pid)
+    for here, parent, executable in tree_now:
+        names = [leaf(m) for m in modules_of(here)]
+        _, title, _ = powershell(f"(Get-Process -Id {here}).MainWindowTitle")
+        say(f"    pid {here} (parent {parent}) {executable}; main window {title!r}; "
+            f"{len(names)} modules; jli.dll {'loaded' if 'jli.dll' in names else 'not loaded'}; "
+            f"jvm.dll {'loaded' if 'jvm.dll' in names else 'not loaded'}")
+    try:
+        for owner, cls, title, visible, controls in windows_of({p for p, _, _ in tree_now}):
+            say(f"    window of pid {owner}: class {cls!r} title {title!r} visible {visible}; controls {controls}")
+    except Exception as error:  # the diagnosis must not hide the verdict
+        say(f"    windows could not be listed: {error!r}")
+    _, events, _ = powershell(
+        f"Get-WinEvent -FilterHashtable @{{LogName='System'; Id=26; StartTime=(Get-Date).AddSeconds(-{int(time.time() - started) + 5})}} "
+        "-ErrorAction SilentlyContinue | ForEach-Object { $_.Message }")
+    say("    hard-error popups (System log, event 26) since the start: " + (repr(events[:2000]) if events else "none"))
+    trace_env = dict(env, JPACKAGE_DEBUG="true")
+    trace_path = os.path.join(os.path.dirname(launch), "launcher-trace.txt")
+    with open(trace_path, "wb") as out:
+        traced = subprocess.Popen([exe], cwd=launch, env=trace_env, stdout=out, stderr=subprocess.STDOUT)
+        time.sleep(30)
+        for here, _, _ in reversed(process_tree(traced.pid)):
+            powershell(f"Stop-Process -Id {here} -Force -ErrorAction SilentlyContinue")
+        traced.kill()
+        traced.wait(timeout=30)
+    with open(trace_path, encoding="utf-8", errors="replace") as handle:
+        say("    the launcher's trace (JPACKAGE_DEBUG=true, 30 s): " + repr(handle.read()[:6000]))
 
 
 def tree(root):
@@ -235,39 +366,53 @@ def main():
     out_path = os.path.join(work, "app-output.txt")
     with open(out_path, "wb") as out:
         process = subprocess.Popen([exe], cwd=launch, env=env, stdout=out, stderr=subprocess.STDOUT)
-        pid = process.pid
-        title, deadline = "", time.time() + args.window_deadline
+        pid, started = process.pid, time.time()
+        title, jvm, deadline = "", None, started + args.window_deadline
         while time.time() < deadline and process.poll() is None:
-            _, title, _ = powershell(f"(Get-Process -Id {pid}).MainWindowTitle")
-            if title:
-                break
+            jvm = jvm or jvm_process(pid)
+            if jvm:
+                _, title, _ = powershell(f"(Get-Process -Id {jvm[0]}).MainWindowTitle")
+                if title:
+                    break
             time.sleep(1)
+        where = (f"the started pid {pid}" if jvm and jvm[0] == pid
+                 else f"pid {jvm[0]}, which the started pid {pid} restarted itself as" if jvm
+                 else f"no process under the started pid {pid}")
         check("W5", title == "CometGUI",
-              f"a window titled {title!r} owned by pid {pid} "
+              f"a window titled {title!r} owned by the JVM's process, {where} "
               f"({'exited ' + str(process.returncode) if process.poll() is not None else 'running'})")
         if process.poll() is None:
             _, proc_path, _ = powershell(f"(Get-Process -Id {pid}).Path")
-            _, jvm, _ = powershell(
-                f"(Get-Process -Id {pid}).Modules | Where-Object {{ $_.ModuleName -eq 'jvm.dll' }} "
-                f"| ForEach-Object {{ $_.FileName }}")
-            check("W6", same(proc_path, exe) and bool(jvm) and same(jvm.splitlines()[0],
-                  os.path.join(runtime, "bin", "server", "jvm.dll")),
-                  f"process {proc_path}; jvm.dll {jvm or 'not loaded'}")
-            code, props, head = jvm_properties(args.jcmd, pid)
+            tree_now = process_tree(pid)
+            check("W6", same(proc_path, exe) and jvm is not None and same(jvm[1], exe)
+                  and same(jvm[2], os.path.join(runtime, "bin", "server", "jvm.dll")),
+                  f"started {proc_path}; the JVM in {where}: "
+                  f"{jvm[1] + ' with jvm.dll ' + jvm[2] if jvm else 'jvm.dll loaded nowhere'}; "
+                  f"tree {[(p, q, leaf(e)) for p, q, e in tree_now]}")
+            if not (title == "CometGUI" and jvm):
+                explain_launch(exe, launch, env, pid, started)
+            code, props, head = jvm_properties(args.jcmd, jvm[0]) if jvm else (None, {}, ["no JVM process"])
             # same(): Windows paths compare without regard to case; an accented
             # letter lost or replaced still differs.
             check("W6a", code == 0 and same(props.get("user.dir", ""), launch),
-                  f"jcmd VM.system_properties exit {code}: user.dir={props.get('user.dir')!r} "
+                  f"jcmd VM.system_properties (pid {jvm[0] if jvm else None}) exit {code}: "
+                  f"user.dir={props.get('user.dir')!r} "
                   f"(launched from {launch!r}); MEASURED sun.jnu.encoding={props.get('sun.jnu.encoding')} "
                   f"native.encoding={props.get('native.encoding')} user.home={props.get('user.home')!r}"
                   + ("" if code == 0 else f" ({head})"))
-            _, closed, _ = powershell(f"(Get-Process -Id {pid}).CloseMainWindow()")
+            closed = "no JVM process"
+            if jvm:
+                _, closed, _ = powershell(f"(Get-Process -Id {jvm[0]}).CloseMainWindow()")
             try:
                 code = process.wait(timeout=60)
             except subprocess.TimeoutExpired:
+                for here, _, _ in reversed(process_tree(pid)):
+                    powershell(f"Stop-Process -Id {here} -Force -ErrorAction SilentlyContinue")
                 process.kill()
                 code = "still running after 60 s (killed)"
-            check("W7", code == 0, f"CloseMainWindow() -> {closed}; exit status {code}")
+            check("W7", code == 0,
+                  f"CloseMainWindow() on pid {jvm[0] if jvm else None} -> {closed}; "
+                  f"the started launcher's exit status {code}")
         else:
             check("W6", False, "the process had already exited")
             check("W6a", False, "no process to read the properties of")

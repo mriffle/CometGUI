@@ -779,7 +779,15 @@ real; each runs the scripts above and adds no second implementation:
    name is not ASCII, and checks W0-W11 (its header): the window, the
    process and its ``jvm.dll``, a clean close, nothing written into the
    installation, and the uninstall; W6a reads the packaged JVM's ``user.dir``
-   with ``jcmd`` and requires the accented launch directory. On macOS (round
+   with ``jcmd`` and requires the accented launch directory. jpackage's
+   Windows launcher starts itself again as a child process whenever ``PATH``
+   does not hold the application's directory, and the JVM runs in that
+   child, so W5-W7 read the window, ``jvm.dll`` and ``jcmd`` from the process
+   that has the installed ``jvm.dll`` loaded and still require the started
+   launcher to exit 0 (release run 3 read them from the parent and saw no
+   JVM); a red W5 or W6 prints the process tree, its windows and dialog
+   texts, Windows' hard-error popups and the launcher's ``JPACKAGE_DEBUG``
+   trace. On macOS (round
    2) ``scripts/package/smoke-installed-macos.py`` attaches the release
    ``.dmg``, copies ``CometGUI.app`` out of it outside the checkout, and
    launches it with a decoy JDK on ``PATH`` and ``JAVA_HOME``, no locale

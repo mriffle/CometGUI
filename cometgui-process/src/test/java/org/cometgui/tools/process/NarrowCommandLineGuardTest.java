@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
 import java.nio.charset.Charset;
@@ -166,7 +165,8 @@ class NarrowCommandLineGuardTest {
         @Test
         @DisplayName("a Japanese system (MS932) holds 東京 and not ł")
         void japanese() throws IOException {
-            assumeTrue(Charset.isSupported("MS932"), "this JDK has no MS932");
+            // MS932 is in the JDK's jdk.charsets module; without it this test fails, loudly.
+            assertTrue(Charset.isSupported("MS932"), "this JDK has no MS932");
             NarrowCommandLineGuard guard = new NarrowCommandLineGuard("Windows 11", "MS932");
 
             guard.check(command("comet.exe", "C:\\東京\\a.mzML"));
