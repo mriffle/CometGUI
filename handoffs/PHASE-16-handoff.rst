@@ -24,7 +24,19 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-01 21:20, the fourteenth orchestrator: unit 9
+   **True now -- 2026-12-02 01:15, the fourteenth orchestrator, STOPPED at
+   a clean point** (my context). **Unit 9: all rounds done, NOT
+   ACCEPTED** -- commits ``59fd599``, ``7558cd5``, ``9908c6b``,
+   ``77e7809``, ``d8598b7``, ``aee461e``, ``f3928aa``, ``9ad5da6``,
+   ``b73e0f2``; release run 4 (46783062008) Windows and macOS green to
+   Tier B; Linux red at ``manifest-verify`` on GitHub API 403s in runs 3
+   and 4 (escalated). Nothing running, nothing uncommitted, no injection.
+   **Next:** tier 1's ruling on the 403s; then the orchestrator's own
+   sign-off of unit 9 (work log, *Current state*, the fourteenth block,
+   "Unit 9 state at my stop") and one release run showing Linux to Tier
+   B; then units 10 to 16.
+
+   **Earlier -- 2026-12-01 21:20: unit 9
    round 3 IN PROGRESS** (P16-22, ``scratch/p16/orch/briefs/u9-3.txt``;
    report ``_build/p16u9/r3/REPORT.txt``). Round 2 done (``59fd599``,
    ``7558cd5``, ``9908c6b``, ``77e7809``); release run 2 (46720987942):

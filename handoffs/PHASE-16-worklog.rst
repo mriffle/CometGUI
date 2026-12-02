@@ -289,7 +289,7 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-01, fourteenth orchestrator)
+Current state -- a checkpoint kept true (last written 2026-12-02, fourteenth orchestrator)
 ==========================================================================================
 
 **The fourteenth orchestrator** was dispatched by tier 1 on 2026-12-01 at
@@ -409,6 +409,65 @@ asks for a repair or a named residue; a silent wrong path is a defect,
 and a refusal is the honest fix within reach -- the residue (such a user
 cannot run the tools there) goes to tier 1. (H) the stale words with
 run 2's evidence. Then ``phase16/release-3``, meant as the unit's last.
+
+**Round 3's work** (``_build/p16u9/r3/REPORT.txt``, STATE DONE): commits
+``d8598b7`` (E: ``release-smoke.sh`` starts native programs with Git
+Bash's conversion off and converts each path itself; ``--self-test``
+reproduces run 2's message; ``msiexec /a`` hardened the same way),
+``aee461e`` (F: confirmed from the JDK and CoreFoundation source that
+macOS's ``user.home`` is ``NSHomeDirectory()``, not ``$HOME``; the smoke
+also sets ``CFFIXED_USER_HOME``; M7/L7 keep the locale proof, new
+M7a/L7a still require the accented home), ``f3928aa`` (G:
+``NarrowCommandLineGuard`` in ``cometgui-process`` ``ProcessService.launch``:
+on Windows only, a start is refused with an ``IOException`` naming the
+argument, the characters and the code page when the code page (read from
+``sun.jnu.encoding``) cannot encode an argument; ``java.exe`` guarded too,
+because OpenJDK's launcher narrows its command line -- **Q1, confirmed by
+me**; ``explorer.exe`` exempt; 21 tests, 2 red with the guard's call
+removed; targeted PIT ``org.cometgui.tools.process`` 54/54, 2 named
+``TIMED_OUT`` in pre-existing lines, 0 survived), ``9ad5da6`` (H: the
+stale words with run 2's evidence), ``b73e0f2`` (the Windows smoke reads
+the JVM in the child process jpackage's launcher restarts itself as --
+proven by run 4 -- with diagnosis printed on a red; the guard test's MS932
+case asserted, not assumed). **Q2, placed by me in unit 10**: Comet reads
+``comet.params`` (written as UTF-8) with a narrow ``fopen``, so on Windows
+any non-ASCII character in the FASTA's path (even "é") may reach Comet
+damaged; unit 10 measures it first (each Windows tool's ``RT_MANIFEST``
+for an ``activeCodePage``, and a real search with an "é" in the FASTA's
+path on the runner), then decides on evidence; options (b) always ``-D``
+and (c) ANSI params are tier 1's. The residue and the paragraph for
+unit 12 are in the round 3 report. The agent's gate runs at ``9ad5da6``:
+``workflows``, ``docs``, ``traceability``, ``quality``, ``install``,
+``params``, ``workflow``, ``pipeline`` (38 steps), ``e2e`` (50),
+``percolator``, ``results``, ``pdv``, ``limelight``, ``shell``,
+``provenance``, ``paramui``, ``provenanceui`` PASS; ``hardening`` red only
+on control 6a (the test's unregistered ``assumeTrue``, found by me,
+fixed in ``b73e0f2``); after ``b73e0f2`` ``hardening`` (35),
+``flakiness`` (44), ``workflows``, ``docs``, ``traceability`` PASS;
+reactor verify of the 13 modules that start ``ProcessService`` green
+(``cometgui-process`` 307 tests).
+
+**Unit 9 state at my stop: every round done, NOT ACCEPTED.** Runner
+evidence: Windows and macOS green to their expected end (Tier B, exit 70)
+in run 4 at ``b73e0f2``; Linux green to Tier B in run 2 at ``7558cd5``
+only -- runs 3 and 4 were red at step 6, before packaging, on GitHub API
+403s in ``manifest-verify`` (escalated, *Blockers escalated*, the
+fourteenth orchestrator). **My sign-off is not done**: a successor must
+read the diff ``fcadab1..b73e0f2`` (unit 9's commits only: ``59fd599``,
+``7558cd5``, ``9908c6b``, ``77e7809``, ``d8598b7``, ``aee461e``,
+``f3928aa``, ``9ad5da6``, ``b73e0f2``), run ``cometgui-process`` verify
+and targeted PIT, make its own injections (the guard's call in
+``ProcessService.launch``; the enforcer's ``reactorModuleConvergence``;
+S15's decoy check in ``smoke-installed.sh``; the 0.x refusal in
+``build-app-image.sh``), ``docs-build.sh``, and ``--only`` at least
+``workflows``, ``hardening``, ``pipeline`` and ``e2e`` (serial) at the
+final commit, and read Linux's release job green to Tier B once tier 1
+has ruled on the 403s.
+
+**STOPPED at a clean point** (2026-12-02 ~01:15, my context past 300k):
+nothing running, nothing uncommitted, no injection in place,
+``/tmp/cometgui-*-probe-*`` 0. Pushed by me: ``phase16/release-2``,
+``-3``, ``-4``.
 
 
 **The thirteenth orchestrator** was dispatched by tier 1 on 2026-12-01 at
@@ -5238,6 +5297,47 @@ Blockers escalated
 ==================
 
 What was escalated to the main orchestrator, when, and the outcome.
+
+**Escalated by the fourteenth orchestrator, 2026-12-02.**
+
+#. **The release job's ``manifest-verify`` step on Linux cannot reach
+   GitHub's API.** Release runs 3 and 4 were red at step 6 on
+   ``ubuntu-latest``: the four release listings answered HTTP 403, the
+   unauthenticated limit of 60 requests an hour on the runner's shared
+   address; the step correctly refuses to pass ("COULD NOT VERIFY"), and
+   nothing after it runs, so Linux packaging and smoke at unit 9's final
+   commit have no runner evidence. Runs 1 and 2, and the Windows and macOS
+   jobs of runs 3 and 4, got through. Not a product defect; nothing was
+   loosened. A choice for tier 1:
+
+   * **A (my recommendation):** give that step the workflow's own
+     read-only ``GITHUB_TOKEN`` for its API requests (``contents: read``,
+     never printed; without it the step behaves as today), as tier 1
+     allowed for the documentation link check on 2026-11-28. It changes
+     the release job's "no credential by design".
+   * **B:** re-run the failed Linux job by hand until the API answers,
+     recorded each time; nothing changes, but release qualification can
+     go red for reasons outside the project.
+   * **C:** take the upstream-listing half of the manifest check out of
+     the release job (it stays in the nightly job), keeping the pins'
+     own verification there. That moves a check, so it may be the
+     owner's.
+
+#. **For tier 1 to record** (owner's condition 4): ``STATUS.rst``'s
+   change log -- the product version 0.1.0-SNAPSHOT to 1.0.0 (``59fd599``,
+   with ``9908c6b``), written once in ``pom.xml``; maven-enforcer's
+   ``reactorModuleConvergence`` holds the 12 module POMs equal;
+   ``docs/conf.py`` and three gate harnesses read it from ``pom.xml``;
+   ``manifests/tools.json`` ``minimumCometGuiVersion`` 0.1.0 to 1.0.0 in
+   26 records; artefacts ``CometGUI-1.0.0-linux-x86_64.tar.gz``,
+   ``CometGUI-1.0.0.msi``, ``CometGUI-1.0.0.dmg``; a 0.x app-version
+   refused before jpackage on every platform.
+#. **A residue for tier 1** (unit 9 round 3's report, *G*): a Windows
+   user whose folder names (or Windows account name) hold a letter the
+   system's code page cannot hold (e.g. "ł" on an English Windows) cannot
+   run Comet, Percolator, the converter or PDV on those files; CometGUI
+   now refuses with a plain message instead of starting the tool on a
+   damaged name. The ``comet.params`` route is placed in unit 10.
 
 Escalated with the pause handoff, 2026-11-12. None is answered here.
 
