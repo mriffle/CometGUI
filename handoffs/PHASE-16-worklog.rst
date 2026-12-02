@@ -391,6 +391,25 @@ verbatim (checked by program). The guard's decision logic goes in a
 PIT-gated package (``org.cometgui.workflow.*`` is not a target, ``D-016``
 C), called from the pre-run check.
 
+**Unit 10b paused for a runner run** (2026-12-02 ~21:50;
+``_build/p16u10b/REPORT.txt``, STATE PAUSED FOR A RUNNER RUN): commits
+``f0aa254`` (``CometParamsPathGuard`` in ``org.cometgui.params.comet.validation``,
+PIT-gated; one call in ``PreRunChecks.check``), ``82258ba``, ``d49c029``
+(check 5c, ``PreRunGuardProbe.java``), ``0b1bbb6`` (developer words).
+The agent wrote its report while its own ``--only e2e`` was still running
+(a breach of the standing text); I waited for it: PASS, 52 controls,
+1772 s, at ``0b1bbb6``. **Release run 8, purpose stated before the
+push**: ``phase16/release-8`` = the commit adding this paragraph plus the
+one-line P16-1 trigger. Purpose: unit 10b's condition 4 -- on the Windows
+runner check 5c drives the product's own pre-run path
+(``CometWorkflow.check``/``prepare``) and must print the guard's refusal
+for "é" and "ł" (Comet 2026.03.0 and 2026.02.2; index modes none,
+peptide, fragment-ion), with no run directory, no ``comet.params`` and no
+Comet output, and the ASCII control prepared; 5a and 5b as run 7.
+Expected end of every job as run 7: Linux through the three release
+end-to-end steps to step 16, exit 70; Windows and macOS at step 13, exit
+70.
+
 
 **The fifteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
 ``4498be1`` (the brief, *The owner's answer and tier 1's rulings --
