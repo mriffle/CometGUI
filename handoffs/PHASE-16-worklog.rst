@@ -289,8 +289,72 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-02, fourteenth orchestrator)
-==========================================================================================
+Current state -- a checkpoint kept true (last written 2026-12-02, fifteenth orchestrator)
+=========================================================================================
+
+**The fifteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
+``4498be1`` (the brief, *The owner's answer and tier 1's rulings --
+2026-12-02, for the fifteenth orchestrator: GitHub's rate limit in the
+release job; unit 9's sign-off*, label ``p16b-owner-1202``). What I found,
+checked myself: ``git status`` clean on ``main`` at ``4498be1``, equal to
+``origin/main``; no Maven, Java, ``build.sh`` or verify process; no
+``INJECTION-IN-PROGRESS.txt``; ``/tmp/cometgui-*-probe-*`` 0;
+``scratch/p16/orch/build-economy.txt`` equal to the brief's section
+(compared by program).
+
+**The owner's answer for me** (``p16b-owner-1202``): GitHub's API limit in
+``manifest-verify`` is waited out -- only a 403/429 whose headers show the
+limit spent; one wait per step, at most 60 minutes, a reset further away
+red at once; a second refusal red with the status, the rate-limit headers
+and "COULD NOT VERIFY"; never a test or job retry, no
+``continue-on-error``; ``timeout-minutes`` unchanged; one code path for
+the nightly and the release job; four stub proofs held in place; no
+credential (``check-workflows.py`` rule 5 unchanged). Then one release run
+with Linux green to Tier B, which is unit 9's missing Linux evidence.
+
+**Unit 9 sign-off, my checks so far** (2026-12-02, logs under
+``_build/p16-orch/u9s/``): read the diff ``653a811..b73e0f2`` (rounds 1 to
+3; production Java: ``NarrowCommandLineGuard`` and its one call in
+``ProcessService.launch``; the POM version and the enforcer execution;
+``build-app-image.sh``'s 0.x refusal; ``smoke-installed.sh`` S15 and its
+self-test variants; ``release.yml``'s order). ``mvn -o -pl cometgui-process
+-am verify``: BUILD SUCCESS, domain 1239 and process 307 tests, 0
+failures, the enforcer's ``enforce-one-version`` executed and passed.
+Targeted PIT over ``NarrowCommandLineGuard`` and ``ProcessService``: 54
+generated, 52 killed, 2 ``TIMED_OUT`` (``ProcessService`` lines 241
+``closeStandardInput`` and 284 ``completion.start()``, both older than
+unit 9 by ``git blame``), 0 survived, 0 no coverage -- the agent's figures
+reproduced. My injections, each recorded in
+``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` and restored with
+``sha256sum -c`` OK: (1) the guard's loop started at argument 1, so the
+program path went unchecked -- ``NarrowCommandLineGuardTest`` 21 run, 1
+failure, ``theProgramPathIsChecked`` "Expected java.io.IOException to be
+thrown, but nothing was thrown"; (2) ``cometgui-results/pom.xml`` naming
+its parent ``0.1.0-SNAPSHOT`` (which ``_build/m2repo`` holds) --
+``mvn -o validate`` exit 1, ``ReactorModuleConvergence`` naming
+``cometgui-results:jar:0.1.0-SNAPSHOT``; restored, exit 0; (3)
+``build-app-image.sh``'s ``app_version_refused`` accepting a first number
+0 -- the script's own grading died "the app-version check graded 0.1.0
+accepted, expected refused: the check itself is broken" (a first
+``--skip-maven`` attempt died earlier on a stale staged jar, not on the
+injection, and is not counted). Still to do: the ``--only`` gates
+(``workflows``, ``hardening``, ``pipeline``, ``e2e``, with 9b's
+``manifest``, ``docs``, ``flakiness``), run once at unit 9b's final
+commit so that one batch covers both; ``docs-build.sh``; Linux's release
+job green to Tier B.
+
+**P16-23 -- unit 9b, the rate-limit wait** (recorded before dispatch). One
+fresh agent from ``scratch/p16/orch/briefs/u9b.txt`` (copy in
+``_build/p16-orch/briefs/``), with ``scratch/p16/orch/unit-standing.txt``
+(the build-economy section verbatim) and tier 1's section
+``p16b-owner-1202`` copied in verbatim (checked by program). Conditions 1
+to 7 of that section are its acceptance conditions; the one exception to
+the standing text's "never add a retry" is the single bounded request
+wait those conditions define. The agent does not run ``--only pipeline``;
+I run it once at sign-off with unit 9's gates. Report
+``_build/p16u9b/REPORT.txt``. Why a unit of its own and not unit 9 round
+4: it is new behaviour under a new ruling, with its own acceptance
+conditions; unit 9 is signed off separately on its own diff.
 
 **The fourteenth orchestrator** was dispatched by tier 1 on 2026-12-01 at
 ``b6cc1fb`` (the brief, *Tier 1's rulings and the owner's answer --
