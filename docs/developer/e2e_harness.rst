@@ -910,8 +910,23 @@ that the ASCII control is prepared and every accented case is refused with
 the guard's message, leaving no run directory, no ``comet.params`` and no
 Comet output. Check 5b's measurement of Comet itself is kept: it is where a
 later release's fix (a code-page or command-line route, which needs the
-pepXML, the converter and PDV measured first) starts. Check 5c has not yet
-run on a runner.
+pepXML, the converter and PDV measured first) starts. Release run 8
+(2026-12-02, run 46978526937, Windows job 143812750481) ran check 5c on a
+hosted Windows runner, which the probe saw by the product's own ``os.name``
+reading (``Windows Server 2025``, not forced; ``sun.jnu.encoding`` ``Cp1252``):
+8 of 8 graded cases passed, in 6.5 s of the job. For Comet 2026.03.0 and
+2026.02.2 the ASCII control was prepared (one run directory, one
+``comet.params``, no Comet output). ``fasta-é`` (U+00E9) and ``fasta-ł``
+(U+0142) with no index mode on both releases, and on 2026.03.0 ``fasta-é``
+in the peptide mode and ``fasta-ł`` in the fragment-ion mode, were each
+blocked at Run readiness and refused by ``prepare`` before Comet started,
+the guard's message the one problem, leaving 0 run directories, 0
+``comet.params`` and 0 Comet outputs; the step ended
+``release-platform-checks.sh: PASSED on windows``. That shows the product's
+own pre-run path refusing on a real Windows host before any run directory
+exists or Comet starts. It does not show a user's own Windows installation
+(the packaged application, its user interface, a user's account and code
+page); the user documentation of the refusal is Phase 16 unit 12's.
 
 .. _dev-e2e-failure-paths:
 

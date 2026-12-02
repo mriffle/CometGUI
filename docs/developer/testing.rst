@@ -265,8 +265,14 @@ everything that needs spectra.
        On Windows the platform checks also measure how Comet reads
        ``comet.params`` (check 5, unit 10a) and grade that the product's
        pre-run check refuses a FASTA in a folder named with "é" or "ł"
-       before Comet starts (check 5c, unit 10b; not yet run on a runner;
-       :ref:`dev-e2e-release-steps`).
+       before Comet starts (check 5c, unit 10b). Release run 8 (2026-12-02,
+       run 46978526937, Windows job 143812750481) passed check 5c's 8 of 8
+       cases on a hosted Windows runner: the ASCII control prepared on Comet
+       2026.03.0 and 2026.02.2, and every "é" and "ł" case refused before
+       Comet started, with 0 run directories, 0 ``comet.params`` and 0 Comet
+       outputs left -- the product's own pre-run path on a real Windows
+       host, not a user's own Windows installation
+       (:ref:`dev-e2e-release-steps`).
        The three end-to-end steps are real on Linux since Phase 16 unit 10a
        (green on a hosted runner in release run 7, 2026-12-02, run
        46819694076) and exit 70 on Windows and macOS, naming unit 10b
