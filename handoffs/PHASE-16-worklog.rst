@@ -376,6 +376,16 @@ again to Tier B at the same commit. Expected end of every job: step 13,
 Tier B, exit 70 (unit 10's stub). One run; a second only if this one is
 red for a reason found and fixed.
 
+**Release run 5 red by my error** (46796310608, ``phase16/release-5`` =
+``d30dd7b`` + trigger ``fd67b02``): all three jobs red at step 7, the strict
+documentation build, on a title underline too short in this work log (my
+*Unit 9b* sign-off heading) -- the local ``docs`` control caught the same
+line minutes later. Step 6 green on all three; Linux not rate-limited
+("VERIFIED -- all 63 record(s) and member(s)"). Fixed in ``33f494b``.
+Lesson, kept from here: ``docs-build.sh`` before every push. **Release
+run 6, purpose as run 5's**, at the commit adding this paragraph,
+``docs-build.sh`` green on it first.
+
 **Unit 9b round 1 hung** (2026-12-02): the agent committed ``5aced3f``
 (parts A and B: the one bounded wait, measured on the response's ``Date``
 header, ``RATE_LIMIT_MAX_WAIT`` 3600 s, margin 5 s; ten self-test cases
