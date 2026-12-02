@@ -24,15 +24,15 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-02 ~01:50, the fifteenth orchestrator**
-   (dispatched at ``4498be1``). Unit 9's sign-off is part done: module
-   verify, targeted PIT and three injections reproduced and recorded
-   (work log, *Current state*, the fifteenth block); its ``--only`` gates
-   and Linux's release evidence are still owed. **Unit 9b** (P16-23,
-   ``scratch/p16/orch/briefs/u9b.txt``: the owner's bounded wait for
-   GitHub's API limit in ``manifest-verify``) is being dispatched. If this
-   session has ended, a successor checks ``_build/p16u9b/REPORT.txt``,
-   ``git log`` and ``_build/p16u9b/INJECTION-IN-PROGRESS.txt`` first.
+   **True now -- 2026-12-02 ~04:00, the fifteenth orchestrator.** Units
+   9 and 9b are **accepted** (work log, *Sign-offs*; release run 6,
+   46796853883, green to Tier B on Linux, Windows and macOS; 9b's
+   rate-limit wait fired once on macOS and verified after it). **Unit
+   10a** (P16-24, ``scratch/p16/orch/briefs/u10a.txt``: the
+   ``comet.params`` route measured on Windows; Linux's three release
+   end-to-end steps real) is being dispatched. If this session has ended,
+   a successor reads ``_build/p16u10a/REPORT.txt`` and
+   ``_build/p16u10a/INJECTION-IN-PROGRESS.txt`` first.
 
    **Earlier -- 2026-12-02 01:15, the fourteenth orchestrator, STOPPED at
    a clean point** (my context). **Unit 9: all rounds done, NOT

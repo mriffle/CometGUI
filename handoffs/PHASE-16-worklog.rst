@@ -376,6 +376,27 @@ again to Tier B at the same commit. Expected end of every job: step 13,
 Tier B, exit 70 (unit 10's stub). One run; a second only if this one is
 red for a reason found and fixed.
 
+**Units 9 and 9b ACCEPTED** (2026-12-02 ~04:00; *Sign-offs*, *Unit 9*
+and *Unit 9b*): every gate of my batch green, release run 6 green to Tier
+B on all three runners, and 9b's wait seen to fire on the macOS runner.
+
+**P16-24 -- unit 10 split; unit 10a** (recorded before dispatch). Unit 10
+is split in two: **10a** -- part A, the ``comet.params`` route measured on
+the Windows runner (each Windows tool's ``RT_MANIFEST``; a real Comet
+search with the database path holding "é", "ł" and ASCII, written by the
+product's own writer; ``-D`` for comparison), measured and brought back
+with options and a recommendation, no product change (tier 1's ruling:
+(b) and (c) are tier 1's; (a) mine, on evidence, in 10b); part B, Linux's
+three release end-to-end steps made real on the exact artefact in the
+Debian 12 container with the fixture fetched, Windows and macOS still
+exit 70 naming 10b; the agent pauses for my runner run. **10b** --
+Windows and macOS Tier B as far as each goes, the Windows launcher's
+locale through the application itself, and part A's outcome. Brief
+``scratch/p16/orch/briefs/u10a.txt`` (copy in ``_build/p16-orch/briefs/``),
+with the standing text and tier 1's ``comet.params`` paragraph quoted
+verbatim. Why split: one agent cannot hold three platforms' Tier B and a
+runner round trip (unit 9 took three agents for less).
+
 **Release run 5 red by my error** (46796310608, ``phase16/release-5`` =
 ``d30dd7b`` + trigger ``fd67b02``): all three jobs red at step 7, the strict
 documentation build, on a title underline too short in this work log (my
@@ -2008,7 +2029,19 @@ Work units
        runners; signing and publishing as P16-5 decides. Pushed and read by
        the orchestrator.
      - Gate 3, 4, 7; ``AC-INS-01``
-     - not started (paused after unit 2)
+     - **Accepted 2026-12-02** by the fifteenth orchestrator at ``b73e0f2``
+       (rounds 1-3: ``98c434e`` .. ``b73e0f2``), with unit 9b; release run
+       6 (46796853883) green to Tier B on all three runners. See *Unit 9*
+       below.
+   * - 9b
+     - **GitHub's API rate limit waited out once in** ``manifest-verify``
+       (the owner's answer of 2026-12-02): only a spent limit waits; one
+       wait per run, at most 60 minutes; red with the status and the
+       rate-limit headers otherwise; no credential, no timeout raised.
+     - Gate 3, 7; ``R-TEST-08``; brief ``p16b-owner-1202``
+     - **Accepted 2026-12-02** at ``e6d6f83`` with the floor repair
+       ``2340531``; the wait fired once on the macOS runner in run 6 and
+       verified after it. See *Unit 9b* below.
    * - 10
      - **Packaged end-to-end on each runner.** The three release end-to-end
        steps real, on the exact artefact, with the fixture fetched; Linux
@@ -5000,8 +5033,66 @@ item 1 and the phase document's warning should record Linux as repaired
 (tier 1); a JVM started some other way in a non-UTF-8 locale still
 ignores an accented ``XDG_DATA_HOME``.
 
-Unit 9b -- GitHub's API rate limit waited out once in ``manifest-verify`` (checks done 2026-12-02; accepted with unit 9 once the release run is read)
------------------------------------------------------------------------------------------------------------------------------------------------------
+Unit 9 -- the release workflow on three runners (accepted 2026-12-02, fifteenth orchestrator)
+---------------------------------------------------------------------------------------------
+
+Rounds 1-3 by three agents (P16-20, P16-21, P16-22; reports
+``_build/p16u9/REPORT.txt``, ``r2/REPORT.txt``, ``r3/REPORT.txt``); the
+fourteenth orchestrator approved D1 (the Windows guard) and Q1, and stopped
+before signing off. **Signed off by me**, every check run myself:
+
+* **Diff read**, ``653a811..b73e0f2`` (unit 9's commits ``98c434e``,
+  ``92e6e12``, ``59fd599``, ``7558cd5``, ``9908c6b``, ``77e7809``,
+  ``d8598b7``, ``aee461e``, ``f3928aa``, ``9ad5da6``, ``b73e0f2``): the
+  version 1.0.0 written once in ``pom.xml`` with the enforcer's
+  ``reactorModuleConvergence`` in the parent's own execution; the 0.x
+  refusal before jpackage with its graded self-cases; the WiX pin; the
+  Windows junction's cause; ``release.yml``'s order (platform checks,
+  manifest, docs, SBOM before packaging; signing and publish last, exit
+  70); the Linux smoke in the Debian 12 container by the pull-request
+  job's digest; S15; ``NarrowCommandLineGuard`` and its one call in
+  ``ProcessService.launch``. Nothing weakened: no gate, pin, timeout or
+  threshold loosened; ``check-workflows.py`` additive (floor 47 to 48).
+* ``mvn -o -pl cometgui-process -am verify``: BUILD SUCCESS, 1239 + 307
+  tests, 0 failures; ``enforce-one-version`` executed and passed.
+* **Targeted PIT** (``NarrowCommandLineGuard``, ``ProcessService``): 54
+  generated, 52 killed, 2 ``TIMED_OUT`` on pre-existing lines (241, 284;
+  ``git blame`` 2026-10-11 and 2026-08-31), 0 survived, 0 no coverage.
+* **My injections**, each recorded in
+  ``_build/p16-orch/INJECTION-IN-PROGRESS.txt``, restored, ``sha256sum
+  -c`` OK: the guard's loop from argument 1 (``theProgramPathIsChecked``
+  red, 21 run, 1 failure); a module naming parent ``0.1.0-SNAPSHOT``
+  (``mvn validate`` red, ``ReactorModuleConvergence``); the 0.x check
+  accepting 0 (``build-app-image.sh`` died "the app-version check graded
+  0.1.0 accepted ... the check itself is broken"). S15's decoy check is
+  held by ``smoke-installed.sh --self-test``'s two variants
+  (``java-from-path``, ``java-home``), which the ``e2e`` control runs.
+* ``docs-build.sh`` green (after fixing my own work-log underline).
+* **Gates at** ``2340531`` (``_build/p16-orch/u9s/``): ``workflows`` 48,
+  ``traceability`` 8, ``manifest`` 43, ``flakiness`` 44 PASS; ``docs`` red
+  once on my work-log underline, then PASS at ``33f494b``; ``hardening``
+  35 controls PASS (598 s, alone); ``pipeline`` 38 steps PASS (2076 s,
+  ``--jobs 1``; the real manifest verification exit 0 in both jobs);
+  ``e2e`` 50 controls PASS (1765 s, ``--jobs 1``). ``/tmp/cometgui-*-probe-*``
+  0.
+* **Runner evidence**, release run 6 (46796853883, ``16ffc1b`` + trigger
+  ``7ac26d9``; *Runner runs relied on*): Linux, Windows and macOS each
+  green through package, checksums, SBOM, smoke and no-test-bridge to
+  their expected end, Tier B exit 70. Linux: S1-S15 PASSED in the Debian
+  12 container; the archive ``CometGUI-1.0.0-linux-x86_64.tar.gz``.
+
+**What it does not show** (obligation 7): a hosted runner is a fresh
+machine with the image's own software, so this is evidence for the
+automated half of gate item 3 on each platform -- install, first start,
+locale, clean stop, uninstall -- not for the Definition of Done workflow
+(units 10, 10b), nor for a real user's Mac or Windows install (the
+owner's), nor for signing or notarisation (none; the step exits 70
+naming what it would need, P16-5). **Residue** (tier 1's, recorded by it
+2026-12-02): the Windows code-page limitation, written for users in unit
+12; the ``comet.params`` route measured in unit 10.
+
+Unit 9b -- GitHub's API rate limit waited out once in ``manifest-verify`` (accepted 2026-12-02, with unit 9 after release run 6)
+--------------------------------------------------------------------------------------------------------------------------------
 
 Under the owner's answer of 2026-12-02 (brief, ``p16b-owner-1202``). Round
 1 (``5aced3f``) wrote the production change and ten stub cases, then hung
@@ -5382,6 +5473,41 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        repositories' release listings answered HTTP 403 (unauthenticated
        rate limit on the runner's address); nothing after it ran. Logs
        ``_build/p16-orch/rel4/``
+   * - ``phase16/release-5``
+     - ``d30dd7b`` plus trigger ``fd67b02`` (a push trigger naming this
+       branch in ``release.yml``, nothing else), pushed by the fifteenth
+       orchestrator 2026-12-02 02:36 UTC. Purpose: unit 9's Linux evidence
+       and unit 9b on a runner; Windows and macOS again to Tier B
+     - https://github.com/mriffle/CometGUI/actions/runs/46796310608 --
+       **red by my error**: all three jobs red at step 7 (strict docs) on a
+       too-short title underline in this work log; step 6 VERIFIED on all
+       three. Not relied on for anything else. Logs
+       ``_build/p16-orch/rel5/``
+   * - ``phase16/release-6``
+     - ``16ffc1b`` (unit 9's final code, ``b73e0f2``, plus unit 9b's
+       ``5aced3f``..``e6d6f83`` and ``2340531``; nothing else but
+       ``handoffs/``) plus trigger ``7ac26d9`` (the same one-line trigger),
+       pushed by the fifteenth orchestrator 2026-12-02 02:40 UTC. Purpose:
+       as run 5's
+     - https://github.com/mriffle/CometGUI/actions/runs/46796853883 --
+       **all three jobs green to their expected end**, step 13 Tier B exit
+       70 (unit 10's stub). **Linux** ``143172980601``: manifest VERIFIED
+       (not rate-limited), ``CometGUI-1.0.0-linux-x86_64.tar.gz`` sha256
+       ``cf3b2a40...``, SBOM, SHA256SUMS; the smoke in the Debian 12
+       container by digest, ``smoke-installed.sh: PASSED -- every check
+       (S1-S15)``, S15 the decoy JDK on PATH and as ``JAVA_HOME`` ignored;
+       no-test-bridge PASSED. **macOS** ``143172980137``: **unit 9b's wait
+       fired on a runner** -- "rate limit: HTTP 403: GitHub's rate limit is
+       spent (x-ratelimit-limit: 60, x-ratelimit-remaining: 0,
+       x-ratelimit-used: 60, x-ratelimit-reset: 1796179546,
+       x-ratelimit-resource: core) ... waiting 199 s, until
+       2026-12-02T02:45:51Z by GitHub's clock (the response's Date
+       header)", one wait, then "the wait is over; asking again" and
+       "VERIFIED -- all 63 record(s) and member(s)"; ``CometGUI-1.0.0.dmg``;
+       smoke M0-M12, L5-L11 PASSED; no-test-bridge PASSED. **Windows**
+       ``143172980592``: manifest VERIFIED; ``CometGUI-1.0.0.msi``; smoke
+       W0-W11, W6a PASSED; no-test-bridge PASSED. Logs
+       ``_build/p16-orch/rel6/``
 
 Rejections and rework
 =====================
