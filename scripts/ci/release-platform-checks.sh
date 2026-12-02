@@ -44,6 +44,32 @@
 #      exactly when it is encodable in the ANSI code page (the ASCII one
 #      must).  A lost argument is printed as RESIDUE: such a path reaches
 #      Comet and Percolator damaged.
+#   5. WINDOWS ONLY: HOW COMET READS comet.params (PHASE-16 unit 10a).  The
+#      product writes comet.params as UTF-8 and its database_name is the
+#      FASTA's absolute path; this measures what Comet makes of a non-ASCII
+#      letter there.
+#      5a. Every Windows Comet and Percolator binary manifests/tools.json
+#          offers, fetched by its pin (scripts/ci/platform-checks/
+#          windows_tool_probe.py): its RT_MANIFEST text or "absent", its
+#          activeCodePage (UTF-8 would make the narrow file API UTF-8), and
+#          the file-opening and command-line functions it imports.  Graded
+#          only that each was fetched at its pin and read; the rest MEASURED.
+#      5b. Real Comet searches (2026.03.0, and 2026.02.2 by the file route)
+#          of one fixture spectrum file (scripts/fixtures/fetch-fixture.sh)
+#          against the committed FASTA copied into a folder named "fasta-
+#          ascii", "fasta-é" (in the runner's code page) and "fasta-ł" (not
+#          in it), through the product's own classes
+#          (scripts/ci/platform-checks/CometParamsProbe.java, on the jars
+#          Maven builds for cometgui-tools and cometgui-params-comet):
+#          CanonicalParamsWriter's bytes, CometSearchCommands' argument
+#          array, the ProcessService with its narrow-command-line guard.
+#          Each letter by the file route (database_name only) and, for
+#          2026.03.0, also with -D (DatabaseDelivery.COMMAND_LINE).
+#          Printed: SEARCHED with the pepXML's spectrum_query count, FAILED
+#          with Comet's message, or REFUSED by the guard; and the database
+#          path Comet recorded, byte for byte.  Graded: the ASCII control
+#          searches on both releases (the product depends on it; it also
+#          shows the probe can see a search).  The others MEASURED.
 #
 # Output under _build/release-platform-checks/ (gitignored); the transcript is
 # printed.  Exit status: 0 every graded check passed; 1 one failed (named);
@@ -57,7 +83,7 @@ PROBE="${SCRIPT_DIR}/platform-checks/PlatformProbe.java"
 WORK="${ROOT}/_build/release-platform-checks"
 TESTS="theMarkerIsWrittenAtomically aSecondMarkerReplacesTheFirst aSecondReasonReplacesTheFirst aFailureIsReplacedAndCleared"
 
-usage() { sed -n '7,48p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,76p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-platform-checks.sh: %s\n' "$*" >&2; exit 2; }
 case "${1:-}" in
     "") ;;
@@ -261,6 +287,75 @@ if [ "${PLATFORM}" = windows ]; then
     done
     [ "$(probe_value "${log}" argv.0)" = "SURVIVES encodable-in-$(probe_value "${log}" sun.jnu.encoding)=true" ] \
         || fail "4 the ASCII argument did not survive: the probe cannot be read"
+fi
+
+# ---------------------------------------------------------------------------
+if [ "${PLATFORM}" = windows ]; then
+    printf '\n== 5. Windows: how Comet reads comet.params (MEASURED; PHASE-16 unit 10a)\n'
+    printf -- '-- 5a. the RT_MANIFEST and imports of every offered Windows Comet and Percolator binary\n'
+    T5="$(date +%s)"
+    tools_log="${WORK}/tool-manifests.txt"
+    probe_status=0
+    "${PY}" -I "$(native "${SCRIPT_DIR}/platform-checks/windows_tool_probe.py")" \
+        --manifest "$(native "${ROOT}/manifests/tools.json")" --cache "$(native "${WORK}/tools")" \
+        > "${tools_log}" 2>&1 || probe_status=$?
+    sed 's/^/  /' "${tools_log}"
+    if [ "${probe_status}" -eq 0 ]; then
+        pass "5a every offered Windows Comet and Percolator binary fetched at its pin and read as a PE image ($(grep -c '|activeCodePage|' "${tools_log}") binaries; activeCodePage: $(sed -n 's/^PROBE|\([^|]*\)|activeCodePage|/\1=/p' "${tools_log}" | tr -d '\r' | paste -sd ' ' -))"
+    else
+        fail "5a a Windows tool binary could not be fetched at its pin or read (above)"
+    fi
+
+    printf -- '-- 5b. real Comet searches, comet.params written by the product'"'"'s writer\n'
+    fixture_status=0
+    bash "${ROOT}/scripts/fixtures/fetch-fixture.sh" > "${WORK}/fixture.txt" 2>&1 || fixture_status=$?
+    tail -3 "${WORK}/fixture.txt" | sed 's/^/  /'
+    SPECTRUM="${ROOT}/scratch/fixture-ci/20100614_Velos1_TaGe_SA_K562_3.mzML"
+    FASTA="${ROOT}/fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta"
+    jars_status=0
+    (cd -- "${ROOT}" && mvn -B -Dmaven.repo.local="$(native "${ROOT}/_build/m2repo")" \
+        -Dspotless.check.skip=true -Dcheckstyle.skip=true -Dspotbugs.skip=true -Djacoco.skip=true \
+        -pl cometgui-tools,cometgui-params-comet -am -DskipTests \
+        package dependency:copy-dependencies -DincludeScope=runtime) > "${WORK}/probe-maven.log" 2>&1 || jars_status=$?
+    shopt -s nullglob
+    jars=("${ROOT}"/cometgui-tools/target/cometgui-tools-*.jar "${ROOT}"/cometgui-params-comet/target/cometgui-params-comet-*.jar \
+        "${ROOT}"/cometgui-tools/target/dependency/*.jar "${ROOT}"/cometgui-params-comet/target/dependency/*.jar)
+    shopt -u nullglob
+    CLASSPATH_5B=""
+    for jar in "${jars[@]}"; do
+        case "${jar}" in *-sources.jar|*-javadoc.jar|*-tests.jar) continue ;; esac
+        CLASSPATH_5B="${CLASSPATH_5B}${CLASSPATH_5B:+;}$(native "${jar}")"
+    done
+    if [ "${fixture_status}" -ne 0 ] || [ ! -s "${SPECTRUM}" ]; then
+        fail "5b the fixture spectrum could not be fetched (scripts/fixtures/fetch-fixture.sh exit ${fixture_status}; ${WORK#"${ROOT}/"}/fixture.txt)"
+    elif [ "${jars_status}" -ne 0 ] || ! grep -q 'BUILD SUCCESS' "${WORK}/probe-maven.log"; then
+        tail -30 "${WORK}/probe-maven.log"
+        fail "5b Maven could not build the product jars the probe runs on (exit ${jars_status}; ${WORK#"${ROOT}/"}/probe-maven.log)"
+    else
+        for release in 2026.03.0 2026.02.2; do
+            exe="$(sed -n "s/^PROBE|comet ${release}|file|//p" "${tools_log}" | tr -d '\r' | head -1)"
+            if [ -z "${exe}" ]; then fail "5b no fetched Comet ${release} (5a)"; continue; fi
+            cases=(ascii:file e-acute:file l-stroke:file)
+            [ "${release}" = 2026.03.0 ] && cases+=(e-acute:-D l-stroke:-D)
+            log="${WORK}/comet-${release}.txt"
+            "${JAVA}" -cp "${CLASSPATH_5B}" "$(native "${SCRIPT_DIR}/platform-checks/CometParamsProbe.java")" \
+                "${exe}" "${release}" "$(native "${WORK}/comet")" "$(native "${SPECTRUM}")" "$(native "${FASTA}")" \
+                "${cases[@]}" > "${log}" 2>&1 || :
+            sed 's/^/  /' "${log}"
+            control="$(sed -n "s/^PROBE|comet ${release} ascii file|outcome|//p" "${log}" | tr -d '\r')"
+            case "${control}" in
+                SEARCHED*) pass "5b Comet ${release} searched with comet.params naming an ASCII FASTA path, as the product writes and starts it: ${control}" ;;
+                *) fail "5b Comet ${release}, the ASCII control: ${control:-no answer} -- the product's own Comet start does not search on this runner, or the probe cannot be read" ;;
+            esac
+            for c in "e-acute file" "l-stroke file" "e-acute -D" "l-stroke -D"; do
+                got="$(sed -n "s/^PROBE|comet ${release} ${c}|outcome|//p" "${log}" | tr -d '\r')"
+                [ -n "${got}" ] || continue
+                printf 'MEASURED: Comet %s, FASTA folder %s: %s; recorded database: %s\n' "${release}" "${c}" "${got}" \
+                    "$(sed -n "s/^PROBE|comet ${release} ${c}|pepxml-database|//p" "${log}" | tr -d '\r')"
+            done
+        done
+    fi
+    printf '  check 5 took %s s\n' "$(( $(date +%s) - T5 ))"
 fi
 
 printf '\n'
