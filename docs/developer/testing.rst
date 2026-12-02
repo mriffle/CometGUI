@@ -1410,7 +1410,7 @@ limit, raising the bound, or measuring on the runner's clock is each red
 gate's self-test -- the SBOM, the dependency scan, the workflow checker -- is
 a control of ``scripts/verify-all-gates.sh`` in its own right, graded on its
 markers and a floor, and this one follows that pattern (``manifest``, PHASE-15
-item 5, floor 32). The ``pipeline`` control was the other candidate, but it
+item 5; floor 43 since PHASE-16 unit 9b). The ``pipeline`` control was the other candidate, but it
 grades the workflows' step classification, and it now runs the *real* job --
 twice, nightly and release, about 170 MB each -- so it needs the network and
 goes red whenever upstream changes. The self-test is loopback-only, takes

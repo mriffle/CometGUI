@@ -319,7 +319,7 @@ gate_spec() {
                 "manifest-verify: self-test OK --"
                 "H1 a case whose defect was not injected: reported as a HARNESS FAILURE (expected exit 1, got 0)"
             )
-            GATE_FLOOR=32
+            GATE_FLOOR=43
             GATE_UNIT="cases"
             ;;
         flakiness)
