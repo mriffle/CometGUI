@@ -5775,6 +5775,32 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        SEARCHED, 728, and the pepXML records the path "in Windows-1252"
        (byte E9 in a file that declares UTF-8); "ł" by ``-D`` NOT STARTED,
        refused by the guard. Logs ``_build/p16-orch/rel7/``
+   * - ``phase16/release-8``
+     - ``cbafcb0`` (unit 10a rounds 1-2 and unit 10b's ``f0aa254``..
+       ``0b1bbb6``; nothing else but ``handoffs/``) plus trigger
+       ``d34bdf6`` (the same one-line trigger), pushed by the sixteenth
+       orchestrator 2026-12-02 21:49 UTC. Purpose stated before the push
+       (*Current state*): unit 10b's condition 4 on Windows
+     - https://github.com/mriffle/CometGUI/actions/runs/46978526937 --
+       **every job at its expected end.** **Windows** ``143812750481``:
+       ``release-platform-checks.sh: PASSED on windows``; 5a and 5b as run
+       7 (both ASCII controls SEARCHED, 728); **5c, 8 PASS** on
+       ``os.name=Windows Server 2025 sun.jnu.encoding=Cp1252`` (not
+       forced): for Comet 2026.03.0 and 2026.02.2 the ASCII control
+       PREPARED (a run recorded), and each of "é" (U+00E9) and "ł"
+       (U+0142), in index modes none, peptide and fragment-ion, "refused
+       before Comet started, with the guard's message ...; runs: 0 run
+       directories; comet.params: 0 []; Comet outputs: 0 []"; the
+       message on the runner: "database_name (Sequence database (FASTA))
+       = D:\a\...\fasta-\u0142\k562-subset.fasta: the file's full path
+       holds '\u0142' (U+0142), which is not a plain English letter,
+       digit or punctuation mark. On Windows, Comet cannot open a file
+       ... Move the file to a ..."; step 13 "NOT RUN ON windows", exit 70.
+       **Linux** ``143812751063``: smoke S1-S15 PASSED; canonical PASSED
+       (134 s), Limelight (0 s), no-XML (42 s) in the Debian 12 container
+       on the exact archive; step 16 exit 70 by design. **macOS**
+       ``143812751224``: smoke and no-test-bridge PASSED; step 13 "NOT RUN
+       ON macos", exit 70. Logs ``_build/p16-orch/rel8/``
 
 Rejections and rework
 =====================
