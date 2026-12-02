@@ -5162,6 +5162,29 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        credential by design); the check refused to pass, correctly. Linux
        was green to Tier B at ``7558cd5`` in run 2. Logs
        ``_build/p16-orch/rel3/``
+   * - ``phase16/release-4``
+     - ``b73e0f2`` (unit 9 round 3's last commit: the Windows smoke reads
+       the JVM in the process jpackage's launcher restarts itself as; the
+       guard test's MS932 case asserted, not assumed) plus trigger commit
+       ``a18a879`` (a push trigger naming this branch in ``release.yml``,
+       nothing else), pushed by the fourteenth orchestrator 2026-12-02
+       00:56 UTC. Purpose: prove the restart reading on Windows and complete
+       Windows' first smoke and no-test-bridge; Linux and macOS again to
+       Tier B
+     - https://github.com/mriffle/CometGUI/actions/runs/46783062008 --
+       **Windows** ``143125935904`` **green to its expected end**: W0-W11
+       and W6a PASSED on ``CometGUI-1.0.0.msi`` (W5 a window titled
+       CometGUI owned by pid 7796, which the started pid 4992 restarted
+       itself as; W6a ``user.dir`` the accented launch directory, read by
+       ``jcmd``; W7 the window closed and the started launcher exit 0;
+       ``sun.jnu.encoding=Cp1252``), no-test-bridge PASSED on the
+       ``msiexec /a`` image, then Tier B exit 70. **macOS**
+       ``143125935993`` green to its expected end again (M0-M12, L5-L11,
+       M7a, L7a; no-test-bridge PASSED). **Linux** ``143125935540`` red at
+       step 6 again: ``manifest-verify`` COULD NOT VERIFY, the four
+       repositories' release listings answered HTTP 403 (unauthenticated
+       rate limit on the runner's address); nothing after it ran. Logs
+       ``_build/p16-orch/rel4/``
 
 Rejections and rework
 =====================
