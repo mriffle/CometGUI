@@ -1210,3 +1210,65 @@ Then: unit 9 round 2 (one fresh agent; ``scratch/p16/orch/briefs/u9.txt``,
 ``_build/p16u9/REPORT.txt``, ``_build/p16-orch/rel1/``), push
 ``phase16/release-2``, read it, and continue with units 10 to 16 in the
 work log's order.
+
+.. _p16b-owner-1202:
+
+The owner's answer and tier 1's rulings -- 2026-12-02, for the fifteenth orchestrator: GitHub's rate limit in the release job; unit 9's sign-off
+================================================================================================================================================
+
+The fourteenth orchestrator finished unit 9's rounds but did not sign it
+off, and escalated one question: on ``ubuntu-latest``, ``manifest-verify``'s
+four GitHub release listings answered HTTP 403 (the unauthenticated limit of
+60 requests an hour, on the runner's shared address) in release runs 3
+and 4. The step correctly refused to pass, so Linux has no package or smoke
+evidence at unit 9's final commit.
+
+**The owner's answer (2026-12-02): wait and try again. No credential.**
+``check-workflows.py``'s rule 5 (no ``secrets.``, no ``GITHUB_TOKEN`` in any
+workflow) is unchanged. Conditions:
+
+#. **Only a rate-limit refusal waits.** Wait only on HTTP 403 or 429 whose
+   headers show GitHub's limit is spent (``x-ratelimit-remaining: 0`` with
+   ``x-ratelimit-reset``, or a ``Retry-After``). Any other 403, 404 or 5xx
+   is red at once, as today.
+#. **One wait, bounded.** Wait until the reset time GitHub gives, plus a
+   few seconds, then ask again. At most one wait for the whole step, and
+   never longer than 60 minutes. A reset further away than the bound is red
+   at once, without waiting. A second refusal after the wait is red.
+#. **It stays red when it should.** A refusal that never clears fails the
+   step with the status code, the rate-limit headers (never a credential;
+   there is none) and the words "COULD NOT VERIFY". Nothing is ever counted
+   as verified that was not read.
+#. **It is a request retry, never a test or job retry.** No job re-run, no
+   ``continue-on-error``, no skip.
+#. **The time limits stay.** The wait must fit inside the release job's
+   existing ``timeout-minutes: 360`` with the rest of the job. If it does
+   not, stop and bring it to tier 1; do not raise a timeout.
+#. **One code path.** The same behaviour serves the nightly job, which runs
+   the same script.
+#. **Show it, with a local stub:** spent-then-reset goes green after one
+   wait; spent twice is red; a plain 403 is red at once; a reset beyond the
+   bound is red at once without waiting. Hold it in place with a self-test
+   or ``check-workflows.py`` case, so that removing the wait, or making it
+   unbounded, is red.
+#. Then one release run with Linux green to Tier B, which is also unit 9's
+   missing Linux evidence. State its purpose before pushing.
+
+**Unit 9's sign-off** is the successor's first job, from the work log's
+*Current state*, "Unit 9 state at my stop": read the diff, run
+``cometgui-process`` verify and targeted PIT, make your own injection, and
+run ``--only`` workflows, hardening, pipeline and e2e.
+
+**Tier 1 accepts the Windows code-page guard** (``f3928aa``) as the
+fourteenth orchestrator approved it: refusing with a plain message naming
+the file and the letters is better than starting a tool on a damaged name.
+It must be written in the user documentation as a known limitation, in
+plain words, in unit 12 or wherever the Windows user page is placed.
+
+**The ``comet.params`` route stays in unit 10:** measure it on a runner
+first. If the measurement shows a choice of product behaviour (always pass
+the database with ``-D``, or write the file in the Windows code page), bring
+it to tier 1 with the evidence and a recommendation; do not choose alone.
+
+Tier 1 has recorded the version change (0.1.0-SNAPSHOT to 1.0.0) in
+``STATUS.rst``.

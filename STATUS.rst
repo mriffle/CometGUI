@@ -3,8 +3,11 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-12-01
-:Updated by: Main orchestrator, session 13 (2026-12-01, last: 7d accepted;
+:Updated: 2026-12-02
+:Updated by: Main orchestrator, session 13 (2026-12-02: unit 9's rounds
+   done, not yet signed off; the owner chose to wait and retry on GitHub's
+   rate limit, with no credential; a fifteenth orchestrator dispatched.
+   2026-12-01, last: 7d accepted;
    unit 9 paused after release run 1; the owner chose 1.0.0 as the first
    release's number; a fourteenth orchestrator dispatched. Earlier the same
    day: unit 8 accepted;
@@ -75,8 +78,11 @@ Project Status
    began unit 9 (release qualification on three runners) and stopped for
    context. The owner chose 1.0.0 as the first release's number on
    2026-12-01, because macOS will not package a version starting with 0.
-   **A fourteenth phase orchestrator is running**; its first job is unit 9
-   round 2.
+   A fourteenth finished unit 9's rounds (installers built and smoke-tested
+   on all three runners) but did not sign it off, and stopped for context.
+   **A fifteenth phase orchestrator is running**; its first jobs are GitHub's
+   rate limit in the release job (the owner's answer of 2026-12-02) and
+   unit 9's sign-off.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5191,6 +5197,40 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-02
+     - 16
+     - **Unit 9's rounds done, not yet signed off** (release runs
+       46720987942, 46754435268 and 46783062008). The installers are built
+       and smoke-tested on all three runners, each reaching Tier B, which is
+       unit 10's step. Linux reached it at round 2's commit but not at the
+       final one (below).
+
+       * **The product version is 1.0.0** (from 0.1.0-SNAPSHOT; ``59fd599``,
+         ``9908c6b``), the owner's answer of 2026-12-01. It is written once,
+         in ``pom.xml``; maven-enforcer holds the 12 module POMs equal;
+         ``docs/conf.py`` and three gate harnesses read it from ``pom.xml``;
+         ``manifests/tools.json``'s ``minimumCometGuiVersion`` is 1.0.0 in
+         26 records. The artefacts are ``CometGUI-1.0.0-linux-x86_64.tar.gz``,
+         ``CometGUI-1.0.0.msi`` and ``CometGUI-1.0.0.dmg``. A 0.x version is
+         refused before jpackage on every platform.
+       * The Linux smoke runs in the pinned Debian 12 container. A new check,
+         S15, shows the installed app ignores a decoy Java on PATH and in
+         ``JAVA_HOME``.
+       * **A known limitation on Windows:** when a file or folder name, or
+         the Windows account name, has a letter the system's code page
+         cannot hold (for example "ł" on an English Windows), CometGUI
+         refuses to start Comet, Percolator, the converter or PDV on it,
+         and names the file and the letters, rather than letting the tool
+         open a damaged name (``f3928aa``). Accepted by tier 1; to be
+         documented for users. The ``comet.params`` route is measured in
+         unit 10.
+
+       **GitHub's rate limit:** release runs 3 and 4 stopped on Linux at
+       ``manifest-verify``, which correctly refused to pass when GitHub's
+       API answered 403 (the unauthenticated limit, on the runner's shared
+       address). **The owner's answer: wait until the limit resets (at most
+       60 minutes, once) and ask again, with no credential.** See
+       :ref:`p16b-owner-1202`. A fifteenth orchestrator dispatched.
    * - 2026-12-01
      - 16
      - **Unit 7d accepted by tier 2 (round 4).** The two flaky workflow
