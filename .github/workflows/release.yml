@@ -44,7 +44,10 @@
 #     (the owner's answer, 2026-12-01); a 0.x version, which macOS's jpackage
 #     refuses, is refused on every platform before jpackage runs;
 #   * no-test-bridge on the packaged application; then the three end-to-end
-#     steps (PHASE-16 unit 10; exit 70 today); then signing and notarisation,
+#     steps (PHASE-16 unit 10a, scripts/ci/release-e2e.sh): on Linux, Tier B
+#     against the exact archive this job built and checksummed, in the same
+#     Debian 12 container as the smoke test; on Windows and macOS exit 70,
+#     naming unit 10b; then signing and notarisation,
 #     which have no infrastructure and exit 70 naming what they would need;
 #     then publish, last, a refusing guard that exits 70.
 # The job stops at its first red step, so publish is reached only when every

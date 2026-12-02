@@ -213,8 +213,16 @@ everything that needs spectra.
    * - Packaged end-to-end
      - Start the packaged application in a clean environment and drive a real
        workflow.
-     - **Linux only, opt-in, not in CI.** Phase 14's Tier B runs both
-       end-to-end scenarios against the installed Linux archive. On the
+     - **Linux only; a release step since Phase 16 unit 10a.** Phase 14's
+       Tier B runs both end-to-end scenarios against the installed Linux
+       archive. Since unit 10a the release job's three end-to-end steps run
+       them on Linux against the exact archive the job built and
+       checksummed, in the pull-request job's Debian 12 container
+       (:ref:`dev-e2e-release-steps`); on Windows and macOS they exit 70
+       naming unit 10b. Run on this project's Debian 12 host from a
+       working-tree sandbox, all three were green and each went red on a
+       production defect planted in the packaged build; no runner has run
+       them yet. On the
        release runners (release run 2, 2026-12-01, run 46720987942) the
        packaging itself ran on all three: the Linux archive passed its
        clean-home smoke test (S1-S15) in the Debian 12 container; the
@@ -223,7 +231,7 @@ everything that needs spectra.
        M7 and L7, which read ``user.home`` where macOS's JDK does not take
        it from); the Windows smoke test stopped before it installed
        anything. No packaged end-to-end scenario has run on any runner yet
-       (:ref:`dev-e2e-gaps`).
+       (:ref:`dev-e2e-gaps`); the next release run is the first.
 
    * - Nightly / scientific regression
      - Larger real data, version matrices, determinism, performance.
@@ -243,12 +251,14 @@ everything that needs spectra.
 
    * - Release acceptance
      - The exact installer and package artefacts that will be published.
-     - **Partly real.** The no-test-bridge check (:ref:`dev-e2e-no-bridge`),
-       the tool manifest, the documentation build and the SBOM are real
-       release steps; packaging, checksums, the smoke test, the three
-       end-to-end steps, signing and publishing are stubs waiting for
-       Phase 16's release artefact and, for the end-to-end steps, a display
-       on the runner (the fixture is fetchable there since Phase 16 unit 7b).
+     - **Partly real.** The platform checks, the tool manifest, the
+       documentation build, the SBOM, packaging, checksums, the clean-home
+       smoke test and the no-test-bridge check (:ref:`dev-e2e-no-bridge`)
+       are real release steps on all three runners (Phase 16 units 8 and 9).
+       The three end-to-end steps are real on Linux since Phase 16 unit 10a
+       and exit 70 on Windows and macOS, naming unit 10b
+       (:ref:`dev-e2e-release-steps`). Signing and publishing exit 70: no
+       infrastructure.
 
 Two rules from ``CONTRIBUTING.rst`` apply to every test anyone adds:
 
@@ -5763,11 +5773,11 @@ is named, the row says so.
        on 2026-11-29 passed the three that can pass there and was red, as
        designed, on the performance one (no profile). Still stubs that exit 70, none waiting on
        ``D-006``: ``nightly-gui-tests.sh`` (a display, Percolator 3.09 and
-       the packaged archive), ``nightly-windows-raw.sh`` (unit 11's smoke
-       test through the product on a Windows runner), and
+       the packaged archive) and ``nightly-windows-raw.sh`` (unit 11's smoke
+       test through the product on a Windows runner). The release job's
        ``release-e2e-canonical.sh``, ``release-e2e-limelight.sh`` and
-       ``release-e2e-noxml.sh`` (Phase 16's release artefact and a display;
-       the last also Percolator 3.09). Locally, with the fixture directory,
+       ``release-e2e-noxml.sh`` fetch the fixture on Linux since Phase 16
+       unit 10a (:ref:`dev-e2e-release-steps`). Locally, with the fixture directory,
        everything here but the Windows RAW test has run on Linux.
 
    * - Thermo RAW

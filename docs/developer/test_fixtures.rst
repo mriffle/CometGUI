@@ -2279,7 +2279,9 @@ run these classes: ``maven-verify.sh`` (``scripts/build.sh --only build``,
 every module's Surefire suite) and ``test-gates.sh`` (PIT, whose
 ``targetTests`` is every test class, so its unmutated run meets them too). No
 other job does: the nightly "real checks" job runs only the link check, the
-release workflow runs no Maven suite, and the "GUI suites" job
+release workflow runs only named classes (four ``ToolCacheTest`` methods in
+its platform checks and, on Linux, the Tier B classes in its end-to-end steps,
+Phase 16 unit 10a), and the "GUI suites" job
 (``nightly-gui-tests.sh``, which would include the three ``cometgui-app``
 results classes) is a stub that exits 70. On a runner as the pipeline stands,
 therefore, the 34 classes above fail.
@@ -2779,7 +2781,9 @@ CI steps and the suites' own messages
        each saying what it waits for now: a display on the runner,
        Percolator 3.09 or the packaged archive (``nightly-gui-tests.sh``, the
        three ``release-e2e-*``), or the RAW smoke test through the product
-       (``nightly-windows-raw.sh``, unit 11); none names ``D-006`` as open
+       (``nightly-windows-raw.sh``, unit 11); none names ``D-006`` as open.
+       Since unit 10a (2026-12-02) the three ``release-e2e-*`` are real on
+       Linux and fetch the fixture there (:ref:`dev-e2e-release-steps`)
    * - ``.github/workflows/nightly.yml``
      - three comments saying no fixture exists on a runner
      - text. done 2026-11-29 (unit 7b), with a toolchain step in each

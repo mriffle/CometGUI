@@ -1293,9 +1293,16 @@ class = "org.cometgui.app.e2e.tierb.TierBNoXmlScenarioTest"
 note = "Phase 14 unit 7, Linux x86-64 only: the no-XML scenario against the installed packaged archive."
 
 [[ac."AC-TST-07".evidence]]
+kind = "check"
+command = "bash scripts/ci/release-e2e-canonical.sh"
+file = "scripts/ci/release-e2e.sh"
+contains = "TierBCanonicalScenarioTest"
+note = "Phase 16 unit 10a, LINUX: the release job's canonical, Limelight and no-XML steps run TierBCanonicalScenarioTest, TierBLocaleControlTest and TierBNoXmlScenarioTest against the exact archive the job built and checksummed (byte for byte the one SHA256SUMS names), in the pull-request job's Debian 12 container on a runner, every @Test method counted from the run's surefire XML (scripts/ci/release_e2e_grade.py); the Limelight step grades steps 26-27 by name from the canonical run. Green on this host from a working-tree sandbox, each red on a planted production defect; not yet run on a runner."
+
+[[ac."AC-TST-07".evidence]]
 kind = "planned"
 phase = "16"
-note = "Not met on macOS or Windows: their packaging ran on the release runners for the first time in release run 2 (2026-12-01, run 46720987942; the artefacts built, the macOS smoke test ran, the Windows one stopped before installing), and no CI runner runs Tier B (it needs a display on the runner and the packaged artefact; the test fixture is fetched on a runner since Phase 16 unit 7b). Phase 16 closes it on every tier-1 platform."
+note = "Not met on macOS or Windows: their packaging, checksums, smoke test and no-test-bridge check are green on the release runners (release run 6, 2026-12-02, run 46796853883), but their Tier B does not exist -- the Tier B classes drive the Linux archive, and the release end-to-end steps exit 70 there naming Phase 16 unit 10b."
 
 [[ac."AC-TST-08".evidence]]
 kind = "test"
@@ -1308,6 +1315,13 @@ kind = "test"
 class = "org.cometgui.app.e2e.tierb.TierBNoXmlScenarioTest"
 method = "cometNotRerun"
 note = "Phase 14 unit 7: the same scenario and assertion against the installed packaged archive. Opt-in, Linux."
+
+[[ac."AC-TST-08".evidence]]
+kind = "check"
+command = "bash scripts/ci/release-e2e-noxml.sh"
+file = "scripts/ci/release-e2e.sh"
+contains = "TierBNoXmlScenarioTest#cometNotRerun"
+note = "Phase 16 unit 10a, LINUX: the release job's no-XML step runs TierBNoXmlScenarioTest against the exact release archive, with Percolator 3.09 from its pinned upstream packages, every @Test method counted from the run's surefire XML and cometNotRerun required by name. Green on this host from a working-tree sandbox; red on a planted production defect (the rerun touching the first run's Comet outputs); not yet run on a runner."
 
 [[ac."AC-TST-08".evidence]]
 kind = "check"

@@ -801,6 +801,38 @@ real; each runs the scripts above and adds no second implementation:
    Git Bash's argument conversion off and each path converted on purpose
    (release run 2's Windows smoke stopped at its step 3 when the converter's
    URL suffix was rewritten into a path under Git's own directory).
+``scripts/ci/release-e2e-canonical.sh``, ``release-e2e-limelight.sh``, ``release-e2e-noxml.sh``
+   Phase 16 unit 10a; each is one line that runs ``scripts/ci/release-e2e.sh``
+   with its step's name, whose header is the full account. On Linux the
+   canonical and no-XML steps verify the release directory against
+   ``SHA256SUMS``; require the archive Tier B installs (the one in
+   ``_build/package/linux``, ``InstalledCometGui``) to be byte for byte the
+   release archive; provision the display and the inputs from pinned sources
+   where absent (``x11stack.sh``, ``fontstack.sh``,
+   ``scripts/fixtures/make-phase00-outputs.sh``: the fixture by checksum,
+   Percolator 3.09 from its upstream packages); run their Tier B classes in
+   one Maven run under ``LC_ALL=C.UTF-8`` with ``-Dcometgui.e2e=true`` --
+   ``TierBCanonicalScenarioTest`` and ``TierBLocaleControlTest``, or
+   ``TierBNoXmlScenarioTest``; and grade the surefire XML that run wrote with
+   ``scripts/ci/release_e2e_grade.py``: every ``@Test`` method each class
+   declares ran once and passed, and zero tests, a skip, an assumption, a
+   failure or a retry is red (``--self-test``: 14 cases). The release
+   directory is verified again afterwards, and the reports, the Maven log and
+   a record of the archive's SHA-256 are kept under ``_build/release-e2e/``.
+   The Limelight half of the canonical scenario is its steps 26-27
+   (``limelightConversion``, ``upload``), two of the class's ordered methods
+   that later steps build on, so it is not run a second time: the Limelight
+   step requires the canonical step's record to name this release's archive by
+   SHA-256 and its kept reports to match their recorded digests, and grades
+   those two methods by name from that one run. On a GitHub runner the
+   canonical and no-XML steps run in the pull-request job's Debian 12
+   container, as the smoke test does; the Limelight step runs nothing of the
+   product and stays on the runner. On this host from a sandbox of the
+   working tree: canonical 77 s, Limelight 1 s, no-XML 53 s, the reactor
+   built. On Windows and macOS each exits 70 naming unit 10b: the Tier B
+   classes drive the Linux archive only. The three do not use the stub
+   helper, because on Linux they are real steps, and the pipeline control and
+   the hardening census classify a step by whether it names that helper.
 
 The version is set once, in ``pom.xml`` (1.0.0 for the first release, the
 owner's choice of 2026-12-01). jpackage's macOS bundler refuses an
@@ -808,12 +840,16 @@ app-version whose first number is 0, and a release carries one number on
 every platform, so ``build-app-image.sh`` refuses a 0.x version on every
 platform before jpackage runs. Signing, notarising and publishing (``release-sign-notarise.sh``,
 ``release-publish.sh``) have no infrastructure and exit 70 naming what they
-would need; the packaged end-to-end steps (``release-e2e-*.sh``) are still
-stubs. ``scripts/ci/release-platform-checks.sh`` runs on every runner before
+would need; the packaged end-to-end steps (``release-e2e-*.sh``) are real on
+Linux and exit 70 on Windows and macOS. ``scripts/ci/release-platform-checks.sh`` runs on every runner before
 anything needs a package: ``ToolCache``'s replacing writes on that runner's
 file system, the pinned JDK's ``Files.move`` onto an existing target, and the
 pinned JDK's ``sun.jnu.encoding`` with an accented path (the JDK's own
-behaviour, not the packaged launcher's).
+behaviour, not the packaged launcher's). On Windows it also measures (check 5,
+Phase 16 unit 10a) how Comet reads ``comet.params``: each offered Windows
+Comet and Percolator binary's ``RT_MANIFEST`` and imports, and real Comet
+searches whose ``comet.params``, written by the product's own writer, names a
+FASTA in a folder called ``fasta-é`` or ``fasta-ł``.
 
 .. _dev-e2e-failure-paths:
 
@@ -969,14 +1005,13 @@ fixture jobs do (:ref:`dev-test-fixtures-ci`). What a runner lacks is read from
 the tests: a display (both tiers draw on the project-local Xvfb closure,
 ``ProjectXvfb``, which no CI step provisions), a Percolator 3.09 binary for
 the no-XML scenarios (``RealPercolators.WRAPPER_309``, staged by hand under
-``scratch/percolator/3.09``), and for Tier B and the release end-to-end steps
-the packaged artefact on the runner, which ``release-package.sh`` makes since
-Phase 16 unit 8 but which no runner has made yet. Those steps remain stubs
-that exit 70 and name what they wait for, with the local command to run
-meanwhile: ``release-e2e-canonical.sh``, ``release-e2e-limelight.sh``,
-``release-e2e-noxml.sh`` and ``nightly-gui-tests.sh``. Their owner is still PHASE-14; reassigning it is
-tier 1's decision. They also need a display on the runner, which nothing
-provisions for them yet. Run any of them to read its text.
+``scratch/percolator/3.09``), and for Tier B the packaged artefact on the
+runner. ``nightly-gui-tests.sh`` remains a stub that exits 70 and names what
+it waits for, with the local command to run meanwhile; its owner is still
+PHASE-14, and reassigning it is tier 1's decision. The release job's three
+end-to-end steps have all three since Phase 16 unit 10a, on Linux: the
+release artefact the job built, the display and Percolator 3.09 from pinned
+sources, in the Debian 12 container (:ref:`dev-e2e-release-steps`).
 
 ``release-no-test-bridge.sh`` is real, and since Phase 16 unit 8 so are
 ``release-package.sh``, ``release-checksums.sh`` and, on Linux,
@@ -1015,14 +1050,17 @@ below was changed in the product by Phase 14 except E3 and E4.
        installed application (red only on ``user.home``, M7/L7), the
        Windows smoke test stopped before installing. The macOS bundler
        rejects a version whose first number is zero (release run 1), hence
-       1.0.0. ``release-no-test-bridge.sh`` unpacks the ``.dmg`` and the
-       ``.msi`` but has not yet run on those runners. ``AC-TST-07`` and
-       ``AC-INS-01`` are therefore not met on those platforms.
+       1.0.0. Release run 6 (2026-12-02, run 46796853883) was green on all
+       three runners through the smoke test and ``release-no-test-bridge.sh``.
+       The release end-to-end steps exit 70 on Windows and macOS: their Tier B
+       is Phase 16 unit 10b. ``AC-TST-07`` is therefore not met on those
+       platforms.
    * - CI
-     - No CI job runs either tier (:ref:`dev-e2e-ci`); it waits on a
-       display on the runner, a Percolator 3.09 binary there and Phase 16's
-       packaged artefact. The fixture is fetched on a runner since Phase 16
-       unit 7b.
+     - The release job's three end-to-end steps run Tier B on Linux since
+       Phase 16 unit 10a, against the exact release archive, in the Debian 12
+       container (:ref:`dev-e2e-release-steps`); no runner has run them yet.
+       No pull-request or nightly job runs either tier: ``nightly-gui-tests.sh``
+       is a stub (:ref:`dev-e2e-ci`).
    * - Smoke test
      - ``smoke-installed.sh`` runs on the release archive in
        ``release-smoke.sh`` since Phase 16 unit 8, on Linux, and no runner has
