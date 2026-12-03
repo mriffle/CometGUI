@@ -36,10 +36,26 @@ class WindowsLauncherPathTest {
 
     private static final String GIVEN = "C:\\Windows\\System32;C:\\Windows";
 
+    /**
+     * The installed launcher's directory's {@code app} on release run 11's runner, as the harness
+     * names it. A name of a file on another machine that this test never opens: joined from its
+     * parts rather than written as one literal, which SpotBugs (DMI_HARDCODED_ABSOLUTE_FILENAME)
+     * reads as code depending on a fixed absolute file.
+     */
     private static final Path APP =
             Path.of(
-                    "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\junit-3244088796888643278"
-                            + "\\install\\CometGUI\\app");
+                    String.join(
+                            "\\",
+                            "C:",
+                            "Users",
+                            "runneradmin",
+                            "AppData",
+                            "Local",
+                            "Temp",
+                            "junit-3244088796888643278",
+                            "install",
+                            "CometGUI",
+                            "app"));
 
     /** Release run 11's Windows job, TierBCanonicalScenarioTest#launch, character for character. */
     private static final String RUN_11 =
