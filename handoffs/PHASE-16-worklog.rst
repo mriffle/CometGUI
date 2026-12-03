@@ -292,6 +292,44 @@ traceability, flakiness, quality.
 Current state -- a checkpoint kept true (last written 2026-12-03, seventeenth orchestrator)
 ============================================================================================
 
+**STOPPED at a clean point** (2026-12-03, the seventeenth orchestrator,
+at a unit boundary, my context near the 300k mark the brief sets).
+**Unit 10c is closed PARTIAL** at tier 1's limit (*Sign-offs*, *Unit
+10c*; release run 12, 47070252643), so **unit 10 is PARTIAL**:
+``AC-TST-07`` met on Linux only. My gate batch at ``33980e9`` green
+(workflows 54, docs, traceability, flakiness 44, hardening 35, pipeline
+38, e2e 53); two injections red and restored. **For tier 1** (findings,
+not blockers): ``D-004``'s Rosetta 2 detection and explanation are absent
+from the product; on a hosted Windows runner the product's probe did not
+observe Percolator 3.07.1's XML capability, so Limelight out of the box
+on Windows is not shown; 10c's named remainders (*Unit 10c*). **What a
+successor does first:** unit 11 (P16-32 below), from
+``scratch/p16/orch/briefs/u11.txt`` (copy in ``_build/p16-orch/briefs/``),
+one fresh agent with ``unit-standing.txt``; then 12 to 16 with their
+placements (*How the remaining units are briefed*) and these additions:
+unit 12 also takes the Windows refusal's user words and
+known-limitations entry for five parameters (``p16b-answers-1203``), the
+Rosetta 2 words of ``platform_support.rst`` and
+``limelight_integration.rst`` (*Unit 10c*), and per platform what Tier B
+showed; unit 16 also takes ``testing.rst``'s "48 graded checks" (now 53),
+control P's ~800 s, the nightly link check's 1832 s, and control P's
+doubled space in its new PASS line (cosmetic). Nothing running; no
+injection in place; ``/tmp/cometgui-*-probe-*`` 0. Pushed by me:
+``phase16/release-11``, ``phase16/release-12``.
+
+**P16-32 -- unit 11, the Windows RAW smoke test through the product**
+(recorded before dispatch; brief written, not dispatched). One fresh
+agent: a plan first (the smallest honest "through the product": the
+product's own install or pin check of the Windows Comet with its Thermo
+companions, its ``THERMO_RAW_WINDOWS`` probe, its workflow on
+``ph050213_18.raw`` by checksum against the committed WH8102 FASTA with
+``D-019``'s values), a golden taken from a runner with its review record
+(two runner runs), reds shown (unread file, counts off, zero spectra; one
+planted-defect runner run, P16-16), the stub and its censuses made true,
+the words; a stop rule if the product cannot read the file where the bare
+tools did. Release run 12 showed the product's Comet probe observing
+``THERMO_RAW_WINDOWS`` on the runner.
+
 **The seventeenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``b45a98b`` (the brief, *Tier 1's rulings -- 2026-12-03, for the
 seventeenth orchestrator: unit 10c's limit and remainders; 10b's fifth
@@ -2536,8 +2574,10 @@ Work units
      - **10a accepted 2026-12-02** by the sixteenth orchestrator at
        ``6cad55c`` (Linux real, release run 7); **10b accepted
        2026-12-03** at ``4c53893`` (the Windows guard,
-       ``p16b-owner-1202b``; release run 8); 10c (Windows and macOS Tier
-       B as far as each goes) per P16-26.
+       ``p16b-owner-1202b``; release run 8); **10c PARTIAL 2026-12-03** at
+       ``33980e9`` (Windows and macOS Tier B as far as each went in
+       release run 12, the remainder named; ``p16b-answers-1203``). Unit
+       10 is PARTIAL: ``AC-TST-07`` met on Linux only.
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
@@ -5733,6 +5773,101 @@ relying on it. **Carried:** user pages and the known-limitations entry
 must keep its FASTA on an ASCII path (10c, 11). **For tier 1:** the guard
 covers ``protein_modslist_file`` too (P16-26).
 
+Unit 10c -- Windows and macOS Tier B as far as each goes (PARTIAL, 2026-12-03, seventeenth orchestrator)
+---------------------------------------------------------------------------------------------------------
+
+Rounds 1 (``ff29762``..``7ab03d4``), 2 (``72c055b``, ``265d54d``,
+``7d649cd``), 3 (``8cf35ab``, ``05270c1``, ``0e4edc5``, ``2cf6355``,
+``36f86cc``), 3b (``9023d69``, ``cb04494``, ``7619a83``) and 3c, the words
+(``33980e9``). Release runs 9 to 12 (*Runner runs relied on*). Stopped at
+tier 1's limit (``p16b-answers-1203``: at most runs 11 and 12) and graded
+**PARTIAL**: neither Windows nor macOS passed the canonical scenario.
+
+**What each platform reached (release run 12, 47070252643).** Linux: the
+whole of Tier B on the exact archive (canonical 24 of 24, Limelight,
+no-XML). Windows: the .msi installed, launched with the test bridge,
+``launch`` passed (Cp1252 report, jpackage's PATH rule), Comet 2026.03.0
+installed and probed with ``THERMO_RAW_WINDOWS`` observed; red at step 15,
+Percolator 3.07.1's ``XML_OUTPUT``/``XML_DECOY_OUTPUT`` not observed by
+the product's probe (cause unknown). macOS arm64: the .dmg installed,
+launched, Comet native and Percolator 3.07.1 under Rosetta 2 installed and
+probed with XML observed; red at the install step's wait on the Run
+section (the product's default Percolator there before Limelight is
+enabled is the managed 3.09, not installed; a harness expectation true
+only on Linux). **Named remainders, PARTIAL, never passes:** those two
+reds and everything after them on Windows and macOS (the rest of the
+canonical scenario, Limelight, the locale class); no-XML off Linux (not in
+this release); the locale control Linux's only; "ł" through the Windows
+interface on runner evidence only.
+
+**Found and fixed on the way (each with a test red on the old code):**
+the check-6 grader's count (round 2); macOS's ``/var`` link (round 2);
+bash 3.2's parse and run-time failures in ``release-platform-checks.sh``,
+and a static bash-3.2 check in ``check-workflows.py`` (round 3); the
+platform checks' ``--self-test`` put under control P (round 3); a Tier B
+launch that times out now says what the launch did (round 3); the
+bridge's port file asked NTFS for POSIX permissions, so the bridge never
+started on Windows (round 3); jpackage's Windows PATH rule (round 3b); the
+expected Percolator on Apple silicon and step 9's reason derived from the
+product's own rules (round 3b). No production (``src/main``) code changed
+in 10c. Linux's 429 in run 10: ``.mvn/maven.config`` is read; 121 s = the
+bound; an honest red, nothing changed.
+
+**What I ran and saw.**
+
+* Each round's report read against its gates' exit files; every gate an
+  agent started had finished before its report (rounds 3, 3b, 3c).
+* The diff: round 3's shell, gate and ``check-workflows`` changes read in
+  full; ``BridgeServer``'s port-file change and ``LaunchedCometGui``'s
+  timeout path (the ``AssertionError`` is rethrown with the diagnosis,
+  never swallowed); rounds 1-2's ``release.yml`` comment,
+  ``desktop_windows.py``, the traceability note; the whole 10c diff of
+  ``cometgui-app`` and ``scripts`` scanned for assumptions, ``@Disabled``,
+  swallowed catches, ``|| true``, retries and widened timeouts -- none
+  found but the 15-minute installer bound of round 1, a new bound, not a
+  raised one. Not every line of rounds 1-2's 2,375 was read; tier 1 may
+  wish to.
+* ``tools/bash-3.2.57/bin/bash -n``: exit 2 on ``72c055b``'s
+  ``release-platform-checks.sh`` with run 10's words, exit 0 on the fixed
+  script; its ``--self-test`` under bash 3.2 PASSED 12.
+* **My injection 1 (pipeline):** ``bash32_compat.py``'s ``close_comsub``,
+  ``if ends != at:`` made ``if ends is not None and ends != at:`` (an
+  unterminated ``$( )``, run 10's EOF, no longer flagged; old anchor
+  count 0). ``check-workflows.sh --self-test`` exit 4: "FAIL bash 3.2: run
+  10's here-doc in $( ) exit 0 (expected 1)" and the quoted-comment case;
+  the other 52 as expected. Restored, ``sha256sum -c`` OK.
+* **My injection 2 (production):** ``ArtefactExecutability.of``'s Rosetta
+  branch made ``isRosettaEligible(host, host)`` (no x86-64 record offered
+  on Apple silicon; old anchor count 0). ``mvn -o -B -pl cometgui-app -am
+  test -Dtest=PercolatorDefaultRuleTest``: 4 run, 1 failed,
+  ``whatEachPlatformInstalls``: "no Percolator record that macos/aarch64
+  can run, natively or under Rosetta 2, claims XML_OUTPUT". Restored,
+  ``sha256sum -c`` OK, the class recompiled (``javap`` shows the original
+  call). The record ``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` written
+  before each and deleted after.
+* **My gate batch at** ``33980e9`` (logs ``_build/p16-orch/u10cs/``):
+  ``--only workflows,docs,traceability,flakiness`` exit 0 (54 damaged
+  copies, 1, 8, 44); ``--only hardening`` alone exit 0, 35 controls in
+  603 s; ``--only pipeline,e2e --jobs 1`` exit 0: "PASS pipeline: 38
+  steps executed and classified in 3006s", "PASS e2e: 53 controls in
+  1772s". The agents' ``cometgui-app`` reactor verify BUILD SUCCESS at
+  ``7619a83`` (617 tests, 91 opt-in skipped), read from its log; no Java
+  changed after it.
+* Clean-up: ``/tmp/cometgui-*-probe-*`` 0; no Maven or Java process; tree
+  clean. ``tools/bash-3.2.57`` (gitignored, built by round 3 from GNU's
+  tarball by pinned SHA-256) stays as a tool.
+
+**For tier 1:** the two product findings (``D-004``'s Rosetta 2
+detection and explanation absent from the product; Windows' Percolator
+3.07.1 XML capability not observed by the product's probe on a hosted
+runner, so Limelight out of the box on Windows is not shown); the three
+remainders of ``p16b-answers-1203`` plus the two harness/platform reds
+above; ``AC-TST-07`` stays partial in the map. **Carried to unit 12:**
+``docs/platform_support.rst`` and ``docs/developer/limelight_integration.rst``
+(line ~739) still call Percolator under Rosetta 2 "unverified"/"untested";
+run 12 installed and probed it with XML observed on a hosted Apple-silicon
+runner but ran no search with it -- say exactly that.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -6276,7 +6411,8 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        stages, is not installed" -- on macOS and Windows the manifest has a
        managed 3.09 (no XML), the product's default before Limelight is
        enabled; the harness expected the two installs to be enough, true
-       only on Linux (no managed 3.09); 22 skipped. Logs
+       only on Linux (no managed 3.09); 21 skipped (the job's own
+       count; corrected from 22 by round 3c's agent). Logs
        ``_build/p16-orch/rel12/``
 
 Rejections and rework

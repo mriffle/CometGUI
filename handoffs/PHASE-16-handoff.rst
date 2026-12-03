@@ -24,16 +24,16 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-03 ~06:10, the seventeenth orchestrator**
-   (dispatched at ``b45a98b``). **Accepted:** units 1 to 10b. **In
-   progress:** unit 10c round 3b (P16-30, brief
-   ``scratch/p16/orch/briefs/u10c-3b.txt``, report
-   ``_build/p16u10c/r3b/REPORT.txt``) after round 3 and release run 11
-   (47044604396: Linux at its end; macOS and Windows past the bridge, two
-   harness reds). Then release run 12, the LAST for 10c
-   (``p16b-answers-1203``), 10c's sign-off, and units 11 to 16. If this session ends: read the work log's *Current state*, the
-   seventeenth block; check every ``INJECTION-IN-PROGRESS.txt`` under
-   ``_build/``.
+   **True now -- 2026-12-03, the seventeenth orchestrator, STOPPED at a
+   clean point** (context, at a unit boundary). **Accepted:** units 1 to
+   10b. **Unit 10c closed PARTIAL** at tier 1's limit (release runs 11
+   and 12; Windows and macOS past the bridge, red inside ``install``;
+   ``AC-TST-07`` met on Linux only), so unit 10 is PARTIAL; my sign-off
+   batch green at ``33980e9``. **Next:** unit 11 with one fresh agent from
+   ``scratch/p16/orch/briefs/u11.txt`` (P16-32), then 12 to 16; read the
+   work log's *Current state*, the seventeenth block, "STOPPED". Two
+   product findings for tier 1 are in that block. Nothing running, no
+   injection in place.
 
    **Earlier -- 2026-12-03 ~03:45, the sixteenth orchestrator,
    STOPPED at a clean point** (context). **Accepted:** units 10a and 10b.
