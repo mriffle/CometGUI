@@ -196,6 +196,29 @@ public final class Rosetta2Requirement {
     }
 
     /**
+     * The plain words for a refusal this rule made, read back from the diagnostic it made: what a
+     * screen that holds only the refused offer -- the Percolator section's account of a build that
+     * cannot be used here -- says, in {@link #explanation}'s words rather than a second copy.
+     *
+     * @param subject what is being run, for example {@code Percolator 3.07.1}
+     * @param diagnostic why a build will not run here
+     * @return {@link #explanation} for {@link Rosetta2Status#ABSENT} when the diagnostic's kind is
+     *     {@link ProbeFailureKind#ROSETTA_2_ABSENT}, for {@link Rosetta2Status#UNDETERMINED} when
+     *     it is {@link ProbeFailureKind#ROSETTA_2_UNCONFIRMED}; empty for every other kind
+     * @throws NullPointerException if either argument is {@code null}
+     * @throws IllegalArgumentException if the kind is one of the two and {@code subject} is blank
+     */
+    public static Optional<String> explanationOf(String subject, LoaderDiagnostic diagnostic) {
+        Objects.requireNonNull(subject, "subject");
+        return switch (Objects.requireNonNull(diagnostic, "diagnostic").kind()) {
+            case ROSETTA_2_ABSENT -> Optional.of(explanation(subject, Rosetta2Status.ABSENT));
+            case ROSETTA_2_UNCONFIRMED ->
+                    Optional.of(explanation(subject, Rosetta2Status.UNDETERMINED));
+            default -> Optional.empty();
+        };
+    }
+
+    /**
      * The {@code R-PLAT-03} diagnostic the Tool Manager shows for an unmet requirement: its kind is
      * {@link ProbeFailureKind#ROSETTA_2_ABSENT} or {@link ProbeFailureKind#ROSETTA_2_UNCONFIRMED},
      * it names Rosetta 2 as required and "not installed" or "not confirmed" as available, and its

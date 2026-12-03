@@ -332,6 +332,61 @@ class Rosetta2RequirementTest {
         }
 
         @Test
+        @DisplayName("a refusal's diagnostic reads back as the same words, and no other does")
+        void explanationOfADiagnostic() {
+            List<String> none = List.of();
+            assertAll(
+                    () ->
+                            assertEquals(
+                                    Optional.of(
+                                            Rosetta2Requirement.explanation(
+                                                    "Percolator 3.07.1", Rosetta2Status.ABSENT)),
+                                    Rosetta2Requirement.explanationOf(
+                                            "Percolator 3.07.1",
+                                            Rosetta2Requirement.diagnostic(
+                                                    "percolator", Rosetta2Status.ABSENT, none))),
+                    () ->
+                            assertEquals(
+                                    Optional.of(
+                                            Rosetta2Requirement.explanation(
+                                                    "Percolator 3.07.1",
+                                                    Rosetta2Status.UNDETERMINED)),
+                                    Rosetta2Requirement.explanationOf(
+                                            "Percolator 3.07.1",
+                                            Rosetta2Requirement.diagnostic(
+                                                    "percolator",
+                                                    Rosetta2Status.UNDETERMINED,
+                                                    none))));
+            int others = 0;
+            for (ProbeFailureKind kind : ProbeFailureKind.values()) {
+                if (kind.stage() != ProbeStage.LOADABILITY
+                        || kind == ProbeFailureKind.ROSETTA_2_ABSENT
+                        || kind == ProbeFailureKind.ROSETTA_2_UNCONFIRMED) {
+                    continue;
+                }
+                LoaderDiagnostic other =
+                        new LoaderDiagnostic(
+                                kind, "percolator", Optional.empty(), Optional.empty(), none);
+                assertEquals(
+                        Optional.empty(),
+                        Rosetta2Requirement.explanationOf("Percolator 3.07.1", other),
+                        kind.name());
+                others++;
+            }
+            assertEquals(8, others, "every other loadability kind was asked");
+            LoaderDiagnostic absent =
+                    Rosetta2Requirement.diagnostic("percolator", Rosetta2Status.ABSENT, none);
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> Rosetta2Requirement.explanationOf(" ", absent));
+            assertThrows(
+                    NullPointerException.class,
+                    () -> Rosetta2Requirement.explanationOf(null, absent));
+            assertThrows(
+                    NullPointerException.class, () -> Rosetta2Requirement.explanationOf("x", null));
+        }
+
+        @Test
         @DisplayName("the constructor refuses a missing host or detector")
         void nullsAreRefused() {
             assertThrows(

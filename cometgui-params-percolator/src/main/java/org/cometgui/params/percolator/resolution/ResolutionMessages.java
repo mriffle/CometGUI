@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import org.cometgui.domain.tools.DeclaredCapability;
+import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.domain.tools.ToolInstallState;
 import org.cometgui.domain.tools.ToolOffer;
@@ -136,8 +137,7 @@ final class ResolutionMessages {
                         .append(" declares ")
                         .append(claim.capability().id())
                         .append(" but cannot be used here: ")
-                        .append(whyNotUsable(offer.state()))
-                        .append('.');
+                        .append(whyNotUsable(offer));
             }
         }
         return text.toString();
@@ -156,6 +156,22 @@ final class ResolutionMessages {
             }
         }
         return claims;
+    }
+
+    /*
+     * A build refused for want of Rosetta 2 (D-004) says so in Rosetta2Requirement's own words --
+     * that it runs only under Rosetta 2 on this Mac with Apple silicon, that Rosetta 2 is not
+     * installed or could not be confirmed, and Apple's command to install it -- read back from the
+     * diagnostic the Tool Manager attached, never a second copy of the sentence here. Every other
+     * build says what its state means. Either way one or more whole sentences.
+     */
+    static String whyNotUsable(ToolOffer offer) {
+        return offer.loaderDiagnostic()
+                .flatMap(
+                        diagnostic ->
+                                Rosetta2Requirement.explanationOf(
+                                        "Percolator " + label(offer), diagnostic))
+                .orElseGet(() -> whyNotUsable(offer.state()) + ".");
     }
 
     static String whyNotUsable(ToolInstallState state) {
