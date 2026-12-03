@@ -24,15 +24,18 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-03, the eighteenth orchestrator.** **Accepted:**
-   units 1 to 10b; 10c closed PARTIAL and accepted as such by tier 1
-   (``p16b-answers-1203b``). **In progress:** unit 10d (``D-004``'s
-   Rosetta 2 check; P16-33, brief ``scratch/p16/orch/briefs/u10d.txt``,
-   report ``_build/p16u10d/REPORT.txt``). **Next:** 10e (Windows
-   Percolator XML, diagnose first; P16-34), release runs 13 and 14 at
-   most, then unit 11 (P16-32) and 12 to 16. If this session ends: read
-   the work log's *Current state*, the eighteenth block; check every
-   ``INJECTION-IN-PROGRESS.txt`` under ``_build/``.
+   **True now -- 2026-12-03 ~16:10, the eighteenth orchestrator.**
+   **Accepted:** units 1 to 10b; 10c closed PARTIAL and accepted as such
+   by tier 1 (``p16b-answers-1203b``); **10d accepted locally** at
+   ``d4f44b2`` (``D-004``'s Rosetta 2 check; the macOS present path waits
+   on release run 13). **In progress:** unit 10e round 1 (Windows
+   Percolator XML, diagnosis; P16-34, brief
+   ``scratch/p16/orch/briefs/u10e.txt``, report
+   ``_build/p16u10e/REPORT.txt``). **Next:** release run 13 (10d + 10e's
+   diagnostic), 10e round 2, release run 14 at most, then unit 11 (P16-32)
+   and 12 to 16. If this session ends: read the work log's *Current
+   state*, the eighteenth block; check every ``INJECTION-IN-PROGRESS.txt``
+   under ``_build/``.
 
    **Earlier -- 2026-12-03, the seventeenth orchestrator, STOPPED at a
    clean point** (context, at a unit boundary). **Accepted:** units 1 to
