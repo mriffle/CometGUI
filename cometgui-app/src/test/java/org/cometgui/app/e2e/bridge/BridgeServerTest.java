@@ -17,6 +17,7 @@
 package org.cometgui.app.e2e.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,8 +30,11 @@ import java.lang.reflect.Proxy;
 import java.net.InetAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -39,6 +43,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.cometgui.app.e2e.bridge.BridgeProtocol.Request;
 import org.cometgui.app.e2e.bridge.BridgeProtocol.Response;
 import org.cometgui.app.e2e.bridge.BridgeProtocol.Status;
@@ -148,6 +153,39 @@ class BridgeServerTest {
                                 "rw-------",
                                 PosixFilePermissions.toString(
                                         Files.getPosixFilePermissions(file))));
+    }
+
+    @Test
+    @DisplayName(
+            "the port file is created owner-only where the file system has POSIX permissions, and"
+                    + " with no POSIX attribute where it has none (Windows' NTFS refuses one)")
+    void portFileAttributesFollowTheFileSystem() throws IOException {
+        // The views Windows' default file system reports (WindowsFileSystem), and Linux's.
+        FileAttribute<?>[] ntfs =
+                BridgeServer.portFileAttributes(Set.of("basic", "dos", "acl", "owner", "user"));
+        FileAttribute<?>[] posix =
+                BridgeServer.portFileAttributes(
+                        Set.of("basic", "posix", "unix", "owner", "dos", "user"));
+        assertAll(
+                () -> assertArrayEquals(new FileAttribute<?>[0], ntfs, "nothing asked of NTFS"),
+                () -> assertEquals(1, posix.length),
+                () -> assertEquals("posix:permissions", posix[0].name()),
+                () -> assertEquals(PosixFilePermissions.fromString("rw-------"), posix[0].value()));
+        // A file system without the posix view (a zip file's): the port file is still written,
+        // in full, and moved into place.
+        try (FileSystem zip =
+                FileSystems.newFileSystem(
+                        scratch.resolve("no-posix.zip"), Map.of("create", "true"))) {
+            Path directory = Files.createDirectories(zip.getPath("/launch-1"));
+            assertTrue(!zip.supportedFileAttributeViews().contains("posix"), "no posix view");
+            BridgeServer.writePortFile(directory.resolve("bridge.port"), 4321, "ab");
+            assertEquals(
+                    List.of("port=4321", "token=ab", "pid=" + ProcessHandle.current().pid()),
+                    Files.readAllLines(directory.resolve("bridge.port"), StandardCharsets.UTF_8));
+            try (var listed = Files.list(directory)) {
+                assertEquals(List.of(directory.resolve("bridge.port")), listed.toList());
+            }
+        }
     }
 
     @Test

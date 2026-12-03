@@ -31,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -39,6 +40,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import org.cometgui.app.e2e.bridge.BridgeProtocol.Request;
 import org.cometgui.app.e2e.bridge.BridgeProtocol.Response;
 import org.cometgui.app.e2e.bridge.BridgeProtocol.Status;
@@ -228,7 +230,28 @@ public final class BridgeServer implements AutoCloseable {
         return HexFormat.of().formatHex(token);
     }
 
-    private static void writePortFile(Path file, int port, String token) throws IOException {
+    /**
+     * What the port file is created with: read and write for its owner alone where the file system
+     * has POSIX permissions, and nothing where it has none. Windows' NTFS has none and refuses
+     * {@code posix:permissions} as an initial attribute ({@link UnsupportedOperationException}), so
+     * asking for it everywhere stopped the bridge before it wrote its port file on the Windows
+     * runner (release run 10; PHASE-16 unit 10c round 3); a file under the user's own temporary
+     * directory there is the user's by its ACL.
+     *
+     * @param supportedViews the file system's {@link
+     *     java.nio.file.FileSystem#supportedFileAttributeViews()}
+     * @return the attributes to create the file with
+     */
+    static FileAttribute<?>[] portFileAttributes(Set<String> supportedViews) {
+        if (supportedViews.contains("posix")) {
+            return new FileAttribute<?>[] {
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))
+            };
+        }
+        return new FileAttribute<?>[0];
+    }
+
+    static void writePortFile(Path file, int port, String token) throws IOException {
         Path directory = file.toAbsolutePath().getParent();
         if (directory == null) {
             throw new IOException("the port file " + file + " has no directory to be written in");
@@ -238,8 +261,8 @@ public final class BridgeServer implements AutoCloseable {
                         directory,
                         ".bridge-port-",
                         ".partial",
-                        PosixFilePermissions.asFileAttribute(
-                                PosixFilePermissions.fromString("rw-------")));
+                        portFileAttributes(
+                                directory.getFileSystem().supportedFileAttributeViews()));
         try {
             Files.writeString(
                     partial,

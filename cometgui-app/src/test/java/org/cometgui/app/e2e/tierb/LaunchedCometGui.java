@@ -17,8 +17,10 @@
 package org.cometgui.app.e2e.tierb;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -64,7 +66,11 @@ import org.cometgui.tools.process.ProcessService;
  *
  * <p>{@link #attach(Duration)} waits -- through {@link Await} -- until the port file exists or the
  * process has exited (a failed start is reported with what the application printed, not as a
- * timeout), connects, and asks the bridge to wait for the window and attach its driver.
+ * timeout), connects, and asks the bridge to wait for the window and attach its driver. If no port
+ * file appears, either way, the failure carries {@link LaunchDiagnosis}: whether the process lived,
+ * the tails of its standard output and standard error -- written, as they arrive, to {@code
+ * stdout.txt} and {@code stderr.txt} beside the port file -- what the bridge waited on and the
+ * application's own files (PHASE-16 unit 10c round 3).
  *
  * <h2>Stopping</h2>
  *
@@ -103,19 +109,22 @@ public final class LaunchedCometGui implements AutoCloseable {
 
     private final AtomicInteger exitStatus;
 
+    private final LaunchDiagnosis.Launch launch;
+
     private BridgeClient bridge;
 
     private LaunchedCometGui(
             InstalledCometGui installed,
             PackagedDisplay display,
-            Path portFile,
+            LaunchDiagnosis.Launch launch,
             RunningProcess process,
             List<String> output,
             CountDownLatch exited,
             AtomicInteger exitStatus) {
         this.installed = installed;
         this.display = display;
-        this.portFile = portFile;
+        this.launch = launch;
+        this.portFile = launch.portFile();
         this.process = process;
         this.output = output;
         this.exited = exited;
@@ -254,6 +263,19 @@ public final class LaunchedCometGui implements AutoCloseable {
             }
         }
         environment.put("JAVA_TOOL_OPTIONS", String.join(" ", options));
+        Path launchFiles = Files.createDirectories(portFile.toAbsolutePath().getParent());
+        LaunchDiagnosis.Launch launch =
+                new LaunchDiagnosis.Launch(
+                        executable,
+                        home,
+                        launchDirectory,
+                        portFile,
+                        bridgeJar,
+                        environment.get("JAVA_TOOL_OPTIONS"),
+                        launchFiles.resolve("stdout.txt"),
+                        launchFiles.resolve("stderr.txt"));
+        Files.write(launch.standardOutput(), new byte[0]);
+        Files.write(launch.standardError(), new byte[0]);
 
         List<String> output = Collections.synchronizedList(new ArrayList<>());
         CountDownLatch exited = new CountDownLatch(1);
@@ -269,11 +291,13 @@ public final class LaunchedCometGui implements AutoCloseable {
                                     @Override
                                     public void onStandardOutput(String line) {
                                         output.add(line);
+                                        keep(launch.standardOutput(), line, output);
                                     }
 
                                     @Override
                                     public void onStandardError(String line) {
                                         output.add(line);
+                                        keep(launch.standardError(), line, output);
                                     }
 
                                     @Override
@@ -282,7 +306,21 @@ public final class LaunchedCometGui implements AutoCloseable {
                                         exited.countDown();
                                     }
                                 });
-        return new LaunchedCometGui(installed, display, portFile, process, output, exited, status);
+        return new LaunchedCometGui(installed, display, launch, process, output, exited, status);
+    }
+
+    /** Appends one line the launched process printed to the file that keeps that stream. */
+    private static void keep(Path file, String line, List<String> output) {
+        try {
+            Files.writeString(
+                    file,
+                    line + "\n",
+                    StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.APPEND);
+        } catch (IOException unwritable) {
+            output.add("[Tier B: could not keep this line in " + file + ": " + unwritable + "]");
+        }
     }
 
     /**
@@ -307,23 +345,41 @@ public final class LaunchedCometGui implements AutoCloseable {
      * @throws AssertionError if the process exited before its bridge started, with what it printed
      */
     public BridgeClient connect(Duration bound) {
-        Await.until(
-                "the packaged application's bridge to write "
-                        + portFile
-                        + " (or the process to end)",
-                () -> Files.isRegularFile(portFile) || hasExited(),
-                Boolean::booleanValue,
-                bound);
+        try {
+            Await.until(
+                    "the packaged application's bridge to write "
+                            + portFile
+                            + " (or the process to end)",
+                    () -> Files.isRegularFile(portFile) || hasExited(),
+                    Boolean::booleanValue,
+                    bound);
+        } catch (AssertionError timedOut) {
+            throw new AssertionError(timedOut.getMessage() + "\n" + diagnosis(), timedOut);
+        }
         if (!Files.isRegularFile(portFile)) {
             throw new AssertionError(
                     "the packaged CometGUI exited with status "
                             + exitStatus.get()
                             + " before its bridge started; it printed: "
-                            + output());
+                            + output()
+                            + "\n"
+                            + diagnosis());
         }
         BridgeClient connected = BridgeClient.connect(BridgeEndpoint.read(portFile));
         bridge = connected;
         return connected;
+    }
+
+    /**
+     * What this launch did, for a failure: {@link LaunchDiagnosis}.
+     *
+     * @return the text
+     */
+    String diagnosis() {
+        return LaunchDiagnosis.describe(
+                launch,
+                hasExited() ? "ended, exit status " + exitStatus.get() : "alive",
+                LaunchDiagnosis.processes());
     }
 
     /**
