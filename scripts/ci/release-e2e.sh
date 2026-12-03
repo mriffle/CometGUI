@@ -564,6 +564,12 @@ else
 fi
 grep -E 'Tests run:.*in org\.cometgui\.app\.e2e|BUILD (SUCCESS|FAILURE)|Total time' "${HERE}/maven.log" | sed 's/^/  maven: /'
 echo "Maven exited ${mvn_status} after $(( $(date +%s) - STARTED )) s (log: ${HERE#"${ROOT}/"}/maven.log)"
+# What the scenario recorded of this platform (PHASE-16 unit 10c round 3b): the
+# launched JVM's report and each step's observation -- which builds the product
+# installed, how this host runs them (natively or under Rosetta 2) and the
+# capabilities its probe observed.  The release job uploads nothing, so the job
+# log is the only place a runner's facts can be read.  Not graded: section 5 is.
+grep -E '^\[(canonical|no-XML) tier B\] ' "${HERE}/maven.log" | cut -c1-600 | sed 's/^/  observed: /' || :
 for class in "${CLASSES[@]}"; do
     report="${ROOT}/cometgui-app/target/surefire-reports/TEST-${class}.xml"
     [ -f "${report}" ] && cp -p -- "${report}" "${HERE}/reports/"

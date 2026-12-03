@@ -950,7 +950,20 @@ real; each runs the scripts above and adds no second implementation:
    arrive in ``stdout.txt`` and ``stderr.txt`` beside the port file; any log
    or JVM crash file under the fresh home and the launch directory (CometGUI
    writes no log of its own at start-up); and the fresh home's files --
-   bounded to fit those 6000 characters. The release
+   bounded to fit those 6000 characters. Before the grading, each line the
+   scenario printed of the platform (``[canonical tier B]``, ``[no-XML tier
+   B]``: the launched JVM's report and the steps' observations) is printed
+   under ``observed:``, cut at 600 characters and not graded -- among them
+   each build step 15 installed, its record's platform, how this host runs it
+   (``NATIVE``, or ``TRANSLATED_ROSETTA_2`` for Percolator on Apple silicon,
+   ``D-004``) and the capabilities the product's probe observed (Phase 16
+   unit 10c round 3b). The scenario's Percolator is the newest record the
+   product's own ``ArtefactExecutability`` lets the host run that claims
+   ``XML_OUTPUT``, and step 9's reason is the one the product's resolver gives
+   when the manifest offers a newer build without it (Percolator 3.09 on
+   Windows and macOS); ``PercolatorDefaultRuleTest`` holds both to
+   ``ArtefactManifest.select`` and ``PercolatorResolver.resolve`` on every
+   platform the manifest names. The release
    directory is verified again afterwards, and the reports, the Maven log and
    a record of the archive's SHA-256 are kept under ``_build/release-e2e/``.
    ``release-e2e.sh --self-test`` (18 cases, about two seconds) holds the

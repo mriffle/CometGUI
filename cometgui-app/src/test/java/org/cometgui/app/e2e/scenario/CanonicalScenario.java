@@ -869,7 +869,19 @@ public final class CanonicalScenario {
         String failure =
                 screen.ui().exists(row + "-failure") ? screen.ui().textOf(row + "-failure") : "";
         assertAll(
-                "step 15: " + name + " downloaded, checked and probed (" + progress + ")",
+                "step 15: "
+                        + name
+                        + " ("
+                        + artefact.os()
+                        + "-"
+                        + artefact.arch()
+                        + ", run "
+                        + ShippedManifest.executability(platform, artefact)
+                        + " on "
+                        + platform
+                        + ") downloaded, checked and probed ("
+                        + progress
+                        + ")",
                 () ->
                         assertEquals(
                                 "CometGUI-managed: installed",
@@ -907,7 +919,17 @@ public final class CanonicalScenario {
         observations.add(
                 "installed "
                         + name
-                        + " from "
+                        + " ("
+                        + artefact.os()
+                        + "-"
+                        + artefact.arch()
+                        + ", run "
+                        + ShippedManifest.executability(platform, artefact)
+                        + " on "
+                        + platform
+                        + "; the row's capabilities: "
+                        + shownCapabilities
+                        + ") from "
                         + artefact.url()
                         + ": "
                         + artefact.transferBytes()
