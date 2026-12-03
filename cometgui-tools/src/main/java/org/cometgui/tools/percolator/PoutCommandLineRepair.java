@@ -209,8 +209,8 @@ public final class PoutCommandLineRepair {
         }
         int before = firstInvalidUtf8(document, 0, textStart);
         int after = firstInvalidUtf8(document, textEnd, document.length);
-        int outside = before >= 0 ? before : after;
-        if (outside >= 0) {
+        int outside = before != -1 ? before : after;
+        if (outside != -1) {
             return refused(
                     file,
                     "byte "
@@ -307,18 +307,18 @@ public final class PoutCommandLineRepair {
     private static int firstInvalidUtf8(byte[] bytes, int from, int to) {
         CharsetDecoder decoder = strict(StandardCharsets.UTF_8);
         ByteBuffer input = ByteBuffer.wrap(bytes, from, to - from);
-        CharBuffer output = CharBuffer.allocate(to - from);
+        CharBuffer output = CharBuffer.allocate(bytes.length);
         return decoder.decode(input, output, true).isError() ? input.position() : -1;
     }
 
     private static boolean startsWith(byte[] bytes, byte[] prefix) {
-        return bytes.length >= prefix.length
-                && Arrays.equals(bytes, 0, prefix.length, prefix, 0, prefix.length);
+        return Arrays.equals(
+                bytes, 0, Math.min(bytes.length, prefix.length), prefix, 0, prefix.length);
     }
 
     private static int count(byte[] bytes, byte[] pattern) {
         int found = 0;
-        for (int at = indexOf(bytes, pattern, 0); at >= 0; at = indexOf(bytes, pattern, at + 1)) {
+        for (int at = indexOf(bytes, pattern, 0); at != -1; at = indexOf(bytes, pattern, at + 1)) {
             found++;
         }
         return found;

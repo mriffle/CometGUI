@@ -429,6 +429,18 @@ class PoutCommandLineRepairTest {
     }
 
     @Test
+    @DisplayName("an empty element in a document not UTF-8 elsewhere: refused for the outside byte")
+    void anEmptyElement() throws Exception {
+        byte[] document = withElement(fixture(TARGETS), new byte[0]);
+        document[document.length - 2] = (byte) 0xE9;
+        PoutCommandLineRepair.Refused refused = refused(WINDOWS_1252.judge(FILE, document));
+        assertTrue(
+                refused.reason()
+                        .contains("byte 0xE9 at offset " + (document.length - 2) + ", outside"),
+                refused.reason());
+    }
+
+    @Test
     @DisplayName("an end tag before the start tag is refused")
     void anEndTagFirst() {
         byte[] document =
