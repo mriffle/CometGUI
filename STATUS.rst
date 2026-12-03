@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-12-03
-:Updated by: Main orchestrator, session 13 (2026-12-03: units 10a and 10b
+:Updated by: Main orchestrator, session 13 (2026-12-03, last: unit 10c
+   closed PARTIAL; two product findings became units 10d and 10e; an
+   eighteenth orchestrator dispatched. Earlier: units 10a and 10b
    accepted; tier 1 set a limit for unit 10c; a seventeenth orchestrator
    dispatched. 2026-12-02, last: units 9 and
    9b accepted; the owner chose a clear refusal for accented FASTA folders
@@ -89,8 +91,10 @@ Project Status
    context. A sixteenth accepted units 10a and 10b (the Windows refusal
    of accented folder names for Comet's files) and stopped for context
    with unit 10c (the packaged end-to-end runs on Windows and macOS) in
-   progress. **A seventeenth phase orchestrator is running**; its first
-   job is unit 10c round 3, under a limit of two more release runs.
+   progress. A seventeenth closed unit 10c as PARTIAL at tier 1's limit
+   and stopped for context. **An eighteenth phase orchestrator is
+   running**; its first jobs are units 10d (``D-004``'s Rosetta 2 check)
+   and 10e (Percolator's XML output on Windows), then unit 11.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5205,6 +5209,33 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-03
+     - 16
+     - **Unit 10c closed PARTIAL, so unit 10 is PARTIAL: AC-TST-07 is met
+       on Linux only.** Release runs 11 (47044604396) and 12
+       (47070252643): on Windows the installed app now launches under the
+       test bridge and installs Comet, then stops at step 15; on macOS it
+       launches and installs Comet and Percolator, then stops waiting on
+       the Run section. Faults fixed on the way, each shown red first: two
+       shell constructs macOS's bash 3.2 cannot read (now held by a static
+       check), and the test bridge asking Windows' file system for
+       permissions it does not have. No product code changed. Tier 1
+       accepted the grade and its named remainders, re-read both runs and
+       pushed ``main`` at ``74e44da``.
+
+       **Two product findings, now units 10d and 10e** (see
+       :ref:`p16b-answers-1203b`):
+
+       * ``D-004``, decided 2026-08-29, says CometGUI must detect Apple
+         silicon, check that Rosetta 2 is installed and explain it before
+         Percolator runs. The product does not; without Rosetta the user
+         gets a generic error. A defect; unit 10d fixes it.
+       * On a Windows runner, CometGUI's check did not see Percolator
+         3.07.1's XML output, which Limelight needs. Unit 10e finds the
+         cause first; if the Windows Percolator really lacks it, that
+         comes back to tier 1.
+
+       An eighteenth orchestrator dispatched.
    * - 2026-12-03
      - 16
      - **Units 10a and 10b accepted by tier 2.** 10a: Linux's three

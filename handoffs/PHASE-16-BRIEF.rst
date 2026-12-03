@@ -1384,3 +1384,59 @@ entry for the Windows refusal, now covering five parameters.
 round 1) wrote their reports while their own gates were still running. Tell
 every unit agent, in its brief, that a report written before its gates have
 finished is not a report, and check the gates' exit lines yourself.
+
+.. _p16b-answers-1203b:
+
+Tier 1's rulings -- 2026-12-03, for the eighteenth orchestrator: 10c PARTIAL accepted; two product findings become units 10d and 10e
+====================================================================================================================================
+
+The seventeenth orchestrator closed unit 10c as PARTIAL at tier 1's limit
+(final commit ``33980e9``; release runs 11, 47044604396, and 12,
+47070252643, which tier 1 re-read from GitHub), briefed unit 11, and
+stopped for context. Tier 1 pushed ``main`` at ``74e44da``.
+
+**10c's PARTIAL grade and its named remainders are accepted.** AC-TST-07 is
+met on Linux only. The remainders -- Windows red at step 15, macOS red at
+the install step's wait, everything after them on both, and the three
+remainders of :ref:`p16b-answers-1203` -- are graded PARTIAL, never passes.
+
+**Finding 1: ``D-004``'s Rosetta 2 detection is not in the product. That
+is a defect against a decided owner decision; fix it as unit 10d.**
+``D-004`` (decided 2026-08-29): "The application shall detect Apple
+silicon, verify Rosetta 2 is present before the stage runs, and explain the
+requirement rather than failing with an exec-format error." Conditions:
+
+#. Detect Apple silicon and Rosetta 2's presence by a documented, cheap
+   means, before the Percolator stage starts (and wherever the product
+   already checks a tool's readiness, so the user learns early).
+#. Without Rosetta 2, the stage does not start. The user is told, plainly,
+   that Percolator on Apple silicon needs Rosetta 2 and how to install it
+   (Apple's ``softwareupdate --install-rosetta``). Never a generic error.
+#. Proved by tests that inject both answers (present, absent) and a test
+   red without the check; targeted PIT; the macOS runner shows the present
+   path. The absent path cannot be shown on a hosted runner; say so.
+#. Unit 12 carries the user words in ``platform_support.rst`` and
+   ``limelight_integration.rst``.
+
+**Finding 2: Percolator 3.07.1's XML output not observed by the product's
+probe on Windows. Diagnose first, as unit 10e.** Earlier phases recorded
+3.07.1's Windows build as XML-capable; Limelight working out of the box on
+Windows depends on it. Conditions:
+
+#. Find the cause from evidence before changing anything: the exact probe
+   command, its output and exit code on the runner, and the same binary's
+   own help or version text.
+#. If the cause is in the product's probe, fix it with a test red on the
+   old code. If the Windows binary really lacks XML output, **stop and
+   bring it to tier 1** with the evidence: that contradicts recorded facts
+   and may be the owner's.
+
+**Runner runs for 10d and 10e together: at most two release runs.** State
+each one's purpose before pushing. They may record how far the Windows and
+macOS scenarios now get. A small harness fix there (for example, the macOS
+expectation that two installs are enough, when the product's default
+Percolator before Limelight is enabled is the managed 3.09) may ride along,
+but 10c is closed: no round is spent on the scenarios for their own sake.
+
+**Then unit 11** from ``scratch/p16/orch/briefs/u11.txt`` (P16-32), and
+units 12 to 16 with their placements.
