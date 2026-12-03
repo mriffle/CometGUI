@@ -472,6 +472,22 @@ no-XML step exiting 0 on Windows/macOS -- its ``--self-test`` red ("MISSED
 noxml on windows: exit 0 (expected 70 ...)"); restored, ``sha256sum -c``
 OK.
 
+**Unit 10c round 2 paused for a runner run** (2026-12-03;
+``_build/p16u10c/r2/REPORT.txt``): ``72c055b`` (check 6 graded by case
+name against seven; its ``--self-test`` on 12 transcripts), ``265d54d``
+(macOS Tier B works under ``RUNNER_TEMP``, one name; a work directory
+reached through a link refused on macOS; ``TierBPlatformTest``),
+``7d649cd`` (each failed test's whole message in the job log; grader
+self-test 18). Its gates, all finished before its report: ``docs`` 1,
+``flakiness`` 44, ``e2e`` 52 PASS; ``cometgui-app`` verify BUILD SUCCESS
+(606, 91 opt-in skipped). **Release run 10, purpose stated before the
+push**: ``phase16/release-10`` = the commit adding this paragraph plus
+the one-line P16-1 trigger. Purpose: Windows through check 6 (7 of 7)
+into its first Tier B on the .msi; macOS past ``launch``; Linux
+unchanged. A red in the Windows scenario at step 18 or 26 from Comet's
+Windows-1252 pepXML bytes under the "é" home would be a product finding
+for tier 1.
+
 
 **The fifteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
 ``4498be1`` (the brief, *The owner's answer and tier 1's rulings --
