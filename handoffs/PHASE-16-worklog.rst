@@ -450,6 +450,24 @@ in run 12 (nothing in the product changed for it). Whatever (b) shows,
 round 2 of 10e follows its rule: a probe fault is fixed; a binary without
 XML output, or H1 confirmed (it would break real runs), goes to tier 1.
 
+**Release run 13 read, Linux and Windows** (47158208267; *Runner runs
+relied on*): Linux at its expected end (step 16 exit 70). **Windows**:
+check 7's DIAGNOSTIC confirms H1 exactly -- the same 3.07.1 binary through
+the product's probe: all-ASCII placement, ``XML_OUTPUT`` and
+``XML_DECOY_OUTPUT`` observed; executable under "protéomique run" and
+workspace under "ws-é", both documents written (exit 0) and rejected at
+the byte ``E9`` inside ``<command_line>``; Tier B red at its step 15 as in
+run 12. **The Windows binary does write XML; the probe is right to reject
+the documents; the cause would also break real Windows runs whose paths
+hold an accented letter -- including every run of a user whose Windows
+account name is accented, since the managed tools live in
+``%APPDATA%\CometGUI``.** That is the brief's round-2 stop: escalated to
+tier 1 (*Blockers escalated*, the eighteenth orchestrator's entry, with
+options A/B/C and my recommendation A). **10e round 2 waits for the
+answer; I have stopped.** macOS's job was still running (step 6, the
+manifest's rate-limit wait) when this was written; its 10d line is
+recorded below when read.
+
 
 
 **STOPPED at a clean point** (2026-12-03, the seventeenth orchestrator,
@@ -6746,6 +6764,77 @@ Blockers escalated
 ==================
 
 What was escalated to the main orchestrator, when, and the outcome.
+
+**Escalated by the eighteenth orchestrator, 2026-12-03 ~17:40: unit 10e's
+cause, confirmed on a Windows runner -- a choice of product behaviour
+(the brief, ``p16b-answers-1203b``, finding 2; P16-34's round-2 stop).**
+
+*Plainly:* on Windows, Percolator 3.07.1 **does** write its XML output
+(the earlier record holds). But it copies its own command line into the
+XML file, and Windows hands it that line in the old "ANSI" code page, not
+in UTF-8. So whenever any path Percolator is given holds an accented
+letter -- "é", "ü", "ø" -- the XML file it writes is broken: it says it is
+UTF-8 and is not, and CometGUI (rightly) cannot read it. CometGUI then
+reports that this Percolator "cannot write XML", and Limelight is
+unavailable. Nothing is computed wrongly; the run's tables are fine; only
+the XML (and so Limelight) is lost.
+
+*Who meets it:* CometGUI keeps its managed tools in ``%APPDATA%\CometGUI``,
+which is inside the user's Windows profile folder. **A Windows user whose
+account name holds an accented letter (e.g. "José", "Müller") meets it on
+every run**, wherever their data is: Percolator's own path is in the line.
+Others meet it when their run folder holds one. On Linux and macOS paths
+are UTF-8 and the file is correct.
+
+*Evidence:* release run 13 (47158208267), Windows job 144438012569, check
+7 (DIAGNOSTIC, ungraded; log ``_build/p16-orch/rel13/``): the same binary
+(sha256 ``b9d9bbe8...``, "Percolator version 3.07.1, Build Date Jun 20
+2024") through the product's own probe -- all-ASCII paths: ``XML_OUTPUT``
+and ``XML_DECOY_OUTPUT`` observed; executable under "protéomique run":
+both documents written (48,259 and 100,055 bytes, exit 0) and rejected,
+"Invalid byte 2 of 3-byte UTF-8 sequence" at line 10, the byte ``E9`` in
+``<command_line>...\prot\xE9omique run\...percolator.exe -X ...``;
+workspace under "ws-é": the same, ``E9`` at ``ws-\xE9``. Upstream source
+at ``rel-3-07-01``: ``Caller.cpp`` 98-105 builds the line from ``argv``;
+``XMLInterface.cpp`` 424/440 writes it raw under ``encoding="UTF-8"``.
+Reproduced on this host with Linux 3.07.1 by giving ``argv[0]`` the byte
+0xE9. Release run 12's Tier B red at step 15 is this, from its home
+"protéomique run". It is the same mechanism as Comet's pepXML path bytes
+(release run 7) and the ``comet.params`` route the owner ruled on
+2026-12-02 (``p16b-owner-1202b``: option A, refuse clearly, for this
+release).
+
+*Options:*
+
+* **A -- refuse early and plainly (consistent with the owner's 2026-12-02
+  answer).** On Windows, before the Percolator stage and at tool readiness,
+  CometGUI checks the paths Percolator's command line will carry (its
+  executable, the PIN file, the outputs; the probe's workspace) and, if
+  any holds a non-ASCII letter, says plainly that Percolator on Windows
+  cannot write its XML for such a path and which folder is the cause,
+  instead of "cannot write XML". Runs without Limelight still work (the
+  tables are correct). Limitation: a user whose **account name** is
+  accented cannot use Limelight on Windows in this release (the tool
+  folder is in the profile and cannot be moved today). Documented in unit
+  12 as a known limitation. Small, no output file changes.
+* **B -- repair the file.** On Windows, after Percolator writes its XML,
+  CometGUI re-encodes the command-line bytes from the code page to UTF-8
+  (keeping the original byte-for-byte in the run as provenance); the probe
+  applies the same rule. Limelight works for everyone. Changes a tool's
+  output file before the converter reads it; needs tests, provenance
+  words, and a runner run.
+* **C -- give Percolator only plain paths.** Run it with relative paths
+  from its working folder and the executable reached by a plain path (a
+  short 8.3 name or a copy outside the profile). Not guaranteed on every
+  Windows volume (8.3 names can be disabled); the most engineering.
+
+*My recommendation:* **A for this release**, as the owner chose for
+Comet's paths on 2026-12-02, with B considered for a later release. It
+leaves Limelight unavailable on Windows for users with an accented
+account name, which the owner may judge too costly -- that trade-off is
+the owner's or tier 1's, not mine. Until answered, 10e round 2 does not
+start, and I have stopped as tier 1 instructs; unit 11 does not depend
+on the answer and is ready to dispatch (P16-32).
 
 **Escalated by the fifteenth orchestrator, 2026-12-02 ~06:05: the
 ``comet.params`` route on Windows -- a choice of product behaviour (tier
