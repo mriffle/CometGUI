@@ -55,6 +55,7 @@ import org.cometgui.app.testing.OwnDigests;
 import org.cometgui.app.testing.TestJson;
 import org.cometgui.app.uidriver.Await;
 import org.cometgui.app.uidriver.RemotableUiDriver;
+import org.cometgui.domain.tools.ArtefactExecutability;
 import org.cometgui.params.percolator.resolution.DownstreamStage;
 
 /**
@@ -807,6 +808,51 @@ public final class CanonicalScenario {
         return "tool-row-" + artefact.tool() + "-" + artefact.version().replace('.', '_') + "-1";
     }
 
+    /**
+     * {@code D-004} on Apple silicon, as the product reported it: for a build that runs under
+     * Rosetta 2, the row the product drew before the install. Since Phase 16 unit 10d the Tool
+     * Manager asks the Mac whether Rosetta 2 is installed before it offers such a build; without a
+     * PRESENT answer the row reads "cannot run on this host" and carries a diagnostic saying how to
+     * install Rosetta 2. So a row that offers the install and carries no diagnostic is the
+     * product's own PRESENT answer, and the line recorded here quotes the row -- the harness does
+     * not run a check of its own. Off Apple silicon no build is translated and nothing is recorded.
+     */
+    private void rosetta2AnsweredPresent(Artefact artefact, String row, String name) {
+        if (ShippedManifest.executability(platform, artefact)
+                != ArtefactExecutability.TRANSLATED_ROSETTA_2) {
+            return;
+        }
+        String state = screen.ui().textOf(row + "-state");
+        String diagnostic = screen.ui().textOf(row + "-diagnostic");
+        boolean offered = !screen.ui().isDisabled(row + "-install");
+        observations.add(
+                "D-004 Rosetta 2 check: "
+                        + name
+                        + " ("
+                        + artefact.os()
+                        + "-"
+                        + artefact.arch()
+                        + ", TRANSLATED_ROSETTA_2 on "
+                        + platform
+                        + "): the product's row reads \""
+                        + state
+                        + "\", Install "
+                        + (offered ? "offered" : "not offered")
+                        + ", diagnostic "
+                        + (diagnostic.isEmpty() ? "none" : "\"" + diagnostic + "\"")
+                        + (diagnostic.isEmpty() && offered
+                                ? " -- the product's Rosetta 2 check answered PRESENT"
+                                : " -- the product's Rosetta 2 check did not answer PRESENT"));
+        assertEquals(
+                "",
+                diagnostic,
+                () ->
+                        "D-004: on this runner, which has Rosetta 2, the product's check must"
+                                + " answer PRESENT and leave "
+                                + name
+                                + "'s row without a diagnostic");
+    }
+
     private Path install(Artefact artefact) throws IOException {
         String row = rowOf(artefact);
         String name = artefact.tool() + " " + artefact.version();
@@ -814,6 +860,7 @@ public final class CanonicalScenario {
                 "Download: "
                         + String.format(Locale.ROOT, "%,d", artefact.transferBytes())
                         + " bytes";
+        rosetta2AnsweredPresent(artefact, row, name);
         assertAll(
                 "the " + name + " row before the install",
                 () -> assertEquals(name, screen.ui().textOf(row + "-name")),

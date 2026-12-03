@@ -702,6 +702,70 @@ libraries, and their absence is reported as an ``R-PLAT-03`` **loader** failure
 naming the DLL -- never as "not XML-capable". ``bcrypt.dll`` is deliberately
 not in that list: it is a system DLL, not a redistributable.
 
+.. _dev-tool-registry-rosetta-2:
+
+Rosetta 2 on Apple silicon (``D-004``)
+--------------------------------------
+
+On a Mac with Apple silicon the x86-64 macOS Percolator builds (3.07.1 and
+3.06.5) are ``TRANSLATED_ROSETTA_2``: eligible, but they run only if Rosetta 2
+is installed, which macOS does not do by default. ``D-004`` requires the
+application to verify that before the Percolator stage runs and to explain the
+requirement rather than fail with an exec-format error. Since Phase 16 unit 10d
+it does, in one rule, ``org.cometgui.domain.tools.Rosetta2Requirement``:
+
+* **The check** is ``/usr/bin/arch -x86_64 /usr/bin/true``, run through the
+  process service by ``org.cometgui.install.probe.Rosetta2Probe`` (the real
+  ``Rosetta2Detector``). ``arch(1)`` runs the named architecture of a universal
+  binary; Apple's ``true`` is universal, and its x86-64 slice runs only under
+  Rosetta 2. Exit 0 is **PRESENT**; a non-zero exit naming ``Bad CPU type in
+  executable`` (``EBADARCH``, ``intro(2)`` error 86) is **ABSENT**; anything
+  else -- another failure, a command that would not start, a check that did
+  not finish within 30 seconds -- is **UNDETERMINED** (could not tell), which
+  is never treated as present. PRESENT is what the macOS arm64 release runner
+  answers; ABSENT is taken from Apple's documentation, because no hosted runner
+  can remove Rosetta 2.
+* **When it is asked.** Only for a ``TRANSLATED_ROSETTA_2`` artefact, so only on
+  ``macos-aarch64``: never on Linux, Windows or an Intel Mac, and never for a
+  native build such as Percolator 3.09 on Apple silicon. Each question asks
+  again; the answer is not kept, so installing Rosetta 2 while CometGUI runs is
+  seen at the next refresh.
+* **At tool readiness.** ``ProbeGatedOffers`` asks before it would run the
+  binary. Without PRESENT the row is shown as ``HOST_REQUIREMENTS_NOT_MET``
+  with an ``R-PLAT-03`` diagnostic of kind ``ROSETTA_2_ABSENT`` or
+  ``ROSETTA_2_UNCONFIRMED`` -- Rosetta 2 required, "not installed" or "not
+  confirmed" available -- whose sentence says how to install it (``open
+  Terminal and run: softwareupdate --install-rosetta``, Apple's command, which
+  may ask for the licence and a password; no ``sudo``). Its install is refused
+  before anything is downloaded, so the post-install probe never meets a build
+  that cannot start. It is the analogue of a declared host requirement, like
+  the Windows Visual C++ runtime above, and it is shown, not withheld, because
+  the user can act on it.
+* **Before the stage.** The run knows only the selected executable, so it reads
+  the file's own Mach-O header (``cputype`` ``CPU_TYPE_X86_64`` or
+  ``CPU_TYPE_ARM64``, ``<mach-o/loader.h>``) and asks for a thin x86-64 file on
+  Apple silicon only. The pre-run check (the Run section's readiness, the
+  search's and the compatible rerun's), the run's ``validate-configuration``
+  and ``resolve-percolator``, immediately before ``run-percolator``, each ask;
+  without PRESENT the stage does not start and the run says why in the same
+  words, prefixed "the Percolator stage cannot start:". Comet is native on
+  Apple silicon and is not checked.
+* **Apple silicon** is read from ``os.name`` and ``os.arch``, as every host fact
+  is. A JVM running under Rosetta 2 would report ``x86_64``; that is safe,
+  because such a JVM proves Rosetta 2 is installed, and the packaged runtime is
+  the arm64 JDK the macOS arm64 release job bundles.
+
+The tests: ``Rosetta2StatusTest``, ``MachOExecutableTest`` and
+``Rosetta2RequirementTest`` (the rule, the words, and a counting detector asked
+zero times off Apple silicon and for a native build); ``Rosetta2ProbeTest``
+(the command and the three answers over a scripted process runner);
+``ProbeGatedOffersRosetta2Test`` and ``ManagedToolManagerRosetta2Test`` (rows
+and install over the shipped manifest with each answer injected); and
+``Rosetta2StageTest`` (the stage, over a stand-in behind the real 3.07.1 macOS
+binary's header). The release job's macOS Tier B scenario records the product's
+PRESENT answer at the Percolator 3.07.1 row; the absent path cannot be shown on
+a hosted runner.
+
 The XSD pair, and why Windows takes it from the Linux ``.deb``
 ---------------------------------------------------------------
 

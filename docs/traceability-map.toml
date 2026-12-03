@@ -117,6 +117,31 @@ kind = "planned"
 phase = "05"
 
 [[ac."AC-INS-08".evidence]]
+kind = "test"
+class = "org.cometgui.install.manager.ManagedToolManagerRosetta2Test"
+note = "Phase 16 unit 10d (D-004): on Apple silicon an x86-64 macOS Percolator whose Rosetta 2 check does not answer PRESENT is shown with the R-PLAT-03 diagnostic (ROSETTA_2_ABSENT or ROSETTA_2_UNCONFIRMED, saying how to install Rosetta 2) and is not offered or installed; Rosetta 2's three answers injected. The PRESENT path is recorded on the macOS arm64 release runner by TierBCanonicalScenarioTest#install (its D-004 observation line at the Percolator 3.07.1 row); the ABSENT path cannot be shown on a hosted runner, which cannot remove Rosetta 2."
+
+[[ac."AC-INS-08".evidence]]
+kind = "test"
+class = "org.cometgui.install.probe.ProbeGatedOffersRosetta2Test"
+note = "Phase 16 unit 10d (D-004): the offered-set gate refuses a translated build without a confirmed Rosetta 2 before running it, and never consults the check off Apple silicon or for a native build."
+
+[[ac."AC-INS-08".evidence]]
+kind = "test"
+class = "org.cometgui.domain.tools.Rosetta2RequirementTest"
+note = "Phase 16 unit 10d (D-004): the rule and the user's words; a counting detector asked zero times on Linux, Windows, an Intel Mac and for a native build on Apple silicon."
+
+[[ac."AC-INS-08".evidence]]
+kind = "test"
+class = "org.cometgui.install.probe.Rosetta2ProbeTest"
+note = "Phase 16 unit 10d (D-004): the documented check (/usr/bin/arch -x86_64 /usr/bin/true) and its PRESENT, ABSENT and COULD NOT TELL answers."
+
+[[ac."AC-INS-08".evidence]]
+kind = "test"
+class = "org.cometgui.workflow.steps.Rosetta2StageTest"
+note = "Phase 16 unit 10d (D-004): without a confirmed Rosetta 2 the Percolator stage does not start (pre-run check and resolve-percolator), and the run says why in the same words."
+
+[[ac."AC-INS-08".evidence]]
 kind = "planned"
 phase = "05"
 
@@ -1302,7 +1327,7 @@ note = "Phase 16 unit 10a, LINUX: the release job's canonical, Limelight and no-
 [[ac."AC-TST-07".evidence]]
 kind = "planned"
 phase = "16"
-note = "NOT MET on macOS or Windows; Phase 16 unit 10c stopped PARTIAL at tier 1's limit of two more release runs (2026-12-03). Their packaging, checksums, smoke test and no-test-bridge check are green on the release runners (release runs 6, 11 and 12). Since unit 10c the Tier B harness is platform-general and the release job's canonical and Limelight steps run TierBCanonicalScenarioTest on the runner against the .msi or .dmg the job built (byte for byte the one SHA256SUMS names). Release run 11 (2026-12-03, run 47044604396) was the first past the test bridge on both. Release run 12 (2026-12-03, run 47070252643), the last for unit 10c, reached this far. WINDOWS (job 144127524112): the .msi installed; the packaged application launched with the test bridge (freshHome and launch passed: the bridge's port file, jpackage's launcher PATH, sun.jnu.encoding Cp1252); Comet 2026.03.0 windows-x86-64 installed and probed, every claimed capability observed, THERMO_RAW_WINDOWS among them; RED at step 15: Percolator 3.07.1 windows-x86-64 downloaded, verified and probed, but the product's probe did not observe XML_OUTPUT or XML_DECOY_OUTPUT (cause not established); 21 methods skipped. A product finding for tier 1: Limelight out of the box on Windows is not shown. MACOS arm64 (job 144127524130): the .dmg installed; launched with the bridge (freshHome and launch passed); Comet 2026.03.0 macos-aarch64 NATIVE and Percolator 3.07.1 macos-x86-64 TRANSLATED_ROSETTA_2 installed and probed, XML_OUTPUT and XML_DECOY_OUTPUT observed (the hosted runner has Rosetta 2); RED at the install step's 10-minute wait on the Run section, which said Percolator 3.09, the default Percolator for the enabled downstream stages, is not installed: on macOS and Windows the manifest has a managed 3.09 without XML, the product's default before Limelight is enabled, and the scenario expected the two installs to be enough, which holds only on Linux (a harness expectation); 21 methods skipped. A product finding for tier 1 (round 3b): D-004 requires the application to detect Apple silicon and verify and explain Rosetta 2 before the Percolator stage; it does not, and without Rosetta 2 the probe fails as EXECUTION_FAILED with no mention of Rosetta. Named remainders, graded PARTIAL and never counted as passes (tier 1, 2026-12-03): the canonical scenario beyond those points on Windows and macOS (its remaining steps, Limelight among them); the no-XML scenario off Linux, not in this release (no Percolator 3.09 is pinned for Windows or macOS; the step exits 70 there); the locale control, Linux's only; U+0142 through the Windows interface, on runner evidence only (release smoke and platform checks)."
+note = "NOT MET on macOS or Windows; Phase 16 unit 10c stopped PARTIAL at tier 1's limit of two more release runs (2026-12-03). Their packaging, checksums, smoke test and no-test-bridge check are green on the release runners (release runs 6, 11 and 12). Since unit 10c the Tier B harness is platform-general and the release job's canonical and Limelight steps run TierBCanonicalScenarioTest on the runner against the .msi or .dmg the job built (byte for byte the one SHA256SUMS names). Release run 11 (2026-12-03, run 47044604396) was the first past the test bridge on both. Release run 12 (2026-12-03, run 47070252643), the last for unit 10c, reached this far. WINDOWS (job 144127524112): the .msi installed; the packaged application launched with the test bridge (freshHome and launch passed: the bridge's port file, jpackage's launcher PATH, sun.jnu.encoding Cp1252); Comet 2026.03.0 windows-x86-64 installed and probed, every claimed capability observed, THERMO_RAW_WINDOWS among them; RED at step 15: Percolator 3.07.1 windows-x86-64 downloaded, verified and probed, but the product's probe did not observe XML_OUTPUT or XML_DECOY_OUTPUT (cause not established); 21 methods skipped. A product finding for tier 1: Limelight out of the box on Windows is not shown. MACOS arm64 (job 144127524130): the .dmg installed; launched with the bridge (freshHome and launch passed); Comet 2026.03.0 macos-aarch64 NATIVE and Percolator 3.07.1 macos-x86-64 TRANSLATED_ROSETTA_2 installed and probed, XML_OUTPUT and XML_DECOY_OUTPUT observed (the hosted runner has Rosetta 2); RED at the install step's 10-minute wait on the Run section, which said Percolator 3.09, the default Percolator for the enabled downstream stages, is not installed: on macOS and Windows the manifest has a managed 3.09 without XML, the product's default before Limelight is enabled, and the scenario expected the two installs to be enough, which holds only on Linux (a harness expectation); 21 methods skipped. A product finding for tier 1 (round 3b): D-004 requires the application to detect Apple silicon and verify and explain Rosetta 2 before the Percolator stage; it does not, and without Rosetta 2 the probe fails as EXECUTION_FAILED with no mention of Rosetta. Unit 10d (2026-12-03) added that check (AC-INS-08's D-004 evidence); the next macOS release run records the product's PRESENT answer at the Percolator 3.07.1 row. Named remainders, graded PARTIAL and never counted as passes (tier 1, 2026-12-03): the canonical scenario beyond those points on Windows and macOS (its remaining steps, Limelight among them); the no-XML scenario off Linux, not in this release (no Percolator 3.09 is pinned for Windows or macOS; the step exits 70 there); the locale control, Linux's only; U+0142 through the Windows interface, on runner evidence only (release smoke and platform checks)."
 
 [[ac."AC-TST-08".evidence]]
 kind = "test"

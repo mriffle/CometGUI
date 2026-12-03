@@ -38,6 +38,7 @@ import org.cometgui.domain.secrets.SecretRedactor;
 import org.cometgui.domain.secrets.SessionCredentialStore;
 import org.cometgui.domain.secrets.SessionSecrets;
 import org.cometgui.domain.tools.HostPlatform;
+import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.domain.tools.ToolManager;
 import org.cometgui.params.comet.model.CometParameters;
 import org.cometgui.params.comet.presets.PresetApplication;
@@ -289,14 +290,23 @@ public final class RunWiring {
                                 INVOCATION_CAP));
         Supplier<ApplicationRecord> application =
                 () -> ApplicationRecord.capture(build.version(), build.commitId());
+        /*
+         * D-004 before the Percolator stage: the host from the same environment seam the Tool
+         * Manager reads it from, and the same detector it asks.
+         */
+        Rosetta2Requirement rosetta2 =
+                Rosetta2Requirement.forJvmProperties(
+                        services.environment().osName().orElse(""),
+                        services.environment().osArch().orElse(""),
+                        ToolManagerWiring.rosetta2(processes.get()));
         return new WorkflowRunPort(
                 () -> tools,
                 toolsUnavailable,
                 project,
                 hashes,
-                new CometWorkflow(hashes, build),
+                new CometWorkflow(hashes, build, rosetta2),
                 engine,
-                new PercolatorRerun(hashes),
+                new PercolatorRerun(hashes, rosetta2),
                 application);
     }
 

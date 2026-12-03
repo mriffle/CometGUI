@@ -39,6 +39,7 @@ import org.cometgui.domain.ports.HashService;
 import org.cometgui.domain.tools.HostArchitecture;
 import org.cometgui.domain.tools.HostOperatingSystem;
 import org.cometgui.domain.tools.HostPlatform;
+import org.cometgui.domain.tools.Rosetta2Detector;
 import org.cometgui.domain.tools.ToolInstallState;
 import org.cometgui.domain.tools.ToolName;
 import org.cometgui.domain.tools.ToolOffer;
@@ -175,6 +176,7 @@ class FailedInstallReasonTest {
                         DEBIAN_12,
                         installer,
                         record -> Optional.empty(),
+                        Rosetta2Detector.NOT_CHECKED,
                         Map.of(),
                         Runnable::run);
         List<String> logged = new ArrayList<>();

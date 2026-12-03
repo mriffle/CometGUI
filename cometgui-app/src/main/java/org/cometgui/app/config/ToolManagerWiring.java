@@ -31,6 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.cometgui.domain.ports.HashService;
 import org.cometgui.domain.ports.ProcessRunner;
 import org.cometgui.domain.tools.HostPlatform;
+import org.cometgui.domain.tools.Rosetta2Detector;
 import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.domain.tools.ToolManager;
 import org.cometgui.domain.tools.ToolName;
@@ -48,6 +49,7 @@ import org.cometgui.install.probe.LoadabilityProbe;
 import org.cometgui.install.probe.LoaderOutputClassifier;
 import org.cometgui.install.probe.ManifestAlternatives;
 import org.cometgui.install.probe.ProbeGatedOffers;
+import org.cometgui.install.probe.Rosetta2Probe;
 import org.cometgui.install.probe.StagedToolProbe;
 import org.cometgui.install.probe.VersionBanner;
 import org.cometgui.install.registry.ArtefactManifest;
@@ -84,6 +86,14 @@ public final class ToolManagerWiring {
      * launch for the Limelight converter starts a second virtual machine.
      */
     public static final Duration PROBE_TIMEOUT = Duration.ofSeconds(120);
+
+    /**
+     * How long {@code D-004}'s Rosetta 2 check may take before it is cancelled and reported as not
+     * confirmed. The check is one short process ({@code /usr/bin/arch -x86_64 /usr/bin/true}) that
+     * normally ends well inside a second; the bound is generous because the first x86-64 program a
+     * Mac runs after Rosetta 2 is installed is translated before it starts.
+     */
+    public static final Duration ROSETTA_2_TIMEOUT = Duration.ofSeconds(30);
 
     private ToolManagerWiring() {
         throw new AssertionError("ToolManagerWiring is a composition helper and is never built");
@@ -239,8 +249,23 @@ public final class ToolManagerWiring {
                 versions,
                 installer,
                 loadability,
+                rosetta2(processes),
                 localRegistrars(processes, hashes, host),
                 installThreads);
+    }
+
+    /**
+     * {@code D-004}'s Rosetta 2 check, over the product's process service: the one detector the
+     * Tool Manager and the run's Percolator stage both ask. It is consulted only on Apple silicon
+     * and only for a build that runs under Rosetta 2 ({@link
+     * org.cometgui.domain.tools.Rosetta2Requirement}).
+     *
+     * @param processes the process seam
+     * @return the detector
+     * @throws NullPointerException if {@code processes} is {@code null}
+     */
+    public static Rosetta2Detector rosetta2(ProcessRunner processes) {
+        return new Rosetta2Probe(processes, ROSETTA_2_TIMEOUT);
     }
 
     /**

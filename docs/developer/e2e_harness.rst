@@ -1375,9 +1375,13 @@ below was changed in the product by Phase 14 except E3 and E4.
        runner, cause not established, so Limelight out of the box on Windows
        is not shown (release run 12); and ``D-004`` requires the application
        to detect Apple silicon, verify Rosetta 2 before the Percolator stage
-       and explain it, which the product does not do -- without Rosetta 2 the
-       probe fails as ``EXECUTION_FAILED`` with no mention of Rosetta (unit
-       10c round 3b). On Windows, the code page: the fresh home's "é"
+       and explain it, which the product did not do -- without Rosetta 2 the
+       probe failed as ``EXECUTION_FAILED`` with no mention of Rosetta (unit
+       10c round 3b). Unit 10d added the check
+       (:ref:`dev-tool-registry-rosetta-2`); the macOS job's canonical
+       ``install`` step records the product's PRESENT answer at the Percolator
+       3.07.1 row (an observation line beginning ``D-004 Rosetta 2 check``),
+       and the absent path cannot be shown on a hosted runner. On Windows, the code page: the fresh home's "é"
        runs through the scenario; a letter outside the code page ("ł") is
        recorded from the release smoke and platform checks only -- the
        application starts and stops cleanly with it in ``APPDATA`` and the

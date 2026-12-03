@@ -55,6 +55,7 @@ import org.cometgui.domain.tools.HostArchitecture;
 import org.cometgui.domain.tools.HostOperatingSystem;
 import org.cometgui.domain.tools.HostPlatform;
 import org.cometgui.domain.tools.InstallPhase;
+import org.cometgui.domain.tools.Rosetta2Detector;
 import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.domain.tools.ToolInstallState;
 import org.cometgui.domain.tools.ToolName;
@@ -187,6 +188,7 @@ class ManifestProbeDiscrepancyRunTest {
                 DEBIAN_12,
                 installer,
                 record -> Optional.empty(),
+                Rosetta2Detector.NOT_CHECKED,
                 Map.of(),
                 ToolManagerWiring.installThreads());
     }

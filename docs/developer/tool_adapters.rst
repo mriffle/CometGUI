@@ -21,7 +21,10 @@ Tool adapters
    is described on :doc:`limelight_integration`; every conversion is started
    through the service described here, by way of the one conversion path.
    Everything a tool adapter does with a subprocess, it does through the
-   service described here.
+   service described here. So does ``D-004``'s Rosetta 2 check on Apple
+   silicon (``Rosetta2Probe``, one short ``/usr/bin/arch -x86_64
+   /usr/bin/true``), which gates the Tool Manager's x86-64 macOS Percolator
+   rows and the run's Percolator stage; see :ref:`dev-tool-registry-rosetta-2`.
 
 .. contents:: Contents
    :depth: 2
