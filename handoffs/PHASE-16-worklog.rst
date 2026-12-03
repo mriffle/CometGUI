@@ -351,6 +351,47 @@ Percolator output (product behaviour), stopped and brought to tier 1.
 **Release run 14** only for 10e's fix (and 10d's, if run 13 shows one is
 needed). No third run.
 
+**Unit 10d round 1 read** (2026-12-03 ~13:30; ``_build/p16u10d/REPORT.txt``,
+STATE DONE; its gates' exit files present -- ``gates.exit`` "0 /
+2026-12-03T13:27:27Z", 13 controls PASS in 3418 s; the reactor verify
+exit 0, 49:50 min -- before I read it; tree clean, no Maven or Java
+process, no injection record, ``/tmp/cometgui-*-probe-*`` 0): ``283f2be``
+(domain: ``Rosetta2Status`` PRESENT/ABSENT/UNDETERMINED from
+``/usr/bin/arch -x86_64 /usr/bin/true`` -- exit 0 present, "Bad CPU type
+in executable" absent, anything else undetermined; ``Rosetta2Detector``
+port; ``Rosetta2Requirement``, the rule and the one source of the words;
+``MachOExecutable``; ``ProbeFailureKind`` ``ROSETTA_2_ABSENT`` and
+``ROSETTA_2_UNCONFIRMED``), ``657a4fd`` (install: ``Rosetta2Probe``, 30 s
+bound; ``ProbeGatedOffers`` refuses a translated row without PRESENT
+before any download; workflow: ``PreRunChecks`` and
+``resolve-percolator`` refuse the stage), ``d83322f`` (app wiring; Tier B
+records the product's row on macOS as its PRESENT answer, graded on the
+row's empty diagnostic; developer docs; ``AC-INS-08`` evidence).
+Domain PIT 71/71. **My injections:** (1) ``Rosetta2Status.fromCheck``'s
+last ``return UNDETERMINED;`` made ``return PRESENT;`` (old anchor count
+0): ``Rosetta2StatusTest`` 5 run, 1 failed, "expected: <UNDETERMINED> but
+was: <PRESENT>"; (2) ``Rosetta2Requirement.unmetFor``'s ``answer ==
+Rosetta2Status.PRESENT ?`` made ``answer != Rosetta2Status.ABSENT ?``
+(old anchor count 0): ``Rosetta2RequirementTest`` 23 run, 4 failed;
+with ``-Dmaven.test.failure.ignore``, ``ManagedToolManagerRosetta2Test``
+8 run 1 failed, ``ProbeGatedOffersRosetta2Test`` 9 run 1 error,
+``Rosetta2StageTest`` 12 run 2 failed ("Expected ...RunBlockedException
+to be thrown, but nothing was thrown"). Each restored, ``sha256sum -c``
+OK, the record written before and deleted after. Logs
+``_build/p16-orch/u10ds/``.
+
+**P16-35 -- unit 10d round 2** (recorded before dispatch). Round 1's own
+"left undone" holds two gaps against tier 1's conditions: the Percolator
+section still says only "does not meet its host requirements" for a
+Rosetta-refused build (a generic error), and a registered local x86-64
+Percolator's registration probe is not gated (readiness without the
+words). One fresh agent from ``scratch/p16/orch/briefs/u10d-2.txt``.
+Named remainders, not done: a universal (fat) x86-64-only file at the
+stage; the macOS/Windows "two installs are enough" Tier B expectation
+(round 1 judged it not small; tier 1 allowed it only if small). My own
+gate batch for 10d (module verify, PIT, ``--only`` incl. ``hardening``,
+which round 1 did not run) follows round 2.
+
 
 
 **STOPPED at a clean point** (2026-12-03, the seventeenth orchestrator,
@@ -2648,7 +2689,7 @@ Work units
        without the check, targeted PIT; the macOS runner shows the present
        path; the absent path stated as not showable on a hosted runner.
      - ``D-004``; gate 3; ``AC-TST-07``
-     - in progress (P16-33)
+     - round 1 read (``283f2be``..``d83322f``); round 2 in progress (P16-35)
    * - 10e
      - **Percolator 3.07.1's XML output not observed on Windows**
        (``p16b-answers-1203b``, finding 2): the cause found from runner
