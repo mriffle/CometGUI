@@ -1302,7 +1302,7 @@ note = "Phase 16 unit 10a, LINUX: the release job's canonical, Limelight and no-
 [[ac."AC-TST-07".evidence]]
 kind = "planned"
 phase = "16"
-note = "Not met on macOS or Windows: their packaging, checksums, smoke test and no-test-bridge check are green on the release runners (release run 6, 2026-12-02, run 46796853883), but their Tier B does not exist -- the Tier B classes drive the Linux archive, and the release end-to-end steps exit 70 there naming Phase 16 unit 10b."
+note = "Not yet shown met on macOS or Windows: their packaging, checksums, smoke test and no-test-bridge check are green on the release runners (release run 6, 2026-12-02, run 46796853883). Since Phase 16 unit 10c the Tier B harness is platform-general and the release job's canonical and Limelight steps run TierBCanonicalScenarioTest there against the .msi or .dmg the job built (byte for byte the one SHA256SUMS names), awaiting a release run that shows it; the no-XML step exits 70 there, not in this release (no Percolator 3.09 is pinned for Windows or macOS)."
 
 [[ac."AC-TST-08".evidence]]
 kind = "test"

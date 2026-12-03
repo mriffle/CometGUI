@@ -218,8 +218,11 @@ everything that needs spectra.
        archive. Since unit 10a the release job's three end-to-end steps run
        them on Linux against the exact archive the job built and
        checksummed, in the pull-request job's Debian 12 container
-       (:ref:`dev-e2e-release-steps`); on Windows and macOS they exit 70
-       naming unit 10b. Run on this project's Debian 12 host from a
+       (:ref:`dev-e2e-release-steps`). Since unit 10c the same harness,
+       made platform-general, runs the canonical and Limelight steps on the
+       Windows ``.msi`` and the macOS ``.dmg`` on those runners
+       (:ref:`dev-e2e-tierb-platforms`); the no-XML step exits 70 there,
+       not in this release. Run on this project's Debian 12 host from a
        working-tree sandbox, all three were green and each went red on a
        production defect planted in the packaged build. Release run 7
        (2026-12-02, run 46819694076, Linux job 143250041755) ran them on a
@@ -228,8 +231,8 @@ everything that needs spectra.
        methods, 2 of 2 locale-control methods) in 3 min 19 s, Limelight
        green (steps 26-27 graded from that run) in 0 s, no-XML green (16 of
        16, ``cometNotRerun`` by name) in 1 min 18 s. That is not a desktop
-       with a real display, and not Windows or macOS, where the same step
-       exited 70 naming unit 10b. On the
+       with a real display, and not Windows or macOS, where in that run the
+       steps still exited 70. On the
        release runners (release run 2, 2026-12-01, run 46720987942) the
        packaging itself ran on all three: the Linux archive passed its
        clean-home smoke test (S1-S15) in the Debian 12 container; the
@@ -237,8 +240,8 @@ everything that needs spectra.
        the macOS smoke test ran the installed application (all checks but
        M7 and L7, which read ``user.home`` where macOS's JDK does not take
        it from); the Windows smoke test stopped before it installed
-       anything. No packaged end-to-end scenario has run on a Windows or
-       macOS artefact yet (:ref:`dev-e2e-gaps`).
+       anything. No packaged end-to-end scenario has yet run green on a
+       Windows or macOS artefact (:ref:`dev-e2e-gaps`).
 
    * - Nightly / scientific regression
      - Larger real data, version matrices, determinism, performance.
@@ -275,8 +278,13 @@ everything that needs spectra.
        (:ref:`dev-e2e-release-steps`).
        The three end-to-end steps are real on Linux since Phase 16 unit 10a
        (green on a hosted runner in release run 7, 2026-12-02, run
-       46819694076) and exit 70 on Windows and macOS, naming unit 10b
-       (:ref:`dev-e2e-release-steps`). Signing and publishing exit 70: no
+       46819694076); on Windows and macOS the canonical and Limelight steps
+       run Tier B on the ``.msi`` and ``.dmg`` since unit 10c, and no-XML
+       exits 70 there, not in this release (:ref:`dev-e2e-release-steps`).
+       On Windows check 6 (unit 10c) grades how the product names the
+       Limelight converter's files on the runner's own two drives
+       (``LimelightWorkingDirectory``: relative names with ``\``, a name
+       on another drive absolute). Signing and publishing exit 70: no
        infrastructure.
 
 Two rules from ``CONTRIBUTING.rst`` apply to every test anyone adds:

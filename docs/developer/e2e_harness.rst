@@ -514,7 +514,97 @@ What the agent does, and refuses:
 
 Tier B stops the application the way a user does: ``WM_DELETE_WINDOW`` sent
 from outside by ``scripts/package/x11_windows.py``, then the process's own exit
-with status 0.
+with status 0. On Windows and macOS ``scripts/package/desktop_windows.py``
+does it with the release smokes' own code: the window's ``CloseMainWindow()``
+(the close button, W7) or ``NSRunningApplication terminate`` (the Dock's
+Quit, M8).
+
+.. _dev-e2e-tierb-platforms:
+
+Tier B on Windows and macOS
+---------------------------
+
+Phase 16 unit 10c made the one Tier B harness platform-general rather than
+copying it; ``TierBPlatform`` (from ``os.name``) is the one fact each class
+branches on, and on Linux every class does exactly what it did before.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 27 27 28
+
+   * - Piece
+     - Linux
+     - Windows
+     - macOS
+   * - The artefact (``InstalledCometGui``)
+     - the ``.tar.gz`` in ``_build/package/linux``, by ``install-archive.sh``,
+       made read-only
+     - the ``.msi`` in ``_build/package/windows/image``, by ``msiexec /i
+       /qn INSTALLDIR=...``, removed by ``msiexec /x`` (as smoke W0, W11)
+     - the ``.dmg`` in ``_build/package/macos/image``: ``hdiutil attach
+       -readonly``, ``ditto`` of ``CometGUI.app``, detach (as M0); removed
+       by deleting the bundle
+   * - Launcher, ``java.home``, class path
+     - ``bin/CometGUI`` (execs ``lib/CometGUI``), ``lib/runtime``,
+       ``lib/app``
+     - ``CometGUI.exe`` (it restarts itself as a child, in which the JVM
+       runs), ``runtime``, ``app``
+     - ``Contents/MacOS/CometGUI``, ``Contents/runtime/Contents/Home``,
+       ``Contents/app``
+   * - Display (``PackagedDisplay``)
+     - the project Xvfb, X11 closure and font stack
+     - the hosted runner's interactive desktop (smoke W5)
+     - the hosted runner's window server (smoke M5)
+   * - Launch environment
+     - ``PATH=/usr/bin:/bin``, ``LC_ALL=C.UTF-8``, ``HOME``,
+       ``XDG_DATA_HOME``, ``DISPLAY`` and the closure's variables
+     - the smoke's (W1): ``SystemRoot`` and the runner's system variables,
+       ``PATH`` of ``System32`` and ``SystemRoot``, ``APPDATA``,
+       ``LOCALAPPDATA``, ``USERPROFILE`` under the fresh home
+     - the smoke's (M1) without its decoy: ``PATH``, ``HOME`` and
+       ``CFFIXED_USER_HOME`` the fresh home, no locale variable
+   * - Locale each launch is held to
+     - ``sun.jnu.encoding`` UTF-8
+     - ``sun.jnu.encoding`` the ANSI code page (Cp1252 on the runner, W6a),
+       ``file.encoding`` UTF-8, the fresh home's whole path encodable in
+       the code page
+     - ``sun.jnu.encoding`` UTF-8
+   * - ``PATH`` the JVM reports
+     - exactly the launcher's
+     - the launcher's, after directories inside the installation that
+       jpackage's launcher puts in front before it restarts itself
+     - exactly the launcher's (``/usr/bin/java``, Apple's stub, is on it on
+       every Mac, so "no java on ``PATH``" is not required there)
+   * - The bridge jar (``BridgeJar``)
+     - ``scripts/e2e/build-bridge.sh``
+     - built in Java by the script's rules (the script is GNU bash 4 and
+       coreutils); ``BridgeJarTest`` holds the two jars to the same classes,
+       byte for byte, and the same manifest, on Linux
+     - as Windows (macOS's ``/bin/bash`` is 3.2)
+   * - Closing (``LaunchedCometGui``)
+     - ``WM_DELETE_WINDOW`` by ``x11_windows.py``
+     - ``CloseMainWindow()`` by ``desktop_windows.py``
+     - ``NSRunningApplication terminate`` by ``desktop_windows.py``
+   * - Step 25, PDV
+     - the figure where the host has a system ``libX11``, else the E6
+       assertions (``PdvOnThisHost``)
+     - the figure, as Tier A
+     - the figure, as Tier A
+   * - Inputs
+     - the fixture, in the fresh home
+     - the fixture's spectra in the fresh home (under "protéomique run");
+       the FASTA on a plain-letter path, because the product refuses a
+       non-ASCII ``database_name`` on Windows before Comet starts (unit 10b)
+     - the fixture, in the fresh home
+
+The end-to-end precondition (``EndToEndExtension``) and ``FreshHome`` require
+a UTF-8 ``sun.jnu.encoding`` of the test JVM on Linux and macOS; on Windows,
+where no JVM's is UTF-8, that the code page carries the homes' accented name.
+The no-XML class and the locale control stay Linux's (``@EnabledOnOs``
+Linux): the first needs a Percolator 3.09 pinned only for Linux, the second
+is about the Linux launcher script. What a release run has shown of each
+platform is in :ref:`dev-e2e-release-steps`; until one has, nothing here is
+shown to work on Windows or macOS -- the classes have run only on Linux.
 
 .. _dev-e2e-no-bridge:
 
@@ -827,13 +917,17 @@ real; each runs the scripts above and adds no second implementation:
    failure or a retry is red (``--self-test``: 14 cases). The release
    directory is verified again afterwards, and the reports, the Maven log and
    a record of the archive's SHA-256 are kept under ``_build/release-e2e/``.
-   ``release-e2e.sh --self-test`` (16 cases, about a second) holds the checks
-   the steps make before Maven, on a stand-in tree in a temporary directory:
-   the package archive a byte away from the release, the release changed
-   after ``SHA256SUMS``, the Limelight step with no canonical record, a record
-   of another SHA-256, a kept report changed or step 27 skipped, and every
-   step exiting 70 when ``uname`` answers as Windows or macOS. The end-to-end
-   harness's control P runs both self-tests (:ref:`dev-e2e-gate-harness`).
+   ``release-e2e.sh --self-test`` (18 cases, about two seconds) holds the
+   checks the steps make before Maven, on a stand-in tree in a temporary
+   directory: the package archive a byte away from the release, the release
+   changed after ``SHA256SUMS``, the Limelight step with no canonical record,
+   a record of another SHA-256, a kept report changed or step 27 skipped;
+   and, with ``uname`` answering as Windows or macOS over a stand-in ``.msi``
+   or ``.dmg``, the canonical step on to the inputs with the package
+   installer identical and red with it a byte away, the Limelight step green
+   on a record of that installer, and the no-XML step exiting 70. The
+   end-to-end harness's control P runs both self-tests
+   (:ref:`dev-e2e-gate-harness`).
    The Limelight half of the canonical scenario is its steps 26-27
    (``limelightConversion``, ``upload``), two of the class's ordered methods
    that later steps build on, so it is not run a second time: the Limelight
@@ -853,11 +947,20 @@ real; each runs the scripts above and adds no second implementation:
    0 s; no-XML green, 16 of 16 and ``cometNotRerun`` by name, in 1 min 18 s
    (inputs 1 s, already made, Maven 58 s). That shows the steps on a clean
    runner, in Debian 12 rather than the build's Ubuntu, on the exact
-   released artefact; it does not show a desktop with a real display, nor
-   Windows or macOS Tier B. On Windows and macOS each exits 70 naming unit
-   10b: the Tier B classes drive the Linux archive only; release run 7 saw
-   both exit 70 at the canonical step. The three do not use the stub
-   helper, because on Linux they are real steps, and the pipeline control and
+   released artefact; it does not show a desktop with a real display.
+   **On Windows and macOS** (Phase 16 unit 10c) the canonical and Limelight
+   steps run on the runner itself, against the ``.msi`` or ``.dmg`` the job
+   built: the release directory verified, the installer Tier B installs (the
+   one in ``_build/package/<platform>/image``) byte for byte the release one,
+   the test fixture fetched by checksum, and ``TierBCanonicalScenarioTest``
+   alone run and graded whole the same way. The Tier B harness is the same
+   one made platform-general (:ref:`dev-e2e-tierb-platforms`).
+   ``TierBLocaleControlTest`` is not run there: its subject is the Linux
+   launcher script's locale repair. The no-XML step exits 70 there, "not in
+   this release": its scenario registers Percolator 3.09 as a local binary,
+   and the only 3.09 this project pins is the Linux one. Before unit 10c each
+   step exited 70 on both (release runs 6 to 8). The three do not use the
+   stub helper, because they are real steps, and the pipeline control and
    the hardening census classify a step by whether it names that helper.
 
 The version is set once, in ``pom.xml`` (1.0.0 for the first release, the
@@ -867,7 +970,8 @@ every platform, so ``build-app-image.sh`` refuses a 0.x version on every
 platform before jpackage runs. Signing, notarising and publishing (``release-sign-notarise.sh``,
 ``release-publish.sh``) have no infrastructure and exit 70 naming what they
 would need; the packaged end-to-end steps (``release-e2e-*.sh``) are real on
-Linux and exit 70 on Windows and macOS. ``scripts/ci/release-platform-checks.sh`` runs on every runner before
+Linux, and on Windows and macOS since Phase 16 unit 10c except the no-XML
+step, which exits 70 there. ``scripts/ci/release-platform-checks.sh`` runs on every runner before
 anything needs a package: ``ToolCache``'s replacing writes on that runner's
 file system, the pinned JDK's ``Files.move`` onto an existing target, and the
 pinned JDK's ``sun.jnu.encoding`` with an accented path (the JDK's own
@@ -1100,6 +1204,9 @@ end-to-end steps have all three since Phase 16 unit 10a, on Linux: the
 release artefact the job built, the display and Percolator 3.09 from pinned
 sources, in the Debian 12 container (:ref:`dev-e2e-release-steps`); release
 run 7 (2026-12-02, run 46819694076) ran them green on a hosted Linux runner.
+On Windows and macOS (Phase 16 unit 10c) the runner's own desktop is the
+display and the canonical step needs only the fixture; no Percolator 3.09 is
+pinned there, so the no-XML step does not run.
 
 ``release-no-test-bridge.sh`` is real, and since Phase 16 unit 8 so are
 ``release-package.sh``, ``release-checksums.sh`` and, on Linux,
@@ -1140,9 +1247,21 @@ below was changed in the product by Phase 14 except E3 and E4.
        rejects a version whose first number is zero (release run 1), hence
        1.0.0. Release run 6 (2026-12-02, run 46796853883) was green on all
        three runners through the smoke test and ``release-no-test-bridge.sh``.
-       The release end-to-end steps exit 70 on Windows and macOS: their Tier B
-       is Phase 16 unit 10b. ``AC-TST-07`` is therefore not met on those
-       platforms.
+       Since Phase 16 unit 10c the canonical and Limelight steps run Tier B
+       on the Windows ``.msi`` and the macOS ``.dmg`` on those runners
+       (:ref:`dev-e2e-tierb-platforms`); until a release run shows them
+       green, ``AC-TST-07`` is not shown met on those platforms. The no-XML
+       step exits 70 there (no pinned Percolator 3.09 for Windows or macOS):
+       not in this release. On Windows, the code page: the fresh home's "é"
+       runs through the scenario; a letter outside the code page ("ł") is
+       recorded from the release smoke and platform checks only -- the
+       application starts and stops cleanly with it in ``APPDATA`` and the
+       launch directory (W1-W10, release runs 6-8), and a tool start that
+       would carry it is refused before the tool starts (check 5b, release
+       run 7; check 5c, release run 8). No Tier B step drives a "ł" path
+       through the application's user interface: a Windows-only test class is
+       refused by the flakiness policy (a platform condition that turns a test
+       off on Linux).
    * - CI
      - The release job's three end-to-end steps run Tier B on Linux since
        Phase 16 unit 10a, against the exact release archive, in the Debian 12

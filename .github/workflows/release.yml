@@ -46,8 +46,10 @@
 #   * no-test-bridge on the packaged application; then the three end-to-end
 #     steps (PHASE-16 unit 10a, scripts/ci/release-e2e.sh): on Linux, Tier B
 #     against the exact archive this job built and checksummed, in the same
-#     Debian 12 container as the smoke test; on Windows and macOS exit 70,
-#     naming unit 10b; then signing and notarisation,
+#     Debian 12 container as the smoke test; on Windows and macOS (unit 10c)
+#     the canonical and Limelight steps run Tier B on the runner itself
+#     against the .msi or .dmg, and no-XML exits 70 (no Percolator 3.09 is
+#     pinned there: not in this release); then signing and notarisation,
 #     which have no infrastructure and exit 70 naming what they would need;
 #     then publish, last, a refusing guard that exits 70.
 # The job stops at its first red step, so publish is reached only when every
