@@ -351,6 +351,15 @@ case "${PLATFORM}" in
         PKG="${ROOT}/_build/package/macos/image"
         GLOB='CometGUI-*.dmg' ;;
 esac
+# sha256_check FILE -- verify a SHA-256 list quietly: GNU sha256sum where there
+# is one (Linux, Git Bash), Perl's shasum otherwise (macOS has no sha256sum).
+sha256_check() {
+    if command -v sha256sum > /dev/null 2>&1; then sha256sum -c --quiet -- "$1"; else shasum -a 256 -c -s -- "$1"; fi
+}
+# sha256_list FILE... -- "digest  name" lines, in the format both read.
+sha256_list() {
+    if command -v sha256sum > /dev/null 2>&1; then sha256sum -- "$@"; else shasum -a 256 -- "$@"; fi
+}
 # native PATH -- a path as a Windows program (Python, Maven's JVM) reads it.
 native() { if [ "${PLATFORM}" = windows ]; then cygpath -m -- "$1"; else printf '%s\n' "$1"; fi; }
 
@@ -475,7 +484,7 @@ read -r NAME SUM <<< "${ARCHIVE_INFO}"
     rec_since="$(sed -n 's/^started-epoch=//p' "${CANON}/record.txt")"
     [ "${rec_sum}" = "${SUM}" ] || die "the canonical run tested an archive with SHA-256 ${rec_sum:-none}, not this release's ${SUM}"
     [ -n "${rec_since}" ] || die "${CANON#"${ROOT}/"}/record.txt names no start time"
-    (cd -- "${CANON}" && sha256sum -c --quiet -- reports.sha256) \
+    (cd -- "${CANON}" && sha256_check reports.sha256) \
         || die "the canonical step's kept reports no longer match the digests recorded with them"
     printf '\n== 3. steps 26-27 (limelightConversion, upload), by name, from that run'"'"'s surefire XML\n'
     status=0
@@ -573,7 +582,9 @@ read -r NAME_AFTER SUM_AFTER <<< "${ARCHIVE_INFO}"
 same_artefact "${NAME}"
 echo "the release directory still verifies and ${PKG#"${ROOT}/"}/${NAME} is still that archive"
 
-(cd -- "${HERE}" && find reports -type f -name 'TEST-*.xml' -exec sha256sum -- {} + > reports.sha256)
+reports=()
+while IFS= read -r report; do reports+=("${report}"); done < <(cd -- "${HERE}" && find reports -type f -name 'TEST-*.xml' | LC_ALL=C sort)
+if [ "${#reports[@]}" -gt 0 ]; then (cd -- "${HERE}" && sha256_list "${reports[@]}" > reports.sha256); else : > "${HERE}/reports.sha256"; fi
 {
     echo "step=${STEP}"
     echo "archive=${NAME}"
