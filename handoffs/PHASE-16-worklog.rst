@@ -339,6 +339,46 @@ pushes left for 10c; a fix between them is done by the round 3 agent
 resumed if its context allows, else by one fresh agent from a short
 brief, and is still within the limit, which counts runner runs.
 
+**Unit 10c round 3 paused for a runner run** (2026-12-03;
+``_build/p16u10c/r3/REPORT.txt``, STATE PAUSED FOR A RUNNER RUN; every
+gate's exit file present and no Maven or Java process left when I read
+it): ``8cf35ab`` (bash 3.2: a here-document holding an apostrophe inside
+``$( )``, and a ``case`` pattern's ``)`` inside ``$( )`` -- both from
+``72c055b``; a static ``scripts/ci/bash32_compat.py`` run by
+``check-workflows.py`` as check 12, six damaged copies, floor 48 to 54),
+``05270c1`` (control P runs ``release-platform-checks.sh --self-test``,
+its line held whole; e2e floor 50 to 53), ``0e4edc5`` (``LaunchDiagnosis``:
+a Tier B launch that writes no port file prints the process's state, its
+descendants, the port directory, ``JAVA_TOOL_OPTIONS``, the agent jar,
+stdout/stderr tails, any log or ``hs_err`` file; and the cause found by
+reading: ``BridgeServer.writePortFile`` asked for ``posix:permissions``
+on every file system, which NTFS refuses, so the bridge never started on
+Windows -- now asked only where ``posix`` is a supported view, with a
+test red on the old behaviour), ``2cf6355`` (words), ``36f86cc``
+(SpotBugs on the new test code). Its gates: ``--only docs,workflows,
+flakiness`` PASS (workflows 54), ``flakiness`` 44 at ``36f86cc``,
+``--only e2e`` 53 PASS 1774 s at ``36f86cc``, the ``cometgui-app``
+reactor verify BUILD SUCCESS 2959 s at ``36f86cc`` (app 610, 91 opt-in
+skipped). The 429: ``.mvn/maven.config`` is read (check 1 runs Maven
+from the root with no ``-f``); 121 s = the bound's 120 s plus requests
+-- an honest red, nothing changed. **My quick checks before the push:**
+``tools/bash-3.2.57/bin/bash -n`` exit 2 on ``72c055b``'s script ("line
+562: unexpected EOF", run 10's words), exit 0 on ``HEAD``'s; its
+``--self-test`` under bash 3.2 PASSED 12; ``BridgeServer``'s diff read.
+
+**Release run 11, purpose stated before the push** (the first of the two
+runs ``p16b-answers-1203`` allows): ``phase16/release-11`` = the commit
+adding this paragraph plus the one-line P16-1 trigger. Purpose: macOS
+parses ``release-platform-checks.sh`` and reaches Tier B on the .dmg
+under ``RUNNER_TEMP`` past ``launch``; Windows' bridge comes up with the
+port file written without POSIX attributes, so ``launch`` passes and the
+canonical scenario runs on the .msi; any launch red prints the WHAT THE
+LAUNCH DID block. Linux unchanged (a 429 beyond the bound would be the
+same honest red). Expected end if the scenarios are green: every job's
+step 16 (sign/notarise) exit 70, with no-XML exit 70 on Windows and macOS.
+If either Windows or macOS is red at ``launch`` with nothing actionable
+in the block, run 12 is not spent and 10c stops PARTIAL.
+
 **STOPPED at a clean point** (2026-12-03 ~03:45, the sixteenth
 orchestrator, my context near its limit). **Accepted by me:** units 10a
 (``6cad55c``) and 10b (``4c53893``). **Unit 10c is IN PROGRESS, NOT
