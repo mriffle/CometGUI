@@ -27,6 +27,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
@@ -68,7 +69,9 @@ final class PercolatorSteps {
 
     /**
      * {@code resolve-percolator}: the selected executable re-hashed -- never from the cache -- and
-     * held to the SHA-256 it was selected at ({@code R-RUN-02}'s spirit).
+     * held to the SHA-256 it was selected at ({@code R-RUN-02}'s spirit); and, on Apple silicon, an
+     * x86-64 Percolator held to a confirmed Rosetta 2 ({@code D-004}), checked now, immediately
+     * before {@code run-percolator}, so the stage never meets a bad CPU type.
      */
     static final class ResolvePercolator implements StepAction {
 
@@ -105,6 +108,10 @@ final class PercolatorSteps {
                                 + " was selected at "
                                 + selection.sha256()
                                 + "; it was replaced after it was selected, and is not run");
+            }
+            Optional<String> rosetta2 = PreRunChecks.rosetta2Refusal(run.rosetta2(), selection);
+            if (rosetta2.isPresent()) {
+                throw new StepFailedException(rosetta2.get());
             }
         }
     }

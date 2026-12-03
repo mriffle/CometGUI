@@ -35,6 +35,7 @@ import org.cometgui.domain.tools.CapabilityEvidence;
 import org.cometgui.domain.tools.DeclaredCapability;
 import org.cometgui.domain.tools.InstallPhase;
 import org.cometgui.domain.tools.InstallProgress;
+import org.cometgui.domain.tools.Rosetta2Status;
 import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.domain.tools.ToolInstallState;
 import org.cometgui.domain.tools.ToolName;
@@ -734,6 +735,7 @@ class ManagedToolManagerInstallTest {
                         ToolManagerFixtures.DEBIAN_12,
                         ToolManagerHarness.at(temporary.resolve("cache")).build().installer(),
                         record -> Optional.empty(),
+                        () -> Rosetta2Status.PRESENT,
                         mutable,
                         Runnable::run);
 

@@ -40,6 +40,7 @@ import org.cometgui.domain.project.ProjectId;
 import org.cometgui.domain.project.ProjectLayout;
 import org.cometgui.domain.run.RunId;
 import org.cometgui.domain.secrets.SecretRedactor;
+import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.provenance.hashing.CachingHashService;
 import org.cometgui.provenance.hashing.StreamingHashService;
 import org.cometgui.provenance.manifest.ApplicationRecord;
@@ -99,14 +100,18 @@ final class RealProject implements AutoCloseable {
             CachingHashService hashes,
             CountingRunner runner,
             LineSink sink,
-            Clock engineClock) {
+            Clock engineClock,
+            Rosetta2Requirement rosetta2) {
         this.project = project;
         this.lock = lock;
         this.store = store;
         this.hashes = hashes;
         this.runner = runner;
         this.sink = sink;
-        this.workflow = new CometWorkflow(hashes, RealComet.BUILD);
+        this.workflow =
+                rosetta2 == null
+                        ? new CometWorkflow(hashes, RealComet.BUILD)
+                        : new CometWorkflow(hashes, RealComet.BUILD, rosetta2);
         this.engine =
                 new WorkflowEngine(
                         new EngineServices(
@@ -139,6 +144,24 @@ final class RealProject implements AutoCloseable {
      * @throws IOException if it cannot be created
      */
     static RealProject create(Path root, Clock engineClock) throws IOException {
+        return create(root, engineClock, null);
+    }
+
+    /**
+     * A new project whose workflow makes {@code D-004}'s Rosetta 2 check with the given rule, as
+     * the application composes it.
+     *
+     * @param root the project's directory, which must not yet be a project
+     * @param rosetta2 the rule
+     * @return the project, locked
+     * @throws IOException if it cannot be created
+     */
+    static RealProject create(Path root, Rosetta2Requirement rosetta2) throws IOException {
+        return create(root, Clock.systemUTC(), java.util.Objects.requireNonNull(rosetta2));
+    }
+
+    private static RealProject create(Path root, Clock engineClock, Rosetta2Requirement rosetta2)
+            throws IOException {
         Clock clock = Clock.systemUTC();
         ProjectLayout project = new ProjectLayout(root);
         new ProjectStore(clock).create(project, new ProjectId("project-real"));
@@ -159,7 +182,8 @@ final class RealProject implements AutoCloseable {
                 new CachingHashService(new StreamingHashService()),
                 new CountingRunner(new ProcessService(clock)),
                 new LineSink(),
-                engineClock);
+                engineClock,
+                rosetta2);
     }
 
     /**
@@ -195,7 +219,8 @@ final class RealProject implements AutoCloseable {
                 new CachingHashService(new StreamingHashService()),
                 new CountingRunner(new ProcessService(clock)),
                 new LineSink(),
-                clock);
+                clock,
+                null);
     }
 
     ProjectLayout project() {

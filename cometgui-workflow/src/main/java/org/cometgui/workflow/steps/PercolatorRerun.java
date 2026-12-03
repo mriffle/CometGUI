@@ -37,6 +37,7 @@ import org.cometgui.domain.run.IndexMode;
 import org.cometgui.domain.run.RunDerivation;
 import org.cometgui.domain.run.RunIdentity;
 import org.cometgui.domain.run.RunLayout;
+import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.domain.tools.ToolOffer;
 import org.cometgui.domain.tools.ToolVersion;
 import org.cometgui.params.comet.model.CometParameters;
@@ -126,19 +127,39 @@ public final class PercolatorRerun {
 
     private final CuratedMetadata metadata;
 
+    private final Rosetta2Requirement rosetta2;
+
     /**
      * Creates the rerun action with the bundled Comet parameter metadata, which reads the source's
-     * archived {@code comet.params} for its decoy configuration.
+     * archived {@code comet.params} for its decoy configuration, and {@code D-004}'s check composed
+     * without a detector ({@link CometWorkflow#rosetta2NotChecked}).
      *
      * @param hashes the one hasher -- the same instance the engine's services hold
      */
     public PercolatorRerun(CachingHashService hashes) {
-        this(hashes, MetadataLoader.loadBundled());
+        this(hashes, CometWorkflow.rosetta2NotChecked());
+    }
+
+    /**
+     * Creates the rerun action with {@code D-004}'s Rosetta 2 check -- what the application
+     * composes.
+     *
+     * @param hashes the one hasher -- the same instance the engine's services hold
+     * @param rosetta2 the check made before the rerun's Percolator stage, on Apple silicon only
+     */
+    public PercolatorRerun(CachingHashService hashes, Rosetta2Requirement rosetta2) {
+        this(hashes, MetadataLoader.loadBundled(), rosetta2);
     }
 
     PercolatorRerun(CachingHashService hashes, CuratedMetadata metadata) {
+        this(hashes, metadata, CometWorkflow.rosetta2NotChecked());
+    }
+
+    PercolatorRerun(
+            CachingHashService hashes, CuratedMetadata metadata, Rosetta2Requirement rosetta2) {
         this.hashes = Objects.requireNonNull(hashes, "hashes");
         this.metadata = Objects.requireNonNull(metadata, "metadata");
+        this.rosetta2 = Objects.requireNonNull(rosetta2, "rosetta2");
     }
 
     /**
@@ -292,7 +313,7 @@ public final class PercolatorRerun {
         Objects.requireNonNull(choice, "choice");
         RerunSource checked = RerunSource.inspect(store, project, source, hashes);
         String name = checked.name();
-        List<String> problems = PreRunChecks.percolatorProblems(hashes, project, choice);
+        List<String> problems = PreRunChecks.percolatorProblems(hashes, project, choice, rosetta2);
         if (!problems.isEmpty()) {
             throw new RerunRefusedException(
                     "Percolator cannot be rerun for "
@@ -428,7 +449,8 @@ public final class PercolatorRerun {
                         layout.mergedPinFile(),
                         RunDeclarations.MERGED_PIN,
                         source.mergedPin().hashes().sha256());
-        PercolatorRun half = CometWorkflow.preparePercolator(layout, hashes, decoys, choice);
+        PercolatorRun half =
+                CometWorkflow.preparePercolator(layout, hashes, decoys, choice, rosetta2);
         RunIdentity from = source.identity();
         RunIdentity identity =
                 new RunIdentity(

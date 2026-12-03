@@ -24,6 +24,8 @@ import java.util.Optional;
 import java.util.function.Function;
 import org.cometgui.domain.tools.LoaderDiagnostic;
 import org.cometgui.domain.tools.ProbeFailureKind;
+import org.cometgui.domain.tools.Rosetta2Requirement;
+import org.cometgui.domain.tools.Rosetta2Status;
 import org.cometgui.install.registry.ArtefactRecord;
 import org.cometgui.install.registry.ArtefactSelection;
 
@@ -35,14 +37,24 @@ import org.cometgui.install.registry.ArtefactSelection;
  *
  * <p><strong>An offer is withheld only when a specific unmet floor or a specific loader failure can
  * be named. Absence of information is never a refusal, and it is never an approval either.</strong>
- * There are exactly two ways an artefact is refused here, and each carries the {@link
+ * There are exactly three ways an artefact is refused here, and each carries the {@link
  * LoaderDiagnostic} that says why:
  *
  * <ol>
  *   <li>the advance check named a floor this host does not meet ({@link HostRequirementCheck}),
  *       which saves a download and a failure the user cannot act on;
+ *   <li>the build runs only under Rosetta 2 and Rosetta 2 was not confirmed installed ({@code
+ *       D-004}, {@link Rosetta2Requirement}) -- asked before the binary is run, so the user reads
+ *       what to install rather than a loader's refusal;
  *   <li>the binary was run and did not start.
  * </ol>
+ *
+ * <p><strong>The second is the one exception to "absence of information is never a refusal", and it
+ * is the owner's.</strong> {@code D-004} says the application shall "verify Rosetta 2 is present",
+ * so a check that could not tell ({@link Rosetta2Status#UNDETERMINED}) refuses too, with its own
+ * words (Phase 16 design decision P16-33). It is asked only of a {@link
+ * org.cometgui.domain.tools.ArtefactExecutability#TRANSLATED_ROSETTA_2} selection: nothing changes
+ * for any other.
  *
  * <p>A floor that could not be measured -- a macOS release on a machine nothing reads one from, a
  * Windows DLL on a machine that is not Windows, a {@code GLIBCXX} floor where no {@code libstdc++}
@@ -160,6 +172,7 @@ public final class ProbeGatedOffers {
     private final HostRuntimeVersions versions;
     private final LoaderOutputClassifier classifier;
     private final Function<ArtefactRecord, List<String>> alternatives;
+    private final Rosetta2Requirement rosetta2;
 
     /**
      * Creates the gate.
@@ -169,15 +182,18 @@ public final class ProbeGatedOffers {
      *     of diagnostic the loadability probe would have produced for it
      * @param alternatives what to offer instead of a refused artefact, usually {@link
      *     ManifestAlternatives#forArtefact}
+     * @param rosetta2 {@code D-004}'s check, asked of a selection that runs under Rosetta 2
      * @throws NullPointerException if any argument is {@code null}
      */
     public ProbeGatedOffers(
             HostRuntimeVersions versions,
             LoaderOutputClassifier classifier,
-            Function<ArtefactRecord, List<String>> alternatives) {
+            Function<ArtefactRecord, List<String>> alternatives,
+            Rosetta2Requirement rosetta2) {
         this.versions = Objects.requireNonNull(versions, "versions");
         this.classifier = Objects.requireNonNull(classifier, "classifier");
         this.alternatives = Objects.requireNonNull(alternatives, "alternatives");
+        this.rosetta2 = Objects.requireNonNull(rosetta2, "rosetta2");
     }
 
     /**
@@ -202,7 +218,7 @@ public final class ProbeGatedOffers {
             ArtefactRecord record = candidate.artefact();
             Optional<LoaderDiagnostic> refusal;
             try {
-                refusal = refusalFor(record, check);
+                refusal = refusalFor(candidate, check);
             } catch (IOException unreachable) {
                 refusal = Optional.of(unreachableRefusal(record, unreachable));
             }
@@ -236,12 +252,21 @@ public final class ProbeGatedOffers {
                 .orElseGet(() -> classifier.of(ProbeFailureKind.EXECUTION_FAILED, context));
     }
 
-    private Optional<LoaderDiagnostic> refusalFor(ArtefactRecord record, LoadabilityCheck check)
-            throws IOException {
+    private Optional<LoaderDiagnostic> refusalFor(
+            ArtefactSelection candidate, LoadabilityCheck check) throws IOException {
+        ArtefactRecord record = candidate.artefact();
         HostRequirementVerdict verdict =
                 HostRequirementCheck.check(record.minimumHostRequirements(), versions);
         if (verdict.isRefusal()) {
             return Optional.of(advanceRefusal(record, verdict));
+        }
+        Optional<Rosetta2Status> rosetta2Unmet = rosetta2.unmetFor(candidate.executability());
+        if (rosetta2Unmet.isPresent()) {
+            return Optional.of(
+                    Rosetta2Requirement.diagnostic(
+                            ProbeContext.subjectOf(record.executablePath()),
+                            rosetta2Unmet.get(),
+                            alternatives.apply(record)));
         }
         return check.refusalFor(record);
     }

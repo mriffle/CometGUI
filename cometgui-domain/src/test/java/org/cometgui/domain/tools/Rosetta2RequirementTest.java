@@ -28,6 +28,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.cometgui.domain.testing.Nulls;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -340,8 +341,12 @@ class Rosetta2RequirementTest {
                     NullPointerException.class, () -> new Rosetta2Requirement(APPLE_SILICON, null));
             Rosetta2Requirement rule =
                     new Rosetta2Requirement(APPLE_SILICON, Rosetta2Detector.NOT_CHECKED);
-            assertThrows(NullPointerException.class, () -> rule.unmetFor(null));
-            assertThrows(NullPointerException.class, () -> rule.unmetForExecutable(null));
+            assertThrows(
+                    NullPointerException.class,
+                    () -> rule.unmetFor(Nulls.of(ArtefactExecutability.class)));
+            assertThrows(
+                    NullPointerException.class,
+                    () -> rule.unmetForExecutable(Nulls.of(Path.class)));
             assertTrue(Rosetta2Requirement.APPLE_SILICON.equals(APPLE_SILICON));
         }
     }

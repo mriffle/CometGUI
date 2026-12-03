@@ -21,6 +21,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 import org.cometgui.domain.run.RunLayout;
+import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.params.percolator.PercolatorSettings;
 import org.cometgui.params.percolator.schema.PercolatorSetting;
 import org.cometgui.provenance.hashing.CachingHashService;
@@ -52,6 +53,7 @@ import org.cometgui.workflow.engine.ToolIdentity;
  * @param tool the selected Percolator as provenance records its invocation
  * @param command the command, its artefacts and what it leaves out
  * @param settings the archived {@code percolator-settings.json}
+ * @param rosetta2 {@code D-004}'s check, which {@code resolve-percolator} makes before the stage
  */
 record PercolatorRun(
         RunLayout layout,
@@ -60,7 +62,8 @@ record PercolatorRun(
         PercolatorChoice choice,
         ToolIdentity tool,
         PercolatorCommand command,
-        PercolatorSettingsFile.Archived settings) {
+        PercolatorSettingsFile.Archived settings,
+        Rosetta2Requirement rosetta2) {
 
     PercolatorRun {
         Objects.requireNonNull(layout, "layout");
@@ -70,6 +73,7 @@ record PercolatorRun(
         Objects.requireNonNull(tool, "tool");
         Objects.requireNonNull(command, "command");
         Objects.requireNonNull(settings, "settings");
+        Objects.requireNonNull(rosetta2, "rosetta2");
     }
 
     /** The directory of the raw outputs. */

@@ -21,6 +21,7 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -41,6 +42,9 @@ import org.cometgui.domain.tools.InstallPhase;
 import org.cometgui.domain.tools.InstallProgressListener;
 import org.cometgui.domain.tools.LoaderDiagnostic;
 import org.cometgui.domain.tools.NoManagedBuild;
+import org.cometgui.domain.tools.ProbeFailureKind;
+import org.cometgui.domain.tools.Rosetta2Detector;
+import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.domain.tools.ToolInstallState;
 import org.cometgui.domain.tools.ToolManager;
@@ -88,6 +92,11 @@ import org.cometgui.install.registry.ArtefactSelection;
  *   <li><strong>Whether this host meets a build's floors</strong> -- {@link HostRequirementCheck},
  *       in advance ({@code R-TOOL-03}), so the refusal arrives before a download rather than after
  *       a probe.
+ *   <li><strong>Whether Rosetta 2 is installed, for a build that runs under it</strong> -- {@link
+ *       Rosetta2Requirement}, asked inside {@link ProbeGatedOffers#decide} before the binary is run
+ *       ({@code D-004}): on Apple silicon a {@code macos-x86-64} build whose check did not answer
+ *       PRESENT is shown as not able to run here, with the words that say how to install Rosetta 2,
+ *       and its install is refused before anything is downloaded.
  *   <li><strong>Whether a build starts here at all</strong> -- {@link ProbeGatedOffers#decide},
  *       whose last word is {@code R-TOOL-06}'s: a tool that fails loadability is never offered.
  *   <li><strong>Whether a build is installed</strong> -- {@link ToolCache#verify} and nothing else,
@@ -99,11 +108,11 @@ import org.cometgui.install.registry.ArtefactSelection;
  *
  * <p>A build refused by the advance check is <em>shown</em>, with {@link
  * ToolInstallState#HOST_REQUIREMENTS_NOT_MET} and the {@code R-PLAT-03} diagnostic naming the
- * required version, this host's version and the alternatives. A build that was <em>run</em> here
- * and would not start is not shown at all. Both refusals come out of {@link
- * ProbeGatedOffers#decide} as one kind of thing, so this class asks {@link HostRequirementCheck}
- * again to tell them apart -- the same pure question over the same two inputs, which cannot answer
- * differently the second time.
+ * required version, this host's version and the alternatives; so is one refused for want of Rosetta
+ * 2, which the user can install. A build that was <em>run</em> here and would not start is not
+ * shown at all. Both refusals come out of {@link ProbeGatedOffers#decide} as one kind of thing, so
+ * this class asks {@link HostRequirementCheck} again to tell them apart -- the same pure question
+ * over the same two inputs, which cannot answer differently the second time.
  *
  * <h2>Threads</h2>
  *
@@ -167,6 +176,10 @@ public final class ManagedToolManager implements ToolManager {
      */
     private static final SecretRedactor REDACTOR = SecretRedactor.patternsOnly();
 
+    /** The refusals {@link Rosetta2Requirement} makes, which are shown rather than withheld. */
+    private static final Set<ProbeFailureKind> ROSETTA_2_REFUSALS =
+            EnumSet.of(ProbeFailureKind.ROSETTA_2_ABSENT, ProbeFailureKind.ROSETTA_2_UNCONFIRMED);
+
     /**
      * The binaries the user pointed CometGUI at, by the path they named.
      *
@@ -218,6 +231,8 @@ public final class ManagedToolManager implements ToolManager {
      * @param installer what runs an install, and the source of the tool cache
      * @param loadability whether an installed build's binary starts here, usually {@code
      *     StagedToolProbe::loadabilityOf} bound to the installed directory
+     * @param rosetta2 asks this Mac whether Rosetta 2 is installed; consulted only on Apple silicon
+     *     and only for a build that runs under Rosetta 2 ({@code D-004})
      * @param registrars the local-binary registrar for each tool that has one
      * @param installThreads where an install runs; must not run the task on the calling thread in
      *     production, because {@link #install} promises to return as soon as the install has
@@ -230,6 +245,7 @@ public final class ManagedToolManager implements ToolManager {
             HostRuntimeVersions versions,
             ArtefactInstaller installer,
             ProbeGatedOffers.LoadabilityCheck loadability,
+            Rosetta2Detector rosetta2,
             Map<ToolName, LocalBinaryRegistrar> registrars,
             Executor installThreads) {
         this.manifest = Objects.requireNonNull(manifest, "manifest");
@@ -244,7 +260,9 @@ public final class ManagedToolManager implements ToolManager {
                 new ProbeGatedOffers(
                         versions,
                         new LoaderOutputClassifier(host, versions),
-                        new ManifestAlternatives(manifest, host, versions)::forArtefact);
+                        new ManifestAlternatives(manifest, host, versions)::forArtefact,
+                        new Rosetta2Requirement(
+                                host, Objects.requireNonNull(rosetta2, "rosetta2")));
     }
 
     @Override
@@ -413,7 +431,7 @@ public final class ManagedToolManager implements ToolManager {
                 ArtefactRecord record = row.artefact();
                 if (offered.contains(record.url())) {
                     offers.add(offerFor(record, installed.get(record.url())));
-                } else if (beyondThisHost(record)) {
+                } else if (beyondThisHost(record, refused.get(record.url()))) {
                     offers.add(shownButNotRunnable(record, refused.get(record.url())));
                 }
                 /*
@@ -450,9 +468,14 @@ public final class ManagedToolManager implements ToolManager {
      * check is a pure function of the record's declared floors and the versions established for
      * this host, both of which are fields: it cannot answer differently the second time, and
      * re-deriving it here is cheaper than a second return value on a signed-off type.
+     *
+     * A refusal for want of Rosetta 2 (D-004) is shown too, and it is told apart by its kind, not
+     * by asking the Mac again: a second check could answer differently, and the row would then say
+     * something the refusal did not.
      */
-    private boolean beyondThisHost(ArtefactRecord record) {
-        return HostRequirementCheck.check(record.minimumHostRequirements(), versions).isRefusal();
+    private boolean beyondThisHost(ArtefactRecord record, LoaderDiagnostic refusal) {
+        return HostRequirementCheck.check(record.minimumHostRequirements(), versions).isRefusal()
+                || ROSETTA_2_REFUSALS.contains(refusal.kind());
     }
 
     /*

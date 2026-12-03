@@ -30,6 +30,7 @@ import org.cometgui.domain.params.PreRunFacts;
 import org.cometgui.domain.project.ProjectLayout;
 import org.cometgui.domain.run.IndexMode;
 import org.cometgui.domain.run.OutputBaseNames;
+import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.params.comet.model.CometParameters;
 import org.cometgui.params.comet.model.ParameterEntry;
 import org.cometgui.params.comet.model.ParameterValue;
@@ -111,11 +112,31 @@ final class PreRunChecks {
 
     private final boolean windows;
 
+    private final Rosetta2Requirement rosetta2;
+
     PreRunChecks(CachingHashService hashes, CanonicalParamsWriter writer, boolean windows) {
+        this(hashes, writer, windows, CometWorkflow.rosetta2NotChecked());
+    }
+
+    PreRunChecks(
+            CachingHashService hashes,
+            CanonicalParamsWriter writer,
+            boolean windows,
+            Rosetta2Requirement rosetta2) {
         this.hashes = Objects.requireNonNull(hashes, "hashes");
         this.writer = Objects.requireNonNull(writer, "writer");
         this.validator = CometValidator.standard();
         this.windows = windows;
+        this.rosetta2 = Objects.requireNonNull(rosetta2, "rosetta2");
+    }
+
+    /**
+     * {@code D-004}'s check, as this pre-run check makes it.
+     *
+     * @return the rule
+     */
+    Rosetta2Requirement rosetta2() {
+        return rosetta2;
     }
 
     /**
@@ -186,7 +207,7 @@ final class PreRunChecks {
         List<String> problems = new ArrayList<>();
         checkComet(model, comet, problems);
         percolator.ifPresent(
-                choice -> problems.addAll(percolatorProblems(hashes, project, choice)));
+                choice -> problems.addAll(percolatorProblems(hashes, project, choice, rosetta2)));
         checkSpectra(spectra, problems);
         PreRunFacts facts = PreRunFacts.none();
         Optional<IndexCacheEntry> entry = Optional.empty();
@@ -288,17 +309,22 @@ final class PreRunChecks {
 
     /**
      * The Percolator half's own problems: the selected executable exists, is executable and still
-     * has the SHA-256 it was selected at, and its probed capabilities let the command builder build
-     * the run's command. Shared by a search's pre-run check and the compatible-version rerun's
-     * ({@link PercolatorRerun}), so the two cannot disagree.
+     * has the SHA-256 it was selected at, runs here as far as Rosetta 2 goes ({@code D-004}), and
+     * its probed capabilities let the command builder build the run's command. Shared by a search's
+     * pre-run check and the compatible-version rerun's ({@link PercolatorRerun}), so the two cannot
+     * disagree.
      *
      * @param hashes the one hasher
      * @param project the project the run would belong to
      * @param choice the Percolator half
+     * @param rosetta2 {@code D-004}'s check
      * @return each problem, in check order; empty when the half may run
      */
     static List<String> percolatorProblems(
-            CachingHashService hashes, ProjectLayout project, PercolatorChoice choice) {
+            CachingHashService hashes,
+            ProjectLayout project,
+            PercolatorChoice choice,
+            Rosetta2Requirement rosetta2) {
         List<String> problems = new ArrayList<>();
         PercolatorSelection selection = choice.selection();
         Path executable = selection.executable();
@@ -308,6 +334,15 @@ final class PreRunChecks {
                             + executable
                             + " does not exist or cannot be executed");
             return problems;
+        }
+        try {
+            rosetta2Refusal(rosetta2, selection).ifPresent(problems::add);
+        } catch (IOException unreadable) {
+            problems.add(
+                    "the selected Percolator executable "
+                            + executable
+                            + " cannot be read: "
+                            + unreadable.getMessage());
         }
         try {
             String now = hashes.hash(executable).sha256();
@@ -339,6 +374,27 @@ final class PreRunChecks {
             problems.add(refused.getMessage());
         }
         return problems;
+    }
+
+    /**
+     * {@code D-004} before the Percolator stage: on Apple silicon, an x86-64 Percolator runs only
+     * under Rosetta 2, and without a confirmed Rosetta 2 the stage does not start. The words are
+     * {@link Rosetta2Requirement#explanation}'s, so the Run section, the stage and the Tool Manager
+     * say the same thing. Off Apple silicon, and for a native build, nothing is asked.
+     *
+     * @param rosetta2 the rule
+     * @param selection the Percolator about to run
+     * @return why the stage cannot start, or empty
+     * @throws IOException if, on Apple silicon, the executable cannot be read
+     */
+    static Optional<String> rosetta2Refusal(
+            Rosetta2Requirement rosetta2, PercolatorSelection selection) throws IOException {
+        return rosetta2.unmetForExecutable(selection.executable())
+                .map(
+                        unmet ->
+                                "the Percolator stage cannot start: "
+                                        + Rosetta2Requirement.explanation(
+                                                "Percolator " + selection.version().text(), unmet));
     }
 
     private void checkComet(CometParameters model, CometSelection comet, List<String> problems) {

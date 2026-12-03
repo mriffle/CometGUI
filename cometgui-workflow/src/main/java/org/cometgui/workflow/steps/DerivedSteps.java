@@ -75,7 +75,10 @@ final class DerivedSteps {
         public void validate(StepContext context) throws StepFailedException, IOException {
             List<String> problems =
                     PreRunChecks.percolatorProblems(
-                            run.percolator().hashes(), run.project(), run.percolator().choice());
+                            run.percolator().hashes(),
+                            run.project(),
+                            run.percolator().choice(),
+                            run.percolator().rosetta2());
             if (!problems.isEmpty()) {
                 throw new StepFailedException(
                         "the rerun cannot start:\n- " + String.join("\n- ", problems));

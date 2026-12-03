@@ -37,6 +37,8 @@ import org.cometgui.domain.run.IndexMode;
 import org.cometgui.domain.run.RecordedInput;
 import org.cometgui.domain.run.RunIdentity;
 import org.cometgui.domain.run.RunLayout;
+import org.cometgui.domain.tools.Rosetta2Detector;
+import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.params.comet.model.CometParameters;
 import org.cometgui.params.comet.model.ParameterValue;
@@ -141,13 +143,49 @@ public final class CometWorkflow {
      * @param build the running build, whose version the parameter file's header names
      */
     public CometWorkflow(CachingHashService hashes, BuildIdentity build) {
-        this(hashes, build, PreRunChecks.onWindows());
+        this(hashes, build, rosetta2NotChecked());
+    }
+
+    /**
+     * Creates the workflow with {@code D-004}'s Rosetta 2 check -- what the application composes.
+     *
+     * @param hashes the one hasher -- the same instance the engine's services hold
+     * @param build the running build, whose version the parameter file's header names
+     * @param rosetta2 the check made before the Percolator stage, on Apple silicon only
+     */
+    public CometWorkflow(
+            CachingHashService hashes, BuildIdentity build, Rosetta2Requirement rosetta2) {
+        this(hashes, build, PreRunChecks.onWindows(), rosetta2);
     }
 
     CometWorkflow(CachingHashService hashes, BuildIdentity build, boolean windows) {
+        this(hashes, build, windows, rosetta2NotChecked());
+    }
+
+    CometWorkflow(
+            CachingHashService hashes,
+            BuildIdentity build,
+            boolean windows,
+            Rosetta2Requirement rosetta2) {
         this.hashes = Objects.requireNonNull(hashes, "hashes");
         this.writer = new CanonicalParamsWriter(Objects.requireNonNull(build, "build"));
-        this.checks = new PreRunChecks(hashes, writer, windows);
+        this.checks = new PreRunChecks(hashes, writer, windows, rosetta2);
+    }
+
+    /**
+     * {@code D-004}'s check for a workflow composed without a Rosetta 2 detector: this JVM's {@code
+     * os.name} and {@code os.arch} decide Apple silicon, as {@link #onWindows} decides Windows, and
+     * the answer is {@link Rosetta2Detector#NOT_CHECKED} -- never PRESENT, so an x86-64 Percolator
+     * on Apple silicon is refused rather than assumed to run. Off Apple silicon it is never asked.
+     * The application composes the real detector ({@code RunWiring}).
+     *
+     * @return the rule
+     */
+    static Rosetta2Requirement rosetta2NotChecked() {
+        return Rosetta2Requirement.forJvmProperties(
+                System.getProperty("os.name", ""),
+                System.getProperty("os.arch", ""),
+                Rosetta2Detector.NOT_CHECKED);
     }
 
     /**
@@ -304,7 +342,12 @@ public final class CometWorkflow {
         Optional<PercolatorRun> percolator = Optional.empty();
         if (request.percolator().isPresent()) {
             PercolatorRun half =
-                    preparePercolator(layout, hashes, run.decoys(), request.percolator().get());
+                    preparePercolator(
+                            layout,
+                            hashes,
+                            run.decoys(),
+                            request.percolator().get(),
+                            checks.rosetta2());
             settings.putAll(
                     PercolatorProvenance.settings(
                             half.choice(),
@@ -336,6 +379,7 @@ public final class CometWorkflow {
      * @param hashes the one hasher
      * @param decoys the decoy configuration the merged PIN is checked with
      * @param choice the Percolator half of the search
+     * @param rosetta2 {@code D-004}'s check, which {@code resolve-percolator} makes again
      * @return the Percolator half
      * @throws IOException if the settings file cannot be written or the executable hashed
      */
@@ -343,7 +387,8 @@ public final class CometWorkflow {
             RunLayout layout,
             CachingHashService hashes,
             PinDecoyConfiguration decoys,
-            PercolatorChoice choice)
+            PercolatorChoice choice,
+            Rosetta2Requirement rosetta2)
             throws IOException {
         PercolatorSettingsFile.Archived archived =
                 PercolatorSettingsFile.writeOnce(
@@ -377,7 +422,7 @@ public final class CometWorkflow {
                         selection.offer().artefactIdentity(),
                         capabilityIds(selection.capabilities()),
                         warnings);
-        return new PercolatorRun(layout, hashes, decoys, choice, tool, command, archived);
+        return new PercolatorRun(layout, hashes, decoys, choice, tool, command, archived, rosetta2);
     }
 
     /** A build's probed capabilities as provenance records them: their identifiers, sorted. */

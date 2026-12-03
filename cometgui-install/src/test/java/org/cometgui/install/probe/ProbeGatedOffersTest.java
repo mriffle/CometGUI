@@ -34,6 +34,7 @@ import org.cometgui.domain.platform.GlibcVersion;
 import org.cometgui.domain.tools.ArtefactExecutability;
 import org.cometgui.domain.tools.LoaderDiagnostic;
 import org.cometgui.domain.tools.ProbeFailureKind;
+import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.domain.tools.ToolName;
 import org.cometgui.install.registry.ArtefactRecord;
@@ -59,6 +60,14 @@ import org.junit.jupiter.api.io.TempDir;
 class ProbeGatedOffersTest {
 
     private static final HostRuntimeVersions DEBIAN_12 = host("2.36", "3.4.30");
+
+    /** D-004's check on this Linux host: never consulted, and it says so if it is. */
+    private static final Rosetta2Requirement LINUX_ROSETTA =
+            new Rosetta2Requirement(
+                    ProbeRecords.LINUX_X86_64,
+                    () -> {
+                        throw new AssertionError("the Rosetta 2 check was consulted on Linux");
+                    });
 
     private static final ProbeGatedOffers.LoadabilityCheck EVERYTHING_LOADS =
             record -> Optional.empty();
@@ -492,7 +501,8 @@ class ProbeGatedOffersTest {
                                                         new ProbeGatedOffers(
                                                                 Nulls.of(HostRuntimeVersions.class),
                                                                 classifier(),
-                                                                record -> List.of()))
+                                                                record -> List.of(),
+                                                                LINUX_ROSETTA))
                                         .getMessage()),
                 () ->
                         assertEquals(
@@ -505,7 +515,8 @@ class ProbeGatedOffersTest {
                                                                 Nulls.of(
                                                                         LoaderOutputClassifier
                                                                                 .class),
-                                                                record -> List.of()))
+                                                                record -> List.of(),
+                                                                LINUX_ROSETTA))
                                         .getMessage()),
                 () ->
                         assertEquals(
@@ -518,7 +529,21 @@ class ProbeGatedOffersTest {
                                                                 classifier(),
                                                                 Nulls.of(
                                                                         java.util.function.Function
-                                                                                .class)))
+                                                                                .class),
+                                                                LINUX_ROSETTA))
+                                        .getMessage()),
+                () ->
+                        assertEquals(
+                                "rosetta2",
+                                assertThrows(
+                                                NullPointerException.class,
+                                                () ->
+                                                        new ProbeGatedOffers(
+                                                                DEBIAN_12,
+                                                                classifier(),
+                                                                record -> List.of(),
+                                                                Nulls.of(
+                                                                        Rosetta2Requirement.class)))
                                         .getMessage()),
                 () ->
                         assertEquals(
@@ -551,7 +576,8 @@ class ProbeGatedOffersTest {
                 new LoaderOutputClassifier(ProbeRecords.LINUX_X86_64, versions),
                 new ManifestAlternatives(
                                 ProbeRecords.shipped(), ProbeRecords.LINUX_X86_64, versions)
-                        ::forArtefact);
+                        ::forArtefact,
+                LINUX_ROSETTA);
     }
 
     private static List<ArtefactSelection> linuxPercolators() throws IOException {

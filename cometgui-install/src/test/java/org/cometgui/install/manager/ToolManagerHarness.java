@@ -32,6 +32,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.cometgui.domain.tools.HostOperatingSystem;
 import org.cometgui.domain.tools.HostPlatform;
 import org.cometgui.domain.tools.LoaderDiagnostic;
+import org.cometgui.domain.tools.Rosetta2Detector;
+import org.cometgui.domain.tools.Rosetta2Status;
 import org.cometgui.domain.tools.ToolName;
 import org.cometgui.install.archive.ArtefactExtractor;
 import org.cometgui.install.cache.ArtefactInstaller;
@@ -181,6 +183,7 @@ final class ToolManagerHarness {
             org.cometgui.install.download.ArtefactFetcher fetcher,
             ToolProbe probe,
             RecordedLoadability loadability,
+            Rosetta2Detector rosetta2,
             Map<ToolName, LocalBinaryRegistrar> registrars,
             Executor installs) {
         StreamingHashService hashes = new StreamingHashService();
@@ -202,7 +205,14 @@ final class ToolManagerHarness {
         this.loadability = loadability;
         this.manager =
                 new ManagedToolManager(
-                        manifest, host, versions, installer, loadability, registrars, installs);
+                        manifest,
+                        host,
+                        versions,
+                        installer,
+                        loadability,
+                        rosetta2,
+                        registrars,
+                        installs);
     }
 
     /**
@@ -230,6 +240,11 @@ final class ToolManagerHarness {
                 };
         private ToolProbe probe = FixedProbe.answering();
         private RecordedLoadability loadability = new RecordedLoadability();
+        /*
+         * PRESENT by default: every test written before D-004's check existed describes a Mac
+         * that runs a translated build, which is what PRESENT leaves exactly as it was.
+         */
+        private Rosetta2Detector rosetta2 = () -> Rosetta2Status.PRESENT;
         private Map<ToolName, LocalBinaryRegistrar> registrars = Map.of();
         private Executor installs = new BackgroundInstalls();
         private ArtefactManifest manifest;
@@ -260,6 +275,11 @@ final class ToolManagerHarness {
 
         Builder loadability(RecordedLoadability check) {
             this.loadability = check;
+            return this;
+        }
+
+        Builder rosetta2(Rosetta2Detector detector) {
+            this.rosetta2 = detector;
             return this;
         }
 
@@ -305,6 +325,7 @@ final class ToolManagerHarness {
                     fetcher,
                     probe,
                     loadability,
+                    rosetta2,
                     registrars,
                     installs);
         }
