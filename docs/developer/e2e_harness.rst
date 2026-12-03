@@ -492,7 +492,12 @@ What the agent does, and refuses:
 * **A per-launch token.** 32 random bytes, written with the port and pid to an
   owner-only port file (moved into place atomically), compared in constant
   time; never in the environment, the command line or any output. A request
-  without it, or with another, is refused and the connection closed.
+  without it, or with another, is refused and the connection closed. Owner-only
+  is POSIX permissions where the file system has them; Windows' NTFS has none
+  and refuses them as an initial attribute, which kept the bridge from ever
+  writing its port file on the Windows runner (release run 10), so there the
+  file is created plain, under the user's own temporary directory (Phase 16
+  unit 10c round 3).
 * **Nothing but the driver.** A request is a ``RemotableUiDriver`` method,
   executed by one ``RobotFxUiDriver`` inside the application, or one of five
   ``bridge.`` operations: await the window, report the environment (encodings,
@@ -932,7 +937,17 @@ real; each runs the scripts above and adds no second implementation:
    cut there and the cut said), because the release job uploads nothing and
    the job log is where a runner's red is read; the ``GRADED RED`` summaries
    keep the first line cut at 300 characters (``--self-test``: 18 cases;
-   Phase 16 unit 10c round 2). The release
+   Phase 16 unit 10c round 2). A launch whose bridge writes no port file in
+   the three minutes, or that exits first, fails with what it did
+   (``LaunchDiagnosis``, Phase 16 unit 10c round 3): the process alive or its
+   exit status; the test JVM's live descendants by pid, parent and command
+   (the Windows launcher restarts itself); the port file's directory and what
+   is in it; the ``JAVA_TOOL_OPTIONS`` passed and the agent jar; the tails of
+   the launched process's standard output and standard error, kept as they
+   arrive in ``stdout.txt`` and ``stderr.txt`` beside the port file; any log
+   or JVM crash file under the fresh home and the launch directory (CometGUI
+   writes no log of its own at start-up); and the fresh home's files --
+   bounded to fit those 6000 characters. The release
    directory is verified again afterwards, and the reports, the Maven log and
    a record of the archive's SHA-256 are kept under ``_build/release-e2e/``.
    ``release-e2e.sh --self-test`` (18 cases, about two seconds) holds the
@@ -989,7 +1004,14 @@ platform before jpackage runs. Signing, notarising and publishing (``release-sig
 ``release-publish.sh``) have no infrastructure and exit 70 naming what they
 would need; the packaged end-to-end steps (``release-e2e-*.sh``) are real on
 Linux, and on Windows and macOS since Phase 16 unit 10c except the no-XML
-step, which exits 70 there. ``scripts/ci/release-platform-checks.sh`` runs on every runner before
+step, which exits 70 there. Every script those steps run, and every script
+they start, must read the same under macOS's own ``/bin/bash`` 3.2, which
+the macOS job uses: release run 10 stopped there at
+``release-platform-checks.sh`` ("unexpected EOF") on a here-document inside
+``$( )``. ``scripts/ci/bash32_compat.py``, run by ``check-workflows.py`` (the
+``workflows`` gate), refuses a command substitution bash 3.2 would end
+elsewhere and a bash-4 construct outside the lines it names as never run on
+macOS (Phase 16 unit 10c round 3). ``scripts/ci/release-platform-checks.sh`` runs on every runner before
 anything needs a package: ``ToolCache``'s replacing writes on that runner's
 file system, the pinned JDK's ``Files.move`` onto an existing target, and the
 pinned JDK's ``sun.jnu.encoding`` with an accented path (the JDK's own
@@ -1132,7 +1154,11 @@ harness failure.
        ``release-e2e.sh --self-test`` (its checks before Maven, on a
        stand-in tree in seconds: the package archive a byte away from the
        release, no canonical record or one naming another SHA-256, a kept
-       report changed, step 27 skipped, Windows and macOS exiting 70).
+       report changed, step 27 skipped, Windows and macOS exiting 70). Since
+       unit 10c round 3 also ``release-platform-checks.sh --self-test``
+       (check 6's grade by case name over twelve fake transcripts: release
+       run 9's green one and eleven red), its ``PASSED`` line and count
+       matched whole.
    * - B
      - 2, 3
      - The three Tier B classes against that archive, every method run and

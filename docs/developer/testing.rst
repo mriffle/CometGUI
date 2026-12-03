@@ -3529,13 +3529,16 @@ pass is worse than no aggregator at all.
        endpoint lies.
 
    * - CI definitions
-     - Forty-five damaged copies of ``.github/``: among them a renamed step
+     - Fifty-four damaged copies of ``.github/``: among them a renamed step
        script, a dropped required step, ``continue-on-error``, a trailing ``||
        true``, a ``git push`` added to ``release.yml``, an action pinned to
        a tag, the pull-request job's container image named by a tag, its
        build steps let run as root, the PIT job's split dropping a
-       target package or putting one in two pieces, and Maven's download
-       retry on 429 and 503 removed, widened, unbounded or shortened.
+       target package or putting one in two pieces, Maven's download
+       retry on 429 and 503 removed, widened, unbounded or shortened, and,
+       in the scripts the release job runs, a here-document or ``case``
+       inside ``$( )`` that macOS's bash 3.2 reads differently or a bash-4
+       construct such as ``declare -A``.
      - e.g. ``names scripts/ci/traceability.sh, which does not exist``.
 
    * - CI stubs
