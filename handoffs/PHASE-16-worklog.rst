@@ -454,6 +454,24 @@ Windows, Linux unchanged. Expected end: Linux step 16 exit 70; Windows
 and macOS step 15 (no-XML) exit 70 if the canonical scenario passes,
 else red at a named scenario step.
 
+**Release run 9 read** (47011389807; *Runner runs relied on*): Linux
+green; Windows red at check 6 on its own grader's count (seven cases all
+OK, six required); macOS red at Tier B's ``launch`` with the failing
+sub-assertion cut off by the grader's 300-character message. **P16-28 --
+unit 10c round 2** (recorded before dispatch): one fresh agent (round 1's
+is spent at 394k) from ``scratch/p16/orch/briefs/u10c-2.txt`` (copy in
+``_build/p16-orch/briefs/``), binding round 1's brief in full: check 6
+graded by case name; the macOS ``launch`` cause found and fixed at its
+cause without loosening; a red release end-to-end step prints each failed
+test's whole message, since the release job keeps no report; then pause
+for release run 10. Round 1's report has an unfilled gate section; its
+gates, read by me from its logs: ``workflows`` 48, ``docs`` 1,
+``traceability`` 8, ``flakiness`` 44, ``e2e`` 52 PASS; ``cometgui-app``
+reactor verify BUILD SUCCESS. My injection on round 1: ``release-e2e.sh``'s
+no-XML step exiting 0 on Windows/macOS -- its ``--self-test`` red ("MISSED
+noxml on windows: exit 0 (expected 70 ...)"); restored, ``sha256sum -c``
+OK.
+
 
 **The fifteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
 ``4498be1`` (the brief, *The owner's answer and tier 1's rulings --
@@ -5908,6 +5926,26 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        on the exact archive; step 16 exit 70 by design. **macOS**
        ``143812751224``: smoke and no-test-bridge PASSED; step 13 "NOT RUN
        ON macos", exit 70. Logs ``_build/p16-orch/rel8/``
+   * - ``phase16/release-9``
+     - ``1af4395`` (unit 10c's ``ff29762``..``7ab03d4``; nothing else but
+       ``handoffs/``) plus trigger ``5de7fb6``, pushed by the sixteenth
+       orchestrator 2026-12-03 01:25 UTC. Purpose stated before the push:
+       the first Windows and macOS Tier B runs, check 6 on Windows
+     - https://github.com/mriffle/CometGUI/actions/runs/47011389807 --
+       **red on two harness defects; Linux green.** **Windows**
+       ``143929865368``: red at step 5, check 6 -- every one of the
+       probe's seven cases OK on roots ``C:\|D:\`` ("cases|7"), but the
+       script requires exactly 6: the grader's count is wrong, not the
+       product; nothing after step 5 ran, so Windows Tier B did not run.
+       **macOS** ``143929865011``: smoke and no-test-bridge PASSED; step 13
+       canonical red in 10 s at method ``launch`` (24 reported, 1 failed,
+       22 skipped after it): the ``assertAll`` "what the launched packaged
+       JVM reports about itself", ``java.home`` reported under
+       ``/private/var/folders/...``; which sub-assertion failed is cut off
+       by the grader's 300-character message and the runner keeps no
+       report (no artefact upload). **Linux** ``143929865336``: canonical,
+       Limelight, no-XML PASSED in the container; step 16 exit 70. Logs
+       ``_build/p16-orch/rel9/``
 
 Rejections and rework
 =====================
