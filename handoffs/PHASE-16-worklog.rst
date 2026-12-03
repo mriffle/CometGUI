@@ -401,6 +401,55 @@ green: three injections red and restored; my module verify, targeted PIT
 present path on a runner (release run 13). **Next:** unit 10e round 1
 (P16-34).
 
+**Unit 10e round 1 read** (2026-12-03 ~17:05; ``_build/p16u10e/REPORT.txt``,
+STATE PAUSED FOR A RUNNER RUN; its gate exit file "0", "7 control(s)
+passed, 0 failed, in 2834 seconds" -- workflows 54, docs, traceability,
+flakiness 44, proteome, pipeline 38, e2e 53 -- present before I read
+it): ``42260ef``, a DIAGNOSTIC only -- ``release-platform-checks.sh``
+check 7, Windows only, grading nothing: ``PercolatorXmlProbe.java`` runs
+the product's own ``PercolatorCapabilityProbe`` on the fetched 3.07.1
+member in three placements (all ASCII, the control; the executable under
+"protéomique run", Tier B's shape; the workspace under "ws-é") and prints
+each XML run's argv, exit, output tail, document size, the parser's
+verdict or exception, the bytes at the first non-ASCII byte and the
+``<command_line>`` element, plus the binary's ``-h``. No product code
+changed. **The leading hypothesis (H1), reproduced on this host with
+Linux 3.07.1:** Percolator writes its own command line, ``argv[0]``
+first, raw into ``<command_line>`` of a document declared UTF-8
+(``Caller.cpp`` 98-105, ``XMLInterface.cpp`` 424/440 at ``rel-3-07-01``);
+on Windows the narrow argv is in code page 1252, so the "é" of the managed
+executable's path (``%APPDATA%`` under Tier B's home) is the single byte
+0xE9, the document is not well-formed UTF-8 and the product's
+``PoutDocument.read`` rejects it ("Invalid byte 2 of 3-byte UTF-8
+sequence"); the tables pass because they do not carry that element --
+run 12's pattern exactly. Locally: argv[0] ASCII or UTF-8 é parsed, byte
+0xE9 rejected, CRLF ruled out. **If confirmed, the cause is not in the
+probe**: any real Windows run whose Percolator path (the user's profile
+name), PIN path or ``-X`` path holds a code-page letter would write a
+document the product cannot read, and the probe would withhold
+Limelight. That is the brief's round-2 stop: product behaviour, for tier
+1. My check of the round: the shell diff read (every line labelled
+DIAGNOSTIC; the exit status untouched; both no-binary and no-jar
+branches print a line).
+
+**Release run 13, purpose stated before the push** (the first of the two
+runs ``p16b-answers-1203b`` allows for 10d and 10e): ``phase16/release-13``
+= ``42260ef`` (10d's ``283f2be``..``d4f44b2`` and 10e's diagnostic; nothing
+else but ``handoffs/``) plus the one-line P16-1 trigger, pushed by me.
+Purpose: (a) **10d** -- the macOS job's Tier B ``install`` prints
+"D-004 Rosetta 2 check: percolator 3.07.1 (macos-x86-64,
+TRANSLATED_ROSETTA_2 on macos/aarch64) ... the product's Rosetta 2 check
+answered PRESENT" with the row's diagnostic graded empty (the job is
+still expected red later at the "two installs" wait -- a named
+remainder); (b) **10e** -- the Windows job's check 7 shows, for each of
+the three placements, the XML runs' exit codes, documents and the
+parser's verdict, and the binary's own help text: H1 predicts the control
+both observed and both é placements REJECTED at the 0xE9 byte. Linux
+unchanged (end at step 16, exit 70). Expected: Windows red at step 15 as
+in run 12 (nothing in the product changed for it). Whatever (b) shows,
+round 2 of 10e follows its rule: a probe fault is fixed; a binary without
+XML output, or H1 confirmed (it would break real runs), goes to tier 1.
+
 
 
 **STOPPED at a clean point** (2026-12-03, the seventeenth orchestrator,
@@ -2705,7 +2754,7 @@ Work units
        evidence first; a probe fault fixed with a test red on the old code;
        a binary without XML output brought to tier 1.
      - ``R-TOOL-08``; gate 3; ``AC-TST-07``
-     - not started (P16-34)
+     - round 1 (diagnosis) ``42260ef``; release run 13 (P16-34)
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
