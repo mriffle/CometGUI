@@ -3,8 +3,10 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-12-02
-:Updated by: Main orchestrator, session 13 (2026-12-02, last: units 9 and
+:Updated: 2026-12-03
+:Updated by: Main orchestrator, session 13 (2026-12-03: units 10a and 10b
+   accepted; tier 1 set a limit for unit 10c; a seventeenth orchestrator
+   dispatched. 2026-12-02, last: units 9 and
    9b accepted; the owner chose a clear refusal for accented FASTA folders
    on Windows; a sixteenth orchestrator dispatched. Earlier: unit 9's rounds
    done, not yet signed off; the owner chose to wait and retry on GitHub's
@@ -84,9 +86,11 @@ Project Status
    on all three runners) but did not sign it off, and stopped for context.
    A fifteenth accepted unit 9 and 9b (GitHub's rate limit waited out
    once), committed unit 10a without signing it off, and stopped for
-   context. **A sixteenth phase orchestrator is running**; its first jobs
-   are unit 10a's sign-off and unit 10b (the owner's answer of 2026-12-02
-   on accented FASTA folders on Windows).
+   context. A sixteenth accepted units 10a and 10b (the Windows refusal
+   of accented folder names for Comet's files) and stopped for context
+   with unit 10c (the packaged end-to-end runs on Windows and macOS) in
+   progress. **A seventeenth phase orchestrator is running**; its first
+   job is unit 10c round 3, under a limit of two more release runs.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5201,6 +5205,27 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-03
+     - 16
+     - **Units 10a and 10b accepted by tier 2.** 10a: Linux's three
+       release end-to-end tests on the exact installed artefact, and the
+       release grader's self-test now under a gate (a broken grader turns
+       control P red). 10b: the owner's option A of 2026-12-02 -- on
+       Windows, CometGUI refuses a non-English letter in any of five Comet
+       file paths before Comet starts, naming the file and telling the
+       user to move it; release run 8 (46978526937) showed every case
+       refused before Comet ran.
+
+       **Unit 10c in progress, not accepted:** release runs 9
+       (47011389807) and 10 (47026005631) did not get past the first test
+       step on Windows (the installed app never answered the test bridge
+       within 3 minutes) or macOS (a release script that macOS's older
+       shell cannot read). Tier 1 set a limit: one more round and at most
+       two more release runs; if Windows or macOS still stop at the first
+       step, 10c is graded PARTIAL with the remainder named. Tier 1
+       accepted three named remainders, each graded PARTIAL. See
+       :ref:`p16b-answers-1203`. Tier 1 re-read runs 8 to 10 and pushed
+       ``main`` at ``6ffc51b``. A seventeenth orchestrator dispatched.
    * - 2026-12-02
      - 16
      - **Units 9 and 9b accepted by tier 2.** Release run 6 (46796853883):

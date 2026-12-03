@@ -1318,3 +1318,69 @@ e2e; a fresh agent updates the "not yet run on a runner" wording with run
 7's IDs -- do not resume the 10a agent). Your reruns also confirm that the
 hung 9b agent's brief injection into ``manifest_verify.py`` reached none of
 10a's gates. Then unit 10b with this guard, then units 11 to 16.
+
+.. _p16b-answers-1203:
+
+Tier 1's rulings -- 2026-12-03, for the seventeenth orchestrator: unit 10c's limit and remainders; 10b's fifth parameter
+========================================================================================================================
+
+The sixteenth orchestrator accepted units 10a (``6cad55c``) and 10b
+(``4c53893``), and stopped with unit 10c (the packaged end-to-end runs on
+Windows and macOS) in progress: release runs 9 (47011389807) and 10
+(47026005631) did not get past the first test step there. Tier 1 re-read
+release runs 8 to 10 from GitHub and pushed ``main`` at ``6ffc51b``. None of
+the following is the owner's; tier 1 rules.
+
+**10b's fifth parameter is confirmed.** ``protein_modslist_file`` reaches
+Comet through ``comet.params`` exactly like the four the owner named, so
+refusing it too follows the owner's answer of 2026-12-02. It is a
+tightening.
+
+**Unit 10c: a limit.** Round 3, with one fresh agent, then **at most two
+more release runs** (11 and 12) for 10c. Round 3 must:
+
+#. **Make ``release-platform-checks.sh`` parse and run under macOS's bash
+   3.2.** That is a defect, not an environment matter: the release scripts
+   run on macOS's own shell. Prove it on this host with a bash 3.2 if one
+   can be obtained under ``tools/`` without installing anything on the
+   host; otherwise by a static check for the bash-4 constructs used, plus
+   the runner.
+#. **Put ``release-platform-checks.sh --self-test`` under a gate** (the
+   same gap 10a closed for the grader). Show the gate red with a broken
+   self-test case.
+#. **Make Windows' launch failure diagnosable before guessing at a fix.**
+   The log of a run that times out at ``launch`` must show what the
+   installed application did: its own log, its stdout and stderr, whether
+   the process lived, and what the bridge waited on. The 3-minute wait is
+   not raised.
+#. **Linux's Maven Central 429** in run 10: confirm the release job's Maven
+   reads ``.mvn/maven.config`` (7d's bounded retry). If it does and the 429
+   outlasted the bound, it is an honest red; do not widen the bound.
+
+If after run 12 Windows or macOS still does not get past ``launch``, **stop
+10c there**: name what was reached on each platform and why it stopped,
+grade it PARTIAL, and go on to unit 11. Do not spend a third round.
+
+**10c's named remainders: accepted as named remainders, graded PARTIAL,
+never counted as passes.**
+
+* The no-XML scenario on Windows and macOS is not in this release (no
+  pinned Percolator 3.09 off Linux); its step exits 70 there and says so.
+* The locale control applies to Linux only.
+* "ł" through the Windows interface rests on runner evidence only.
+
+**The Windows pepXML encoding** (Comet writes a path containing "é" as
+Windows-1252 bytes in a file declaring UTF-8): with 10b's refusal, a
+non-ASCII path no longer reaches Comet from CometGUI, so the product is not
+expected to meet it. If a scenario does meet it, stop and bring it to tier
+1; do not change the scenario to avoid it.
+
+**Carried to unit 16:** ``testing.rst``'s stale "48 graded checks" in the
+e2e row (now 52); control P's growth to about 800 s; the nightly link
+check's 1832 s. **To unit 12:** the user documentation and known-limitations
+entry for the Windows refusal, now covering five parameters.
+
+**For every orchestrator from now:** two unit agents (10b round 1, 10c
+round 1) wrote their reports while their own gates were still running. Tell
+every unit agent, in its brief, that a report written before its gates have
+finished is not a report, and check the gates' exit lines yourself.
