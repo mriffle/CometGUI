@@ -75,13 +75,39 @@
 # Anywhere else (a developer's machine, run-pipeline-locally.sh) every step
 # runs on the host.
 #
-# ON WINDOWS AND MACOS each step exits 70 and says so: the Tier B classes
-# drive the Linux archive only, and Windows and macOS Tier B is PHASE-16 unit
-# 10b.  Never 0 there: a step that exits 0 having tested nothing is the one
-# failure mode this project's pipelines exist to rule out.  This file does not
-# use the project's stub helper, because on Linux it is a real step, and
-# run-pipeline-locally.sh and the hardening census classify a step script by
-# whether it names that helper.
+# ON WINDOWS AND MACOS (PHASE-16 unit 10c), on the runner itself (no
+# container), the same Tier B harness made platform-general:
+#
+#   canonical  1. as Linux, over _build/release/windows (the .msi) or
+#                 _build/release/macos (the .dmg);
+#              2. the installer Tier B installs is the one in
+#                 _build/package/<platform>/image (InstalledCometGui: msiexec,
+#                 or hdiutil and ditto), byte for byte the release one (cmp);
+#              3. no display to make (the runner's own desktop: the smokes saw
+#                 the window, W5 and M5) and only the inputs this class reads:
+#                 the test fixture by checksum (scripts/fixtures/fetch-fixture.sh);
+#                 the packaged application downloads its tools from the pins;
+#              4. one Maven run of TierBCanonicalScenarioTest alone -- all
+#                 thirty steps, as on Linux, held to what each platform's launch
+#                 gives (TierBApplication); on Windows the fresh home's "é"
+#                 through every step and the FASTA on a plain-letter path (unit
+#                 10b).  TierBLocaleControlTest is NOT run there: its subject is
+#                 the Linux launcher script's locale repair; Windows's launcher
+#                 locale is the code page (W6a), macOS's UTF-8 whatever the
+#                 locale (M7, L7);
+#              5-7. as Linux.
+#   limelight  as Linux, from the canonical step's record of this installer.
+#   noxml      NOT RUN: exits 70 and says why.  The no-XML scenario registers
+#              Percolator 3.09 as a local binary, and the only 3.09 this project
+#              pins is the Linux one (scripts/fixtures/run-percolator-3.09.sh);
+#              manifests/tools.json offers 3.07.1 and 3.06.5 on Windows and
+#              macOS.  Not in this release.
+#
+# Never 0 for a step that did not run: a step that exits 0 having tested
+# nothing is the one failure mode this project's pipelines exist to rule out.
+# This file does not use the project's stub helper, because it is a real step,
+# and run-pipeline-locally.sh and the hardening census classify a step script
+# by whether it names that helper.
 #
 # SELF-TEST (--self-test; PHASE-16 unit 10a round 2).  The checks this file
 # makes before any Maven run, each seen to bite, on a stand-in tree in a
@@ -99,13 +125,16 @@
 #     archive changed after SHA256SUMS; the Limelight step with no canonical
 #     record, with a record naming another SHA-256, with a kept report
 #     changed after its digest, and with step 27 (upload) skipped in it;
-#   70: every step with uname answering as Windows (MINGW64) and as macOS
-#     (Darwin), naming unit 10b.
+#   and with uname answering as Windows (MINGW64, with a stand-in cygpath)
+#   and as macOS (Darwin), over a stand-in .msi and .dmg: canonical on to the
+#   inputs with the package installer identical, red with it one byte away,
+#   the Limelight step green on a record of this installer, and no-XML 70
+#   naming what it waits for and "not in this release".
 # It never runs on the real tree and changes nothing the steps do.  Run by
 # scripts/verify-e2e-gates.sh's control P, which matches its PASSED line.
 #
 # Exit status: 0 graded green; 1 a check failed (named); 2 misuse or a broken
-# environment; 70 Windows or macOS (unit 10b).
+# environment; 70 the no-XML step on Windows or macOS (not in this release).
 
 set -Eeuo pipefail
 
@@ -113,13 +142,11 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 X11_DIR="${ROOT}/tools/x11-bookworm-20260829"
 FONT_DIR="${ROOT}/tools/fontstack-bookworm-20260829"
-OUT="${ROOT}/_build/release/linux"
-PKG="${ROOT}/_build/package/linux"
 EVIDENCE="${ROOT}/_build/release-e2e"
 TIERB="org.cometgui.app.e2e.tierb"
 NOT_YET=70
 
-usage() { sed -n '7,108p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,137p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-e2e.sh: FAILED: %s\n' "$*" >&2; exit 1; }
 misuse() { printf 'release-e2e.sh: %s\n' "$*" >&2; usage >&2; exit 2; }
 
@@ -129,28 +156,38 @@ ST_NAME="CometGUI-1.0.0-linux-x86_64.tar.gz"
 ST_STOP="release-e2e.sh --self-test: the stand-in make-phase00-outputs.sh stops the run here"
 ST_TIERB_SOURCE="cometgui-app/src/test/java/org/cometgui/app/e2e/tierb/TierBCanonicalScenarioTest.java"
 
-# st_tree DIR -- a stand-in checkout whose release and package archive agree.
+# st_tree DIR [PLATFORM [NAME]] -- a stand-in checkout whose release and
+# package artefact agree: by default the Linux archive (with its .sha256 in
+# both directories); for windows or macos NAME (a .msi or .dmg) in
+# _build/release/<platform> and _build/package/<platform>/image.
 st_tree() {
-    local t="$1"
-    mkdir -p -- "${t}/scripts/ci" "${t}/scripts/fixtures" "${t}/_build/release/linux" "${t}/_build/package/linux" \
+    local t="$1" platform="${2:-linux}" name="${3:-${ST_NAME}}" pkg
+    pkg="_build/package/${platform}"
+    [ "${platform}" = linux ] || pkg="${pkg}/image"
+    mkdir -p -- "${t}/scripts/ci" "${t}/scripts/fixtures" "${t}/_build/release/${platform}" "${t}/${pkg}" \
         "${t}/tools/x11-bookworm-20260829" "${t}/tools/fontstack-bookworm-20260829" "$(dirname -- "${t}/${ST_TIERB_SOURCE}")"
     cp -- "${SCRIPT_DIR}/release-e2e.sh" "${SCRIPT_DIR}/release-checksums.sh" "${SCRIPT_DIR}/release_e2e_grade.py" \
         "${t}/scripts/ci/"
     printf '#!/usr/bin/env bash\necho "%s"\nexit 3\n' "${ST_STOP}" > "${t}/scripts/fixtures/make-phase00-outputs.sh"
-    printf 'a stand-in release archive for release-e2e.sh --self-test\n' > "${t}/_build/release/linux/${ST_NAME}"
-    (cd -- "${t}/_build/release/linux" && sha256sum -- "${ST_NAME}" > "${ST_NAME}.sha256" \
-        && sha256sum -- "${ST_NAME}" "${ST_NAME}.sha256" > SHA256SUMS)
-    cp -p -- "${t}/_build/release/linux/${ST_NAME}" "${t}/_build/release/linux/${ST_NAME}.sha256" \
-        "${t}/_build/package/linux/"
+    printf '#!/usr/bin/env bash\necho "%s"\nexit 3\n' "${ST_STOP}" > "${t}/scripts/fixtures/fetch-fixture.sh"
+    printf 'a stand-in release artefact for release-e2e.sh --self-test\n' > "${t}/_build/release/${platform}/${name}"
+    if [ "${platform}" = linux ]; then
+        (cd -- "${t}/_build/release/linux" && sha256sum -- "${name}" > "${name}.sha256" \
+            && sha256sum -- "${name}" "${name}.sha256" > SHA256SUMS)
+        cp -p -- "${t}/_build/release/linux/${name}" "${t}/_build/release/linux/${name}.sha256" "${t}/${pkg}/"
+    else
+        (cd -- "${t}/_build/release/${platform}" && sha256sum -- "${name}" > SHA256SUMS)
+        cp -p -- "${t}/_build/release/${platform}/${name}" "${t}/${pkg}/"
+    fi
     printf '%s\n' 'package org.cometgui.app.e2e.tierb;' '' 'class TierBCanonicalScenarioTest {' \
         '    @Test' '    void pdv() {' '    }' '' '    @Test' '    void limelightConversion() {' '    }' '' \
         '    @Test' '    void upload() {' '    }' '}' > "${t}/${ST_TIERB_SOURCE}"
 }
 
-# st_record DIR SHA256 UPLOAD -- the canonical step's record and kept report,
-# as the canonical step leaves them; UPLOAD is "pass" or "skip".
+# st_record DIR SHA256 UPLOAD [NAME] -- the canonical step's record and kept
+# report, as the canonical step leaves them; UPLOAD is "pass" or "skip".
 st_record() {
-    local t="$1" sum="$2" upload="$3" c="$1/_build/release-e2e/canonical" since class
+    local t="$1" sum="$2" upload="$3" name="${4:-${ST_NAME}}" c="$1/_build/release-e2e/canonical" since class
     class="org.cometgui.app.e2e.tierb.TierBCanonicalScenarioTest"
     mkdir -p -- "${c}/reports"
     since="$(date +%s)"
@@ -167,7 +204,7 @@ st_record() {
     } > "${c}/reports/TEST-${class}.xml"
     (cd -- "${c}" && find reports -type f -name 'TEST-*.xml' -exec sha256sum -- {} + > reports.sha256)
     printf 'step=canonical\narchive=%s\narchive-sha256=%s\nclasses=%s\nstarted-epoch=%s\nmaven-exit=0\ngrade-exit=0\n' \
-        "${ST_NAME}" "${sum}" "${class}" "${since}" > "${c}/record.txt"
+        "${name}" "${sum}" "${class}" "${since}" > "${c}/record.txt"
 }
 
 # st_case LABEL TREE STEP UNAME WANT_EXIT WORDS [ABSENT_WORDS] -- run the
@@ -181,7 +218,9 @@ st_case() {
     if [ "${uname}" != "-" ]; then
         mkdir -p -- "${t}/fake-bin"
         printf '#!/bin/sh\necho %s\n' "${uname}" > "${t}/fake-bin/uname"
-        chmod +x -- "${t}/fake-bin/uname"
+        # Git Bash's cygpath, as the Windows branch uses it: the path, unchanged.
+        printf '#!/bin/sh\nfor last; do :; done\nprintf "%%s\\n" "$last"\n' > "${t}/fake-bin/cygpath"
+        chmod +x -- "${t}/fake-bin/uname" "${t}/fake-bin/cygpath"
         path="${t}/fake-bin:${PATH}"
     fi
     env -u GITHUB_ACTIONS -u RUNNER_TEMP PATH="${path}" bash "${t}/scripts/ci/release-e2e.sh" "${step}" \
@@ -242,22 +281,37 @@ self_test() {
     fresh; st_record "${t}" "${sum}" skip
     st_case "limelight: step 27 (upload) skipped in the canonical run" "${t}" limelight - 1 \
         "steps 26-27 did not both run and pass on ${ST_NAME}"
-    local host platform
-    for host in MINGW64_NT-10.0-20348:windows Darwin:macos; do
-        platform="${host#*:}"
-        for step in canonical limelight noxml; do
-            fresh
-            st_case "${step} on ${platform}" "${t}" "${step}" "${host%%:*}" 70 \
-                "NOT RUN ON ${platform} -- release-e2e-${step}.sh" "${ST_STOP}"
-            grep -qF -- "PHASE-16 unit 10b" "${t}.out" \
-                || { ST_MISSED=$((ST_MISSED + 1)); echo "  MISSED ${step} on ${platform}: unit 10b not named"; }
-        done
+    local host platform uname name psum
+    for host in MINGW64_NT-10.0-20348:windows:CometGUI-1.0.0.msi Darwin:macos:CometGUI-1.0.0.dmg; do
+        uname="${host%%:*}"; platform="${host#*:}"; name="${platform#*:}"; platform="${platform%%:*}"
+        n=$((n + 1)); t="${work}/t${n}"; st_tree "${t}" "${platform}" "${name}"
+        st_case "canonical on ${platform}: the package installer is the release one (runs on to the inputs)" "${t}" \
+            canonical "${uname}" 1 \
+            "_build/package/${platform}/image/${name} is byte for byte _build/release/${platform}/${name}" "NOT RUN"
+        grep -qF -- "${ST_STOP}" "${t}.out" \
+            || { ST_MISSED=$((ST_MISSED + 1)); echo "  MISSED canonical on ${platform}: did not reach step 3 (the inputs)"; }
+        n=$((n + 1)); t="${work}/t${n}"; st_tree "${t}" "${platform}" "${name}"
+        printf 'X' | dd of="${t}/_build/package/${platform}/image/${name}" bs=1 seek=10 conv=notrunc status=none
+        st_case "canonical on ${platform}: the package installer one byte away from the release one" "${t}" \
+            canonical "${uname}" 1 \
+            "is not byte for byte the release artefact _build/release/${platform}/${name}: Tier B would test another artefact" \
+            "${ST_STOP}"
+        n=$((n + 1)); t="${work}/t${n}"; st_tree "${t}" "${platform}" "${name}"
+        psum="$(sha256sum -- "${t}/_build/release/${platform}/${name}" | cut -d' ' -f1)"
+        st_record "${t}" "${psum}" pass "${name}"
+        st_case "limelight on ${platform}: the canonical record names this installer" "${t}" limelight "${uname}" 0 \
+            "release-e2e.sh: PASSED -- limelight: steps 26-27 of the canonical run of ${name} ran and passed"
+        n=$((n + 1)); t="${work}/t${n}"; st_tree "${t}" "${platform}" "${name}"
+        st_case "noxml on ${platform}" "${t}" noxml "${uname}" 70 \
+            "NOT RUN ON ${platform} -- release-e2e-noxml.sh" "${ST_STOP}"
+        grep -qF -- "not in this release" "${t}.out" \
+            || { ST_MISSED=$((ST_MISSED + 1)); echo "  MISSED noxml on ${platform}: the remainder's owner not named"; }
     done
     if [ "${ST_MISSED}" -ne 0 ]; then
         echo "release-e2e.sh --self-test: FAILED -- ${ST_MISSED} of ${ST_CASES} case(s) not as expected"
         return 1
     fi
-    echo "release-e2e.sh --self-test: PASSED -- ${ST_CASES} cases (the Limelight step green on a record of this archive; canonical and no-XML on to the inputs with the package archive identical; red on the package archive one byte away, the release archive changed after SHA256SUMS, no canonical record, a record of another SHA-256, a kept report changed, step 27 skipped; 70 naming unit 10b on Windows and macOS)"
+    echo "release-e2e.sh --self-test: PASSED -- ${ST_CASES} cases (the Limelight step green on a record of this archive; canonical and no-XML on to the inputs with the package archive identical; red on the package archive one byte away, the release archive changed after SHA256SUMS, no canonical record, a record of another SHA-256, a kept report changed, step 27 skipped; on Windows and macOS canonical on to the inputs with the package installer identical and red one byte away, the Limelight step green on a record of this installer, no-XML 70 not in this release)"
     return 0
 }
 
@@ -283,16 +337,35 @@ case "$(uname -s)" in
     *) printf 'release-e2e.sh: unrecognised host %s\n' "$(uname -s)" >&2; exit 2 ;;
 esac
 
-if [ "${PLATFORM}" != linux ]; then
+case "${PLATFORM}" in
+    linux)
+        OUT="${ROOT}/_build/release/linux"
+        PKG="${ROOT}/_build/package/linux"
+        GLOB='CometGUI-*-linux-x86_64.tar.gz' ;;
+    windows)
+        OUT="${ROOT}/_build/release/windows"
+        PKG="${ROOT}/_build/package/windows/image"
+        GLOB='CometGUI-*.msi' ;;
+    macos)
+        OUT="${ROOT}/_build/release/macos"
+        PKG="${ROOT}/_build/package/macos/image"
+        GLOB='CometGUI-*.dmg' ;;
+esac
+# native PATH -- a path as a Windows program (Python, Maven's JVM) reads it.
+native() { if [ "${PLATFORM}" = windows ]; then cygpath -m -- "$1"; else printf '%s\n' "$1"; fi; }
+
+if [ "${PLATFORM}" != linux ] && [ "${STEP}" = noxml ]; then
     printf '\n===============================================================================\n'
-    printf ' NOT RUN ON %s -- release-e2e-%s.sh\n' "${PLATFORM}" "${STEP}"
+    printf ' NOT RUN ON %s -- release-e2e-noxml.sh\n' "${PLATFORM}"
     printf '===============================================================================\n'
-    printf ' This step is real on Linux (PHASE-16 unit 10a): the Tier B classes run\n'
-    printf ' against the exact release archive there.  They are @EnabledOnOs(LINUX) and\n'
-    printf ' drive the Linux archive only, so on %s they would test nothing.\n' "${PLATFORM}"
-    printf '   owned by    PHASE-16 unit 10b: Windows and macOS Tier B, as far as each goes\n'
-    printf '   waits for   a Tier B harness for the %s artefact (the installer this job\n' "${PLATFORM}"
-    printf '               built and smoke-tested) -- install, launch, bridge, display\n'
+    printf ' The no-XML scenario (TierBNoXmlScenarioTest) registers Percolator 3.09 as a\n'
+    printf ' local binary, and the only 3.09 this project pins is the Linux one\n'
+    printf ' (scripts/fixtures/run-percolator-3.09.sh over the upstream .rpm);\n'
+    printf ' manifests/tools.json offers Percolator 3.07.1 and 3.06.5 on %s.\n' "${PLATFORM}"
+    printf ' The canonical and Limelight steps above ran Tier B on this installer.\n'
+    printf '   owned by    not in this release (PHASE-16 unit 10c named it; tier 1 rules)\n'
+    printf '   waits for   a Percolator 3.09 for %s with a pin, registered as the\n' "${PLATFORM}"
+    printf '               no-XML scenario registers the Linux one\n'
     printf ' It exits %d rather than 0 on purpose: a step that exits 0 having tested\n' "${NOT_YET}"
     printf ' nothing is indistinguishable from one that passed.\n'
     printf '===============================================================================\n\n'
@@ -309,7 +382,8 @@ container_image() {
 
 case "${STAGE}" in
     host)
-        if [ "${STEP}" != limelight ] && [ "${GITHUB_ACTIONS:-}" = true ] && [ ! -f /.dockerenv ]; then
+        if [ "${PLATFORM}" = linux ] && [ "${STEP}" != limelight ] && [ "${GITHUB_ACTIONS:-}" = true ] \
+            && [ ! -f /.dockerenv ]; then
             IMAGE="$(container_image)" || exit 1
             printf '== 0. into the pull-request job'"'"'s Debian 12 container: %s\n' "${IMAGE}"
             command -v docker > /dev/null 2>&1 || die "this runner has no docker; the Linux end-to-end steps run in the Debian 12 container"
@@ -347,37 +421,44 @@ for candidate in "${ROOT}/.venv/bin/python" "$(command -v python3 || :)"; do
     if [ -n "${candidate}" ] && "${candidate}" -c 'import sys' > /dev/null 2>&1; then PY="${candidate}"; break; fi
 done
 [ -n "${PY}" ] || { printf 'release-e2e.sh: no Python 3 that runs (.venv/bin/python or python3)\n' >&2; exit 2; }
-GRADE=("${PY}" -I "${SCRIPT_DIR}/release_e2e_grade.py" --root "${ROOT}")
+GRADE=("${PY}" -I "$(native "${SCRIPT_DIR}/release_e2e_grade.py")" --root "$(native "${ROOT}")")
 T0="$(date +%s)"
 
-# the_archive -- verify the release directory; print the archive's name and SHA-256.
+# the_archive -- verify the release directory; print the artefact's name and SHA-256.
 the_archive() {
     bash "${SCRIPT_DIR}/release-checksums.sh" --verify > "$1" 2>&1 \
         || { cat -- "$1"; die "the release directory does not match its SHA256SUMS; nothing was run"; }
     local archives
     shopt -s nullglob
-    archives=("${OUT}"/CometGUI-*-linux-x86_64.tar.gz)
+    # shellcheck disable=SC2206
+    archives=("${OUT}"/${GLOB})
     shopt -u nullglob
-    [ "${#archives[@]}" -eq 1 ] || die "expected one CometGUI-*-linux-x86_64.tar.gz in ${OUT#"${ROOT}/"}, found ${#archives[@]}"
+    [ "${#archives[@]}" -eq 1 ] || die "expected one ${GLOB} in ${OUT#"${ROOT}/"}, found ${#archives[@]}"
     local name sum
     name="$(basename -- "${archives[0]}")"
-    sum="$(sed -n "s/^\([0-9a-f]\{64\}\)  ${name//./\\.}\$/\1/p" "${OUT}/SHA256SUMS")"
+    sum="$(sed -n "s/^\([0-9a-f]\{64\}\)  ${name//./\\.}\$/\1/p" "${OUT}/SHA256SUMS" | tr -d '\r')"
     [ -n "${sum}" ] || die "SHA256SUMS does not name ${name}"
     printf '%s %s\n' "${name}" "${sum}"
 }
 
-# same_artefact NAME -- the archive Tier B installs is the release archive.
+# same_artefact NAME -- the artefact Tier B installs is the release artefact.
 same_artefact() {
     local name="$1" found
     shopt -s nullglob
-    found=("${PKG}"/CometGUI-*-linux-x86_64.tar.gz)
+    # shellcheck disable=SC2206
+    found=("${PKG}"/${GLOB})
     shopt -u nullglob
     [ "${#found[@]}" -eq 1 ] && [ "$(basename -- "${found[0]}")" = "${name}" ] \
-        || die "Tier B installs the one archive in ${PKG#"${ROOT}/"} (InstalledCometGui); it holds ${#found[@]} (${found[*]:-none}), not exactly ${name}"
-    cmp -s -- "${PKG}/${name}" "${OUT}/${name}" \
-        || die "${PKG#"${ROOT}/"}/${name} is not byte for byte the release archive ${OUT#"${ROOT}/"}/${name}: Tier B would test another artefact"
-    (cd -- "${PKG}" && sha256sum -c --quiet -- "${name}.sha256") \
-        || die "${PKG#"${ROOT}/"}/${name}.sha256 does not verify"
+        || die "Tier B installs the one artefact in ${PKG#"${ROOT}/"} (InstalledCometGui); it holds ${#found[@]} (${found[*]:-none}), not exactly ${name}"
+    if [ "${PLATFORM}" = linux ]; then
+        cmp -s -- "${PKG}/${name}" "${OUT}/${name}" \
+            || die "${PKG#"${ROOT}/"}/${name} is not byte for byte the release archive ${OUT#"${ROOT}/"}/${name}: Tier B would test another artefact"
+        (cd -- "${PKG}" && sha256sum -c --quiet -- "${name}.sha256") \
+            || die "${PKG#"${ROOT}/"}/${name}.sha256 does not verify"
+    else
+        cmp -s -- "${PKG}/${name}" "${OUT}/${name}" \
+            || die "${PKG#"${ROOT}/"}/${name} is not byte for byte the release artefact ${OUT#"${ROOT}/"}/${name}: Tier B would test another artefact"
+    fi
 }
 
 if [ "${STEP}" = limelight ]; then
@@ -398,7 +479,7 @@ read -r NAME SUM <<< "${ARCHIVE_INFO}"
         || die "the canonical step's kept reports no longer match the digests recorded with them"
     printf '\n== 3. steps 26-27 (limelightConversion, upload), by name, from that run'"'"'s surefire XML\n'
     status=0
-    "${GRADE[@]}" --reports "${CANON}/reports" --since "${rec_since}" \
+    "${GRADE[@]}" --reports "$(native "${CANON}/reports")" --since "${rec_since}" \
         --named "${TIERB}.TierBCanonicalScenarioTest#limelightConversion,upload" || status=$?
     [ "${status}" -eq 0 ] || die "steps 26-27 did not both run and pass on ${NAME} (above)"
     printf '\nrelease-e2e.sh: PASSED -- limelight: steps 26-27 of the canonical run of %s ran and passed (%s s)\n' \
@@ -406,8 +487,11 @@ read -r NAME SUM <<< "${ARCHIVE_INFO}"
     exit 0
 fi
 
-if [ "${STEP}" = canonical ]; then
+if [ "${STEP}" = canonical ] && [ "${PLATFORM}" = linux ]; then
     CLASSES=("${TIERB}.TierBCanonicalScenarioTest" "${TIERB}.TierBLocaleControlTest")
+    NAMED=()
+elif [ "${STEP}" = canonical ]; then
+    CLASSES=("${TIERB}.TierBCanonicalScenarioTest")
     NAMED=()
 else
     CLASSES=("${TIERB}.TierBNoXmlScenarioTest")
@@ -424,8 +508,13 @@ echo "release archive: ${NAME} (SHA-256 ${SUM})"
 
 printf '\n== 2. the archive Tier B installs is that archive\n'
 same_artefact "${NAME}"
-echo "${PKG#"${ROOT}/"}/${NAME} is byte for byte ${OUT#"${ROOT}/"}/${NAME}, and its .sha256 verifies"
+if [ "${PLATFORM}" = linux ]; then
+    echo "${PKG#"${ROOT}/"}/${NAME} is byte for byte ${OUT#"${ROOT}/"}/${NAME}, and its .sha256 verifies"
+else
+    echo "${PKG#"${ROOT}/"}/${NAME} is byte for byte ${OUT#"${ROOT}/"}/${NAME}"
+fi
 
+if [ "${PLATFORM}" = linux ]; then
 printf '\n== 3. the display and the inputs, from pinned sources where absent\n'
 if [ -d "${X11_DIR}" ]; then echo "present: ${X11_DIR#"${ROOT}/"}"; else bash "${SCRIPT_DIR}/x11stack.sh" || die "scripts/ci/x11stack.sh failed"; fi
 if [ -d "${FONT_DIR}" ]; then echo "present: ${FONT_DIR#"${ROOT}/"}"; else bash "${SCRIPT_DIR}/fontstack.sh" || die "scripts/ci/fontstack.sh failed"; fi
@@ -434,6 +523,14 @@ bash "${ROOT}/scripts/fixtures/make-phase00-outputs.sh" > "${HERE}/inputs.log" 2
     || { tail -30 "${HERE}/inputs.log"; die "scripts/fixtures/make-phase00-outputs.sh failed (above)"; }
 grep -E '^(== |-- |REFUSED)' "${HERE}/inputs.log" | sed 's/^/  /' | tail -20
 echo "inputs: $(( $(date +%s) - T_IN )) s"
+else
+printf '\n== 3. the inputs: the test fixture by checksum (the runner'"'"'s own desktop is the display)\n'
+T_IN="$(date +%s)"
+bash "${ROOT}/scripts/fixtures/fetch-fixture.sh" > "${HERE}/inputs.log" 2>&1 \
+    || { tail -30 "${HERE}/inputs.log"; die "scripts/fixtures/fetch-fixture.sh failed (above)"; }
+tail -3 "${HERE}/inputs.log" | sed 's/^/  /'
+echo "inputs: $(( $(date +%s) - T_IN )) s"
+fi
 
 printf '\n== 4. Tier B: %s\n' "${CLASSES[*]##*.}"
 # shellcheck disable=SC1091
@@ -443,10 +540,19 @@ selection="${selection%,}"
 rm -rf -- "${ROOT}/cometgui-app/target/surefire-reports"
 STARTED="$(date +%s)"
 mvn_status=0
+if [ "${PLATFORM}" = linux ]; then
 (cd -- "${ROOT}" && LC_ALL=C.UTF-8 mvn -B -Dmaven.repo.local="${ROOT}/_build/m2repo" \
     -Dspotless.check.skip=true -Dcheckstyle.skip=true -Dspotbugs.skip=true -Djacoco.skip=true \
     -pl cometgui-app -am test -Dtest="${selection}" -Dsurefire.failIfNoSpecifiedTests=false \
     -Dcometgui.e2e=true) > "${HERE}/maven.log" 2>&1 || mvn_status=$?
+else
+# No locale variable: Windows's JVM takes the ANSI code page and macOS's UTF-8
+# whatever it is given (W6a; M7, L7), and macOS has no C.UTF-8.
+(cd -- "${ROOT}" && mvn -B -Dmaven.repo.local="$(native "${ROOT}/_build/m2repo")" \
+    -Dspotless.check.skip=true -Dcheckstyle.skip=true -Dspotbugs.skip=true -Djacoco.skip=true \
+    -pl cometgui-app -am test -Dtest="${selection}" -Dsurefire.failIfNoSpecifiedTests=false \
+    -Dcometgui.e2e=true) > "${HERE}/maven.log" 2>&1 || mvn_status=$?
+fi
 grep -E 'Tests run:.*in org\.cometgui\.app\.e2e|BUILD (SUCCESS|FAILURE)|Total time' "${HERE}/maven.log" | sed 's/^/  maven: /'
 echo "Maven exited ${mvn_status} after $(( $(date +%s) - STARTED )) s (log: ${HERE#"${ROOT}/"}/maven.log)"
 for class in "${CLASSES[@]}"; do
@@ -458,7 +564,7 @@ printf '\n== 5. graded from this run'"'"'s surefire XML\n'
 whole=()
 for class in "${CLASSES[@]}"; do whole+=(--whole "${class}"); done
 grade_status=0
-"${GRADE[@]}" --reports "${HERE}/reports" --since "${STARTED}" "${whole[@]}" "${NAMED[@]}" || grade_status=$?
+"${GRADE[@]}" --reports "$(native "${HERE}/reports")" --since "${STARTED}" "${whole[@]}" ${NAMED[@]+"${NAMED[@]}"} || grade_status=$?
 
 printf '\n== 6. the release is unchanged by the run\n'
 ARCHIVE_INFO="$(the_archive "${HERE}/checksums-after.log")" || exit 1

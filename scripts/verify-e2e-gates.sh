@@ -63,8 +63,10 @@
 #       a failure or a retry graded red) and release-e2e.sh --self-test (its
 #       checks before any Maven run, on a stand-in tree: the package archive a
 #       byte away from the release, no canonical record or one naming another
-#       SHA-256, a kept report changed, step 27 skipped, and Windows and macOS
-#       exiting 70).  Nothing else runs either self-test.
+#       SHA-256, a kept report changed, step 27 skipped; and, since PHASE-16
+#       unit 10c, Windows and macOS over a stand-in .msi and .dmg: canonical on
+#       to the inputs or red on the installer a byte away, the Limelight step
+#       green, no-XML exiting 70).  Nothing else runs either self-test.
 #   B   items 2 and 3 (Tier B) and the launched-process locale:
 #       TierBCanonicalScenarioTest, TierBNoXmlScenarioTest (cometNotRerun named)
 #       and TierBLocaleControlTest, once, in one Maven run, against the archive
@@ -1349,7 +1351,7 @@ control_P() {
     else
         record_fail "scripts/ci/release_e2e_grade.py --self-test did not pass (exit ${gtrc}): $( { grep -E 'MISSED|FAILED' "${gtlog}" || tail -2 "${gtlog}"; } | head -4 | tr '\n' ' ' | cut -c1-300)"
     fi
-    local e2e_ok="release-e2e.sh --self-test: PASSED -- 16 cases (the Limelight step green on a record of this archive; canonical and no-XML on to the inputs with the package archive identical; red on the package archive one byte away, the release archive changed after SHA256SUMS, no canonical record, a record of another SHA-256, a kept report changed, step 27 skipped; 70 naming unit 10b on Windows and macOS)"
+    local e2e_ok="release-e2e.sh --self-test: PASSED -- 18 cases (the Limelight step green on a record of this archive; canonical and no-XML on to the inputs with the package archive identical; red on the package archive one byte away, the release archive changed after SHA256SUMS, no canonical record, a record of another SHA-256, a kept report changed, step 27 skipped; on Windows and macOS canonical on to the inputs with the package installer identical and red one byte away, the Limelight step green on a record of this installer, no-XML 70 not in this release)"
     local etlog="${LOGS}/P-release-e2e-self-test.log" etrc=0
     ( cd -- "${SANDBOX}" && env -u GITHUB_ACTIONS bash scripts/ci/release-e2e.sh --self-test ) >"${etlog}" 2>&1 || etrc=$?
     if [ "${etrc}" -eq 0 ] && grep -qxF -- "${e2e_ok}" "${etlog}"; then
