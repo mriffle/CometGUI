@@ -18,6 +18,7 @@ package org.cometgui.app.e2e.tierb;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
@@ -136,6 +137,98 @@ public enum TierBPlatform {
             return expected.toString().equals(reported);
         }
         return expected.equals(expected.getFileSystem().getPath(reported));
+    }
+
+    /**
+     * What is wrong with the {@code PATH} a JVM started by jpackage's Windows launcher reports,
+     * given the {@code PATH} the launcher was started with -- or empty when it is exactly what the
+     * launcher makes of it.
+     *
+     * <p>The launcher's rule, from OpenJDK 25's jpackage sources (tag {@code jdk-25.0.4+1}, the
+     * runtime the product bundles). {@code WinLauncher.cpp}, {@code launchApp}: the application
+     * directory is the launcher's own directory's {@code app} ({@code appDirPath =
+     * FileUtils::mkpath() << appImageRoot << _T("app")}, {@code appImageRoot} the directory of the
+     * launcher's module path), and the library variable is {@code PATH} ({@code
+     * .setLibEnvVariableName(_T("PATH"))}). {@code AppLauncher.cpp}, {@code createJvmLauncher}:
+     * {@code if (!libEnvVariableContainsAppDir()) (*jvm).addEnvVariable(libEnvVarName,
+     * SysInfo::getEnvVariable(std::nothrow, libEnvVarName) + FileUtils::pathSeparator +
+     * appDirPath);} -- the given value, a {@code ;}, and the application directory, appended,
+     * nothing removed or reordered; {@code libEnvVariableContainsAppDir} splits {@code PATH} on
+     * {@code ;} and looks for {@code appDirPath} as a whole entry, both lowered to lower case. The
+     * restarted child ({@code needRestartLauncher}, which restarts exactly when that entry is
+     * missing) inherits the new {@code PATH}, finds the entry, and adds nothing more. Release run
+     * 11 (2026-12-03) measured exactly this: for the given {@code C:\Windows\System32;C:\Windows},
+     * the given value, {@code ;} and {@code
+     * C:\Users\runneradmin\AppData\Local\Temp\junit-...\install\CometGUI\app}.
+     *
+     * <p>Whether the given value already holds the directory is decided as the launcher decides it,
+     * by text without regard to case; the appended entry is compared with the expected directory as
+     * a path ({@link #samePath}, which on Windows ignores case as the file system does), because
+     * the launcher spells it from its own module path, not from the harness's.
+     *
+     * @param given the {@code PATH} the launcher was started with
+     * @param reported the {@code PATH} the launched JVM reported, or {@code null}
+     * @param applicationDirectory the installed launcher's directory's {@code app}
+     * @return what is wrong, naming both values and the rule; empty when nothing is
+     */
+    static Optional<String> windowsLauncherPathProblem(
+            String given, String reported, Path applicationDirectory) {
+        String rule =
+                "; jpackage's Windows launcher passes on the PATH it was given unchanged and, when"
+                        + " no entry of it is its application directory "
+                        + applicationDirectory
+                        + ", appends ';' and that directory (OpenJDK 25 AppLauncher.cpp"
+                        + " createJvmLauncher), so the launched JVM's PATH must be "
+                        + given
+                        + ";"
+                        + applicationDirectory;
+        if (reported == null) {
+            return Optional.of("the launched JVM reported no PATH" + rule);
+        }
+        String wanted = applicationDirectory.toString().toLowerCase(Locale.ROOT);
+        boolean holdsIt = false;
+        for (String entry : given.split(";", -1)) {
+            holdsIt |= entry.toLowerCase(Locale.ROOT).equals(wanted);
+        }
+        if (holdsIt) {
+            return reported.equals(given)
+                    ? Optional.empty()
+                    : Optional.of(
+                            "PATH="
+                                    + reported
+                                    + " is not the launcher's "
+                                    + given
+                                    + ", which already holds "
+                                    + applicationDirectory
+                                    + ", unchanged");
+        }
+        String prefix = given + ";";
+        if (!reported.startsWith(prefix)) {
+            return Optional.of(
+                    "PATH=" + reported + " does not begin with the launcher's " + given + rule);
+        }
+        String added = reported.substring(prefix.length());
+        if (added.contains(";") || !namesDirectory(applicationDirectory, added)) {
+            return Optional.of(
+                    "PATH="
+                            + reported
+                            + ": after the launcher's "
+                            + given
+                            + " comes "
+                            + added
+                            + ", not the application directory alone"
+                            + rule);
+        }
+        return Optional.empty();
+    }
+
+    /** Whether one {@code PATH} entry names a directory, as Windows compares paths. */
+    private static boolean namesDirectory(Path directory, String entry) {
+        try {
+            return WINDOWS.samePath(directory, entry);
+        } catch (InvalidPathException notAPath) {
+            return false;
+        }
     }
 
     /**

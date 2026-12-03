@@ -31,6 +31,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.cometgui.app.testing.TestJson;
+import org.cometgui.domain.tools.ArtefactExecutability;
+import org.cometgui.domain.tools.HostPlatform;
 
 /**
  * The shipped tool manifest, {@code manifests/tools.json}, read by the scenario's own code (P14-7):
@@ -268,27 +270,83 @@ public record ShippedManifest(List<Artefact> artefacts) {
     }
 
     /**
-     * The newest Percolator whose record for a platform claims {@value #XML_OUTPUT}: what the
-     * product's default for a Limelight-enabled run must be there, worked out from the records' own
-     * fields.
+     * How the product runs a record's build on a host: the product's own rule, {@link
+     * ArtefactExecutability#of} ({@code D-004}), which {@code ArtefactManifest.select} applies to
+     * decide what the Tool Manager offers -- natively on the build's own platform, under Rosetta 2
+     * for a macOS x86-64 build on Apple silicon, and not at all otherwise.
+     *
+     * @param platform the host, {@code os/arch} as {@link #hostPlatform()} gives it
+     * @param artefact the record
+     * @return how, or whether, the host runs it
+     * @throws IllegalArgumentException if either names a platform the product has no spelling for
+     */
+    public static ArtefactExecutability executability(String platform, Artefact artefact) {
+        return ArtefactExecutability.of(
+                HostPlatform.fromId(platform.replace('/', '-')),
+                HostPlatform.fromId(artefact.os() + "-" + artefact.arch()));
+    }
+
+    /**
+     * The Percolator records the product offers on a host: those it can run there, natively or
+     * under Rosetta 2 ({@link #executability}).
+     *
+     * @param platform {@code os/arch}
+     * @return the records, in manifest order
+     */
+    public List<Artefact> percolatorsRunnableOn(String platform) {
+        return artefacts.stream()
+                .filter(artefact -> artefact.tool().equals("percolator"))
+                .filter(artefact -> executability(platform, artefact).isRunnable())
+                .toList();
+    }
+
+    /**
+     * The newest Percolator, among the records the product offers on a host ({@link
+     * #percolatorsRunnableOn}), whose record claims {@value #XML_OUTPUT}: what the product's
+     * default for a Limelight-enabled run must be there, worked out from the records' own fields.
+     * On Apple silicon that is the macOS x86-64 build, run under Rosetta 2 ({@code D-004}; the
+     * specification's platform table) -- release run 11 found none when the host's own platform was
+     * the only one looked at. Of two such records of one version, the one the host runs natively,
+     * as the product's offer order puts it first.
      *
      * @param platform {@code os/arch}
      * @return the record
-     * @throws AssertionError if no Percolator record for the platform claims it
+     * @throws AssertionError if no Percolator record the host can run claims it
      */
     public Artefact newestXmlCapablePercolator(String platform) {
-        return artefacts.stream()
-                .filter(artefact -> artefact.tool().equals("percolator"))
-                .filter(artefact -> (artefact.os() + "/" + artefact.arch()).equals(platform))
+        return percolatorsRunnableOn(platform).stream()
                 .filter(artefact -> artefact.claims(XML_OUTPUT))
-                .max(Comparator.comparing(Artefact::version, ShippedManifest::compareVersions))
+                .max(
+                        Comparator.comparing(Artefact::version, ShippedManifest::compareVersions)
+                                .thenComparing(
+                                        artefact ->
+                                                executability(platform, artefact)
+                                                        == ArtefactExecutability.NATIVE))
                 .orElseThrow(
                         () ->
                                 new AssertionError(
-                                        "no Percolator record for "
+                                        "no Percolator record that "
                                                 + platform
-                                                + " claims "
+                                                + " can run, natively or under Rosetta 2, claims "
                                                 + XML_OUTPUT));
+    }
+
+    /**
+     * The versions of Percolator the product offers on a host that are newer than a given one,
+     * newest first: the candidates its resolution passes over, each with a sentence, when it
+     * selects that one ({@code R-PERC-10}).
+     *
+     * @param version the version selected
+     * @param platform {@code os/arch}
+     * @return the newer versions, distinct, newest first
+     */
+    public List<String> newerPercolatorsThan(String version, String platform) {
+        return percolatorsRunnableOn(platform).stream()
+                .map(Artefact::version)
+                .filter(other -> compareVersions(other, version) > 0)
+                .distinct()
+                .sorted((left, right) -> compareVersions(right, left))
+                .toList();
     }
 
     /**

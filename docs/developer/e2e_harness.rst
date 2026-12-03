@@ -588,8 +588,11 @@ branches on, and on Linux every class does exactly what it did before.
      - ``sun.jnu.encoding`` UTF-8
    * - ``PATH`` the JVM reports
      - exactly the launcher's
-     - the launcher's, after directories inside the installation that
-       jpackage's launcher puts in front before it restarts itself
+     - exactly the launcher's, then ``;`` and the installation's ``app``
+       directory: jpackage's launcher appends that entry when ``PATH`` lacks
+       it (OpenJDK 25 ``AppLauncher::createJvmLauncher``) and the restarted
+       child inherits it; release run 11 measured it
+       (``TierBPlatform.windowsLauncherPathProblem``)
      - exactly the launcher's (``/usr/bin/java``, Apple's stub, is on it on
        every Mac, so "no java on ``PATH``" is not required there)
    * - The bridge jar (``BridgeJar``)

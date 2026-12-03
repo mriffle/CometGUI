@@ -55,6 +55,7 @@ import org.cometgui.app.testing.OwnDigests;
 import org.cometgui.app.testing.TestJson;
 import org.cometgui.app.uidriver.Await;
 import org.cometgui.app.uidriver.RemotableUiDriver;
+import org.cometgui.params.percolator.resolution.DownstreamStage;
 
 /**
  * The canonical end-to-end scenario of the specification ("Canonical E2E scenario"), written once
@@ -525,10 +526,8 @@ public final class CanonicalScenario {
                 () -> assertTrue(screen.ui().isSelected("percolator-limelight")),
                 () ->
                         assertEquals(
-                                "Percolator "
-                                        + version
-                                        + " is the newest Percolator that can be used on this"
-                                        + " computer.",
+                                percolatorReason(
+                                        version, manifest.newerPercolatorsThan(version, platform)),
                                 screen.ui().textOf("percolator-reason")),
                 () ->
                         assertEquals(
@@ -563,6 +562,48 @@ public final class CanonicalScenario {
                         + " record claiming XML_OUTPUT; "
                         + known
                         + " Percolator versions known)");
+    }
+
+    /**
+     * The Percolator section's reason for its resolved default, with Limelight conversion switched
+     * on, as the product's resolution states it ({@code PercolatorResolver.resolve}, {@code
+     * R-PERC-10}): every managed build offered here that is newer than the selected one is a
+     * candidate passed over, each with a sentence naming the capability it lacks; with none newer,
+     * the selected one is "the newest". Every newer build lacks {@code XML_OUTPUT} by construction:
+     * the selected one is the newest whose record claims it. On Linux no newer build is offered
+     * (the manifest has no Percolator 3.09 there); on Windows and on Apple silicon the manifest's
+     * 3.09 is offered, so the product passes over it. {@code PercolatorDefaultRuleTest} holds this
+     * sentence to the product's resolver.
+     *
+     * @param selected the version selected
+     * @param newer the newer versions offered here, newest first
+     * @return the reason, word for word
+     */
+    static String percolatorReason(String selected, List<String> newer) {
+        if (newer.isEmpty()) {
+            return "Percolator "
+                    + selected
+                    + " is the newest Percolator that can be used on this computer.";
+        }
+        DownstreamStage stage = DownstreamStage.LIMELIGHT_CONVERSION;
+        List<String> sentences = new ArrayList<>();
+        for (String passedOver : newer) {
+            sentences.add(
+                    "Using Percolator "
+                            + selected
+                            + " rather than "
+                            + passedOver
+                            + " because "
+                            + passedOver
+                            + " lacks "
+                            + ShippedManifest.XML_OUTPUT
+                            + ", which "
+                            + stage.label()
+                            + " needs ("
+                            + stage.why()
+                            + ").");
+        }
+        return String.join(" ", sentences);
     }
 
     // ======================================================== steps 10, 11 and 12 ====

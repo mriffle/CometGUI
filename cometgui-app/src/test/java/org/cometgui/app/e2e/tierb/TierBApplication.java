@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.cometgui.app.e2e.oracle.DirectorySnapshot;
 import org.cometgui.app.e2e.scenario.ChooserScript;
@@ -397,34 +398,21 @@ final class TierBApplication implements AutoCloseable {
     }
 
     /**
-     * The launched JVM's {@code PATH} is the launcher's: exactly it, except that on Windows
-     * jpackage's launcher puts its own installation's directories in front before it restarts
-     * itself (OpenJDK {@code WinLauncher.cpp}), so there what precedes it must lie inside the
-     * installed application and nothing else may.
+     * The launched JVM's {@code PATH} is the launcher's: exactly it, except on Windows, where it is
+     * exactly what jpackage's launcher makes of it -- the given {@code PATH} unchanged, then {@code
+     * ;} and the installed launcher's directory's {@code app}, and nothing else ({@link
+     * TierBPlatform#windowsLauncherPathProblem}, which quotes the launcher's source; release run 11
+     * measured it).
      */
     private void assertLaunchPath(String launchPath, String reportedPath) {
-        if (PLATFORM != TierBPlatform.WINDOWS || launchPath.equals(reportedPath)) {
+        if (PLATFORM != TierBPlatform.WINDOWS) {
             assertEquals(launchPath, reportedPath);
             return;
         }
-        String suffix = ";" + launchPath;
-        assertTrue(
-                reportedPath != null && reportedPath.endsWith(suffix),
-                () -> "PATH=" + reportedPath + " must end with the launcher's " + launchPath);
-        for (String entry :
-                reportedPath.substring(0, reportedPath.length() - suffix.length()).split(";")) {
-            Path directory = Path.of(entry);
-            assertTrue(
-                    directory.isAbsolute()
-                            && directory.startsWith(installed.applicationDirectory()),
-                    () ->
-                            "PATH="
-                                    + reportedPath
-                                    + ": "
-                                    + entry
-                                    + " is in front of the launcher's PATH and is not inside "
-                                    + installed.applicationDirectory());
-        }
+        Optional<String> problem =
+                TierBPlatform.windowsLauncherPathProblem(
+                        launchPath, reportedPath, installed.nativeLauncher().resolveSibling("app"));
+        assertTrue(problem.isEmpty(), () -> problem.orElse(""));
     }
 
     /**
