@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-12-03
-:Updated by: Main orchestrator, session 13 (2026-12-03, last: unit 10c
+:Updated by: Main orchestrator, session 13 (2026-12-03, last: unit 10d
+   accepted; the owner chose to repair Percolator's command-line line on
+   Windows; a nineteenth orchestrator dispatched. Earlier: unit 10c
    closed PARTIAL; two product findings became units 10d and 10e; an
    eighteenth orchestrator dispatched. Earlier: units 10a and 10b
    accepted; tier 1 set a limit for unit 10c; a seventeenth orchestrator
@@ -92,9 +94,11 @@ Project Status
    of accented folder names for Comet's files) and stopped for context
    with unit 10c (the packaged end-to-end runs on Windows and macOS) in
    progress. A seventeenth closed unit 10c as PARTIAL at tier 1's limit
-   and stopped for context. **An eighteenth phase orchestrator is
-   running**; its first jobs are units 10d (``D-004``'s Rosetta 2 check)
-   and 10e (Percolator's XML output on Windows), then unit 11.
+   and stopped for context. An eighteenth accepted unit 10d (``D-004``'s
+   Rosetta 2 check), found unit 10e's cause, and stopped for a product
+   decision, which the owner made on 2026-12-03. **A nineteenth phase
+   orchestrator is running**; its first job is unit 10e round 2 (the
+   repair of Percolator's XML on Windows), then unit 11.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5209,6 +5213,28 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-03
+     - 16
+     - **Unit 10d accepted by tier 2: ``D-004``'s Rosetta 2 check is in
+       the product.** On Apple silicon, before an x86-64 Percolator runs,
+       CometGUI checks that Rosetta 2 is installed. Without it the stage
+       does not start, and the user is told why and given
+       ``softwareupdate --install-rosetta``. "Could not tell" is never
+       treated as present. Release run 13 (47158208267) shows the check
+       answering "present" on a macOS runner; the absent case cannot be
+       shown on a hosted runner.
+
+       **Unit 10e's cause, found on a Windows runner:** Percolator 3.07.1
+       does write XML on Windows, but it copies its own command line into
+       the file in the old Windows encoding. Any accented letter in a path
+       makes the file unreadable, and Limelight is lost; the tables stay
+       correct. Because CometGUI's tools live in the user's profile
+       folder, every run by a user whose Windows account name has an
+       accent is affected. **The owner's answer: repair that one line**,
+       keeping Percolator's original file unchanged beside the repaired
+       copy, both recorded. See :ref:`p16b-owner-1203`. Tier 1 re-read
+       run 13 and pushed ``main`` at ``a173b81``. A nineteenth
+       orchestrator dispatched.
    * - 2026-12-03
      - 16
      - **Unit 10c closed PARTIAL, so unit 10 is PARTIAL: AC-TST-07 is met

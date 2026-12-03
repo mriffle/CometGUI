@@ -1440,3 +1440,70 @@ but 10c is closed: no round is spent on the scenarios for their own sake.
 
 **Then unit 11** from ``scratch/p16/orch/briefs/u11.txt`` (P16-32), and
 units 12 to 16 with their placements.
+
+.. _p16b-owner-1203:
+
+The owner's answer -- 2026-12-03, for the nineteenth orchestrator: Percolator's XML on Windows (unit 10e)
+=========================================================================================================
+
+The eighteenth orchestrator accepted unit 10d (``D-004``'s Rosetta 2
+check) and found unit 10e's cause on a Windows runner (release run 13,
+47158208267, which tier 1 re-read from GitHub): Percolator 3.07.1 copies
+its own command line into its XML file in the Windows code page, under
+``encoding="UTF-8"``, so any accented letter in a path Percolator is given
+makes the file unreadable and Limelight is lost. Because the managed tools
+live in ``%APPDATA%\CometGUI``, a user whose Windows account name has an
+accent meets it on every run, with nothing to move. Tier 1 pushed ``main``
+at ``a173b81``.
+
+**The owner's answer (2026-12-03): option B, repair that line.** The owner
+was told: CometGUI re-writes only that one command-line entry in the right
+encoding; scores and results are not touched; Percolator's original file is
+kept unchanged beside the repaired copy and both are recorded. Conditions:
+
+#. **Windows only, and only that element.** The repair touches only the
+   bytes of the ``<command_line>`` element's text in Percolator's XML
+   document(s). Every other byte of the repaired copy is identical to the
+   original.
+#. **Only when needed.** If the element's bytes are already valid UTF-8,
+   nothing is written and the original is used as it is. Off Windows the
+   repair never runs.
+#. **Only when safe.** Before repairing, the whole document outside that
+   element must already decode as strict UTF-8. If it does not, no repair:
+   fail plainly, naming the file, as option A would. After repairing, the
+   copy must parse as XML strictly and pass whatever validation the
+   converter's input already gets; otherwise fail plainly.
+#. **The right code page, read, not assumed.** Decode the element's bytes
+   with the code page Windows actually used for the process's command line
+   (the system ANSI code page, read at run time), never a hard-coded
+   Windows-1252. A letter outside that code page is already refused by
+   unit 9's guard.
+#. **Provenance and containment.** Both files stay inside the run
+   directory (``R-CMT-08``). The original is kept byte for byte, under a
+   name that says it is Percolator's original. The run's provenance
+   records that the repair happened: which file, which element, which code
+   page, and both digests. The converter reads the repaired copy, and the
+   provenance says so. No input file is modified.
+#. **The capability probe applies the same rule**, so that it observes
+   XML capability correctly from an accented folder.
+#. **Proved:** a fixture from run 13's real bytes (``E9`` in
+   ``prot\xE9omique run``); a test red without the repair; ASCII and
+   already-valid UTF-8 left byte-identical with no copy written; invalid
+   bytes outside the element refused; at least two code pages; never
+   applied off Windows. Targeted PIT. **Release run 14**, the last allowed
+   for 10d and 10e: on Windows, the probe observes XML from an accented
+   folder, and the scenario from "protéomique run" gets past step 15.
+#. **Comet's pepXML.** Comet on Windows writes paths into its pepXML the
+   same way (the fifteenth orchestrator's finding, release run 7). With
+   unit 10b's refusal, Comet's file paths are plain, but the run folder
+   may not be. **Measure** whether the pepXML that the converter or the
+   product reads carries code-page bytes when the run folder is accented.
+   If it does, **stop and bring it to tier 1** with the evidence. The
+   owner's answer covers Percolator's file; do not extend the repair to
+   another tool's file without a ruling.
+#. **Documentation:** unit 12 explains the repair in the user and
+   provenance documentation, plainly. A note for a later release: report
+   the encoding to Percolator's maintainers is the owner's choice, never an
+   agent's (no upstream issue is filed).
+
+Then unit 11 (P16-32) and units 12 to 16.
