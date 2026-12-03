@@ -623,8 +623,12 @@ where no JVM's is UTF-8, that the code page carries the homes' accented name.
 The no-XML class and the locale control stay Linux's (``@EnabledOnOs``
 Linux): the first needs a Percolator 3.09 pinned only for Linux, the second
 is about the Linux launcher script. What a release run has shown of each
-platform is in :ref:`dev-e2e-release-steps`; until one has, nothing here is
-shown to work on Windows or macOS -- the classes have run only on Linux.
+platform is in :ref:`dev-e2e-release-steps`. In short: on Windows and macOS
+the canonical class installed the release ``.msi`` and ``.dmg``, launched the
+packaged application with the bridge and installed the tools (release run 12,
+2026-12-03), then went red inside its ``install`` step on both; no Tier B
+class has passed whole there, and Phase 16 unit 10c stopped at that point,
+graded PARTIAL (:ref:`dev-e2e-gaps`).
 
 .. _dev-e2e-no-bridge:
 
@@ -1008,7 +1012,40 @@ real; each runs the scripts above and adds no second implementation:
    launcher script's locale repair. The no-XML step exits 70 there, "not in
    this release": its scenario registers Percolator 3.09 as a local binary,
    and the only 3.09 this project pins is the Linux one. Before unit 10c each
-   step exited 70 on both (release runs 6 to 8). The three do not use the
+   step exited 70 on both (release runs 6 to 8). Release run 11 (2026-12-03,
+   run 47044604396) was the first to bring the bridge up on both: on macOS
+   (job 144041145517) ``launch`` passed and ``install`` went red on the
+   harness's own lookup of an XML-capable Percolator for macos/aarch64; on
+   Windows (job 144041146123) ``launch`` went red on its ``PATH``
+   sub-assertion, because jpackage's launcher appends its ``app`` directory.
+   Release run 12 (2026-12-03, run 47070252643), the last tier 1 allowed
+   unit 10c, is how far Tier B has gone there. **Windows** (job
+   144127524112): the ``.msi`` installed and the packaged application
+   launched with the bridge -- ``freshHome`` and ``launch`` passed (the
+   bridge's port file, the launcher's ``PATH`` rule, ``sun.jnu.encoding``
+   Cp1252); step 15 installed Comet 2026.03.0 windows-x86-64, its probe
+   observing every capability claimed, ``THERMO_RAW_WINDOWS`` among them;
+   then red at step 15: Percolator 3.07.1 windows-x86-64 was downloaded,
+   verified and probed, but the product's probe did not observe
+   ``XML_OUTPUT`` or ``XML_DECOY_OUTPUT``. The cause is not established; it
+   is a product finding for tier 1, and it means Limelight out of the box on
+   Windows is not shown. 21 methods were skipped after it. **macOS**, Apple
+   silicon (job 144127524130): the ``.dmg`` installed and the application
+   launched with the bridge; step 15 installed Comet 2026.03.0 macos-aarch64
+   (``NATIVE``) and Percolator 3.07.1 macos-x86-64
+   (``TRANSLATED_ROSETTA_2``; the hosted runner has Rosetta 2), the probe
+   observing ``XML_OUTPUT`` and ``XML_DECOY_OUTPUT``; then ``install``'s
+   ten-minute wait on the Run section went red on "Percolator 3.09, the
+   default Percolator for the enabled downstream stages, is not installed".
+   On macOS and Windows the manifest has a managed Percolator 3.09 without
+   XML, which the product makes the default before Limelight is enabled; the
+   scenario expected the two installs to be enough, which holds only on
+   Linux. That is a harness expectation, left as a named remainder. 21
+   methods were skipped after it. **Linux** (job 144127523378) ran all three
+   steps green on the exact archive: canonical 24 of 24 and 2 of 2
+   locale-control methods, Limelight steps 26-27, no-XML 16 of 16. Unit 10c
+   stopped there, graded PARTIAL under tier 1's ruling of 2026-12-03; what
+   is left is in :ref:`dev-e2e-gaps`. The three do not use the
    stub helper, because they are real steps, and the pipeline control and
    the hardening census classify a step by whether it names that helper.
 
@@ -1248,8 +1285,9 @@ CI, D-006 and D-007
 ===================
 
 **No pull-request or nightly job runs the end-to-end tier** (P14-13); only
-the release job runs Tier B, on Linux (below). Its data is no longer the
-reason: the test fixture directory, which the owner chose on 2026-11-12 for
+the release job runs Tier B: green on Linux, and since Phase 16 unit 10c run
+on Windows and macOS, where it has not passed (below). Its data is no longer
+the reason: the test fixture directory, which the owner chose on 2026-11-12 for
 local testing and CI alike (``D-006``, ``D-018``), is fetched on a runner by
 ``scripts/fixtures/fetch-fixture.sh`` since Phase 16 unit 7b, as the nightly's
 fixture jobs do (:ref:`dev-test-fixtures-ci`). What a runner lacks is read from
@@ -1266,7 +1304,9 @@ sources, in the Debian 12 container (:ref:`dev-e2e-release-steps`); release
 run 7 (2026-12-02, run 46819694076) ran them green on a hosted Linux runner.
 On Windows and macOS (Phase 16 unit 10c) the runner's own desktop is the
 display and the canonical step needs only the fixture; no Percolator 3.09 is
-pinned there, so the no-XML step does not run.
+pinned there, so the no-XML step does not run. Release run 12 (2026-12-03,
+run 47070252643) took the canonical step there as far as its ``install``
+step, red on both (:ref:`dev-e2e-release-steps`).
 
 ``release-no-test-bridge.sh`` is real, and since Phase 16 unit 8 so are
 ``release-package.sh``, ``release-checksums.sh`` and, on Linux,
@@ -1298,7 +1338,7 @@ below was changed in the product by Phase 14 except E3 and E4.
      - Gap or finding
 
    * - Platforms
-     - **The end-to-end tiers run on Linux x86-64 only.** The macOS and
+     - **The end-to-end tiers pass on Linux x86-64 only.** The macOS and
        Windows argfiles ran for the first time on the release runners in
        release run 2 (2026-12-01, run 46720987942): the ``.dmg`` and
        ``.msi`` built and checksummed, the macOS smoke test ran the
@@ -1309,10 +1349,35 @@ below was changed in the product by Phase 14 except E3 and E4.
        three runners through the smoke test and ``release-no-test-bridge.sh``.
        Since Phase 16 unit 10c the canonical and Limelight steps run Tier B
        on the Windows ``.msi`` and the macOS ``.dmg`` on those runners
-       (:ref:`dev-e2e-tierb-platforms`); until a release run shows them
-       green, ``AC-TST-07`` is not shown met on those platforms. The no-XML
-       step exits 70 there (no pinned Percolator 3.09 for Windows or macOS):
-       not in this release. On Windows, the code page: the fresh home's "é"
+       (:ref:`dev-e2e-tierb-platforms`). **AC-TST-07 is not met on
+       Windows or macOS.** Phase 16 unit 10c stopped at tier 1's limit of two
+       more release runs, graded PARTIAL (2026-12-03). Release run 12
+       (2026-12-03, run 47070252643) reached this far
+       (:ref:`dev-e2e-release-steps`): on Windows (job 144127524112) the
+       ``.msi`` installed, the application launched with the bridge, and
+       Comet 2026.03.0 installed and probed, then red at step 15 because the
+       product's probe did not observe Percolator 3.07.1's ``XML_OUTPUT`` and
+       ``XML_DECOY_OUTPUT``; on macOS (job 144127524130) the ``.dmg``
+       installed, the application launched with the bridge, and Comet
+       (native) and Percolator 3.07.1 (under Rosetta 2) installed and probed,
+       then red at the ``install`` step's wait on the Run section, which named
+       the managed Percolator 3.09, the product's default there before
+       Limelight is enabled, as not installed. **Named remainders**, graded
+       PARTIAL and never counted as passes: the canonical scenario beyond
+       those points on Windows and macOS (its remaining steps, Limelight among
+       them), including the harness's expectation that the two installs are
+       enough, which holds only on Linux; the no-XML scenario off Linux, not
+       in this release (no pinned Percolator 3.09 for Windows or macOS; the
+       step exits 70 there); the locale control, which is Linux's only; and
+       "ł" through the Windows interface, which rests on runner evidence only
+       (below). **Two product findings, for tier 1:** on Windows the product's
+       probe did not observe Percolator 3.07.1's XML capability on a hosted
+       runner, cause not established, so Limelight out of the box on Windows
+       is not shown (release run 12); and ``D-004`` requires the application
+       to detect Apple silicon, verify Rosetta 2 before the Percolator stage
+       and explain it, which the product does not do -- without Rosetta 2 the
+       probe fails as ``EXECUTION_FAILED`` with no mention of Rosetta (unit
+       10c round 3b). On Windows, the code page: the fresh home's "é"
        runs through the scenario; a letter outside the code page ("ł") is
        recorded from the release smoke and platform checks only -- the
        application starts and stops cleanly with it in ``APPDATA`` and the
@@ -1327,7 +1392,9 @@ below was changed in the product by Phase 14 except E3 and E4.
        Phase 16 unit 10a, against the exact release archive, in the Debian 12
        container (:ref:`dev-e2e-release-steps`); release run 7 (2026-12-02,
        run 46819694076, Linux job 143250041755) ran them green on a fresh
-       hosted runner.
+       hosted runner, and release run 12 (2026-12-03, run 47070252643, Linux
+       job 144127523378) again. On Windows and macOS the canonical step has
+       run since Phase 16 unit 10c and has not passed (Platforms, above).
        No pull-request or nightly job runs either tier: ``nightly-gui-tests.sh``
        is a stub (:ref:`dev-e2e-ci`).
    * - Smoke test

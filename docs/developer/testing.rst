@@ -213,9 +213,9 @@ everything that needs spectra.
    * - Packaged end-to-end
      - Start the packaged application in a clean environment and drive a real
        workflow.
-     - **Linux only; a release step since Phase 16 unit 10a.** Phase 14's
-       Tier B runs both end-to-end scenarios against the installed Linux
-       archive. Since unit 10a the release job's three end-to-end steps run
+     - **Passes on Linux only; a release step since Phase 16 unit 10a.**
+       Phase 14's Tier B runs both end-to-end scenarios against the
+       installed Linux archive. Since unit 10a the release job's three end-to-end steps run
        them on Linux against the exact archive the job built and
        checksummed, in the pull-request job's Debian 12 container
        (:ref:`dev-e2e-release-steps`). Since unit 10c the same harness,
@@ -232,7 +232,21 @@ everything that needs spectra.
        green (steps 26-27 graded from that run) in 0 s, no-XML green (16 of
        16, ``cometNotRerun`` by name) in 1 min 18 s. That is not a desktop
        with a real display, and not Windows or macOS, where in that run the
-       steps still exited 70. On the
+       steps still exited 70. Release run 12 (2026-12-03, run 47070252643)
+       ran the Linux steps green again (job 144127523378) and is how far the
+       canonical step has gone on the other two, the last run tier 1 allowed
+       Phase 16 unit 10c, which stopped there graded PARTIAL. On Windows (job
+       144127524112) the ``.msi`` installed, the application launched with
+       the test bridge, and Comet installed and was probed; it went red at
+       step 15 because the product's probe did not observe Percolator
+       3.07.1's ``XML_OUTPUT`` and ``XML_DECOY_OUTPUT`` (cause not
+       established, a product finding for tier 1). On macOS (job
+       144127524130) the ``.dmg`` installed, the application launched with
+       the bridge, and Comet (native) and Percolator 3.07.1 (under Rosetta
+       2) installed and were probed; it went red at the ``install`` step's
+       wait on the Run section, which named the managed Percolator 3.09, the
+       product's default there before Limelight is enabled, as not installed
+       (a harness expectation true only on Linux). On the
        release runners (release run 2, 2026-12-01, run 46720987942) the
        packaging itself ran on all three: the Linux archive passed its
        clean-home smoke test (S1-S15) in the Debian 12 container; the
@@ -240,8 +254,9 @@ everything that needs spectra.
        the macOS smoke test ran the installed application (all checks but
        M7 and L7, which read ``user.home`` where macOS's JDK does not take
        it from); the Windows smoke test stopped before it installed
-       anything. No packaged end-to-end scenario has yet run green on a
-       Windows or macOS artefact (:ref:`dev-e2e-gaps`).
+       anything. No packaged end-to-end scenario has run green on a
+       Windows or macOS artefact, and ``AC-TST-07`` is not met there; the
+       named remainders are in :ref:`dev-e2e-gaps`.
 
    * - Nightly / scientific regression
      - Larger real data, version matrices, determinism, performance.
@@ -278,9 +293,13 @@ everything that needs spectra.
        (:ref:`dev-e2e-release-steps`).
        The three end-to-end steps are real on Linux since Phase 16 unit 10a
        (green on a hosted runner in release run 7, 2026-12-02, run
-       46819694076); on Windows and macOS the canonical and Limelight steps
-       run Tier B on the ``.msi`` and ``.dmg`` since unit 10c, and no-XML
-       exits 70 there, not in this release (:ref:`dev-e2e-release-steps`).
+       46819694076, and release run 12, 2026-12-03, run 47070252643); on
+       Windows and macOS the canonical and Limelight steps run Tier B on the
+       ``.msi`` and ``.dmg`` since unit 10c and have not passed: in release
+       run 12 the canonical step went red inside its ``install`` step on both,
+       after installing the release installer, launching the application with
+       the test bridge and installing Comet; no-XML exits 70 there, not in
+       this release (:ref:`dev-e2e-release-steps`).
        On Windows check 6 (unit 10c) grades how the product names the
        Limelight converter's files on the runner's own two drives
        (``LimelightWorkingDirectory``: relative names with ``\``, a name
@@ -5780,11 +5799,15 @@ is named, the row says so.
        combination the product offers is ``UNVERIFIED`` in the version matrix
        (:doc:`../platform_support`), the
        Comet ``-p``/``-q`` fixtures exist only for ``linux-x86-64``, and no
-       suite, GUI test or packaged tier has run on either. The only
-       executions there are two single hosted-runner jobs: Percolator 3.07.1
-       on Windows, and the macOS Gatekeeper check, which left Gatekeeper's
-       question open (:doc:`tool_registry`, *What has been observed, and what
-       has not*).
+       suite or GUI test has run on either. The only executions there are
+       hosted-runner jobs: Percolator 3.07.1 on Windows, the macOS
+       Gatekeeper check, which left Gatekeeper's question open
+       (:doc:`tool_registry`, *What has been observed, and what has not*),
+       the release job's platform checks and smoke tests, and since Phase 16
+       unit 10c its packaged Tier B canonical step, which has not passed
+       there: release run 12 (2026-12-03, run 47070252643) went red inside
+       its ``install`` step on both, and unit 10c stopped there, graded
+       PARTIAL (:ref:`dev-e2e-gaps`).
 
    * - The dedicated performance runner
      - none recorded; needs a machine
