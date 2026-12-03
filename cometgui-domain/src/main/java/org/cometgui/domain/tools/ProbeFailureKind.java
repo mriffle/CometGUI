@@ -53,11 +53,27 @@ public enum ProbeFailureKind {
     MISSING_SYMBOL_VERSION(ProbeStage.LOADABILITY),
 
     /**
-     * The binary was built for a different processor architecture. On Apple silicon an x86-64
-     * artefact is not this: it is eligible through Rosetta 2, and only fails this way when Rosetta
-     * 2 is absent ({@code D-004}).
+     * The binary was built for a different processor architecture. On Apple silicon an x86-64 macOS
+     * artefact is not this: it is eligible through Rosetta 2 ({@code D-004}), and whether Rosetta 2
+     * is installed is checked before that build is offered as ready or run -- {@link
+     * Rosetta2Requirement} -- and reported as {@link #ROSETTA_2_ABSENT} or {@link
+     * #ROSETTA_2_UNCONFIRMED}, never as this.
      */
     WRONG_ARCHITECTURE(ProbeStage.LOADABILITY),
+
+    /**
+     * An x86-64 macOS build on Apple silicon, which runs only under Rosetta 2, and Rosetta 2 is not
+     * installed ({@code D-004}). Decided before the binary is run, by {@link Rosetta2Requirement},
+     * so the user is told what to install instead of seeing the loader refuse a bad CPU type.
+     */
+    ROSETTA_2_ABSENT(ProbeStage.LOADABILITY),
+
+    /**
+     * The same build, where the check for Rosetta 2 could not tell whether it is installed ({@code
+     * D-004}; Phase 16 design decision P16-33). Not run, because an unconfirmed Rosetta 2 is never
+     * taken as present; the words still say how to install it.
+     */
+    ROSETTA_2_UNCONFIRMED(ProbeStage.LOADABILITY),
 
     /**
      * macOS refused to run the file because its {@code com.apple.quarantine} attribute was never

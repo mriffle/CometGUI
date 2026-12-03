@@ -35,8 +35,9 @@ import java.util.Objects;
  *
  * <p>A verdict of {@link #TRANSLATED_ROSETTA_2} says the artefact is <em>eligible</em>, not that it
  * will run: Rosetta 2 is an optional macOS component and may be absent. Confirming it is present is
- * a runtime check phase 05's probe makes on the host, and it is why this value is distinguishable
- * from {@link #NATIVE} rather than folded into it.
+ * a runtime check, made on the host by {@link Rosetta2Requirement} before such a build is offered
+ * as ready (the Tool Manager) and again before the run's Percolator stage starts; it is why this
+ * value is distinguishable from {@link #NATIVE} rather than folded into it.
  */
 public enum ArtefactExecutability {
 
@@ -45,8 +46,8 @@ public enum ArtefactExecutability {
 
     /**
      * The artefact is a macOS x86-64 build and the host is Apple silicon, so it runs through
-     * Rosetta 2 -- subject to Rosetta 2 actually being installed, which is a separate runtime
-     * check.
+     * Rosetta 2 -- subject to Rosetta 2 actually being installed, which {@link Rosetta2Requirement}
+     * checks at run time.
      */
     TRANSLATED_ROSETTA_2,
 

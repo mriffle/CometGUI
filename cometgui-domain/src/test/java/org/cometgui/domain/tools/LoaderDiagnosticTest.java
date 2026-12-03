@@ -95,6 +95,8 @@ class LoaderDiagnosticTest {
                         "MISSING_SHARED_OBJECT",
                         "MISSING_SYMBOL_VERSION",
                         "WRONG_ARCHITECTURE",
+                        "ROSETTA_2_ABSENT",
+                        "ROSETTA_2_UNCONFIRMED",
                         "MACOS_QUARANTINE",
                         "MISSING_WINDOWS_RUNTIME_DLL",
                         "NOT_EXECUTABLE",
@@ -445,8 +447,8 @@ class LoaderDiagnosticTest {
                 }
             }
 
-            assertEquals(8, messages.size());
-            assertEquals(8, Set.copyOf(messages).size(), "two failure kinds read identically");
+            assertEquals(10, messages.size());
+            assertEquals(10, Set.copyOf(messages).size(), "two failure kinds read identically");
         }
     }
 

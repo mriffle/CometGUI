@@ -41,8 +41,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 class ProbeFailureKindTest {
 
     @Test
-    @DisplayName("the ten failure kinds are the ten that exist")
-    void theTenArePinned() {
+    @DisplayName("the twelve failure kinds are the twelve that exist")
+    void theTwelveArePinned() {
         List<String> names = new ArrayList<>();
         for (ProbeFailureKind kind : ProbeFailureKind.values()) {
             names.add(kind.name());
@@ -53,6 +53,8 @@ class ProbeFailureKindTest {
                         "MISSING_SHARED_OBJECT",
                         "MISSING_SYMBOL_VERSION",
                         "WRONG_ARCHITECTURE",
+                        "ROSETTA_2_ABSENT",
+                        "ROSETTA_2_UNCONFIRMED",
                         "MACOS_QUARANTINE",
                         "MISSING_WINDOWS_RUNTIME_DLL",
                         "NOT_EXECUTABLE",
@@ -68,6 +70,8 @@ class ProbeFailureKindTest {
         "MISSING_SHARED_OBJECT, LOADABILITY",
         "MISSING_SYMBOL_VERSION, LOADABILITY",
         "WRONG_ARCHITECTURE, LOADABILITY",
+        "ROSETTA_2_ABSENT, LOADABILITY",
+        "ROSETTA_2_UNCONFIRMED, LOADABILITY",
         "MACOS_QUARANTINE, LOADABILITY",
         "MISSING_WINDOWS_RUNTIME_DLL, LOADABILITY",
         "NOT_EXECUTABLE, LOADABILITY",

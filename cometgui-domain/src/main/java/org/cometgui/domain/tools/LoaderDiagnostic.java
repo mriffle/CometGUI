@@ -82,6 +82,10 @@ public record LoaderDiagnostic(
                     ProbeFailureKind.WRONG_ARCHITECTURE,
                     "%s was built for a different processor architecture from the one this host"
                             + " runs",
+                    ProbeFailureKind.ROSETTA_2_ABSENT,
+                    Rosetta2Requirement.ABSENT_SENTENCE,
+                    ProbeFailureKind.ROSETTA_2_UNCONFIRMED,
+                    Rosetta2Requirement.UNCONFIRMED_SENTENCE,
                     ProbeFailureKind.MACOS_QUARANTINE,
                     "macOS refused to run %s because it is still marked as quarantined",
                     ProbeFailureKind.MISSING_WINDOWS_RUNTIME_DLL,
