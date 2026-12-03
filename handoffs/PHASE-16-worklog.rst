@@ -442,6 +442,37 @@ which), and on; Linux unchanged. Whatever it shows, 10c is then graded:
 each platform's reach named, the remainder PARTIAL. A Windows red from
 Comet's Windows-1252 pepXML bytes goes to tier 1.
 
+**Release run 12 read** (47070252643; *Runner runs relied on*): Linux at
+its end; **Windows** past ``launch``, red at step 15 (Percolator 3.07.1's
+XML capability not observed by the product's probe on the runner);
+**macOS** past ``launch`` and both installs (Percolator under Rosetta 2,
+XML observed), red at the install step's wait on the Run section (the
+product's default Percolator there is the managed 3.09, not installed).
+**Unit 10c stops here, PARTIAL** (``p16b-answers-1203``: no third
+round). What each platform reached: Linux, the whole of Tier B (canonical
+24 of 24, Limelight, no-XML) on the exact archive; Windows, the .msi
+installed and launched with the bridge, the UTF-8/Cp1252 report, Comet
+installed and probed; macOS, the .dmg installed and launched, Comet
+native and Percolator under Rosetta 2 installed and probed. Named
+remainders: Windows' Percolator XML probe (cause unknown; for tier 1);
+macOS' (and Windows') Run-section default Percolator 3.09 before
+Limelight is enabled (a harness expectation true only on Linux); the
+canonical scenario's steps 16-30, Limelight and the locale class off
+Linux; no-XML off Linux (not in this release); "ł" through the Windows
+interface on runner evidence only. **Product findings for tier 1**:
+``D-004``'s Rosetta 2 detection and explanation are not in the product
+(round 3b); Windows' Percolator 3.07.1 XML capability not observed by
+the product's probe on a hosted runner (run 12), so Limelight out of the
+box on Windows is not shown.
+
+**P16-31 -- unit 10c round 3c, the words** (recorded before dispatch). One
+fresh agent, words only (no Java, no harness change): the traceability
+map's ``AC-TST-07`` entries for Windows and macOS, ``e2e_harness.rst``
+and ``testing.rst`` say what release runs 11 and 12 showed on each
+platform, by run and job id, the remainder named and graded PARTIAL, with
+the two product findings stated as findings. Brief
+``scratch/p16/orch/briefs/u10c-3c.txt``. Then my sign-off batch.
+
 **STOPPED at a clean point** (2026-12-03 ~03:45, the sixteenth
 orchestrator, my context near its limit). **Accepted by me:** units 10a
 (``6cad55c``) and 10b (``4c53893``). **Unit 10c is IN PROGRESS, NOT
@@ -6216,6 +6247,37 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        C:\Windows\System32;C:\Windows" -- jpackage's Windows launcher
        APPENDS its app directory, where round 1 assumed it prepends; 22
        skipped. Logs ``_build/p16-orch/rel11/``
+   * - ``phase16/release-12``
+     - ``591a1c2`` (unit 10c round 3b's ``9023d69``..``7619a83``; nothing
+       else but ``handoffs/``) plus trigger, tip ``c617cb4``, pushed by the
+       seventeenth orchestrator 2026-12-03 08:50 UTC; the LAST release run
+       for 10c (``p16b-answers-1203``). Purpose stated before the push
+     - https://github.com/mriffle/CometGUI/actions/runs/47070252643 --
+       **Linux** ``144127523378``: at its expected end; canonical, Limelight
+       and no-XML PASSED in the container; step 16 exit 70. **Windows**
+       ``144127524112``: platform checks, smoke, no-test-bridge PASSED;
+       Tier B canonical on the .msi: ``freshHome`` and **``launch``
+       passed** (round 3b's PATH rule); ``install``: Comet 2026.03.0
+       windows-x86-64 installed and probed, every claim observed
+       (``PEPXML_OUTPUT``, ``PIN_OUTPUT``, ``COMPLETE_PARAMS_QUERY``,
+       ``THERMO_RAW_WINDOWS``); **red at step 15**: Percolator 3.07.1
+       windows-x86-64 downloaded, verified and probed, but the probe
+       observed every claimed capability except ``XML_OUTPUT`` and
+       ``XML_DECOY_OUTPUT`` ("every capability the manifest claims was
+       observed by running the binary ... expected: <true> but was:
+       <false>"); cause not established (the home holds "é"); 21 skipped.
+       **macOS** ``144127524130``: platform checks, smoke, no-test-bridge
+       PASSED; ``freshHome``, ``launch`` passed; Comet 2026.03.0
+       macos-aarch64 NATIVE and Percolator 3.07.1 macos-x86-64
+       **TRANSLATED_ROSETTA_2** installed and probed with ``XML_OUTPUT`` and
+       ``XML_DECOY_OUTPUT`` observed (the runner has Rosetta 2); red at
+       ``install``'s last wait (PT10M): the Run section still blocked on
+       "Percolator 3.09, the default Percolator for the enabled downstream
+       stages, is not installed" -- on macOS and Windows the manifest has a
+       managed 3.09 (no XML), the product's default before Limelight is
+       enabled; the harness expected the two installs to be enough, true
+       only on Linux (no managed 3.09); 22 skipped. Logs
+       ``_build/p16-orch/rel12/``
 
 Rejections and rework
 =====================
