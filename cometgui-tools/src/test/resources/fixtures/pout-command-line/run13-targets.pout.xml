@@ -1,0 +1,1432 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<percolator_output 
+xmlns="http://per-colator.com/percolator_out/15" 
+xmlns:p="http://per-colator.com/percolator_out/15" 
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+xsi:schemaLocation="http://per-colator.com/percolator_out/15 https://github.com/percolator/percolator/raw/pout-1-5/src/xml/percolator_out.xsd" 
+p:majorVersion="3" p:minorVersion="07" p:percolator_version="Percolator version 3.07.1">
+
+  <process_info>
+    <command_line>D:\a\CometGUI\CometGUI\_build\release-platform-checks\percolator-xml\protéomique run\b9d9bbe82bc4a68d__percolator.exe -X D:\a\CometGUI\CometGUI\_build\release-platform-checks\percolator-xml\ws-ascii\cometgui-percolator-probe-692088397434056919\targets.pout.xml --no-analytics D:\a\CometGUI\CometGUI\_build\release-platform-checks\percolator-xml\ws-ascii\cometgui-percolator-probe-692088397434056919\probe.pin</command_line>
+    <other_command_line></other_command_line>
+    <pi_0_psms>1</pi_0_psms>
+    <pi_0_peptides>1</pi_0_peptides>
+    <psms_qlevel>0</psms_qlevel>
+    <peptides_qlevel>0</peptides_qlevel>
+  </process_info>
+
+  <psms>
+    <psm p:psm_id="psm84">
+      <svm_score>0.000000</svm_score>
+      <q_value>5.882353e-02</q_value>
+      <pep>1.688194e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="MLRDNSHPS"/>
+      <protein_id>sp|P00084|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm66">
+      <svm_score>0.000</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.688e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="PQWFPDSCH"/>
+      <protein_id>sp|P00066|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm6">
+      <svm_score>0.000</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.688e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="NSQLPLRMY"/>
+      <protein_id>sp|P00006|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm10">
+      <svm_score>-0.201</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>4.659e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="KQHTSVVPF"/>
+      <protein_id>sp|P00010|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm92">
+      <svm_score>-0.271</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>6.651e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="ETYTSMWLI"/>
+      <protein_id>sp|P00092|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm38">
+      <svm_score>-0.281</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>6.996e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="PIYGINEFL"/>
+      <protein_id>sp|P00038|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm72">
+      <svm_score>-0.291</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>7.350e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="FYCEWSFCC"/>
+      <protein_id>sp|P00072|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm96">
+      <svm_score>-0.332</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>9.031e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="RWQPYKKPE"/>
+      <protein_id>sp|P00096|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm56">
+      <svm_score>-0.333</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>9.067e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="EGGDTVYIN"/>
+      <protein_id>sp|P00056|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm82">
+      <svm_score>-0.351</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>9.944e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="IQTFSFRRE"/>
+      <protein_id>sp|P00082|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm102">
+      <svm_score>-0.368</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.084e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="DWEKSCSDS"/>
+      <protein_id>sp|P00102|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm14">
+      <svm_score>-0.387</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.191e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="RWRDGRHTY"/>
+      <protein_id>sp|P00014|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm18">
+      <svm_score>-0.409</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.326e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="NPKIMRHNS"/>
+      <protein_id>sp|P00018|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm122">
+      <svm_score>-0.439</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.545e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="MHYGPYWSY"/>
+      <protein_id>sp|P00122|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm16">
+      <svm_score>-0.456</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.679e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="DWIYPAIIN"/>
+      <protein_id>sp|P00016|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm54">
+      <svm_score>-0.493</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>2.010e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="EAMQIFAGI"/>
+      <protein_id>sp|P00054|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm12">
+      <svm_score>-0.532</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>2.441e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="AKETHFMAG"/>
+      <protein_id>sp|P00012|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm20">
+      <svm_score>-0.555</svm_score>
+      <q_value>1.053e-01</q_value>
+      <pep>2.720e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="MMWFLKISA"/>
+      <protein_id>sp|P00020|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm76">
+      <svm_score>-0.556</svm_score>
+      <q_value>1.053e-01</q_value>
+      <pep>2.729e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="PFYWRMFRD"/>
+      <protein_id>sp|P00076|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm94">
+      <svm_score>-0.599</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.343e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="WIPNHGNFH"/>
+      <protein_id>sp|P00094|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm70">
+      <svm_score>-0.599</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.350e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="KKFWDHRTA"/>
+      <protein_id>sp|P00070|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm48">
+      <svm_score>-0.600</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.363e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="ATRPDRNSA"/>
+      <protein_id>sp|P00048|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm108">
+      <svm_score>-0.611</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.541e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="IFFECLEKK"/>
+      <protein_id>sp|P00108|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm36">
+      <svm_score>-0.629</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.850e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="LYTRDFDVA"/>
+      <protein_id>sp|P00036|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm68">
+      <svm_score>-0.634</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.951e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="VQECVGMKR"/>
+      <protein_id>sp|P00068|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm124">
+      <svm_score>-0.635</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.958e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="CLLDYACDA"/>
+      <protein_id>sp|P00124|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm2">
+      <svm_score>-0.669</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>4.629e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="QKFYNRING"/>
+      <protein_id>sp|P00002|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm74">
+      <svm_score>-0.693</svm_score>
+      <q_value>2.143e-01</q_value>
+      <pep>5.150e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="SMYEGRTIC"/>
+      <protein_id>sp|P00074|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm52">
+      <svm_score>-0.701</svm_score>
+      <q_value>2.333e-01</q_value>
+      <pep>5.330e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="EVGQPMRSA"/>
+      <protein_id>sp|P00052|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm0">
+      <svm_score>-0.707</svm_score>
+      <q_value>2.333e-01</q_value>
+      <pep>5.462e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="VSLDLELLL"/>
+      <protein_id>sp|P00000|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm40">
+      <svm_score>-0.724</svm_score>
+      <q_value>2.581e-01</q_value>
+      <pep>5.892e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="GHEFKGMES"/>
+      <protein_id>sp|P00040|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm112">
+      <svm_score>-0.732</svm_score>
+      <q_value>2.812e-01</q_value>
+      <pep>6.083e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="RCEQDWTPV"/>
+      <protein_id>sp|P00112|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm34">
+      <svm_score>-0.736</svm_score>
+      <q_value>2.857e-01</q_value>
+      <pep>6.181e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="IMSHIEQYL"/>
+      <protein_id>sp|P00034|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm4">
+      <svm_score>-0.737</svm_score>
+      <q_value>2.857e-01</q_value>
+      <pep>6.214e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="LEWYSQRDI"/>
+      <protein_id>sp|P00004|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm28">
+      <svm_score>-0.739</svm_score>
+      <q_value>2.857e-01</q_value>
+      <pep>6.256e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="KLIFPWPRY"/>
+      <protein_id>sp|P00028|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm62">
+      <svm_score>-0.753</svm_score>
+      <q_value>3.056e-01</q_value>
+      <pep>6.650e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="QADSDQSWT"/>
+      <protein_id>sp|P00062|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm110">
+      <svm_score>-0.799</svm_score>
+      <q_value>3.684e-01</q_value>
+      <pep>7.994e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="WIICSSFQI"/>
+      <protein_id>sp|P00110|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm80">
+      <svm_score>-0.807</svm_score>
+      <q_value>3.684e-01</q_value>
+      <pep>8.269e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="GRYSMSKVG"/>
+      <protein_id>sp|P00080|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm106">
+      <svm_score>-0.809</svm_score>
+      <q_value>3.846e-01</q_value>
+      <pep>8.333e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="NTGWAHIKP"/>
+      <protein_id>sp|P00106|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm24">
+      <svm_score>-0.854</svm_score>
+      <q_value>4.048e-01</q_value>
+      <pep>9.880e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="AEDWNYHNF"/>
+      <protein_id>sp|P00024|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm98">
+      <svm_score>-0.855</svm_score>
+      <q_value>4.048e-01</q_value>
+      <pep>9.933e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="QIMKGFLNN"/>
+      <protein_id>sp|P00098|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm42">
+      <svm_score>-0.858</svm_score>
+      <q_value>4.048e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="PGKWILTPD"/>
+      <protein_id>sp|P00042|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm44">
+      <svm_score>-0.898</svm_score>
+      <q_value>4.444e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="FKKNCTLAS"/>
+      <protein_id>sp|P00044|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm32">
+      <svm_score>-0.914</svm_score>
+      <q_value>4.444e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="KWHHPSEDT"/>
+      <protein_id>sp|P00032|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm46">
+      <svm_score>-0.915</svm_score>
+      <q_value>4.444e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="YQNHTPTRI"/>
+      <protein_id>sp|P00046|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm118">
+      <svm_score>-0.928</svm_score>
+      <q_value>4.468e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="IRSLQKHEE"/>
+      <protein_id>sp|P00118|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm116">
+      <svm_score>-0.928</svm_score>
+      <q_value>4.468e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="HRSFDYRTQ"/>
+      <protein_id>sp|P00116|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm126">
+      <svm_score>-0.947</svm_score>
+      <q_value>4.583e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="SMQCIDQGP"/>
+      <protein_id>sp|P00126|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm30">
+      <svm_score>-1.002</svm_score>
+      <q_value>6.531e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="AGDIRWIWV"/>
+      <protein_id>sp|P00030|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm104">
+      <svm_score>-1.008</svm_score>
+      <q_value>6.538e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="FYLCSWFCI"/>
+      <protein_id>sp|P00104|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm8">
+      <svm_score>-1.008</svm_score>
+      <q_value>6.538e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="NINLIHRTK"/>
+      <protein_id>sp|P00008|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm50">
+      <svm_score>-1.013</svm_score>
+      <q_value>6.538e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="KMWQTAPQA"/>
+      <protein_id>sp|P00050|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm60">
+      <svm_score>-1.038</svm_score>
+      <q_value>6.852e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="HWPRSNWGW"/>
+      <protein_id>sp|P00060|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm22">
+      <svm_score>-1.047</svm_score>
+      <q_value>6.852e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="GIFAAGKQC"/>
+      <protein_id>sp|P00022|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm86">
+      <svm_score>-1.096</svm_score>
+      <q_value>7.455e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="HNWQICRSK"/>
+      <protein_id>sp|P00086|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm100">
+      <svm_score>-1.116</svm_score>
+      <q_value>7.458e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="QVIAFALDQ"/>
+      <protein_id>sp|P00100|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm58">
+      <svm_score>-1.139</svm_score>
+      <q_value>7.458e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="MTHQPDFDA"/>
+      <protein_id>sp|P00058|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm78">
+      <svm_score>-1.161</svm_score>
+      <q_value>7.458e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="AMMCIEMDF"/>
+      <protein_id>sp|P00078|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm90">
+      <svm_score>-1.164</svm_score>
+      <q_value>7.458e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="HMCHASPQE"/>
+      <protein_id>sp|P00090|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm88">
+      <svm_score>-1.204</svm_score>
+      <q_value>8.333e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="AYNIKQDTS"/>
+      <protein_id>sp|P00088|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm114">
+      <svm_score>-1.210</svm_score>
+      <q_value>8.361e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="FVQRLCCLM"/>
+      <protein_id>sp|P00114|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm64">
+      <svm_score>-1.243</svm_score>
+      <q_value>8.871e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="GYFNCLKMS"/>
+      <protein_id>sp|P00064|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm120">
+      <svm_score>-1.435</svm_score>
+      <q_value>9.841e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="EGRKERAQC"/>
+      <protein_id>sp|P00120|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+    <psm p:psm_id="psm26">
+      <svm_score>-1.453</svm_score>
+      <q_value>9.844e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <peptide_seq n="K" c="R" seq="AGNQFSKWA"/>
+      <protein_id>sp|P00026|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+    </psm>
+  </psms>
+
+  <peptides>
+    <peptide p:peptide_id="MLRDNSHPS">
+      <svm_score>0.000000</svm_score>
+      <q_value>5.882353e-02</q_value>
+      <pep>1.688194e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00084|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm84</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="PQWFPDSCH">
+      <svm_score>0.000</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.688e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00066|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm66</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="NSQLPLRMY">
+      <svm_score>0.000</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.688e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00006|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm6</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="KQHTSVVPF">
+      <svm_score>-0.201</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>4.659e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00010|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm10</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="ETYTSMWLI">
+      <svm_score>-0.271</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>6.651e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00092|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm92</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="PIYGINEFL">
+      <svm_score>-0.281</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>6.996e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00038|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm38</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="FYCEWSFCC">
+      <svm_score>-0.291</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>7.350e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00072|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm72</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="RWQPYKKPE">
+      <svm_score>-0.332</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>9.031e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00096|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm96</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="EGGDTVYIN">
+      <svm_score>-0.333</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>9.067e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00056|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm56</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="IQTFSFRRE">
+      <svm_score>-0.351</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>9.944e-02</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00082|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm82</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="DWEKSCSDS">
+      <svm_score>-0.368</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.084e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00102|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm102</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="RWRDGRHTY">
+      <svm_score>-0.387</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.191e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00014|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm14</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="NPKIMRHNS">
+      <svm_score>-0.409</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.326e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00018|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm18</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="MHYGPYWSY">
+      <svm_score>-0.439</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.545e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00122|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm122</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="DWIYPAIIN">
+      <svm_score>-0.456</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>1.679e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00016|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm16</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="EAMQIFAGI">
+      <svm_score>-0.493</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>2.010e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00054|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm54</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="AKETHFMAG">
+      <svm_score>-0.532</svm_score>
+      <q_value>5.882e-02</q_value>
+      <pep>2.441e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00012|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm12</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="MMWFLKISA">
+      <svm_score>-0.555</svm_score>
+      <q_value>1.053e-01</q_value>
+      <pep>2.720e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00020|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm20</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="PFYWRMFRD">
+      <svm_score>-0.556</svm_score>
+      <q_value>1.053e-01</q_value>
+      <pep>2.729e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00076|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm76</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="WIPNHGNFH">
+      <svm_score>-0.599</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.343e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00094|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm94</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="KKFWDHRTA">
+      <svm_score>-0.599</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.350e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00070|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm70</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="ATRPDRNSA">
+      <svm_score>-0.600</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.363e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00048|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm48</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="IFFECLEKK">
+      <svm_score>-0.611</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.541e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00108|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm108</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="LYTRDFDVA">
+      <svm_score>-0.629</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.850e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00036|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm36</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="VQECVGMKR">
+      <svm_score>-0.634</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.951e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00068|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm68</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="CLLDYACDA">
+      <svm_score>-0.635</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>3.958e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00124|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm124</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="QKFYNRING">
+      <svm_score>-0.669</svm_score>
+      <q_value>1.111e-01</q_value>
+      <pep>4.629e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00002|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm2</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="SMYEGRTIC">
+      <svm_score>-0.693</svm_score>
+      <q_value>2.143e-01</q_value>
+      <pep>5.150e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00074|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm74</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="EVGQPMRSA">
+      <svm_score>-0.701</svm_score>
+      <q_value>2.333e-01</q_value>
+      <pep>5.330e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00052|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm52</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="VSLDLELLL">
+      <svm_score>-0.707</svm_score>
+      <q_value>2.333e-01</q_value>
+      <pep>5.462e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00000|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm0</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="GHEFKGMES">
+      <svm_score>-0.724</svm_score>
+      <q_value>2.581e-01</q_value>
+      <pep>5.892e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00040|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm40</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="RCEQDWTPV">
+      <svm_score>-0.732</svm_score>
+      <q_value>2.812e-01</q_value>
+      <pep>6.083e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00112|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm112</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="IMSHIEQYL">
+      <svm_score>-0.736</svm_score>
+      <q_value>2.857e-01</q_value>
+      <pep>6.181e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00034|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm34</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="LEWYSQRDI">
+      <svm_score>-0.737</svm_score>
+      <q_value>2.857e-01</q_value>
+      <pep>6.214e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00004|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm4</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="KLIFPWPRY">
+      <svm_score>-0.739</svm_score>
+      <q_value>2.857e-01</q_value>
+      <pep>6.256e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00028|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm28</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="QADSDQSWT">
+      <svm_score>-0.753</svm_score>
+      <q_value>3.056e-01</q_value>
+      <pep>6.650e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00062|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm62</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="WIICSSFQI">
+      <svm_score>-0.799</svm_score>
+      <q_value>3.684e-01</q_value>
+      <pep>7.994e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00110|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm110</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="GRYSMSKVG">
+      <svm_score>-0.807</svm_score>
+      <q_value>3.684e-01</q_value>
+      <pep>8.269e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00080|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm80</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="NTGWAHIKP">
+      <svm_score>-0.809</svm_score>
+      <q_value>3.846e-01</q_value>
+      <pep>8.333e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00106|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm106</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="AEDWNYHNF">
+      <svm_score>-0.854</svm_score>
+      <q_value>4.048e-01</q_value>
+      <pep>9.880e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00024|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm24</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="QIMKGFLNN">
+      <svm_score>-0.855</svm_score>
+      <q_value>4.048e-01</q_value>
+      <pep>9.933e-01</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00098|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm98</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="PGKWILTPD">
+      <svm_score>-0.858</svm_score>
+      <q_value>4.048e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00042|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm42</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="FKKNCTLAS">
+      <svm_score>-0.898</svm_score>
+      <q_value>4.444e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00044|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm44</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="KWHHPSEDT">
+      <svm_score>-0.914</svm_score>
+      <q_value>4.444e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00032|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm32</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="YQNHTPTRI">
+      <svm_score>-0.915</svm_score>
+      <q_value>4.444e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00046|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm46</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="IRSLQKHEE">
+      <svm_score>-0.928</svm_score>
+      <q_value>4.468e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00118|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm118</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="HRSFDYRTQ">
+      <svm_score>-0.928</svm_score>
+      <q_value>4.468e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00116|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm116</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="SMQCIDQGP">
+      <svm_score>-0.947</svm_score>
+      <q_value>4.583e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00126|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm126</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="AGDIRWIWV">
+      <svm_score>-1.002</svm_score>
+      <q_value>6.531e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00030|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm30</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="FYLCSWFCI">
+      <svm_score>-1.008</svm_score>
+      <q_value>6.538e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00104|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm104</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="NINLIHRTK">
+      <svm_score>-1.008</svm_score>
+      <q_value>6.538e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00008|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm8</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="KMWQTAPQA">
+      <svm_score>-1.013</svm_score>
+      <q_value>6.538e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00050|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm50</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="HWPRSNWGW">
+      <svm_score>-1.038</svm_score>
+      <q_value>6.852e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00060|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm60</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="GIFAAGKQC">
+      <svm_score>-1.047</svm_score>
+      <q_value>6.852e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00022|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm22</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="HNWQICRSK">
+      <svm_score>-1.096</svm_score>
+      <q_value>7.455e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00086|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm86</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="QVIAFALDQ">
+      <svm_score>-1.116</svm_score>
+      <q_value>7.458e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00100|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm100</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="MTHQPDFDA">
+      <svm_score>-1.139</svm_score>
+      <q_value>7.458e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00058|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm58</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="AMMCIEMDF">
+      <svm_score>-1.161</svm_score>
+      <q_value>7.458e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00078|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm78</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="HMCHASPQE">
+      <svm_score>-1.164</svm_score>
+      <q_value>7.458e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00090|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm90</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="AYNIKQDTS">
+      <svm_score>-1.204</svm_score>
+      <q_value>8.333e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00088|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm88</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="FVQRLCCLM">
+      <svm_score>-1.210</svm_score>
+      <q_value>8.361e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00114|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm114</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="GYFNCLKMS">
+      <svm_score>-1.243</svm_score>
+      <q_value>8.871e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00064|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm64</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="EGRKERAQC">
+      <svm_score>-1.435</svm_score>
+      <q_value>9.841e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00120|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm120</psm_id>
+      </psm_ids>
+    </peptide>
+    <peptide p:peptide_id="AGNQFSKWA">
+      <svm_score>-1.453</svm_score>
+      <q_value>9.844e-01</q_value>
+      <pep>1.000e+00</pep>
+      <exp_mass>1000.5000</exp_mass>
+      <calc_mass>1000.400</calc_mass>
+      <protein_id>sp|P00026|TEST</protein_id>
+      <p_value>0.000e+00</p_value>
+      <psm_ids>
+        <psm_id>psm26</psm_id>
+      </psm_ids>
+    </peptide>
+  </peptides>
+
+</percolator_output>

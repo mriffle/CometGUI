@@ -35,6 +35,7 @@ import org.cometgui.domain.tools.ToolName;
 import org.cometgui.domain.tools.ToolVersion;
 import org.cometgui.tools.api.ToolRunOutcome;
 import org.cometgui.tools.api.ToolRunner;
+import org.cometgui.tools.process.WindowsCodePage;
 
 /**
  * {@code R-PERC-02}'s functional capability probe: run the binary and read what it wrote.
@@ -158,6 +159,7 @@ public final class PercolatorCapabilityProbe {
     private final ToolRunner runner;
     private final int targetRows;
     private final Path workspaceParent;
+    private final String codePage;
 
     /**
      * Creates the probe, with the fixture size {@code R-PERC-02} fixes and its workspace in the
@@ -214,6 +216,29 @@ public final class PercolatorCapabilityProbe {
      * @throws IllegalArgumentException if {@code targetRows} is not positive
      */
     public PercolatorCapabilityProbe(ToolRunner runner, int targetRows, Path workspaceParent) {
+        this(runner, targetRows, workspaceParent, WindowsCodePage.ofThisJvm());
+    }
+
+    /**
+     * Creates the probe with a chosen fixture size, workspace and Windows code page.
+     *
+     * <p><strong>This exists so that a test can be a Windows host in a given code page.</strong> On
+     * Windows each document the probe judges goes first through {@link PoutCommandLineRepair},
+     * which decodes Percolator 3.07.1's {@code <command_line>} element with the code page Windows
+     * converted the probe's command line to. The product reads it from {@link
+     * WindowsCodePage#ofThisJvm}, as every other constructor does; off Windows it is never used.
+     *
+     * @param runner how one invocation is run and collected
+     * @param targetRows how many target rows the fixture gets; the same number of decoy rows
+     *     follows
+     * @param workspaceParent the existing directory each probe's workspace is created in
+     * @param codePage the Windows code page, as {@link WindowsCodePage#ofThisJvm} names it, or
+     *     {@code null} when it is not known
+     * @throws NullPointerException if {@code runner} or {@code workspaceParent} is {@code null}
+     * @throws IllegalArgumentException if {@code targetRows} is not positive
+     */
+    public PercolatorCapabilityProbe(
+            ToolRunner runner, int targetRows, Path workspaceParent, String codePage) {
         this.runner = Objects.requireNonNull(runner, "runner");
         if (targetRows < 1) {
             throw new IllegalArgumentException(
@@ -222,6 +247,7 @@ public final class PercolatorCapabilityProbe {
         }
         this.targetRows = targetRows;
         this.workspaceParent = Objects.requireNonNull(workspaceParent, "workspaceParent");
+        this.codePage = codePage;
     }
 
     /*
@@ -282,13 +308,18 @@ public final class PercolatorCapabilityProbe {
         }
         Path workspace = Files.createTempDirectory(workspaceParent, WORKSPACE_PREFIX);
         try {
-            return probeIn(workspace, version, executable);
+            return probeIn(
+                    workspace,
+                    version,
+                    executable,
+                    PoutCommandLineRepair.on(platform.operatingSystem(), codePage));
         } finally {
             deleteRecursively(workspace);
         }
     }
 
-    private Set<ToolCapability> probeIn(Path workspace, ToolVersion version, Path executable)
+    private Set<ToolCapability> probeIn(
+            Path workspace, ToolVersion version, Path executable, PoutCommandLineRepair repair)
             throws IOException {
         Path pin = SyntheticPin.write(workspace, targetRows, SyntheticPin.PROBE_SEED);
         Run run = new Run(executable, workspace, version, pin);
@@ -296,7 +327,7 @@ public final class PercolatorCapabilityProbe {
         probeNoAnalytics(run, observed);
         Path targets = workspace.resolve(TARGETS_FILE);
         run.with(PercolatorOption.XML_OUTPUT.spelling(), targets.toString());
-        if (writesDocument(targets, targetRows, false)) {
+        if (writesDocument(repair, targets, targetRows, false)) {
             observed.add(ToolCapability.XML_OUTPUT);
         }
         Path decoys = workspace.resolve(DECOYS_FILE);
@@ -304,7 +335,7 @@ public final class PercolatorCapabilityProbe {
                 PercolatorOption.XML_OUTPUT.spelling(),
                 decoys.toString(),
                 PercolatorOption.XML_DECOY_OUTPUT.spelling());
-        if (writesDocument(decoys, targetRows * 2, true)) {
+        if (writesDocument(repair, decoys, targetRows * 2, true)) {
             observed.add(ToolCapability.XML_DECOY_OUTPUT);
         }
         probeTables(run, workspace, observed);
@@ -472,12 +503,22 @@ public final class PercolatorCapabilityProbe {
      * the percolator_out/15 namespace cannot be produced by a build that cannot write pout XML,
      * whatever it exited with, and comet.linux.exe answering -h with exit 1 and a correct banner is
      * this project's standing reminder that a tool's exit code is not its verdict.
+     *
+     * ON WINDOWS THE DOCUMENT FIRST GOES THROUGH THE ONE REPAIR RULE that run-percolator applies
+     * (PoutCommandLineRepair, the owner's option B of 2026-12-03): Percolator 3.07.1 writes its
+     * <command_line> element in the Windows code page, so from an accented folder the document as
+     * written is never readable.  A repaired copy is judged by exactly the checks below; a refused
+     * document is not observed, as an unreadable one never was; off Windows the rule reads nothing
+     * and the document is read as it always was.
      */
     private static boolean writesDocument(
-            Path written, int expectedPsmCount, boolean requireBothDecoys) {
+            PoutCommandLineRepair repair,
+            Path written,
+            int expectedPsmCount,
+            boolean requireBothDecoys) {
         PoutDocument document;
         try {
-            document = PoutDocument.read(written);
+            document = readThroughRepair(repair, written);
         } catch (IOException noUsableDocument) {
             return false;
         }
@@ -485,6 +526,25 @@ public final class PercolatorCapabilityProbe {
             return false;
         }
         return !requireBothDecoys || document.hasBothDecoyValues();
+    }
+
+    /*
+     * The document as the stage would read it: the repaired copy when the rule repaired it, the
+     * file itself when there was nothing to repair, and nothing -- an IOException -- when the rule
+     * refused it.  Off Windows the rule answers without reading the file; on Windows an absent file
+     * cannot be read and is not observed, as it never was, and an empty one is UTF-8 throughout and
+     * goes on to PoutDocument.read, whose own message says so.
+     */
+    private static PoutDocument readThroughRepair(PoutCommandLineRepair repair, Path written)
+            throws IOException {
+        PoutCommandLineRepair.Verdict verdict = repair.judge(written);
+        if (verdict instanceof PoutCommandLineRepair.Repaired repaired) {
+            return repaired.document();
+        }
+        if (verdict instanceof PoutCommandLineRepair.Refused refused) {
+            throw new IOException(refused.reason());
+        }
+        return PoutDocument.read(written);
     }
 
     /*

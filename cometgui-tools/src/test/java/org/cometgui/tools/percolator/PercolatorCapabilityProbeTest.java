@@ -1373,4 +1373,161 @@ class PercolatorCapabilityProbeTest {
                                                         command.argv().contains("--no-analytics")),
                                 "only the observation run carried it"));
     }
+
+    /*
+     * ---------------------------------------------------------------------------------------
+     * Windows: Percolator 3.07.1's <command_line> in the code page (PHASE-16 unit 10e, the
+     * owner's option B of 2026-12-03).  Each document goes through PoutCommandLineRepair first;
+     * the documents are release run 13's (PoutCommandLineRepairTest says how the fixture was
+     * made), written exactly where the real binary was told to write them.
+     * ---------------------------------------------------------------------------------------
+     */
+
+    private static final HostPlatform WINDOWS =
+            new HostPlatform(HostOperatingSystem.WINDOWS, HostArchitecture.X86_64);
+
+    private static byte[] run13(String name) throws IOException {
+        try (java.io.InputStream in =
+                PercolatorCapabilityProbeTest.class.getResourceAsStream(
+                        "/fixtures/pout-command-line/run13-" + name + ".pout.xml")) {
+            return java.util.Objects.requireNonNull(in, name).readAllBytes();
+        }
+    }
+
+    /** Writes these bytes, as the real binary would have, at the path it was told to. */
+    private static Consumer<ToolCommand> writesBytes(byte[] content) {
+        return command -> {
+            try {
+                Files.write(Path.of(command.argv().get(2)), content);
+            } catch (IOException notWritten) {
+                throw new UncheckedIOException(notWritten);
+            }
+        };
+    }
+
+    private PercolatorCapabilityProbe probe(ScriptedRunner runner, String codePage) {
+        return new PercolatorCapabilityProbe(
+                new ToolRunner(runner, Duration.ofSeconds(5)), 64, workspaces, codePage);
+    }
+
+    private static ScriptedRunner writingBoth(byte[] targets, byte[] decoys) {
+        return refusingTheRest(
+                refusingNoAnalytics()
+                        .thenWrites(writesBytes(targets), 0, List.of(BANNER))
+                        .thenWrites(writesBytes(decoys), 0, List.of(BANNER)));
+    }
+
+    @Test
+    @DisplayName(
+            "Windows, code page 1252: run 13's two documents, E9 in prot\\xE9omique run, are"
+                    + " repaired and both XML capabilities observed")
+    void run13sDocumentsAreObservedOnWindows(@TempDir Path directory) throws IOException {
+        ScriptedRunner runner = writingBoth(run13("targets"), run13("decoys"));
+
+        Set<ToolCapability> observed =
+                probe(runner, "Cp1252")
+                        .probe(ToolName.PERCOLATOR, V3071, WINDOWS, binary(directory));
+
+        assertEquals(Set.of(ToolCapability.XML_OUTPUT, ToolCapability.XML_DECOY_OUTPUT), observed);
+    }
+
+    @Test
+    @DisplayName(
+            "Windows: an invalid byte outside the element leaves the document not observed, and"
+                    + " only that document")
+    void anInvalidByteOutsideTheElementIsNotObserved(@TempDir Path directory) throws IOException {
+        byte[] targets = run13("targets");
+        byte[] damaged = targets.clone();
+        damaged[damaged.length - 2] = (byte) 0xE9;
+        ScriptedRunner runner = writingBoth(damaged, run13("decoys"));
+
+        Set<ToolCapability> observed =
+                probe(runner, "Cp1252")
+                        .probe(ToolName.PERCOLATOR, V3071, WINDOWS, binary(directory));
+
+        assertEquals(Set.of(ToolCapability.XML_DECOY_OUTPUT), observed);
+    }
+
+    @Test
+    @DisplayName(
+            "Windows, a code page that does not define the byte: refused, not observed, never"
+                    + " a replacement character")
+    void aByteTheCodePageDoesNotDefineIsNotObserved(@TempDir Path directory) throws IOException {
+        byte[] targets = run13("targets");
+        byte[] undefined = targets.clone();
+        undefined[558] = (byte) 0x81;
+        ScriptedRunner runner = writingBoth(undefined, run13("decoys"));
+
+        Set<ToolCapability> observed =
+                probe(runner, "Cp1252")
+                        .probe(ToolName.PERCOLATOR, V3071, WINDOWS, binary(directory));
+
+        assertEquals(Set.of(ToolCapability.XML_DECOY_OUTPUT), observed);
+    }
+
+    @Test
+    @DisplayName(
+            "Windows: a repaired copy is held to the probe's own rule -- the PSM count and both"
+                    + " decoy values -- as strictly as any document")
+    void aRepairedCopyIsJudgedAsStrictly(@TempDir Path directory) throws IOException {
+        ScriptedRunner runner = writingBoth(run13("targets"), run13("targets"));
+
+        Set<ToolCapability> observed =
+                probe(runner, "Cp1252")
+                        .probe(ToolName.PERCOLATOR, V3071, WINDOWS, binary(directory));
+
+        assertEquals(
+                Set.of(ToolCapability.XML_OUTPUT),
+                observed,
+                "64 PSMs without decoy values is not -Z's document");
+    }
+
+    @Test
+    @DisplayName(
+            "Windows: plain UTF-8 documents are judged as they always were; nothing beside them is"
+                    + " written")
+    void plainDocumentsOnWindows(@TempDir Path directory) throws IOException {
+        ScriptedRunner runner =
+                refusingTheRest(
+                        refusingNoAnalytics()
+                                .thenWrites(writes(document(64, false)), 0, List.of(BANNER))
+                                .thenWrites(writes(document(128, true)), 0, List.of(BANNER)));
+
+        Set<ToolCapability> observed =
+                probe(runner, "Cp1252")
+                        .probe(ToolName.PERCOLATOR, V3071, WINDOWS, binary(directory));
+
+        assertEquals(Set.of(ToolCapability.XML_OUTPUT, ToolCapability.XML_DECOY_OUTPUT), observed);
+    }
+
+    @Test
+    @DisplayName("Windows: nothing written is still nothing claimed")
+    void nothingWrittenOnWindows(@TempDir Path directory) throws IOException {
+        ScriptedRunner runner =
+                refusingTheRest(
+                        refusingNoAnalytics()
+                                .thenPrints(0, List.of(BANNER), List.of())
+                                .thenPrints(0, List.of(BANNER), List.of()));
+
+        Set<ToolCapability> observed =
+                probe(runner, "Cp1252")
+                        .probe(ToolName.PERCOLATOR, V3071, WINDOWS, binary(directory));
+
+        assertEquals(Set.of(), observed);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"LINUX", "MACOS"})
+    @DisplayName("never off Windows: run 13's documents are not observed on Linux or macOS")
+    void run13sDocumentsOffWindows(String host, @TempDir Path directory) throws IOException {
+        ScriptedRunner runner = writingBoth(run13("targets"), run13("decoys"));
+        HostPlatform platform =
+                new HostPlatform(HostOperatingSystem.valueOf(host), HostArchitecture.X86_64);
+
+        Set<ToolCapability> observed =
+                probe(runner, "Cp1252")
+                        .probe(ToolName.PERCOLATOR, V3071, platform, binary(directory));
+
+        assertEquals(Set.of(), observed);
+    }
 }

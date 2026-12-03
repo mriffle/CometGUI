@@ -19,8 +19,6 @@ package org.cometgui.tools.process;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetEncoder;
-import java.nio.charset.IllegalCharsetNameException;
-import java.nio.charset.UnsupportedCharsetException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -59,11 +57,13 @@ import org.cometgui.domain.ports.ToolCommand;
  *
  * <h2>The code page</h2>
  *
- * <p>Read at run time from the JVM's {@code sun.jnu.encoding}, which the JDK derives on Windows
- * from {@code GetACP()} -- the code page the conversions above use -- and which release run 2
- * reported as {@code Cp1252} beside a measured {@code GetACP()} of 1252. Never assumed. A system
- * set to UTF-8 (code page 65001) reports {@code UTF-8}, which encodes everything, and nothing is
- * refused. A code page this runtime cannot name is treated as holding ASCII only.
+ * <p>Read at run time from the JVM's {@code sun.jnu.encoding} ({@link WindowsCodePage}, the one
+ * place the product reads it, so that this guard and Percolator's XML repair cannot disagree),
+ * which the JDK derives on Windows from {@code GetACP()} -- the code page the conversions above use
+ * -- and which release run 2 reported as {@code Cp1252} beside a measured {@code GetACP()} of 1252.
+ * Never assumed. A system set to UTF-8 (code page 65001) reports {@code UTF-8}, which encodes
+ * everything, and nothing is refused. A code page this runtime cannot name is treated as holding
+ * ASCII only.
  *
  * <p>On Linux and macOS nothing is checked: their programs receive the bytes the JVM wrote.
  *
@@ -76,8 +76,8 @@ import org.cometgui.domain.ports.ToolCommand;
  */
 final class NarrowCommandLineGuard {
 
-    /** The JVM property holding the ANSI code page on Windows. */
-    static final String CODE_PAGE_PROPERTY = "sun.jnu.encoding";
+    /** The JVM property holding the ANSI code page on Windows: {@link WindowsCodePage}'s. */
+    static final String CODE_PAGE_PROPERTY = WindowsCodePage.PROPERTY;
 
     /** The programs, by file name in lower case, known to read their command line as UTF-16. */
     static final Set<String> WIDE_COMMAND_LINE_PROGRAMS = Set.of("explorer.exe");
@@ -105,7 +105,7 @@ final class NarrowCommandLineGuard {
      */
     static NarrowCommandLineGuard ofThisJvm() {
         return new NarrowCommandLineGuard(
-                System.getProperty("os.name"), System.getProperty(CODE_PAGE_PROPERTY));
+                System.getProperty("os.name"), WindowsCodePage.ofThisJvm());
     }
 
     /**
@@ -161,14 +161,7 @@ final class NarrowCommandLineGuard {
      * @return the encoder, or {@code null}
      */
     static CharsetEncoder encoder(String name) {
-        if (name == null || name.isBlank()) {
-            return null;
-        }
-        try {
-            return Charset.forName(name.strip()).newEncoder();
-        } catch (IllegalCharsetNameException | UnsupportedCharsetException unknown) {
-            return null;
-        }
+        return WindowsCodePage.charset(name).map(Charset::newEncoder).orElse(null);
     }
 
     /**

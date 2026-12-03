@@ -16,6 +16,7 @@
 
 package org.cometgui.tools.percolator;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -145,6 +146,20 @@ public final class PoutDocument {
         try (InputStream bytes = Files.newInputStream(file)) {
             return parse(bytes, file);
         }
+    }
+
+    /**
+     * Reads a document held in memory, by exactly the walk {@link #read} makes over a file: the
+     * copy {@link PoutCommandLineRepair} makes is judged by the reader every other pout document
+     * goes through, before anything is written.
+     *
+     * @param document the document's bytes
+     * @param file the file the bytes stand for, named in a refusal
+     * @return what it says
+     * @throws IOException if the bytes are not well-formed XML, naming {@code file}
+     */
+    static PoutDocument read(byte[] document, Path file) throws IOException {
+        return parse(new ByteArrayInputStream(document), file);
     }
 
     /*
