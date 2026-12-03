@@ -379,6 +379,32 @@ step 16 (sign/notarise) exit 70, with no-XML exit 70 on Windows and macOS.
 If either Windows or macOS is red at ``launch`` with nothing actionable
 in the block, run 12 is not spent and 10c stops PARTIAL.
 
+**Release run 11 read** (47044604396; *Runner runs relied on*): Linux at
+its expected end (all three end-to-end steps PASSED); **macOS and Windows
+both past the bridge**: macOS's ``launch`` passed, red at ``install`` on
+the harness's lookup of an XML-capable Percolator for macos/aarch64
+(the product runs the x86-64 3.07.1 under Rosetta 2 there, ``D-004``);
+Windows' bridge came up, ``launch`` red on its PATH sub-assertion
+(jpackage appends ``install\CometGUI\app``; the harness expected it in
+front). Both are named, fixable causes in the harness, so **run 12 is
+worth spending** (the rule I set before run 11).
+
+**P16-30 -- unit 10c round 3b** (recorded before dispatch). The round 3
+agent spent 364k tokens and is not resumed; one fresh agent from
+``scratch/p16/orch/briefs/u10c-3b.txt`` (copy in ``_build/p16-orch/
+briefs/``), rounds 1-3's briefs binding it, ``p16b-answers-1203``
+verbatim at its end. Work: (1) Windows' PATH expectation made exact to
+what jpackage's Windows launcher does, from its source and run 11's
+measured value, red on a PATH with anything else in it; (2) macOS's
+Percolator expectation derived from what the PRODUCT offers on
+macOS/aarch64 (its own manifest alternatives and Rosetta handling, read
+in ``cometgui-install`` / ``cometgui-domain``), never a hand-chosen
+record; if the runner has no Rosetta 2 the scenario must say so plainly
+and stop there red, never pass; (3) anything else run 11's log shows is
+next on either platform, by reading the scenario's next steps for
+Windows/macOS assumptions. Then pause for release run 12, the last for
+10c.
+
 **STOPPED at a clean point** (2026-12-03 ~03:45, the sixteenth
 orchestrator, my context near its limit). **Accepted by me:** units 10a
 (``6cad55c``) and 10b (``4c53893``). **Unit 10c is IN PROGRESS, NOT
@@ -6124,6 +6150,35 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        ``junit-bom-5.14.4.pom`` (the environment, not the change; the
        bounded download retry of ``.mvn/maven.config`` did not outlast
        it). Logs ``_build/p16-orch/rel10/``
+   * - ``phase16/release-11``
+     - ``9a65c72`` (unit 10c round 3's ``8cf35ab``..``36f86cc`` on run
+       10's line; nothing else but ``handoffs/``) plus trigger, tip
+       ``a80ce6f``, pushed by the seventeenth orchestrator 2026-12-03
+       05:42 UTC. Purpose stated before the push: macOS parses the
+       platform checks and gets past ``launch``; Windows' bridge comes up
+       (port file without POSIX attributes); Linux unchanged
+     - https://github.com/mriffle/CometGUI/actions/runs/47044604396 --
+       **Linux** ``144041145840``: at its expected end -- platform checks,
+       SBOM, package, checksums, smoke (S1-S15, in the container),
+       no-test-bridge PASSED; canonical PASSED (127 s), Limelight PASSED,
+       no-XML PASSED (39 s); step 16 sign/notarise exit 70. **macOS**
+       ``144041145517``: "release-platform-checks.sh: PASSED on macos"
+       (bash 3.2 fixed); SBOM, checksums, smoke (M0-M12, L5-L11),
+       no-test-bridge PASSED; Tier B canonical on the .dmg: ``freshHome``
+       and **``launch`` passed**; red at ``install``: "no Percolator record
+       for macos/aarch64 claims XML_OUTPUT" (``ShippedManifest.
+       newestXmlCapablePercolator`` looks only at aarch64 records; the
+       manifest's XML-capable 3.07.1 for macOS is x86-64, which the
+       specification runs under Rosetta 2 -- a harness expectation, not yet
+       a product finding); 22 skipped. **Windows** ``144041146123``:
+       platform checks PASSED (check 6 7 of 7); smoke, no-test-bridge
+       PASSED; Tier B canonical on the .msi: the bridge came up (round 3's
+       port-file fix confirmed, hypothesis 1); ``launch`` red on one
+       sub-assertion of its assertAll: "PATH=C:\Windows\System32;C:\Windows;
+       ...\install\CometGUI\app must end with the launcher's
+       C:\Windows\System32;C:\Windows" -- jpackage's Windows launcher
+       APPENDS its app directory, where round 1 assumed it prepends; 22
+       skipped. Logs ``_build/p16-orch/rel11/``
 
 Rejections and rework
 =====================
