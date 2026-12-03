@@ -430,6 +430,30 @@ run honestly on a hosted runner, stop that platform at the measurement
 and name what blocks it. Pause for my runner run. Report
 ``_build/p16u10c/REPORT.txt``.
 
+**Unit 10c paused for a runner run** (2026-12-03 ~01:20;
+``_build/p16u10c/REPORT.txt``, STATE PAUSED FOR A RUNNER RUN): commits
+``ff29762`` (Tier B harness platform-general: the .msi and .dmg
+installed, launched with the bridge, closed as a user does),
+``f6e599d`` (``release-e2e.sh`` canonical and Limelight real on Windows
+and macOS; no-XML exit 70 there, "not in this release" -- no pinned
+Percolator 3.09 off Linux -- for tier 1), ``ae816eb`` (check 6, 4e's
+leftovers on the Windows runner's two drives), ``3ebe2c0``, ``0b51acb``,
+``14db6bd``, ``7ab03d4``. Its gates: ``workflows`` 48, ``docs`` 1,
+``traceability`` 8, ``flakiness`` 44, ``e2e`` 52 PASS (1783 s); the
+``cometgui-app`` reactor verify BUILD SUCCESS (app 602 tests, 91 opt-in
+skipped). The agent again wrote its report while its own e2e and verify
+were running (its context was spent at 394k); I waited for both.
+The agent predicts the Windows canonical step may go red where Comet
+writes the "é" home's path into the pepXML in Windows-1252 bytes
+(step 18 or 26) -- a product finding if so. **Release run 9, purpose
+stated before the push**: ``phase16/release-9`` = the commit adding this
+paragraph plus the one-line P16-1 trigger. Purpose: the first Windows and
+macOS Tier B runs (the canonical scenario on the exact .msi and .dmg,
+then Limelight graded from it; no-XML exit 70 there), check 6 on
+Windows, Linux unchanged. Expected end: Linux step 16 exit 70; Windows
+and macOS step 15 (no-XML) exit 70 if the canonical scenario passes,
+else red at a named scenario step.
+
 
 **The fifteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
 ``4498be1`` (the brief, *The owner's answer and tier 1's rulings --
