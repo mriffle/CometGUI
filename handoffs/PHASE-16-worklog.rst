@@ -468,6 +468,31 @@ answer; I have stopped.** macOS's job was still running (step 6, the
 manifest's rate-limit wait) when this was written; its 10d line is
 recorded below when read.
 
+**Release run 13 read, macOS** (job 144438012553): platform checks, smoke
+and no-test-bridge PASSED; Tier B ``install`` printed "D-004 Rosetta 2
+check: percolator 3.07.1 (macos-x86-64, TRANSLATED_ROSETTA_2 on
+macos/aarch64): the product's row reads "CometGUI-managed: not
+installed", Install offered, diagnostic none -- the product's Rosetta 2
+check answered PRESENT" (the row's empty diagnostic graded), then
+installed and probed 3.07.1 under Rosetta 2 with ``XML_OUTPUT`` and
+``XML_DECOY_OUTPUT`` observed; red, as expected, at the "two installs"
+wait (Percolator 3.09 the default, not installed -- the named remainder);
+21 skipped. **Unit 10d is accepted** (2026-12-03, at ``d4f44b2``): every
+condition of finding 1 met, the absent path stated as not showable on a
+hosted runner. One release run (14) remains for 10e.
+
+**STOPPED for tier 1** (2026-12-03 ~18:10, the eighteenth orchestrator):
+10e's cause needs a ruling on product behaviour (*Blockers escalated*,
+the eighteenth orchestrator's entry; options A/B/C, my recommendation A).
+Tier 1's instruction: "If something needs tier 1 or the owner, stop."
+**What a successor (or I, resumed) does next:** with tier 1's answer,
+10e round 2 (one fresh agent; round 1's brief ``u10e.txt`` binds it; the
+answer copied verbatim), then release run 14 (the last for 10d/10e),
+then unit 11 (P16-32, ``scratch/p16/orch/briefs/u11.txt``) and 12 to 16.
+Unit 11 does not depend on the answer; tier 1 may tell me to run it
+first. Nothing running; no injection in place; tree clean;
+``/tmp/cometgui-*-probe-*`` 0. Pushed by me: ``phase16/release-13``.
+
 
 
 **STOPPED at a clean point** (2026-12-03, the seventeenth orchestrator,
@@ -2765,14 +2790,14 @@ Work units
        without the check, targeted PIT; the macOS runner shows the present
        path; the absent path stated as not showable on a hosted runner.
      - ``D-004``; gate 3; ``AC-TST-07``
-     - **accepted locally 2026-12-03** at ``d4f44b2`` (rounds 1-2, P16-33, P16-35); the macOS present path waits on release run 13
+     - **accepted 2026-12-03** at ``d4f44b2`` (rounds 1-2, P16-33, P16-35; release run 13 showed the macOS present path)
    * - 10e
      - **Percolator 3.07.1's XML output not observed on Windows**
        (``p16b-answers-1203b``, finding 2): the cause found from runner
        evidence first; a probe fault fixed with a test red on the old code;
        a binary without XML output brought to tier 1.
      - ``R-TOOL-08``; gate 3; ``AC-TST-07``
-     - round 1 (diagnosis) ``42260ef``; release run 13 (P16-34)
+     - round 1 (diagnosis) ``42260ef``; cause confirmed by release run 13; **waits on tier 1** (escalated 2026-12-03)
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
@@ -6711,6 +6736,27 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        only on Linux (no managed 3.09); 21 skipped (the job's own
        count; corrected from 22 by round 3c's agent). Logs
        ``_build/p16-orch/rel12/``
+
+   * - ``phase16/release-13``
+     - ``0af8369`` (units 10d ``283f2be``..``d4f44b2`` and 10e round 1
+       ``42260ef``; nothing else but ``handoffs/``) plus trigger, tip
+       ``ab31587``, pushed by the eighteenth orchestrator 2026-12-03
+       17:04 UTC; the first of the two runs ``p16b-answers-1203b`` allows
+       for 10d and 10e. Purpose stated before the push
+     - https://github.com/mriffle/CometGUI/actions/runs/47158208267 --
+       **Linux** ``144438011895``: at its expected end (step 16 exit 70).
+       **Windows** ``144438012569``: check 7 (DIAGNOSTIC, ungraded):
+       Percolator 3.07.1 (sha256 ``b9d9bbe8...``, "Build Date Jun 20
+       2024") through the product's probe -- ASCII placement both XML
+       capabilities observed; executable under "protéomique run" and
+       workspace under "ws-é": documents written (48,259 / 100,055
+       bytes, exit 0) and rejected, "Invalid byte 2 of 3-byte UTF-8
+       sequence", byte ``E9`` in ``<command_line>``; Tier B red at its
+       step 15 as in run 12. **macOS** ``144438012553``: the product's
+       Rosetta 2 check answered PRESENT on the Tool Manager row (graded);
+       3.07.1 under Rosetta 2 installed and probed, XML observed; red at
+       the "two installs" wait (named remainder); 21 skipped. Logs
+       ``_build/p16-orch/rel13/``
 
 Rejections and rework
 =====================
