@@ -1343,7 +1343,7 @@ control_P() {
     # grader broken to count a skipped test as passed would leave every gate
     # green and a release step pass a run that tested nothing.  Each PASSED
     # line is matched whole, its case count with it.
-    local grade_ok="release_e2e_grade.py --self-test: PASSED -- 14 cases (one green; zero tests, a skip, every test skipped, a failure, a missing method, a retry, an undeclared test, a duplicate, a stale report and no report red; --named graded alone; @Nested refused)"
+    local grade_ok="release_e2e_grade.py --self-test: PASSED -- 18 cases (one green; zero tests, a skip, every test skipped, a failure, a missing method, a retry, an undeclared test, a duplicate, a stale report and no report red; --named graded alone, its failure printed alone; @Nested refused; each failure's complete message printed: an assertAll's every line, over 6000 characters cut and said, a stack trace for no message)"
     local gtlog="${LOGS}/P-release-e2e-grade-self-test.log" gtrc=0
     ( cd -- "${SANDBOX}" && python3 -I scripts/ci/release_e2e_grade.py --self-test ) >"${gtlog}" 2>&1 || gtrc=$?
     if [ "${gtrc}" -eq 0 ] && grep -qxF -- "${grade_ok}" "${gtlog}"; then

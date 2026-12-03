@@ -555,6 +555,18 @@ branches on, and on Linux every class does exactly what it did before.
      - the project Xvfb, X11 closure and font stack
      - the hosted runner's interactive desktop (smoke W5)
      - the hosted runner's window server (smoke M5)
+   * - Work directory (``TierBTemporaryDirectory``,
+       ``TierBPlatform.workDirectory``)
+     - JUnit's ``@TempDir`` in ``java.io.tmpdir``, as before; its real path
+     - as Linux
+     - in the runner's ``RUNNER_TEMP`` (as the macOS smoke works), and
+       refused unless the path is its own real path: macOS's
+       ``/var/folders`` is reached through ``/var -> /private/var``, and a
+       fresh home there has two names -- ``user.home`` comes from
+       ``NSHomeDirectory()``, whose path standardizing can drop the
+       ``/private`` that ``getcwd`` and ``java.home`` report. Release run 9's
+       macOS launch step went red with the work there (Phase 16 unit 10c
+       round 2; ``TierBPlatformTest`` holds the rule on Linux with a link)
    * - Launch environment
      - ``PATH=/usr/bin:/bin``, ``LC_ALL=C.UTF-8``, ``HOME``,
        ``XDG_DATA_HOME``, ``DISPLAY`` and the closure's variables
@@ -914,7 +926,13 @@ real; each runs the scripts above and adds no second implementation:
    ``TierBNoXmlScenarioTest``; and grade the surefire XML that run wrote with
    ``scripts/ci/release_e2e_grade.py``: every ``@Test`` method each class
    declares ran once and passed, and zero tests, a skip, an assumption, a
-   failure or a retry is red (``--self-test``: 14 cases). The release
+   failure or a retry is red. Each failed test's complete failure message
+   from the same XML -- every sub-assertion of an ``assertAll`` -- is printed
+   under ``FAILURE MESSAGE`` (up to 6000 characters a failure, a longer one
+   cut there and the cut said), because the release job uploads nothing and
+   the job log is where a runner's red is read; the ``GRADED RED`` summaries
+   keep the first line cut at 300 characters (``--self-test``: 18 cases;
+   Phase 16 unit 10c round 2). The release
    directory is verified again afterwards, and the reports, the Maven log and
    a record of the archive's SHA-256 are kept under ``_build/release-e2e/``.
    ``release-e2e.sh --self-test`` (18 cases, about two seconds) holds the
