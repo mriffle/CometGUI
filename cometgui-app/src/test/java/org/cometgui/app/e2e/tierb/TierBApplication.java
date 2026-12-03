@@ -166,7 +166,7 @@ final class TierBApplication implements AutoCloseable {
      * @throws IOException if a directory, the install, the display or a fixture cannot be made
      */
     static TierBApplication prepare(Path parent) throws IOException {
-        Path work = parent.toRealPath();
+        Path work = PLATFORM.workDirectory(parent);
         assertFalse(
                 work.toString().chars().anyMatch(Character::isWhitespace),
                 "the work directory must have no whitespace (JAVA_TOOL_OPTIONS): " + work);

@@ -16,8 +16,12 @@
 
 package org.cometgui.app.e2e.tierb;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * The platform a Tier B run installs and drives the packaged artefact on (Phase 16 unit 10c): the
@@ -132,5 +136,61 @@ public enum TierBPlatform {
             return expected.toString().equals(reported);
         }
         return expected.equals(expected.getFileSystem().getPath(reported));
+    }
+
+    /**
+     * Where a Tier B run's own temporary directory is made: on macOS the runner's {@code
+     * RUNNER_TEMP} when it names a directory, as the macOS smoke test's work directory is ({@code
+     * scripts/ci/release-smoke.sh}); elsewhere, and on macOS without it, the JVM's {@code
+     * java.io.tmpdir}. macOS's own temporary directory ({@code /var/folders/...}) is reached
+     * through the {@code /var -> /private/var} link, and {@link #workDirectory} refuses a work
+     * directory reached through a link there.
+     *
+     * @param environment the environment to read {@code RUNNER_TEMP} from
+     * @return the directory to make the temporary directory in, or empty for {@code java.io.tmpdir}
+     */
+    public Optional<Path> temporaryRoot(Map<String, String> environment) {
+        if (this != MACOS) {
+            return Optional.empty();
+        }
+        String runnerTemp = environment.get("RUNNER_TEMP");
+        if (runnerTemp == null || runnerTemp.isEmpty() || !Files.isDirectory(Path.of(runnerTemp))) {
+            return Optional.empty();
+        }
+        return Optional.of(Path.of(runnerTemp));
+    }
+
+    /**
+     * The directory a Tier B run works in, from the test's own temporary directory: its real path,
+     * which is what the launched JVM reports of every directory under it ({@code user.dir}, {@code
+     * java.home}). On macOS the path must also BE its real path, reached through no link: the fresh
+     * home is under it, and a home under a link can be named two ways there -- {@code user.home}
+     * comes from {@code NSHomeDirectory()} (the JDK's {@code java_props_macosx.c}), and
+     * Foundation's path standardizing drops an initial {@code /private}, so {@code
+     * /private/var/folders/...} may be reported as {@code /var/folders/...}, while {@code getcwd}
+     * and the JVM's own {@code java.home} give the real {@code /private/var/folders/...}. Every
+     * path the application derives from its home (its data directory, the tools it installs, the
+     * runs it writes) would then reach the scenario under the other name (release run 9,
+     * 2026-12-03: the launch step red on macOS, the work under {@code /var/folders}). A user's own
+     * home ({@code /Users/<name>}) has one name; so must the fresh home.
+     *
+     * @param parent the test's temporary directory
+     * @return its real path
+     * @throws IOException if it cannot be resolved
+     * @throws AssertionError on macOS when the path is not its real path
+     */
+    public Path workDirectory(Path parent) throws IOException {
+        Path work = parent.toRealPath();
+        if (this == MACOS && !work.equals(parent.toAbsolutePath().normalize())) {
+            throw new AssertionError(
+                    "on macOS the Tier B work directory must be reached through no link, or the"
+                            + " fresh home under it has two names (user.home from NSHomeDirectory"
+                            + " drops an initial /private; the file system does not): "
+                            + parent
+                            + " is "
+                            + work
+                            + "; set RUNNER_TEMP to a directory that is its own real path");
+        }
+        return work;
     }
 }

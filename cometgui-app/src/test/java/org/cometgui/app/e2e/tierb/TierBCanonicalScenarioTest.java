@@ -133,7 +133,8 @@ class TierBCanonicalScenarioTest {
     /** The test key the endpoint accepts: a recognisable prefix and 48 characters made per run. */
     private static final String KEY = seed();
 
-    @TempDir private static Path parent;
+    @TempDir(factory = TierBTemporaryDirectory.class)
+    private static Path parent;
 
     private static TierBApplication tierB;
 
