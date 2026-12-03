@@ -24,7 +24,16 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-03 ~18:10, the eighteenth orchestrator, STOPPED
+   **True now -- 2026-12-03, the nineteenth orchestrator.** The owner
+   answered 10e: **option B, repair Percolator's ``<command_line>`` element
+   on Windows** (the brief, ``p16b-owner-1203``). **Accepted:** units 1 to
+   10b and 10d; 10c PARTIAL, accepted as such. **In progress:** unit 10e
+   round 2 (P16-36, brief ``scratch/p16/orch/briefs/u10e-2.txt``), then
+   release run 14 (the last for 10d/10e), then unit 11 (P16-32) and 12 to
+   16. A successor first establishes what 10e round 2 left (its commits,
+   ``_build/p16u10e/r2/``, any ``INJECTION-IN-PROGRESS.txt``).
+
+   **Earlier -- 2026-12-03 ~18:10, the eighteenth orchestrator, STOPPED
    for tier 1.** **Accepted:** units 1 to 10b; 10c closed PARTIAL and
    accepted as such by tier 1; **10d accepted** at ``d4f44b2``
    (``D-004``'s Rosetta 2 check; release run 13 showed the macOS present

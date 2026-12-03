@@ -289,8 +289,69 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-03, eighteenth orchestrator)
+Current state -- a checkpoint kept true (last written 2026-12-03, nineteenth orchestrator)
 ==========================================================================================
+
+**The nineteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
+``42a52d0`` (the brief, *The owner's answer -- 2026-12-03, for the
+nineteenth orchestrator: Percolator's XML on Windows (unit 10e)*, label
+``p16b-owner-1203``). What I found, checked myself: ``git status`` clean
+on ``main`` at ``42a52d0``; no Maven, Java, ``build.sh`` or verify
+process; no ``INJECTION-IN-PROGRESS.txt`` under ``_build/p16-orch/``;
+``unit-standing.txt`` holds the brief's *Build economy* section verbatim
+(compared by program).
+
+**The owner's answer for me** (``p16b-owner-1203``): **option B, repair
+that line.** On Windows only, CometGUI re-encodes only the bytes of the
+``<command_line>`` element of Percolator's XML, only when they are not
+already valid UTF-8 and only when the rest of the document is strict
+UTF-8 and the copy then parses strictly; decoded with the system ANSI
+code page read at run time, never a hard-coded 1252; Percolator's
+original kept byte for byte in the run directory, both digests and the
+repair in provenance, the converter reading the repaired copy; the
+capability probe applies the same rule; proofs including run 13's real
+bytes, two code pages, never off Windows, targeted PIT; **release run 14
+the last for 10d/10e**; Comet's pepXML from an accented run folder
+**measured** and brought to tier 1 if it carries code-page bytes that
+the converter or product reads (no repair of another tool's file without
+a ruling); unit 12 explains the repair. Then unit 11 (P16-32) and 12 to 16.
+
+**P16-36 -- unit 10e round 2** (recorded before dispatch). One fresh
+agent from ``scratch/p16/orch/briefs/u10e-2.txt`` (copy in
+``_build/p16-orch/briefs/``) with ``unit-standing.txt``;
+``p16b-owner-1203`` verbatim at its end (checked by program); round 1's
+brief ``u10e.txt`` binds it (its *Never* and *Gates*); the rule that a
+report written before its gates finish is not a report, in its head. My
+design decisions in it: (a) one repair rule in one class, used by the
+stage and the probe, with the platform and code page as inputs, answering
+NOT NEEDED / REPAIRED / REFUSED; (b) only the ``<command_line>`` element's
+text bytes, located exactly -- none or more than one such element in a
+document that is not strict UTF-8 is REFUSED, never guessed; every other
+byte proved identical by a test; (c) strict UTF-8 (a ``REPORT`` decoder)
+outside the element before, the product's own strict reader and the
+converter input's checks after; nothing escaped or invented; a byte
+undefined in the code page REFUSED, never a replacement character; (d)
+both files in the run directory, the original under a name saying so,
+every reader on the repaired copy, the run's file list and
+``provenance.json`` naming both with digests, element and code page; the
+developer provenance documentation updated where fields change (user
+words are unit 12's); (e) off Windows NOT NEEDED without inspection --
+no golden, pinned digest or determinism artefact moves on Linux, or it
+stops; (f) the probe judges through the same rule, otherwise exactly as
+strict. **The code page comes from the same source as unit 9's
+``NarrowCommandLineGuard``** (``sun.jnu.encoding``, which the JDK takes
+from ``GetACP()``), so the guard and the repair cannot disagree.
+Condition 8 is measured, not repaired: from Comet's source and runs 7, 12
+and 13's logs, and by a labelled DIAGNOSTIC in
+``release-platform-checks.sh`` for run 14 that runs the pinned Windows
+Comet as the product does in a folder holding "é" and prints the
+pepXML's non-ASCII bytes and whether the product's and converter's
+readers accept it. **Check 7 stays a DIAGNOSTIC** (the platform checks
+step runs before Tier B, so a red there would stop the job before the
+scenario); **the graded proof is Tier B's step 15** under "protéomique
+run", which fails unless every claimed capability is observed. The
+agent's round ends PAUSED FOR A RUNNER RUN; I push run 14 with its
+purpose stated here first.
 
 **The eighteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``97d99b4`` (the brief, *Tier 1's rulings -- 2026-12-03, for the
