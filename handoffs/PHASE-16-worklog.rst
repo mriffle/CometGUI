@@ -289,8 +289,58 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-02, sixteenth orchestrator)
+Current state -- a checkpoint kept true (last written 2026-12-03, sixteenth orchestrator)
 ==========================================================================================
+
+**STOPPED at a clean point** (2026-12-03 ~03:45, the sixteenth
+orchestrator, my context near its limit). **Accepted by me:** units 10a
+(``6cad55c``) and 10b (``4c53893``). **Unit 10c is IN PROGRESS, NOT
+ACCEPTED:** round 1 (``ff29762``..``7ab03d4``) and round 2
+(``72c055b``, ``265d54d``, ``7d649cd``) committed; release runs 9 and 10
+read (*Runner runs relied on*). What a successor does first, with one
+fresh agent (10c round 3; round 2's brief ``scratch/p16/orch/briefs/u10c-2.txt``
+and round 1's ``u10c.txt`` still bind it):
+
+#. **macOS**: ``release-platform-checks.sh`` no longer parses in bash
+   3.2 ("line 562: unexpected EOF while looking for matching" a quote, run
+   10) -- round 2's check-6 grader; find the construct, fix it, and keep
+   it from coming back (a parse check under a bash 3.2-compatible rule
+   in a gate, or the code written so it cannot differ).
+#. **Windows**: the installed MSI application never wrote the bridge's
+   port file in 3 minutes (run 10, ``launch``); find why (the agent's
+   ``JAVA_TOOL_OPTIONS`` and the launcher's self-restart (W6), the "é"
+   home path in the agent argument, the port file's path, the bridge jar
+   built in Java) -- by reading and, where possible, by a diagnostic the
+   step prints; never by loosening.
+#. **Not held by any gate** (my finding at this stop, like 10a's grader):
+   ``release-platform-checks.sh --self-test`` (12 check-6 transcripts;
+   my injection -- the probe's exit status ignored -- turned it red, 2 of
+   12, restored ``sha256sum -c`` OK) is run by no control; register it
+   additively (control P, or the ``workflows`` control) and show it red.
+#. **Linux** was red in run 10 only on Maven Central's 429; rerun shows
+   it.
+#. Then release run 11, read it, and sign 10c off (my checks so far:
+   two injections on round 1 and round 2, each red, restored; the
+   agents' gates ``docs``, ``flakiness``, ``workflows``,
+   ``traceability``, ``e2e`` 52 and the ``cometgui-app`` verify green;
+   still owed by the orchestrator: ``pipeline`` and ``hardening``, my own
+   ``e2e`` and ``--only`` runs, the diff read in full).
+
+**For tier 1, from unit 10c so far** (not escalations that block): the
+no-XML scenario on Windows and macOS is "not in this release" (no pinned
+Percolator 3.09 off Linux) and the step exits 70 there saying so; the
+locale control is Linux's; "ł" through the Windows UI is recorded from
+runner evidence only (a Windows-only Tier B class is refused by the
+flakiness policy). Each needs tier 1's acceptance at sign-off. Round 1
+predicted a product finding not yet reached: Comet writes the "é" home's
+path into its pepXML in Windows-1252 bytes inside a file declared UTF-8;
+if the Windows scenario reaches step 18 or 26 and goes red there, that is
+for tier 1 and the owner. Windows and macOS Tier B have now cost three
+agents and two runner runs without reaching past ``launch``; tier 1 may
+wish to bound it ("as far as each goes, the remainder named").
+
+Nothing running; no injection in place; ``/tmp/cometgui-*-probe-*`` 0.
+Pushed by me: ``phase16/release-8``, ``-9``, ``-10``.
 
 **The sixteenth orchestrator** was dispatched by tier 1 on 2026-12-02 at
 ``e3463ae`` (the brief, *The owner's answer -- 2026-12-02, for the
@@ -5962,6 +6012,31 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        report (no artefact upload). **Linux** ``143929865336``: canonical,
        Limelight, no-XML PASSED in the container; step 16 exit 70. Logs
        ``_build/p16-orch/rel9/``
+   * - ``phase16/release-10``
+     - ``6b5426a`` (unit 10c round 2's ``72c055b``, ``265d54d``,
+       ``7d649cd`` on run 9's commit; nothing else but ``handoffs/``) plus
+       trigger ``2fcf8f1``, pushed by the sixteenth orchestrator 2026-12-03
+       03:13 UTC. Purpose stated before the push: Windows into its first
+       Tier B, macOS past ``launch``
+     - https://github.com/mriffle/CometGUI/actions/runs/47026005631 --
+       **red on all three, for three different reasons.** **Windows**
+       ``143978966052``: check 6 PASSED (7 of 7 by name, roots
+       ``C:\|D:\``); smoke and no-test-bridge PASSED; step 13 canonical
+       red at ``launch`` after 191 s: "waited PT3M for the packaged
+       application's bridge to write C:\Users\runneradmin\AppData\Local\Temp\junit-...\launch-1\bridge.port
+       (or the process to end), observing 6835 times" -- the installed
+       application never brought the test bridge up (cause unknown; the
+       whole message, 228 characters, is in the log, so round 2's
+       diagnostics work); 22 methods skipped after it. **macOS**
+       ``143978966360``: red at step 5 in 41 s,
+       ``release-platform-checks.sh: line 562: unexpected EOF while looking
+       for matching`` (a backquote and a quote) -- round 2's check-6 grader does not parse in
+       macOS's bash 3.2 (``bash -n`` is clean on this host's bash 5).
+       **Linux** ``143978965870``: red at step 5, check 1's Maven: Maven
+       Central answered 429 Too Many Requests for
+       ``junit-bom-5.14.4.pom`` (the environment, not the change; the
+       bounded download retry of ``.mvn/maven.config`` did not outlast
+       it). Logs ``_build/p16-orch/rel10/``
 
 Rejections and rework
 =====================

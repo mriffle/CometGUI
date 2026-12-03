@@ -24,7 +24,17 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-03 ~00:05, the sixteenth orchestrator.**
+   **True now -- 2026-12-03 ~03:45, the sixteenth orchestrator,
+   STOPPED at a clean point** (context). **Accepted:** units 10a and 10b.
+   **Unit 10c IN PROGRESS, NOT ACCEPTED** (rounds 1-2 committed; release
+   runs 9 and 10 red: Windows Tier B's bridge never came up at
+   ``launch``; macOS bash 3.2 cannot parse ``release-platform-checks.sh``;
+   Linux hit Maven Central's 429). **Next:** 10c round 3 with one fresh
+   agent, from the work log's *Current state*, the sixteenth block,
+   "STOPPED"; then release run 11 and 10c's sign-off; then 11 to 16.
+   Nothing running, no injection in place.
+
+   **Earlier -- 2026-12-03 ~00:05, the sixteenth orchestrator.**
    **Accepted:** units 10a and 10b (the Windows guard, option A; release
    run 8, 46978526937, check 5c green on the Windows runner). **In
    progress:** unit 10c (P16-27, brief ``scratch/p16/orch/briefs/u10c.txt``,
