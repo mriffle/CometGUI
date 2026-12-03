@@ -75,6 +75,38 @@ import org.cometgui.app.uidriver.RemotableUiDriver;
  * under {@code scratch/fixture-ci} (through {@link RealSearch}), and for the display {@code
  * tools/x11-bookworm-20260829}, {@code tools/fontstack-bookworm-20260829} and {@code
  * scripts/feasibility/gui-spike/xkbcomp-path-shim.c} (compiled with the host's {@code gcc}).
+ *
+ * <h2>On Windows and macOS (Phase 16 unit 10c)</h2>
+ *
+ * <p>The same composition over that platform's artefact ({@link TierBPlatform}, {@link
+ * InstalledCometGui}): the {@code .msi} installed by {@code msiexec}, or the {@code .dmg}'s {@code
+ * CometGUI.app} copied out with {@code ditto}; shown on the hosted runner's own desktop with the
+ * release smokes' environment ({@link PackagedDisplay}); closed with the window's close button
+ * (Windows) or the Dock's Quit (macOS). What each launch is held to differs where the platform
+ * does:
+ *
+ * <ul>
+ *   <li><strong>Windows</strong>: {@code sun.jnu.encoding} is the system's ANSI code page (Cp1252
+ *       on the hosted runner; release run 8's W6a), not UTF-8 -- the code-page limitation
+ *       documented for users. What is required instead is what the product relies on: {@code
+ *       file.encoding} UTF-8, and the fresh home's name ({@value FreshHome#NON_ASCII_SEGMENT}, an
+ *       accented letter of that code page) encodable in it, which is what the product's
+ *       narrow-command-line guard requires of every tool start. The whole fresh home -- spectra,
+ *       project, tool cache, runs -- is under that name, so the scenario is the application
+ *       handling "é" end to end; the FASTA alone is on a plain-letter path, because the product
+ *       refuses a non-ASCII {@code database_name} on Windows before Comet starts (unit 10b). {@code
+ *       APPDATA} and {@code USERPROFILE} are the fresh home's; {@code user.home} is the account's
+ *       (W6a), which the product does not read on Windows.
+ *   <li><strong>macOS</strong>: {@code sun.jnu.encoding} UTF-8 as on Linux; {@code user.home},
+ *       {@code HOME} and {@code CFFIXED_USER_HOME} the fresh home. {@code /usr/bin/java} is Apple's
+ *       own stub on every Mac, so "no java on {@code PATH}" cannot be required there; the launched
+ *       JVM's {@code java.home} is, and the release smoke's decoy JDK (M1, M9) shows a {@code PATH}
+ *       java is ignored.
+ * </ul>
+ *
+ * <p>Off Linux the bridge jar is built in Java ({@link BridgeJar}), the install is not made
+ * read-only (the snapshot is what shows nothing was written), and no Xvfb, X11 closure or font
+ * stack is read.
  */
 final class TierBApplication implements AutoCloseable {
 
@@ -84,8 +116,8 @@ final class TierBApplication implements AutoCloseable {
     /** How long the process may take to end after its window was closed. */
     static final Duration STOP = Duration.ofSeconds(60);
 
-    /** The launcher's {@code PATH}, which {@link PackagedDisplay} sets. */
-    static final List<String> PATH = List.of("/usr/bin", "/bin");
+    /** The platform this composition installs and drives the artefact on. */
+    static final TierBPlatform PLATFORM = TierBPlatform.current();
 
     private final Path work;
 
@@ -141,11 +173,6 @@ final class TierBApplication implements AutoCloseable {
         assertFalse(
                 work.startsWith(RealSearch.repositoryRoot()),
                 "Tier B installs outside the repository: " + work);
-        for (String directory : PATH) {
-            assertFalse(
-                    Files.isExecutable(Path.of(directory, "java")),
-                    "the launcher's PATH must hold no java, and " + directory + " does");
-        }
         Path archive = InstalledCometGui.builtArchive();
         Path bridgeJar = BridgeJar.build(work.resolve("bridge").resolve("cometgui-e2e-bridge.jar"));
         InstalledCometGui installed = InstalledCometGui.install(archive, work.resolve("install"));
@@ -153,13 +180,26 @@ final class TierBApplication implements AutoCloseable {
         try {
             DirectorySnapshot tree = DirectorySnapshot.of(installed.installDirectory());
             display = PackagedDisplay.start(work.resolve("display"));
+            if (PLATFORM != TierBPlatform.MACOS) {
+                for (String directory : display.launchPath()) {
+                    String java = PLATFORM == TierBPlatform.WINDOWS ? "java.exe" : "java";
+                    assertFalse(
+                            Files.isExecutable(Path.of(directory, java)),
+                            "the launcher's PATH must hold no java, and " + directory + " does");
+                }
+            }
             FreshHome home =
                     FreshHome.create(
                             Files.createDirectories(work.resolve("homes")),
                             FreshHome.Naming.SPACE_AND_NON_ASCII);
             Path inputs = Files.createDirectories(home.root().resolve("inputs"));
             List<Path> spectra = RealSearch.fixtureSpectra(inputs);
-            Path database = RealSearch.fixtureFasta(inputs.resolve(RealSearch.FASTA_NAME));
+            Path database =
+                    RealSearch.fixtureFasta(
+                            PLATFORM == TierBPlatform.WINDOWS
+                                    ? Files.createDirectories(work.resolve("database"))
+                                            .resolve(RealSearch.FASTA_NAME)
+                                    : inputs.resolve(RealSearch.FASTA_NAME));
             ScenarioLayout layout =
                     ScenarioLayout.defaultsUnder(
                             home,
@@ -279,39 +319,47 @@ final class TierBApplication implements AutoCloseable {
         LaunchedCometGui previous = launches.isEmpty() ? null : current();
         launches.add(launched);
         assertEquals(LaunchedCometGui.WINDOW_TITLE, launched.attach(START));
-        launched.locale().assertUtf8();
         Map<String, String> jvm = launched.environment();
         reported.add(jvm);
+        if (PLATFORM == TierBPlatform.WINDOWS) {
+            assertCodePageCarriesTheHome(jvm);
+        } else {
+            launched.locale().assertUtf8();
+        }
+        String pathList = String.join(PLATFORM.pathSeparator(), display.launchPath());
         assertAll(
                 "what the launched packaged JVM reports about itself: " + jvm,
-                () -> assertEquals(installed.runtime().toString(), jvm.get("java.home")),
                 () ->
-                        assertEquals(
-                                installed.nativeLauncher().toString(),
-                                jvm.get("jpackage.app-path")),
+                        assertTrue(
+                                PLATFORM.samePath(installed.runtime(), jvm.get("java.home")),
+                                () -> "java.home is " + installed.runtime()),
+                () ->
+                        assertTrue(
+                                PLATFORM.samePath(
+                                        installed.nativeLauncher(), jvm.get("jpackage.app-path")),
+                                () -> "jpackage.app-path is " + installed.nativeLauncher()),
                 () ->
                         assertEquals(
                                 "org.cometgui.app.bootstrap.CometGuiLauncher",
                                 jvm.get("sun.java.command")),
                 () ->
                         assertTrue(
-                                jvm.get("java.class.path")
-                                        .startsWith(
-                                                installed
-                                                        .applicationDirectory()
-                                                        .resolve("lib/app")
-                                                        .toString()),
-                                "the class path is the installed lib/app"),
+                                classPathIsInstalled(jvm.get("java.class.path")),
+                                () ->
+                                        "the class path is the installed "
+                                                + installed.classPathDirectory()),
                 () ->
                         assertEquals(
                                 Long.toString(launched.endpoint().pid()),
                                 jvm.get("pid"),
                                 "the port file's pid is the JVM's own"),
-                () -> assertEquals(home.home().toString(), jvm.get("HOME")),
-                () -> assertEquals(home.dataHome().toString(), jvm.get("XDG_DATA_HOME")),
-                () -> assertEquals(String.join(":", PATH), jvm.get("PATH")),
+                () -> assertHomeReported(jvm),
+                () -> assertEquals(pathList, jvm.get("PATH")),
                 () -> assertFalse(jvm.containsKey("JAVA_HOME"), "JAVA_HOME is unset"),
-                () -> assertEquals(cwd.toString(), jvm.get("user.dir"), "the launch directory"));
+                () ->
+                        assertTrue(
+                                PLATFORM.samePath(cwd, jvm.get("user.dir")),
+                                () -> "user.dir is the launch directory " + cwd));
         if (previous != null) {
             assertAll(
                     "a restart is a new process",
@@ -336,6 +384,94 @@ final class TierBApplication implements AutoCloseable {
      *
      * @throws IOException if the window helper cannot be started or the directory read
      */
+    /**
+     * The launched class path starts in the installed class-path directory: on Linux as a prefix of
+     * the string, as Tier B always required; elsewhere its first entry's directory, compared as a
+     * path.
+     */
+    private boolean classPathIsInstalled(String classPath) {
+        if (classPath == null || classPath.isEmpty()) {
+            return false;
+        }
+        if (PLATFORM == TierBPlatform.LINUX) {
+            return classPath.startsWith(installed.classPathDirectory().toString());
+        }
+        String first =
+                classPath.split(java.util.regex.Pattern.quote(java.io.File.pathSeparator))[0];
+        Path parent = Path.of(first).getParent();
+        return parent != null
+                && PLATFORM.samePath(installed.classPathDirectory(), parent.toString());
+    }
+
+    /**
+     * The fresh home, as each platform's launched JVM and the product read it: {@code HOME} and
+     * {@code XDG_DATA_HOME} on Linux; {@code APPDATA} (the product's data directory's parent) and
+     * {@code USERPROFILE} on Windows; {@code user.home}, {@code HOME} and {@code CFFIXED_USER_HOME}
+     * on macOS.
+     */
+    private void assertHomeReported(Map<String, String> jvm) {
+        switch (PLATFORM) {
+            case LINUX ->
+                    assertAll(
+                            () -> assertEquals(home.home().toString(), jvm.get("HOME")),
+                            () ->
+                                    assertEquals(
+                                            home.dataHome().toString(), jvm.get("XDG_DATA_HOME")));
+            case WINDOWS ->
+                    assertAll(
+                            () ->
+                                    assertTrue(
+                                            PLATFORM.samePath(home.appData(), jvm.get("APPDATA")),
+                                            () -> "APPDATA is " + home.appData()),
+                            () ->
+                                    assertTrue(
+                                            PLATFORM.samePath(home.home(), jvm.get("USERPROFILE")),
+                                            () -> "USERPROFILE is " + home.home()));
+            case MACOS ->
+                    assertAll(
+                            () -> assertEquals(home.home().toString(), jvm.get("user.home")),
+                            () -> assertEquals(home.home().toString(), jvm.get("HOME")),
+                            () ->
+                                    assertEquals(
+                                            home.home().toString(), jvm.get("CFFIXED_USER_HOME")));
+        }
+    }
+
+    /**
+     * Windows only: the launched JVM's {@code sun.jnu.encoding} is the ANSI code page, not UTF-8
+     * (measured, not forced: the launcher configuration sets no encoding, W0a), {@code
+     * file.encoding} is UTF-8, and the fresh home's whole path -- which every file of the scenario
+     * but the FASTA sits under -- is encodable in that code page, as the product's guard requires
+     * of a tool's command line. A home the code page cannot carry would be refused at the first
+     * tool start; this says so before the scenario does.
+     */
+    private void assertCodePageCarriesTheHome(Map<String, String> jvm) {
+        String jnu = jvm.get("sun.jnu.encoding");
+        assertAll(
+                "the Windows launch's encodings: " + jvm,
+                () -> assertEquals("UTF-8", jvm.get("file.encoding"), "file.encoding"),
+                () ->
+                        assertTrue(
+                                jnu != null
+                                        && java.nio.charset.Charset.isSupported(jnu)
+                                        && java.nio.charset.Charset.forName(jnu)
+                                                .newEncoder()
+                                                .canEncode(home.home().toString()),
+                                () ->
+                                        "sun.jnu.encoding="
+                                                + jnu
+                                                + " must carry the fresh home "
+                                                + home.home()),
+                () ->
+                        assertTrue(
+                                home.home().toString().chars().anyMatch(c -> c > 0x7F),
+                                () ->
+                                        "the fresh home "
+                                                + home.home()
+                                                + " must hold a non-ASCII letter, or the code"
+                                                + " page is not exercised"));
+    }
+
     void closeApplication() throws IOException {
         LaunchedCometGui launched = current();
         long pid = launched.endpoint().pid();
@@ -396,11 +532,20 @@ final class TierBApplication implements AutoCloseable {
     void assertConvertedOnTheInstalledRuntime(List<Map<String, Object>> conversions) {
         assertEquals(1, conversions.size(), "one limelight.converted event");
         Map<String, Object> converted = conversions.get(0);
-        String java = installed.runtimeJava().toString();
+        Path java = installed.runtimeJava();
         assertAll(
                 "the converter ran on the installed runtime: " + converted,
-                () -> assertEquals(java, converted.get("converter.java"), "converter.java"),
-                () -> assertEquals(java, converted.get("argv.0"), "the argument array's first"),
+                () ->
+                        assertTrue(
+                                PLATFORM.samePath(
+                                        java,
+                                        Objects.toString(converted.get("converter.java"), null)),
+                                () -> "converter.java is " + java),
+                () ->
+                        assertTrue(
+                                PLATFORM.samePath(
+                                        java, Objects.toString(converted.get("argv.0"), null)),
+                                () -> "the argument array's first is " + java),
                 () -> assertEquals("-jar", converted.get("argv.1")),
                 () -> assertEquals("0", converted.get("process.exit-code"), "exit 0"));
     }

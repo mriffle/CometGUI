@@ -86,7 +86,9 @@ final class PdvOnThisHost {
      * The launch was the packaged product's own: the installed runtime's {@code bin/java} first in
      * the argument array, the installed PDV JAR on it, and exactly the environment the product
      * chooses for PDV on this desktop -- the application's own {@code DISPLAY}, and no library path
-     * (the fresh home has no {@code .Xauthority} and the launcher sets no {@code XAUTHORITY}).
+     * (the fresh home has no {@code .Xauthority} and the launcher sets no {@code XAUTHORITY}); on
+     * Windows and macOS, where the product sets neither display variable ({@code PdvDisplay}), only
+     * the run-owned {@code HOME} and {@code LANG}.
      *
      * @param launch the launch, as the run recorded it
      * @param installed the installation
@@ -96,14 +98,18 @@ final class PdvOnThisHost {
             CanonicalScenario.PdvLaunch launch,
             InstalledCometGui installed,
             Map<String, String> application) {
+        TierBPlatform platform = TierBPlatform.current();
+        String display =
+                platform == TierBPlatform.LINUX
+                        ? "DISPLAY=" + application.get("DISPLAY") + "\n"
+                        : "";
         assertAll(
                 "step 25: PDV launched by the packaged application from its installed runtime: "
                         + launch,
                 () ->
-                        assertEquals(
-                                installed.runtimeJava().toString(),
-                                launch.argv().get(0),
-                                "the Java launcher PDV ran on"),
+                        assertTrue(
+                                platform.samePath(installed.runtimeJava(), launch.argv().get(0)),
+                                () -> "the Java launcher PDV ran on is " + installed.runtimeJava()),
                 () ->
                         assertTrue(
                                 launch.argv().contains(launch.jar().toString()),
@@ -111,9 +117,8 @@ final class PdvOnThisHost {
                 () -> assertFalse(application.containsKey("XAUTHORITY"), "no XAUTHORITY is set"),
                 () ->
                         assertEquals(
-                                "DISPLAY="
-                                        + application.get("DISPLAY")
-                                        + "\nHOME="
+                                display
+                                        + "HOME="
                                         + Path.of(launch.workingDirectory()).resolve("home")
                                         + "\nLANG=C.UTF-8",
                                 launch.environment(),

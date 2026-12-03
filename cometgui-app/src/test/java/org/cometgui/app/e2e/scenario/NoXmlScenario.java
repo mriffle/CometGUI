@@ -656,7 +656,8 @@ public final class NoXmlScenario {
                         CanonicalScenario.CHECK_BOUND);
         String path = screen.ui().textOf(row + "-path");
         assertTrue(
-                path.startsWith("Installed at: " + canonical.layout().toolCache() + "/"),
+                path.startsWith(
+                        "Installed at: " + canonical.layout().toolCache() + java.io.File.separator),
                 () -> "installed in the fresh home's tool cache: " + path);
         installed = Path.of(path.substring("Installed at: ".length()));
         OwnDigests own = OwnDigests.of(installed);

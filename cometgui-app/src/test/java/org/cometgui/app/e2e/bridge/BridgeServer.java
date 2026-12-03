@@ -99,7 +99,7 @@ public final class BridgeServer implements AutoCloseable {
                     "user.home",
                     "user.dir");
 
-    /** The environment variables it reports, in order. */
+    /** The environment variables it reports, in order, each only where it is set. */
     static final List<String> VARIABLES =
             List.of(
                     "LC_ALL",
@@ -111,7 +111,13 @@ public final class BridgeServer implements AutoCloseable {
                     "PATH",
                     "JAVA_HOME",
                     "JAVA_TOOL_OPTIONS",
-                    "JDK_JAVA_OPTIONS");
+                    "JDK_JAVA_OPTIONS",
+                    // Windows and macOS homes (Phase 16 unit 10c): reported only where set, which
+                    // a Linux launch's environment never does.
+                    "APPDATA",
+                    "LOCALAPPDATA",
+                    "USERPROFILE",
+                    "CFFIXED_USER_HOME");
 
     private static final int TOKEN_BYTES = 32;
 

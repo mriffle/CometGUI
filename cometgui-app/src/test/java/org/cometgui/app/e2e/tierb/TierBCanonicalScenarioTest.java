@@ -111,13 +111,19 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <p>The steps are ordered and each builds on the last; once one fails, the rest are skipped with
  * that step named.
+ *
+ * <h2>On Windows and macOS (Phase 16 unit 10c)</h2>
+ *
+ * <p>The same thirty steps, on the {@code .msi} or the {@code .dmg} the release job built ({@code
+ * scripts/ci/release-e2e.sh canonical} on the runner; {@link TierBApplication} says what each
+ * launch is held to there). Both runners have a real desktop, so step 25 requires the figure, as
+ * Tier A does -- the E6 limitation above is this Linux host's, not theirs. On Windows the fresh
+ * home's "é" runs through every step but the FASTA's folder (unit 10b's refusal).
  */
 @EndToEnd
 @EnabledOnOs(
-        value = OS.LINUX,
-        disabledReason =
-                "the reference platform: the Linux app-image is the only packaged artefact built"
-                        + " and executed in this project")
+        value = {OS.LINUX, OS.WINDOWS, OS.MAC},
+        disabledReason = "the three tier-1 platforms are the ones a packaged artefact is built for")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class TierBCanonicalScenarioTest {
 
@@ -357,7 +363,8 @@ class TierBCanonicalScenarioTest {
                     CanonicalScenario.PdvLaunch launch = scenario.pdvIsLaunchedForAKnownPsm();
                     PdvOnThisHost.assertLaunchedFromTheInstalledRuntime(
                             launch, tierB.installed(), tierB.current().environment());
-                    if (PdvOnThisHost.systemLibX11().isPresent()) {
+                    if (TierBPlatform.current() != TierBPlatform.LINUX
+                            || PdvOnThisHost.systemLibX11().isPresent()) {
                         scenario.pdvDrewTheKnownPsm(launch);
                     } else {
                         List<String> naming =

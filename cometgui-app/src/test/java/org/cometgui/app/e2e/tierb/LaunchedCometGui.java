@@ -70,8 +70,13 @@ import org.cometgui.tools.process.ProcessService;
  *
  * <p>{@link #closeWindow()} sends the window {@code WM_DELETE_WINDOW} -- what a window manager's
  * close button sends -- with {@code scripts/package/x11_windows.py}, from outside the application;
- * {@link #awaitExit(Duration)} then waits for the process to end and returns its status, which the
- * process service has reaped.
+ * on Windows it calls the window's {@code CloseMainWindow()} (the close button) and on macOS asks
+ * the application to quit as the Dock does ({@code NSRunningApplication terminate}), both with
+ * {@code scripts/package/desktop_windows.py}, which runs the release smokes' own code for it (W7,
+ * M8; Phase 16 unit 10c). {@link #awaitExit(Duration)} then waits for the process to end and
+ * returns its status, which the process service has reaped -- on Windows the started launcher's,
+ * which jpackage's launcher makes the status of the copy of itself it restarted as, the one the JVM
+ * runs in (W6, W7).
  */
 public final class LaunchedCometGui implements AutoCloseable {
 
@@ -79,6 +84,8 @@ public final class LaunchedCometGui implements AutoCloseable {
     public static final String WINDOW_TITLE = "CometGUI";
 
     private static final String X11_HELPER = "scripts/package/x11_windows.py";
+
+    private static final String DESKTOP_HELPER = "scripts/package/desktop_windows.py";
 
     private static final Duration HELPER_BOUND = Duration.ofMinutes(2);
 
@@ -395,6 +402,9 @@ public final class LaunchedCometGui implements AutoCloseable {
      * @throws AssertionError if no such window exists or the message could not be sent
      */
     public String closeWindow() throws IOException {
+        if (TierBPlatform.current() != TierBPlatform.LINUX) {
+            return closeDesktopWindow();
+        }
         Path helper = RealSearch.repositoryRoot().resolve(X11_HELPER);
         ToolRunOutcome found =
                 helper(
@@ -428,6 +438,72 @@ public final class LaunchedCometGui implements AutoCloseable {
                             + closed.joinedOutput());
         }
         return window;
+    }
+
+    /**
+     * {@link #closeWindow()} on Windows and macOS: waits for the application's window owned by the
+     * JVM's process, then asks it to close as a user does.
+     */
+    private String closeDesktopWindow() throws IOException {
+        Path helper = RealSearch.repositoryRoot().resolve(DESKTOP_HELPER);
+        String python = projectPython().toString();
+        String pid = Long.toString(endpoint().pid());
+        ToolRunOutcome found =
+                desktopHelper(
+                        List.of(
+                                python,
+                                helper.toString(),
+                                "wait",
+                                "--pid",
+                                pid,
+                                "--title",
+                                WINDOW_TITLE,
+                                "--deadline",
+                                "60"));
+        if (!found.exitedZero() || found.standardOutput().isEmpty()) {
+            throw new AssertionError(
+                    "no window "
+                            + WINDOW_TITLE
+                            + " owned by pid "
+                            + pid
+                            + ": "
+                            + found.joinedOutput());
+        }
+        String window = found.standardOutput().get(0).split(" ", 2)[0];
+        ToolRunOutcome closed =
+                desktopHelper(List.of(python, helper.toString(), "close", "--pid", pid));
+        if (!closed.exitedZero()) {
+            throw new AssertionError(
+                    "the window of pid "
+                            + pid
+                            + " could not be asked to close: "
+                            + closed.joinedOutput());
+        }
+        return window;
+    }
+
+    /**
+     * The project virtualenv's Python ({@code scripts/ci/python-env.sh}; on Windows {@code
+     * .venv/bin} is a junction to its {@code Scripts}, {@code scripts/ci/venv-bin-junction.sh}).
+     */
+    private static Path projectPython() {
+        Path bin = RealSearch.repositoryRoot().resolve(".venv").resolve("bin");
+        Path python =
+                bin.resolve(
+                        TierBPlatform.current() == TierBPlatform.WINDOWS ? "python.exe" : "python");
+        if (!Files.isRegularFile(python)) {
+            throw new AssertionError("no " + python + "; run bash scripts/ci/python-env.sh first");
+        }
+        return python;
+    }
+
+    private ToolRunOutcome desktopHelper(List<String> argv) throws IOException {
+        Map<String, String> environment =
+                TierBPlatform.current() == TierBPlatform.WINDOWS
+                        ? InstalledCometGui.windowsEnvironment()
+                        : Map.of("PATH", String.join(":", PackagedDisplay.MACOS_PATH));
+        return new ToolRunner(new ProcessService(Clock.systemUTC()), HELPER_BOUND)
+                .run(new ToolCommand(argv, RealSearch.repositoryRoot(), environment));
     }
 
     /**

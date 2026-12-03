@@ -135,7 +135,11 @@ public final class FreshHome {
         Objects.requireNonNull(naming, "naming");
         String segment = PLAIN_SEGMENT;
         if (naming == Naming.SPACE_AND_NON_ASCII) {
-            RunnerLocale.ofThisJvm().assertUtf8();
+            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows")) {
+                assertCodePageCarries(NON_ASCII_SEGMENT);
+            } else {
+                RunnerLocale.ofThisJvm().assertUtf8();
+            }
             segment = NON_ASCII_SEGMENT;
         }
         Path root = parent.toAbsolutePath().normalize().resolve(segment);
@@ -144,6 +148,31 @@ public final class FreshHome {
         Files.createDirectories(fresh.dataHome);
         Files.createDirectories(fresh.appData);
         return fresh;
+    }
+
+    /**
+     * On Windows a JVM's {@code sun.jnu.encoding} is the system's ANSI code page, never UTF-8, and
+     * Java's file system calls are the wide ones, so what a non-ASCII home needs there is not a
+     * UTF-8 locale but a name the code page can carry -- which the product requires of every tool
+     * start (its narrow-command-line guard, Phase 16 unit 9). Phase 16 unit 10c.
+     */
+    private static void assertCodePageCarries(String name) {
+        String jnu = System.getProperty("sun.jnu.encoding", "");
+        boolean carried;
+        try {
+            carried = java.nio.charset.Charset.forName(jnu).newEncoder().canEncode(name);
+        } catch (IllegalArgumentException unknown) {
+            carried = false;
+        }
+        if (!carried) {
+            throw new AssertionError(
+                    "this Windows JVM's sun.jnu.encoding="
+                            + jnu
+                            + " cannot encode \""
+                            + name
+                            + "\"; a fresh home under that name could not reach a tool's command"
+                            + " line");
+        }
     }
 
     /**

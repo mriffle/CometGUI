@@ -845,7 +845,10 @@ public final class CanonicalScenario {
                                 () -> "the install's last report is Done: " + progress),
                 () ->
                         assertTrue(
-                                path.startsWith("Installed at: " + layout.toolCache() + "/"),
+                                path.startsWith(
+                                        "Installed at: "
+                                                + layout.toolCache()
+                                                + java.io.File.separator),
                                 () -> "installed in the fresh home's tool cache: " + path),
                 () ->
                         assertTrue(
