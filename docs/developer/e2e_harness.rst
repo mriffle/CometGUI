@@ -1125,6 +1125,36 @@ exists or Comet starts. It does not show a user's own Windows installation
 (the packaged application, its user interface, a user's account and code
 page); the user documentation of the refusal is Phase 16 unit 12's.
 
+Check 7 (Windows only, Phase 16 unit 10e) is a diagnostic and grades
+nothing: no ``[PASS]`` or ``[FAIL]`` line, and nothing in it changes the
+script's exit status. Release run 12's Tier B scenario saw the product's
+probe observe every capability of Percolator 3.07.1 on Windows except
+``XML_OUTPUT`` and ``XML_DECOY_OUTPUT``, while its home's path held
+``protéomique run``. Check 7 runs
+``scripts/ci/platform-checks/PercolatorXmlProbe.java`` on check 5's jars
+against the 3.07.1 executable check 5a fetched and verified (5a now keeps a
+ZIP's verified member on disk). It prints the binary's own ``-h`` (exit code,
+version banner, the lines naming ``--xmloutput`` and ``--decoy-xml-output``),
+then runs the product's own ``PercolatorCapabilityProbe``, unchanged, through
+the product's ``ProcessService`` three times: the executable in
+``exe-ascii`` with the probe's workspace in ``ws-ascii`` (the control), the
+executable in ``protéomique run`` (Tier B's shape), and the workspace in
+``ws-é``. A process runner placed between the probe and the process service
+prints, for each ``-X`` and ``-X -Z`` run, the argument array, the exit code,
+the end of standard output and standard error, the document's size and
+``PoutDocument``'s reading of it or its parse exception, the bytes around
+its first non-ASCII byte and its ``<command_line>`` element as written; then
+the capabilities the probe returned. Each line is prefixed ``DIAGNOSTIC``.
+What it is for: Percolator 3.07.1 writes its own command line, ``argv[0]``
+first, into the ``<command_line>`` element of a document it declares UTF-8
+(``Caller::parseOptions`` and ``XMLInterface::writeXML`` at tag
+``rel-3-07-01``), and on Windows a narrow ``argv`` is in the ANSI code page,
+where ``é`` is the single byte ``0xE9``. On Linux, the same 3.07.1 given an
+``argv[0]`` holding that byte writes a document ``PoutDocument`` refuses
+("Invalid byte 2 of 3-byte UTF-8 sequence"), and given it in UTF-8 a document
+it accepts. Whether that is what happened on the Windows runner is what
+check 7 is there to show.
+
 .. _dev-e2e-failure-paths:
 
 The failure-path map

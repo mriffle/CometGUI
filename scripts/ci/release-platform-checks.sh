@@ -109,6 +109,23 @@
 #      across-drive ones need the run and the checkout on two drives, as the
 #      hosted runner has them.
 #
+#   7. WINDOWS ONLY, A DIAGNOSTIC THAT GRADES NOTHING: WHY THE PRODUCT'S PROBE
+#      DOES OR DOES NOT OBSERVE PERCOLATOR 3.07.1'S XML OUTPUT (PHASE-16 unit
+#      10e; release run 12's Tier B scenario did not).  scripts/ci/
+#      platform-checks/PercolatorXmlProbe.java, on check 5's jars, runs the
+#      3.07.1 member check 5a fetched and verified: its own -h (exit, version
+#      banner, the lines naming --xmloutput and --decoy-xml-output), then the
+#      product's own PercolatorCapabilityProbe three times through the
+#      product's ProcessService -- the executable in "exe-ascii" with the
+#      workspace in "ws-ascii" (the control), the executable in "protéomique
+#      run" (Tier B's shape), the workspace in "ws-é" -- printing, for each
+#      -X and -X -Z run, the argument array, the exit code, the end of its
+#      output, the document's size and PoutDocument's reading of it (or its
+#      parse exception), the bytes around its first non-ASCII byte and its
+#      <command_line> element as written, then the capabilities the probe
+#      returned.  Every line is labelled DIAGNOSTIC; none is a [PASS] or a
+#      [FAIL], and nothing here changes the exit status.
+#
 # --self-test grades fake check-6 transcripts (no Java, no Windows): release
 # run 9's own green one, and each way it can be wrong (a case missing,
 # WRONG, printed twice, unknown, one root, the count differing, exit 1).
@@ -125,7 +142,7 @@ PROBE="${SCRIPT_DIR}/platform-checks/PlatformProbe.java"
 WORK="${ROOT}/_build/release-platform-checks"
 TESTS="theMarkerIsWrittenAtomically aSecondMarkerReplacesTheFirst aSecondReasonReplacesTheFirst aFailureIsReplacedAndCleared"
 
-usage() { sed -n '7,118p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,135p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-platform-checks.sh: %s\n' "$*" >&2; exit 2; }
 FAILED=0
 pass() { printf '[PASS] %s\n' "$*"; }
@@ -569,6 +586,27 @@ if [ "${PLATFORM}" = windows ]; then
             - "$(native "${ROOT}")" > "${lwd_log}" 2>&1 || lwd_status=$?
         sed 's/^/  /' "${lwd_log}"
         grade_lwd "${lwd_log}" "${lwd_status}"
+    fi
+
+    printf '\n== 7. Windows: DIAGNOSTIC, graded nothing -- Percolator 3.07.1'"'"'s XML output as the product'"'"'s probe judges it (PHASE-16 unit 10e)\n'
+    xml_log="${WORK}/percolator-xml.txt"
+    perc="$(sed -n 's/^PROBE|percolator 3.07.1|file|//p' "${tools_log}" | tr -d '\r' | head -1)"
+    if [ -z "${perc}" ]; then
+        printf 'DIAGNOSTIC: 7 no fetched Percolator 3.07.1 (5a), so nothing was run\n'
+    elif [ "${jars_status}" -ne 0 ] || ! grep -q 'BUILD SUCCESS' "${WORK}/probe-maven.log"; then
+        printf 'DIAGNOSTIC: 7 Maven could not build the cometgui-tools jar the helper runs on, so nothing was run\n'
+    else
+        T7="$(date +%s)"
+        xml_status=0
+        "${JAVA}" -cp "${CLASSPATH_5B}" "$(native "${SCRIPT_DIR}/platform-checks/PercolatorXmlProbe.java")" \
+            "${perc}" 3.07.1 "$(native "${WORK}/percolator-xml")" > "${xml_log}" 2>&1 || xml_status=$?
+        sed 's/^/  DIAGNOSTIC /' "${xml_log}"
+        verdicts=""
+        for c in ascii exe-e-acute workspace-e-acute; do
+            verdicts="${verdicts}; ${c}: $(sed -n "s/^PROBE|percolator-xml 3.07.1 ${c}|verdict|//p" "${xml_log}" | tr -d '\r' | head -1)"
+        done
+        printf 'DIAGNOSTIC: 7 Percolator 3.07.1 through the product'"'"'s probe%s (helper exit %s, %s s; graded nothing)\n' \
+            "${verdicts}" "${xml_status}" "$(( $(date +%s) - T7 ))"
     fi
 fi
 

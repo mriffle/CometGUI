@@ -22,7 +22,10 @@ Usage::
 Each artefact is downloaded from the URL the manifest pins and refused unless
 its SHA-256 is the pinned one (a ZIP's member also by ``memberSha256``); a file
 already in DIR with the pinned digest is used as it is.  Nothing unpinned is
-read.  Printed per binary, one ``PROBE|`` line per fact::
+read.  A ZIP's member, once it matches its pin, is also kept in DIR as
+``<memberSha256 prefix>__<member>``, so that check 7 (PHASE-16 unit 10e) can
+run the Percolator it names.  Printed per binary, one ``PROBE|`` line per
+fact::
 
     PROBE|<tool> <version>|sha256|<the binary's SHA-256>
     PROBE|<tool> <version>|file|<where the bare executable is kept in DIR>
@@ -196,6 +199,11 @@ def probe(manifest: Path, cache: Path) -> int:
         print(f"PROBE|{label}|sha256|{sha256(data)} ({len(data)} bytes, PE32{'+' if image.wide else ''})")
         if artefact.get("kind") != "ZIP":
             print(f"PROBE|{label}|file|{cache / (artefact['sha256'][:16] + '__' + artefact['url'].rsplit('/', 1)[1])}")
+        else:
+            kept = cache / f"{artefact['memberSha256'][:16]}__{artefact['member']}"
+            if not (kept.is_file() and sha256(kept.read_bytes()) == artefact["memberSha256"]):
+                kept.write_bytes(data)
+            print(f"PROBE|{label}|file|{kept}")
         if not manifests:
             print(f"PROBE|{label}|rt_manifest|absent (no RT_MANIFEST resource)")
         for text in manifests:
