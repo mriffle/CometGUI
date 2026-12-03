@@ -44,11 +44,12 @@ class LaunchDiagnosisTest {
         Path launchFiles = scratch.resolve("launch-1");
         Path home = scratch.resolve("home");
         Path cwd = launchFiles.resolve("cwd");
-        Path jar = scratch.resolve("bridge").resolve("cometgui-e2e-bridge.jar");
+        Path bridge = scratch.resolve("bridge");
+        Path jar = bridge.resolve("cometgui-e2e-bridge.jar");
         if (withDirectories) {
             Files.createDirectories(cwd);
             Files.createDirectories(home.resolve("data").resolve("logs"));
-            Files.createDirectories(jar.getParent());
+            Files.createDirectories(bridge);
             Files.write(jar, new byte[1234]);
             Files.writeString(home.resolve("data").resolve("settings.json"), "{}");
             Files.write(
@@ -89,7 +90,7 @@ class LaunchDiagnosisTest {
                         launch,
                         "alive",
                         List.of("pid 11, parent 10: /x/CometGUI", "pid 12, parent 11: /x/java"));
-        String launchFiles = launch.portFile().getParent().toString();
+        String launchFiles = String.valueOf(launch.portFile().getParent());
         assertAll(
                 () ->
                         assertTrue(
@@ -216,7 +217,7 @@ class LaunchDiagnosisTest {
 
     @Test
     @DisplayName("the processes listed are this JVM's live descendants, by pid, parent and command")
-    void processesAreThisJvmsDescendants() throws Exception {
+    void processesAreThisJvmsDescendants() throws IOException, InterruptedException {
         // A child that stays alive until its standard input closes.
         Path waits =
                 Files.writeString(

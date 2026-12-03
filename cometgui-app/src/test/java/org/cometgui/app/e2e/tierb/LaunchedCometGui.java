@@ -263,7 +263,11 @@ public final class LaunchedCometGui implements AutoCloseable {
             }
         }
         environment.put("JAVA_TOOL_OPTIONS", String.join(" ", options));
-        Path launchFiles = Files.createDirectories(portFile.toAbsolutePath().getParent());
+        Path portDirectory = portFile.toAbsolutePath().getParent();
+        if (portDirectory == null) {
+            throw new IllegalArgumentException(portFile + " has no directory to be written in");
+        }
+        Path launchFiles = Files.createDirectories(portDirectory);
         LaunchDiagnosis.Launch launch =
                 new LaunchDiagnosis.Launch(
                         executable,

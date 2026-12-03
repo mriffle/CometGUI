@@ -222,7 +222,7 @@ final class LaunchDiagnosis {
             return walked.filter(Files::isRegularFile)
                     .filter(
                             path -> {
-                                String name = path.getFileName().toString();
+                                String name = String.valueOf(path.getFileName());
                                 return name.endsWith(".log")
                                         || name.startsWith("hs_err_pid")
                                         || name.startsWith("replay_pid");
