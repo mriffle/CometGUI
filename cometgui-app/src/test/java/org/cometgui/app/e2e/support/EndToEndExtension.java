@@ -73,13 +73,21 @@ public final class EndToEndExtension implements ExecutionCondition, BeforeAllCal
     }
 
     /**
-     * Asserts this JVM's locale before the class's own {@code @BeforeAll} methods run.
+     * Asserts this JVM's locale before the class's own {@code @BeforeAll} methods run. On Windows,
+     * where a JVM's {@code sun.jnu.encoding} is the ANSI code page and never UTF-8, what is
+     * asserted instead is that the code page carries {@value FreshHome#NON_ASCII_SEGMENT}, the
+     * non-ASCII name the end-to-end homes use (Phase 16 unit 10c).
      *
      * @param context the class's context
-     * @throws AssertionError if {@code sun.jnu.encoding} is not UTF-8
+     * @throws AssertionError if {@code sun.jnu.encoding} is not UTF-8 (on Windows: cannot encode
+     *     that name)
      */
     @Override
     public void beforeAll(ExtensionContext context) {
+        if (FreshHome.onWindows()) {
+            FreshHome.assertCodePageCarries(FreshHome.NON_ASCII_SEGMENT);
+            return;
+        }
         RunnerLocale.ofThisJvm().assertUtf8();
     }
 }

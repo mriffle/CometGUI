@@ -135,7 +135,7 @@ public final class FreshHome {
         Objects.requireNonNull(naming, "naming");
         String segment = PLAIN_SEGMENT;
         if (naming == Naming.SPACE_AND_NON_ASCII) {
-            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows")) {
+            if (onWindows()) {
                 assertCodePageCarries(NON_ASCII_SEGMENT);
             } else {
                 RunnerLocale.ofThisJvm().assertUtf8();
@@ -150,13 +150,18 @@ public final class FreshHome {
         return fresh;
     }
 
+    /** Whether this JVM runs on Windows. */
+    static boolean onWindows() {
+        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
+    }
+
     /**
      * On Windows a JVM's {@code sun.jnu.encoding} is the system's ANSI code page, never UTF-8, and
      * Java's file system calls are the wide ones, so what a non-ASCII home needs there is not a
      * UTF-8 locale but a name the code page can carry -- which the product requires of every tool
      * start (its narrow-command-line guard, Phase 16 unit 9). Phase 16 unit 10c.
      */
-    private static void assertCodePageCarries(String name) {
+    static void assertCodePageCarries(String name) {
         String jnu = System.getProperty("sun.jnu.encoding", "");
         boolean carried;
         try {

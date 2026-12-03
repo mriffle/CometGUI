@@ -354,7 +354,7 @@ final class TierBApplication implements AutoCloseable {
                                 jvm.get("pid"),
                                 "the port file's pid is the JVM's own"),
                 () -> assertHomeReported(jvm),
-                () -> assertEquals(pathList, jvm.get("PATH")),
+                () -> assertLaunchPath(pathList, jvm.get("PATH")),
                 () -> assertFalse(jvm.containsKey("JAVA_HOME"), "JAVA_HOME is unset"),
                 () ->
                         assertTrue(
@@ -401,6 +401,36 @@ final class TierBApplication implements AutoCloseable {
         Path parent = Path.of(first).getParent();
         return parent != null
                 && PLATFORM.samePath(installed.classPathDirectory(), parent.toString());
+    }
+
+    /**
+     * The launched JVM's {@code PATH} is the launcher's: exactly it, except that on Windows
+     * jpackage's launcher puts its own installation's directories in front before it restarts
+     * itself (OpenJDK {@code WinLauncher.cpp}), so there what precedes it must lie inside the
+     * installed application and nothing else may.
+     */
+    private void assertLaunchPath(String launchPath, String reported) {
+        if (PLATFORM != TierBPlatform.WINDOWS || launchPath.equals(reported)) {
+            assertEquals(launchPath, reported);
+            return;
+        }
+        String suffix = ";" + launchPath;
+        assertTrue(
+                reported != null && reported.endsWith(suffix),
+                () -> "PATH=" + reported + " must end with the launcher's " + launchPath);
+        for (String entry : reported.substring(0, reported.length() - suffix.length()).split(";")) {
+            Path directory = Path.of(entry);
+            assertTrue(
+                    directory.isAbsolute()
+                            && directory.startsWith(installed.applicationDirectory()),
+                    () ->
+                            "PATH="
+                                    + reported
+                                    + ": "
+                                    + entry
+                                    + " is in front of the launcher's PATH and is not inside "
+                                    + installed.applicationDirectory());
+        }
     }
 
     /**
