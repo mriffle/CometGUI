@@ -6088,8 +6088,8 @@ above; ``AC-TST-07`` stays partial in the map. **Carried to unit 12:**
 run 12 installed and probed it with XML observed on a hosted Apple-silicon
 runner but ran no search with it -- say exactly that.
 
-Unit 10d -- ``D-004``'s Rosetta 2 check (accepted locally 2026-12-03, eighteenth orchestrator; the macOS present path waits on release run 13)
------------------------------------------------------------------------------------------------------------------------------------------------
+Unit 10d -- ``D-004``'s Rosetta 2 check (accepted 2026-12-03, eighteenth orchestrator; release run 13 showed the macOS present path)
+------------------------------------------------------------------------------------------------------------------------------------
 
 Round 1 (``283f2be``, ``657a4fd``, ``d83322f``) and round 2 (``10295c0``,
 ``d4f44b2``). Tier 1's conditions (``p16b-answers-1203b``, finding 1):
@@ -6129,6 +6129,10 @@ Round 1 (``283f2be``, ``657a4fd``, ``d83322f``) and round 2 (``10295c0``,
    -- to be read in release run 13. The absent path cannot be shown on a
    hosted runner (said in ``AC-INS-08``'s note and
    ``docs/developer/tool_registry.rst``).
+   **Shown in release run 13** (47158208267, macOS job 144438012553):
+   "... the product's Rosetta 2 check answered PRESENT", the row's
+   diagnostic graded empty; 3.07.1 then installed and probed under Rosetta
+   2 with XML observed.
 
 **What I ran and saw.**
 
