@@ -515,6 +515,21 @@ Lists inside a value are separated by single spaces.
      - Whether pout XML was requested: ``requested (-X <path>) ...`` with the
        stage needing it, or ``not requested:`` and why -- no enabled stage needs
        it, or the build lacks ``XML_OUTPUT``.
+   * - ``percolator.pout-xml-repair``, ``.code-page``, ``.element``,
+       ``.original``
+     - **Windows only, and only when pout XML is requested** (Phase 16 unit
+       10e); absent on every other run, so nothing changes off Windows. The
+       rule ``run-percolator`` applies to Percolator 3.07.1's ``pout.xml``, in
+       a sentence; the code page its ``<command_line>`` element is decoded
+       from, as the JVM names it (``sun.jnu.encoding``, for example
+       ``Cp1252``; ``unknown`` if it could not be read); the element,
+       ``command_line``; and the absolute path where Percolator's original is
+       kept if the repair is made. Like every key here they are fixed when the
+       run is prepared: **whether the repair was made is what** ``files[]``
+       **says** -- a ``percolator-pout-xml-original`` output exists exactly
+       when it was. Then the ``percolator-pout-xml`` output is the repaired
+       copy, the file the Limelight converter reads, and the two records carry
+       both files' digests. See :doc:`project_format` for the rule.
    * - ``percolator.weights-warning``
      - Present only when no weights file was requested: ``R-PERC-08``'s
        provenance warning, with the reason. The same sentence is a warning on
@@ -865,7 +880,20 @@ archived settings, read by ``run-percolator``); ``merged-pin`` as an input of
 ``percolator-psms``, ``percolator-peptides``, ``percolator-decoy-psms``,
 ``percolator-decoy-peptides``, ``percolator-weights`` and
 ``percolator-pout-xml``. An artefact the command did not ask for has no
-record. The Percolator invocation is a ``tools[]`` element whose ``stageId`` is
+record. On Windows only, when ``run-percolator`` repaired the pout XML's
+``<command_line>`` element (:ref:`ref-provenance-format-percolator-settings`),
+one more output of ``run-percolator``: ``percolator-pout-xml-original``,
+Percolator's own file kept byte for byte as
+``outputs/percolator/pout.percolator-original.xml``; the
+``percolator-pout-xml`` output and input are then the repaired copy. It is an
+*optional output*: declared before the step runs, recorded only when written,
+and on a retry that reuses ``run-percolator`` verified against its record
+like any output -- and the reuse is refused if the file is on disk without
+one. The same step's ``stage.finished`` event carries ``pout.repair``
+(``repaired``, or ``not needed:`` and why) and, when repaired,
+``pout.repair.element``, ``.code-page``, ``.charset``, ``.original``,
+``.original-sha256``, ``.copy``, ``.copy-sha256`` and ``.command-line`` (the
+decoded element text). The Percolator invocation is a ``tools[]`` element whose ``stageId`` is
 ``percolator``, with its own argument array, the build's probed capabilities,
 and as warnings its advisories and, without a weights file, ``R-PERC-08``'s
 warning.

@@ -123,8 +123,27 @@
 #      output, the document's size and PoutDocument's reading of it (or its
 #      parse exception), the bytes around its first non-ASCII byte and its
 #      <command_line> element as written, then the capabilities the probe
-#      returned.  Every line is labelled DIAGNOSTIC; none is a [PASS] or a
-#      [FAIL], and nothing here changes the exit status.
+#      returned.  Since unit 10e round 2 (the owner's option B: repair that
+#      element on Windows) each document's line is followed by the verdict of
+#      the product's PoutCommandLineRepair -- the rule the probe now applies
+#      first -- with the code page (sun.jnu.encoding) and the original's and
+#      the copy's SHA-256, and a summary line names each verdict.  Every line
+#      is labelled DIAGNOSTIC; none is a [PASS] or a [FAIL], and nothing here
+#      changes the exit status.
+#
+#   8. WINDOWS ONLY, A DIAGNOSTIC THAT GRADES NOTHING: DOES COMET'S pepXML
+#      CARRY CODE-PAGE BYTES WHEN THE RUN FOLDER IS ACCENTED (PHASE-16 unit
+#      10e, the owner's condition 8: measure, do not repair).  scripts/ci/
+#      platform-checks/PepXmlRunFolderProbe.java, on check 5's jars, runs the
+#      Comet 2026.03.0 check 5a fetched as the product starts a search (its
+#      comet.params writer, RunLayout, CometSearchCommands, ProcessService),
+#      three times: the project and spectrum on plain paths (the control),
+#      the project under "protéomique run" (only the run folder accented),
+#      and the project and spectrum both under it (Tier B's shape).  The FASTA
+#      stays plain (unit 10b).  For each it prints every attribute or text of
+#      the pepXML holding a byte outside ASCII, whether the file is strict
+#      UTF-8, whether the product's CometPepXmlValidator accepts it, and
+#      whether the JDK's XML parser reads it to the end.
 #
 # --self-test grades fake check-6 transcripts (no Java, no Windows): release
 # run 9's own green one, and each way it can be wrong (a case missing,
@@ -142,7 +161,7 @@ PROBE="${SCRIPT_DIR}/platform-checks/PlatformProbe.java"
 WORK="${ROOT}/_build/release-platform-checks"
 TESTS="theMarkerIsWrittenAtomically aSecondMarkerReplacesTheFirst aSecondReasonReplacesTheFirst aFailureIsReplacedAndCleared"
 
-usage() { sed -n '7,135p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,154p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-platform-checks.sh: %s\n' "$*" >&2; exit 2; }
 FAILED=0
 pass() { printf '[PASS] %s\n' "$*"; }
@@ -607,6 +626,41 @@ if [ "${PLATFORM}" = windows ]; then
         done
         printf 'DIAGNOSTIC: 7 Percolator 3.07.1 through the product'"'"'s probe%s (helper exit %s, %s s; graded nothing)\n' \
             "${verdicts}" "${xml_status}" "$(( $(date +%s) - T7 ))"
+        repairs=""
+        for c in ascii exe-e-acute workspace-e-acute; do
+            for r in 2 3; do
+                v="$(sed -n "s/^PROBE|percolator-xml 3.07.1 ${c}|run ${r}|repair|//p" "${xml_log}" | tr -d '\r' | head -1)"
+                case "${v}" in
+                    *"REPAIRED:"*) v="REPAIRED" ;; *"NOT NEEDED:"*) v="NOT NEEDED" ;; *"REFUSED:"*) v="REFUSED" ;; *) v="no verdict" ;;
+                esac
+                repairs="${repairs}; ${c} run ${r}: ${v}"
+            done
+        done
+        printf 'DIAGNOSTIC: 7 the repair rule on each document%s (code page %s; graded nothing)\n' \
+            "${repairs}" "$(sed -n 's/^PROBE|percolator-xml 3.07.1|java|sun.jnu.encoding=\([^ ]*\).*/\1/p' "${xml_log}" | tr -d '\r' | head -1)"
+    fi
+
+    printf '\n== 8. Windows: DIAGNOSTIC, graded nothing -- does Comet'"'"'s pepXML carry code-page bytes from an accented run folder (PHASE-16 unit 10e, condition 8)\n'
+    pep_log="${WORK}/pepxml-run-folder.txt"
+    pcomet="$(sed -n 's/^PROBE|comet 2026.03.0|file|//p' "${tools_log}" | tr -d '\r' | head -1)"
+    if [ -z "${pcomet}" ]; then
+        printf 'DIAGNOSTIC: 8 no fetched Comet 2026.03.0 (5a), so nothing was run\n'
+    elif [ "${jars_status}" -ne 0 ] || ! grep -q 'BUILD SUCCESS' "${WORK}/probe-maven.log" || [ ! -s "${SPECTRUM}" ]; then
+        printf 'DIAGNOSTIC: 8 the product jars or the fixture spectrum are missing (5b), so nothing was run\n'
+    else
+        T8="$(date +%s)"
+        pep_status=0
+        "${JAVA}" -cp "${CLASSPATH_5B}" "$(native "${SCRIPT_DIR}/platform-checks/PepXmlRunFolderProbe.java")" \
+            "${pcomet}" 2026.03.0 "$(native "${WORK}/pepxml-run-folder")" "$(native "${SPECTRUM}")" "$(native "${FASTA}")" \
+            > "${pep_log}" 2>&1 || pep_status=$?
+        sed 's/^/  DIAGNOSTIC /' "${pep_log}"
+        summary=""
+        for c in ascii run-folder-e-acute tierb-shape; do
+            l="pepxml-run-folder 2026.03.0 ${c}"
+            summary="${summary}; ${c}: $(sed -n "s/^PROBE|${l}|non-ascii|//p" "${pep_log}" | tr -d '\r' | head -1 | cut -c1-60), $(sed -n "s/^PROBE|${l}|utf8|//p" "${pep_log}" | tr -d '\r' | head -1 | cut -c1-40), product reader $(sed -n "s/^PROBE|${l}|product-reader|\([A-Z]*\).*/\1/p" "${pep_log}" | tr -d '\r' | head -1)"
+        done
+        printf 'DIAGNOSTIC: 8 Comet 2026.03.0 pepXML by run folder%s (helper exit %s, %s s; graded nothing)\n' \
+            "${summary}" "${pep_status}" "$(( $(date +%s) - T8 ))"
     fi
 fi
 

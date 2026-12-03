@@ -40,9 +40,11 @@ import org.cometgui.tools.api.ToolRunOutcome;
 import org.cometgui.tools.api.ToolRunner;
 import org.cometgui.tools.percolator.PercolatorCapabilityProbe;
 import org.cometgui.tools.percolator.PercolatorOption;
+import org.cometgui.tools.percolator.PoutCommandLineRepair;
 import org.cometgui.tools.percolator.PoutDocument;
 import org.cometgui.tools.percolator.SyntheticPin;
 import org.cometgui.tools.process.ProcessService;
+import org.cometgui.tools.process.WindowsCodePage;
 
 /**
  * DIAGNOSTIC, grades nothing: why the product's Percolator probe does or does not observe XML
@@ -78,7 +80,12 @@ import org.cometgui.tools.process.ProcessService;
  * and standard error, and the document the run named -- absent, its size, {@link PoutDocument}'s
  * own reading (the parse exception's text, the root, the namespace, the PSM count, the decoy
  * values) and the probe's rule applied to it, the bytes around its first non-ASCII byte, and the
- * {@code <command_line>} element as written, every non-ASCII byte shown as {@code \xNN}. Then the
+ * {@code <command_line>} element as written, every non-ASCII byte shown as {@code \xNN}; and
+ * (unit 10e round 2, after the owner chose to repair that element on Windows) the verdict of the
+ * product's {@code PoutCommandLineRepair} on the document -- the rule the probe itself now applies
+ * first -- with the code page read from {@code sun.jnu.encoding} as the product reads it, the
+ * original's SHA-256 and, when repaired, the copy's SHA-256 and the probe's rule applied to the
+ * copy. Then the
  * capabilities the product's probe returned. Before the cases, the binary's own {@code -h}: its
  * exit code, its version banner and its lines naming the two XML options.
  *
@@ -97,6 +104,9 @@ public final class PercolatorXmlProbe {
     /** How many bytes either side of the first non-ASCII byte are printed. */
     private static final int AROUND = 24;
 
+    /** The host, by the product's own reading of os.name and os.arch. */
+    private static HostPlatform host;
+
     private PercolatorXmlProbe() {}
 
     public static void main(String[] args) throws Exception {
@@ -109,9 +119,8 @@ public final class PercolatorXmlProbe {
         Path work = Path.of(args[2]).toAbsolutePath();
         Files.createDirectories(work);
         String tag = "percolator-xml " + version.text();
-        HostPlatform host =
-                HostPlatform.of(System.getProperty("os.name"), System.getProperty("os.arch"))
-                        .orElseThrow();
+        host = HostPlatform.of(System.getProperty("os.name"), System.getProperty("os.arch"))
+                .orElseThrow();
         print(tag, "java", "sun.jnu.encoding=" + System.getProperty("sun.jnu.encoding")
                 + " native.encoding=" + System.getProperty("native.encoding")
                 + " file.encoding=" + System.getProperty("file.encoding")
@@ -288,8 +297,48 @@ public final class PercolatorXmlProbe {
             print(label, key + "|document", size + "; NOT READ: " + text(notRead.getMessage())
                     + "; " + rule + ": REJECTED");
         }
+        repair(label, key, document, bytes, expected, decoys);
         around(label, key, bytes);
         commandLine(label, key, bytes);
+    }
+
+    /*
+     * PHASE-16 unit 10e round 2: the rule the probe and run-percolator apply first, with the code
+     * page the product reads (WindowsCodePage.ofThisJvm, sun.jnu.encoding), and both digests.
+     */
+    private static void repair(String label, String key, Path document, byte[] bytes,
+            int expected, boolean decoys) {
+        String codePage = WindowsCodePage.ofThisJvm();
+        PoutCommandLineRepair rule = PoutCommandLineRepair.on(host.operatingSystem(), codePage);
+        String head = "code page " + text(String.valueOf(codePage))
+                + " (sun.jnu.encoding, read now); original sha256 " + sha256(bytes) + " ("
+                + bytes.length + " bytes); ";
+        PoutCommandLineRepair.Verdict verdict = rule.judge(document, bytes);
+        if (verdict instanceof PoutCommandLineRepair.Repaired repaired) {
+            PoutDocument read = repaired.document();
+            boolean accepted = read.isPercolatorOutput() && read.psmCount() == expected
+                    && (!decoys || read.hasBothDecoyValues());
+            print(label, key + "|repair", head + "REPAIRED: <" + PoutCommandLineRepair.ELEMENT
+                    + "> decoded from " + text(repaired.codePage()) + " (" + repaired.charset()
+                    + "); copy sha256 " + sha256(repaired.copy()) + " (" + repaired.copy().length
+                    + " bytes); the copy PARSED: psm elements=" + read.psmCount()
+                    + " decoy values=" + read.psmDecoyValues() + "; the probe's rule: "
+                    + (accepted ? "ACCEPTED" : "REJECTED") + "; element now \""
+                    + text(repaired.commandLine()) + "\"");
+        } else if (verdict instanceof PoutCommandLineRepair.Refused refused) {
+            print(label, key + "|repair", head + "REFUSED: " + text(refused.reason()));
+        } else {
+            print(label, key + "|repair", head + "NOT NEEDED: "
+                    + text(((PoutCommandLineRepair.NotNeeded) verdict).why()));
+        }
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
     }
 
     private static void tail(String label, String key, List<String> lines, int last) {

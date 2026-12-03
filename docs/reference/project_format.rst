@@ -217,7 +217,28 @@ and **no other file may be in the directory** -- so a run that requested no
 pout XML fails rather than keeping an ``.xml`` it did not ask for. Then every
 file is made read-only (``R-PERC-07``): on a POSIX file system every write
 permission bit is removed; elsewhere the DOS read-only attribute is set, which
-has not run on Windows. Nothing derived is ever written here.
+has not run on Windows. Nothing derived is ever written here, with one
+exception on Windows, below.
+
+``outputs/percolator/pout.percolator-original.xml`` -- **Windows only, and
+only when needed** (Phase 16 unit 10e; the owner's option B of 2026-12-03).
+Percolator 3.07.1 copies its own command line into the ``<command_line>``
+element of ``pout.xml`` in the Windows code page, although the file declares
+UTF-8; an accented letter in any path it was given makes the file unreadable.
+After the unexpected-file check, ``run-percolator`` applies
+``PoutCommandLineRepair`` (``cometgui-tools``): if the file is not UTF-8
+throughout, holds exactly one such element, is strict UTF-8 everywhere outside
+it, and the element's bytes decode in the code page read at run time
+(``sun.jnu.encoding``, the same source as the narrow-command-line guard),
+Percolator's file is renamed, byte for byte, to this name, and ``pout.xml``
+becomes a copy in which only that element's text was decoded and written back
+as UTF-8 -- every other byte identical -- and which the product's pout reader
+accepted. Every reader, ``parse-percolator`` and the Limelight converter
+included, reads ``pout.xml``. A file that is already UTF-8 is left alone and
+this file is not written; a file the rule refuses fails ``run-percolator``
+with a sentence naming it, and nothing is written. Off Windows the rule never
+runs. Both files are made read-only. Provenance records both:
+:ref:`ref-provenance-format-percolator-settings` and ``files[]``.
 
 ``logs/percolator.log`` -- the one stream-tagged log of the Percolator
 invocation, whose stage identifier is ``percolator``; a retried invocation's is

@@ -1152,8 +1152,44 @@ first, into the ``<command_line>`` element of a document it declares UTF-8
 where ``é`` is the single byte ``0xE9``. On Linux, the same 3.07.1 given an
 ``argv[0]`` holding that byte writes a document ``PoutDocument`` refuses
 ("Invalid byte 2 of 3-byte UTF-8 sequence"), and given it in UTF-8 a document
-it accepts. Whether that is what happened on the Windows runner is what
-check 7 is there to show.
+it accepts. Release run 13 showed exactly that on the Windows runner (code
+page 1252): the single byte ``0xE9`` at offset 558 of both documents, from
+the executable's folder and from the workspace's alike.
+
+Since unit 10e round 2 the product repairs that one element on Windows (the
+owner's option B of 2026-12-03; ``PoutCommandLineRepair``, applied by the
+probe and by ``run-percolator`` -- :doc:`../reference/project_format`), and
+check 7 shows the repair: after each document's line, the rule's verdict on
+it (``REPAIRED``, ``NOT NEEDED`` or ``REFUSED`` with its reason), the code
+page read from ``sun.jnu.encoding`` as the product reads it, the original's
+SHA-256 and, when repaired, the copy's SHA-256, the copy's reading and the
+probe's rule applied to it; then a summary line, ``DIAGNOSTIC: 7 the repair
+rule on each document; ...``. It still grades nothing: the platform checks
+run before the scenarios, and the graded proof of the repair on Windows is
+Tier B's install step (step 15), which fails unless every capability the
+manifest claims for 3.07.1 is observed from its ``protéomique run`` home.
+
+Check 8 (Windows only, unit 10e round 2, the owner's condition 8) is a
+diagnostic too: does Comet's pepXML carry code-page bytes when the run folder
+is accented? Comet ``v2026.03.0`` writes ``msms_pipeline_analysis/@summary_xml``
+and ``search_summary/@base_name`` from ``_fullpath`` of its output base (the
+run's ``outputs/comet`` and the ``-N`` name) and ``msms_run_summary/@base_name``
+from ``_fullpath`` of the spectrum (``resolve_fullpaths`` at its default of 1,
+which the product does not change); ``_fullpath`` is narrow, so on Windows an
+accented folder in those paths arrives in the ANSI code page under
+``encoding="UTF-8"``. ``scripts/ci/platform-checks/PepXmlRunFolderProbe.java``
+starts the fetched Comet 2026.03.0 as the product does (its ``comet.params``
+writer, ``RunLayout``, ``CometSearchCommands``, ``ProcessService``) three
+times -- the control on plain paths, the project under ``protéomique run``
+with the spectrum plain, and the project and spectrum both under it (Tier B's
+shape) -- with the FASTA plain each time, and prints every attribute or text
+of the pepXML holding a byte outside ASCII, whether the file is strict UTF-8,
+whether the product's ``CometPepXmlValidator`` (what ``validate-comet-outputs``
+applies to every search) accepts it, and whether the JDK's XML parser reads it
+to the end -- the converter is a Java program reading a document declared
+UTF-8, which a conforming parser must refuse if it is not. The product's
+readers are not changed and the repair is not extended to pepXML; what check 8
+shows goes to tier 1.
 
 .. _dev-e2e-failure-paths:
 
