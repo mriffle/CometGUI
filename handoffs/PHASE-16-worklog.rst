@@ -405,6 +405,43 @@ next on either platform, by reading the scenario's next steps for
 Windows/macOS assumptions. Then pause for release run 12, the last for
 10c.
 
+**Unit 10c round 3b paused for a runner run** (2026-12-03;
+``_build/p16u10c/r3b/REPORT.txt``, STATE PAUSED FOR A RUNNER RUN; every
+gate's exit file present and no Maven or Java process left when I read
+it): ``9023d69`` (Windows' launch PATH held to jpackage's rule from
+OpenJDK 25's ``WinLauncher.cpp``/``AppLauncher.cpp``, read at tag
+``jdk-25.0.4+1``: the given PATH unchanged, then ``;`` and
+``<launcher dir>\app`` once -- ``WindowsLauncherPathTest`` red 3 of 3 on
+round 1's rule; macOS' expected Percolator derived by calling the
+product's ``ArtefactExecutability.of`` -- 3.07.1 macos-x86-64
+``TRANSLATED_ROSETTA_2`` on macos/aarch64 -- and step 9's reason from the
+product's ``PercolatorResolver``, since Windows and macOS have a managed
+3.09 without XML and the product says "Using Percolator 3.07.1 rather
+than 3.09 because ..." there; ``PercolatorDefaultRuleTest`` ties both to
+the product over ``manifests/tools.json`` for all five platforms, red on
+each old rule), ``cb04494`` (the scenario's observations printed in the
+release step, ungraded), ``7619a83`` (SpotBugs). Gates: ``--only
+docs,workflows,flakiness`` PASS (54, 1, 44); ``flakiness`` 44 at
+``7619a83``; ``--only e2e`` 53 PASS 1769 s at ``7619a83`` (canonical 24 of
+24 on Linux); ``cometgui-app`` reactor verify BUILD SUCCESS 2943 s at
+``7619a83`` (app 617, 91 opt-in skipped). No production code changed.
+**A product finding for tier 1** (not a blocker for the run):
+``D-004`` requires the application to detect Apple silicon, verify
+Rosetta 2 before the Percolator stage and explain it; no ``src/main``
+code does -- on a Mac without Rosetta the x86-64 probe fails as
+``EXECUTION_FAILED`` ("exited without starting, and its output matched no
+loader failure this project recognises"), with no mention of Rosetta.
+
+**Release run 12, purpose stated before the push** (the LAST runner run
+for 10c, ``p16b-answers-1203``): ``phase16/release-12`` = the commit
+adding this paragraph plus the one-line P16-1 trigger. Purpose: Windows
+past ``launch`` (the PATH rule) into install and the canonical scenario
+on the .msi as far as it goes; macOS past ``install`` with Percolator
+3.07.1 x86-64 under Rosetta 2 if the runner has it (the log will say
+which), and on; Linux unchanged. Whatever it shows, 10c is then graded:
+each platform's reach named, the remainder PARTIAL. A Windows red from
+Comet's Windows-1252 pepXML bytes goes to tier 1.
+
 **STOPPED at a clean point** (2026-12-03 ~03:45, the sixteenth
 orchestrator, my context near its limit). **Accepted by me:** units 10a
 (``6cad55c``) and 10b (``4c53893``). **Unit 10c is IN PROGRESS, NOT
