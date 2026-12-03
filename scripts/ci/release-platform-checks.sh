@@ -10,6 +10,7 @@
 #
 #   bash scripts/ci/release-platform-checks.sh
 #   bash scripts/ci/release-platform-checks.sh --help
+#   bash scripts/ci/release-platform-checks.sh --self-test
 #
 #   1. THE PRODUCT'S REPLACING WRITES ON THIS FILE SYSTEM.  Maven runs these
 #      ToolCacheTest methods on this runner (NTFS on Windows, APFS on macOS):
@@ -100,8 +101,17 @@
 #      relative names carry "\" (outputs\comet\k562_3.pin, .\-..., ..\<beside>\
 #      ...); a directory on another drive given as a run beside does not stop
 #      the conversion; a file on another drive is named by its absolute path,
-#      with and without it.  All 6 cases must run: the across-drive ones need
-#      the run and the checkout on two drives, as the hosted runner has them.
+#      with and without it.  Graded by NAME against the list LWD_CASES below
+#      (under-run, dash-name, the-run, beside-run, across-drives-beside,
+#      across-drives-file, across-drives-no-beside): each printed exactly once
+#      and OK, no WRONG, no case the list does not name, the probe's own count
+#      equal to the list's length and its exit 0.  All 7 must run: the
+#      across-drive ones need the run and the checkout on two drives, as the
+#      hosted runner has them.
+#
+# --self-test grades fake check-6 transcripts (no Java, no Windows): release
+# run 9's own green one, and each way it can be wrong (a case missing,
+# WRONG, printed twice, unknown, one root, the count differing, exit 1).
 #
 # Output under _build/release-platform-checks/ (gitignored); the transcript is
 # printed.  Exit status: 0 every graded check passed; 1 one failed (named);
@@ -115,11 +125,107 @@ PROBE="${SCRIPT_DIR}/platform-checks/PlatformProbe.java"
 WORK="${ROOT}/_build/release-platform-checks"
 TESTS="theMarkerIsWrittenAtomically aSecondMarkerReplacesTheFirst aSecondReasonReplacesTheFirst aFailureIsReplacedAndCleared"
 
-usage() { sed -n '7,108p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,118p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-platform-checks.sh: %s\n' "$*" >&2; exit 2; }
+FAILED=0
+pass() { printf '[PASS] %s\n' "$*"; }
+fail() { printf '[FAIL] %s\n' "$*"; FAILED=$((FAILED + 1)); }
+
+# Check 6's cases, by the names WorkingDirectoryProbe.java prints.  The grade
+# is by name, not by a count: a case the probe stops printing, prints twice
+# or adds is red here until this list says so.
+LWD_CASES="under-run dash-name the-run beside-run across-drives-beside across-drives-file across-drives-no-beside"
+
+# grade_lwd TRANSCRIPT EXIT_STATUS -- check 6's one [PASS] or [FAIL] line.
+grade_lwd() {
+    local lines status="$2" name printed ok wanted=0 problems="" known extra cases roots
+    lines="$(tr -d '\r' < "$1")"
+    roots="$(printf '%s\n' "${lines}" | sed -n 's/^PROBE|lwd|roots|//p' | head -1)"
+    for name in ${LWD_CASES}; do
+        wanted=$((wanted + 1))
+        printed="$(printf '%s\n' "${lines}" | grep -c "^PROBE|lwd|${name}|" || true)"
+        ok="$(printf '%s\n' "${lines}" | grep -c "^PROBE|lwd|${name}|OK|" || true)"
+        if [ "${printed}" -ne 1 ]; then
+            problems="${problems}; ${name} printed ${printed} time(s)"
+        elif [ "${ok}" -ne 1 ]; then
+            problems="${problems}; ${name} not OK"
+        fi
+    done
+    known="separator roots cases ${LWD_CASES}"
+    extra="$(printf '%s\n' "${lines}" | sed -n 's/^PROBE|lwd|\([^|]*\)|.*/\1/p' | sort -u \
+        | while read -r name; do case " ${known} " in *" ${name} "*) ;; *) printf ' %s' "${name}" ;; esac; done)"
+    [ -z "${extra}" ] || problems="${problems}; case(s) the list does not name:${extra}"
+    if printf '%s\n' "${lines}" | grep -q '^PROBE|lwd|[^|]*|WRONG|'; then
+        problems="${problems}; a WRONG line"
+    fi
+    cases="$(printf '%s\n' "${lines}" | sed -n 's/^PROBE|lwd|cases|//p')"
+    [ "${cases}" = "${wanted}" ] || problems="${problems}; the probe counted ${cases:-no} case(s), the list holds ${wanted}"
+    [ "${status}" = 0 ] || problems="${problems}; probe exit ${status}"
+    if [ -z "${problems}" ]; then
+        pass "6 LimelightWorkingDirectory on this runner (roots ${roots}): a file under the run, a name beginning with -, the run itself and a run beside it named relative with \\; a directory on the other drive given as a run beside does not stop it, and a file there is named by its absolute path, given that run beside and not (${wanted} of ${wanted} by name: ${LWD_CASES// /, })"
+    else
+        fail "6 LimelightWorkingDirectory:${problems#;} (all ${wanted} by name are required, each once and OK: ${LWD_CASES// /, }; the across-drive cases need the checkout and the temporary directory on two drives, roots ${roots:-unknown}); above"
+    fi
+}
+
+# --self-test: check 6's grade on fake transcripts.  The green one is release
+# run 9's own (job 143929865368, 2026-12-03), which the old count-of-6 grade
+# failed.
+lwd_self_test() {
+    local dir green verdict want name status edit words problems=0 n=0 out
+    dir="$(mktemp -d)"
+    green="$(cat <<'TRANSCRIPT'
+PROBE|lwd|separator|\
+PROBE|lwd|roots|C:\|D:\
+PROBE|lwd|under-run|OK|outputs\comet\k562_3.pin
+PROBE|lwd|dash-name|OK|.\-k562.target.pout.xml
+PROBE|lwd|the-run|OK|.
+PROBE|lwd|beside-run|OK|..\lwd-beside-8587791478332514818\k562_4.pin
+PROBE|lwd|across-drives-beside|OK|the run's working directory was made
+PROBE|lwd|across-drives-file|OK|D:\a\CometGUI\CometGUI\lwd-probe-8100.txt
+PROBE|lwd|across-drives-no-beside|OK|D:\a\CometGUI\CometGUI\lwd-probe-8100.txt
+PROBE|lwd|cases|7
+TRANSCRIPT
+)"
+    # name TAB exit TAB verdict TAB the sed program that makes it from the green one TAB words the line must hold
+    while IFS=$'\t' read -r name status want edit words; do
+        n=$((n + 1))
+        printf '%s\n' "${green}" | sed "${edit}" | sed 's/$/\r/' > "${dir}/${name}.txt"
+        out="$(grade_lwd "${dir}/${name}.txt" "${status}")"
+        verdict="${out%%]*}]"
+        if [ "${verdict}" = "${want}" ] && [[ "${out}" == *"${words}"* ]]; then
+            printf '  ok   %-22s %s\n' "${name}" "${out:0:160}"
+        else
+            printf '  BAD  %-22s want %s with "%s"; got: %s\n' "${name}" "${want}" "${words}" "${out}"
+            problems=$((problems + 1))
+        fi
+    done <<'CASES'
+green-run-9	0	[PASS]	s/^//	(7 of 7 by name: under-run, dash-name, the-run, beside-run, across-drives-beside, across-drives-file, across-drives-no-beside)
+a-case-missing	0	[FAIL]	/across-drives-file|OK/d	across-drives-file printed 0 time(s)
+a-case-wrong	1	[FAIL]	s/^PROBE.lwd.beside-run.OK.*/PROBE|lwd|beside-run|WRONG|got C:\\x\\k562_4.pin, want ..\\x\\k562_4.pin/	beside-run not OK; a WRONG line; probe exit 1
+wrong-yet-exit-0	0	[FAIL]	s/^PROBE.lwd.the-run.OK.*/PROBE|lwd|the-run|WRONG|got C:\\r, want ./	the-run not OK; a WRONG line
+a-case-twice	0	[FAIL]	/the-run|OK/p	the-run printed 2 time(s)
+an-unknown-case	0	[FAIL]	/cases/i\PROBE|lwd|across-drives-new|OK|x	case(s) the list does not name: across-drives-new
+one-root	0	[FAIL]	/across-drives/d; /cases/i\PROBE|lwd|across-drives|ONE ROOT|C:\\ is the root of both	across-drives-beside printed 0 time(s)
+count-says-6	0	[FAIL]	s/cases|7/cases|6/	the probe counted 6 case(s), the list holds 7
+count-says-8	0	[FAIL]	s/cases|7/cases|8/	the probe counted 8 case(s), the list holds 7
+no-count	0	[FAIL]	/cases/d	the probe counted no case(s), the list holds 7
+exit-1-all-ok	1	[FAIL]	s/^//	probe exit 1
+empty	0	[FAIL]	d	under-run printed 0 time(s)
+CASES
+    rm -rf -- "${dir}"
+    if [ "${problems}" -eq 0 ]; then
+        printf 'release-platform-checks.sh --self-test: PASSED -- %s check-6 transcripts graded as expected\n' "${n}"
+    else
+        printf 'release-platform-checks.sh --self-test: FAILED -- %s of %s check-6 transcript(s) not graded as expected\n' "${problems}" "${n}"
+        exit 1
+    fi
+}
+
 case "${1:-}" in
     "") ;;
     --help|-h) usage; exit 0 ;;
+    --self-test) lwd_self_test; exit 0 ;;
     *) usage >&2; exit 2 ;;
 esac
 
@@ -143,9 +249,6 @@ PY="${ROOT}/.venv/bin/python"
 
 rm -rf -- "${WORK}"
 mkdir -p -- "${WORK}"
-FAILED=0
-pass() { printf '[PASS] %s\n' "$*"; }
-fail() { printf '[FAIL] %s\n' "$*"; FAILED=$((FAILED + 1)); }
 probe_value() { sed -n "s/^PROBE|$2|//p" "$1" | head -1 | tr -d '\r'; }
 
 printf 'platform: %s (%s %s)\n' "${PLATFORM}" "$(uname -s)" "$(uname -m)"
@@ -448,13 +551,7 @@ if [ "${PLATFORM}" = windows ]; then
         "${JAVA}" -cp "${CLASSPATH_5B}" "$(native "${SCRIPT_DIR}/platform-checks/WorkingDirectoryProbe.java")" \
             - "$(native "${ROOT}")" > "${lwd_log}" 2>&1 || lwd_status=$?
         sed 's/^/  /' "${lwd_log}"
-        lwd_cases="$(sed -n 's/^PROBE|lwd|cases|//p' "${lwd_log}" | tr -d '\r')"
-        lwd_roots="$(sed -n 's/^PROBE|lwd|roots|//p' "${lwd_log}" | tr -d '\r')"
-        if [ "${lwd_status}" -eq 0 ] && [ "${lwd_cases}" = 6 ] && ! grep -q '|WRONG|' "${lwd_log}"; then
-            pass "6 LimelightWorkingDirectory on this runner (roots ${lwd_roots}): a file under the run, a name beginning with -, the run itself and a run beside it named relative with \\; a directory on the other drive given as a run beside does not stop it, and a file there is named by its absolute path (6 of 6)"
-        else
-            fail "6 LimelightWorkingDirectory: probe exit ${lwd_status}, ${lwd_cases:-no} case(s) graded (6 required: the across-drive cases need the checkout and the temporary directory on two drives, roots ${lwd_roots:-unknown}); above"
-        fi
+        grade_lwd "${lwd_log}" "${lwd_status}"
     fi
 fi
 
