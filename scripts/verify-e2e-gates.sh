@@ -66,7 +66,10 @@
 #       SHA-256, a kept report changed, step 27 skipped; and, since PHASE-16
 #       unit 10c, Windows and macOS over a stand-in .msi and .dmg: canonical on
 #       to the inputs or red on the installer a byte away, the Limelight step
-#       green, no-XML exiting 70).  Nothing else runs either self-test.
+#       green, no-XML exiting 70).  Nothing else runs either self-test.  Since
+#       unit 10c round 3 also release-platform-checks.sh --self-test (check 6's
+#       grade by case name over twelve fake transcripts), its PASSED line and
+#       count matched exactly.
 #   B   items 2 and 3 (Tier B) and the launched-process locale:
 #       TierBCanonicalScenarioTest, TierBNoXmlScenarioTest (cometNotRerun named)
 #       and TierBLocaleControlTest, once, in one Maven run, against the archive
@@ -1358,6 +1361,18 @@ control_P() {
         record_pass "  ... and scripts/ci/release-e2e.sh --self-test: $(printf '%s' "${e2e_ok}" | cut -c29-240)"
     else
         record_fail "scripts/ci/release-e2e.sh --self-test did not pass (exit ${etrc}): $( { grep -E 'MISSED|FAILED' "${etlog}" || tail -2 "${etlog}"; } | head -4 | tr '\n' ' ' | cut -c1-300)"
+    fi
+    # The release job's platform checks grade check 6 (LimelightWorkingDirectory
+    # on the Windows runner) by case name; their --self-test grades twelve fake
+    # transcripts, run 9's green one and eleven red (PHASE-16 unit 10c round 2).
+    # Nothing ran it until unit 10c round 3.
+    local rpc_ok="release-platform-checks.sh --self-test: PASSED -- 12 check-6 transcripts graded as expected"
+    local rplog="${LOGS}/P-release-platform-checks-self-test.log" rprc=0
+    ( cd -- "${SANDBOX}" && bash scripts/ci/release-platform-checks.sh --self-test ) >"${rplog}" 2>&1 || rprc=$?
+    if [ "${rprc}" -eq 0 ] && grep -qxF -- "${rpc_ok}" "${rplog}"; then
+        record_pass "  ... and scripts/ci/release-platform-checks.sh --self-test: $(printf '%s' "${rpc_ok}" | cut -c40-240)"
+    else
+        record_fail "scripts/ci/release-platform-checks.sh --self-test did not pass (exit ${rprc}): $( { grep -E '^  BAD|FAILED' "${rplog}" || tail -2 "${rplog}"; } | head -4 | tr '\n' ' ' | cut -c1-300)"
     fi
     end_control
 }
