@@ -289,8 +289,55 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-03, sixteenth orchestrator)
-==========================================================================================
+Current state -- a checkpoint kept true (last written 2026-12-03, seventeenth orchestrator)
+============================================================================================
+
+**The seventeenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
+``b45a98b`` (the brief, *Tier 1's rulings -- 2026-12-03, for the
+seventeenth orchestrator: unit 10c's limit and remainders; 10b's fifth
+parameter*, label ``p16b-answers-1203``). What I found, checked myself:
+``git status`` clean on ``main`` at ``b45a98b``; no Maven, Java,
+``build.sh`` or verify process; no ``INJECTION-IN-PROGRESS.txt`` under
+``_build/p16-orch/``; ``/tmp/cometgui-*-probe-*`` 0; load 0.3 on 64
+cores; ``unit-standing.txt`` holds the brief's *Build economy* section
+verbatim (compared by program).
+
+**Tier 1's rulings for me** (``p16b-answers-1203``): 10b's fifth
+parameter (``protein_modslist_file``) confirmed. Unit 10c: round 3 with
+one fresh agent -- macOS bash 3.2 parse fixed and proved; the platform
+checks' ``--self-test`` under a gate, shown red; Windows' ``launch``
+failure made diagnosable (the app's own log, stdout/stderr, whether the
+process lived, what the bridge waited on), the 3-minute wait not raised;
+Linux's 429 checked against ``.mvn/maven.config``, the bound not widened.
+Then **at most two more release runs (11 and 12)**; if Windows or macOS is
+still not past ``launch`` after run 12, 10c stops PARTIAL with what each
+platform reached named. 10c's three named remainders (no-XML off Linux,
+the locale control Linux's only, "ł" through the Windows UI on runner
+evidence only) are accepted as PARTIAL, never passes. A scenario meeting
+the Windows pepXML encoding comes to tier 1. Carried to unit 16:
+``testing.rst``'s "48 graded checks" (now 52), control P's ~800 s, the
+nightly link check's 1832 s. To unit 12: the Windows refusal's user words
+and known-limitations entry, five parameters.
+
+**P16-29 -- unit 10c round 3** (recorded before dispatch). One fresh agent
+from ``scratch/p16/orch/briefs/u10c-3.txt`` (copy in
+``_build/p16-orch/briefs/``) with ``unit-standing.txt``; rounds 1 and 2's
+briefs still bind it; ``p16b-answers-1203`` copied verbatim at its end
+(checked by program); the rule that a report written before its own gates
+finish is not a report, in its head. Work: (1) the bash 3.2 construct
+found and fixed, every script the macOS job runs checked, a gate that
+cannot pass silently for want of its tool, shown red; (2)
+``release-platform-checks.sh --self-test`` registered additively in
+control P, shown red; (3) a Tier B launch that times out prints the app's
+log, stdout/stderr, process liveness and the bridge's wait, shown on this
+host on an injected launch that never writes the port file, with ranked
+hypotheses for Windows and what run 11 will show for each; (4) the 429
+read against ``.mvn/maven.config`` (run 10's step failed 121 s after it
+began, which matches 20+40+60 s). Then pause for release run 11. **How I
+read "at most two more release runs"**: runs 11 and 12 are the only
+pushes left for 10c; a fix between them is done by the round 3 agent
+resumed if its context allows, else by one fresh agent from a short
+brief, and is still within the limit, which counts runner runs.
 
 **STOPPED at a clean point** (2026-12-03 ~03:45, the sixteenth
 orchestrator, my context near its limit). **Accepted by me:** units 10a

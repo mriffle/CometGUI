@@ -24,7 +24,16 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-03 ~03:45, the sixteenth orchestrator,
+   **True now -- 2026-12-03, the seventeenth orchestrator** (dispatched at
+   ``b45a98b``). **Accepted:** units 1 to 10b. **In progress:** unit 10c
+   round 3 (P16-29, brief ``scratch/p16/orch/briefs/u10c-3.txt``, report
+   ``_build/p16u10c/r3/REPORT.txt``), then at most release runs 11 and 12
+   for 10c (``p16b-answers-1203``), then 10c's sign-off and units 11 to
+   16. If this session ends: read the work log's *Current state*, the
+   seventeenth block; check every ``INJECTION-IN-PROGRESS.txt`` under
+   ``_build/``.
+
+   **Earlier -- 2026-12-03 ~03:45, the sixteenth orchestrator,
    STOPPED at a clean point** (context). **Accepted:** units 10a and 10b.
    **Unit 10c IN PROGRESS, NOT ACCEPTED** (rounds 1-2 committed; release
    runs 9 and 10 red: Windows Tier B's bridge never came up at
