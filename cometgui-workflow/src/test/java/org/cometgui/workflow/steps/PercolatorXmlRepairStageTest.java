@@ -193,7 +193,8 @@ class PercolatorXmlRepairStageTest {
             "Windows 1252, run 13's bytes: the original kept as pout.percolator-original.xml, the"
                     + " repaired copy at pout.xml, both recorded with their digests, the element"
                     + " and the code page in the record, and the converter's input the copy")
-    void run13sDocumentIsRepairedAndRecorded(@TempDir Path directory) throws Exception {
+    void run13sDocumentIsRepairedAndRecorded(@TempDir Path directory)
+            throws IOException, InterruptedException, RunBlockedException, ReuseRefusedException {
         byte[] percolatorWrote = Files.readAllBytes(RUN13);
         PoutCommandLineRepair.Repaired expected =
                 (PoutCommandLineRepair.Repaired) WINDOWS_1252.judge(RUN13, percolatorWrote);
@@ -329,7 +330,8 @@ class PercolatorXmlRepairStageTest {
     @DisplayName(
             "Windows 1252, a document already UTF-8: NOT NEEDED, no copy written, no original"
                     + " recorded, pout.xml Percolator's own")
-    void aUtf8DocumentIsLeftAlone(@TempDir Path directory) throws Exception {
+    void aUtf8DocumentIsLeftAlone(@TempDir Path directory)
+            throws IOException, InterruptedException, RunBlockedException, ReuseRefusedException {
         String text =
                 Files.readString(RUN13, StandardCharsets.ISO_8859_1)
                         .replace("prot\u00E9omique", "proteomique");
@@ -372,7 +374,8 @@ class PercolatorXmlRepairStageTest {
     @DisplayName(
             "Windows 1252, an invalid byte outside the element: run-percolator fails plainly,"
                     + " naming the file; nothing is written")
-    void anInvalidByteOutsideFailsPlainly(@TempDir Path directory) throws Exception {
+    void anInvalidByteOutsideFailsPlainly(@TempDir Path directory)
+            throws IOException, InterruptedException, RunBlockedException, ReuseRefusedException {
         byte[] damaged = Files.readAllBytes(RUN13);
         damaged[damaged.length - 2] = (byte) 0xE9;
         Path xml = Files.write(directory.resolve("damaged.pout.xml"), damaged);
@@ -402,7 +405,8 @@ class PercolatorXmlRepairStageTest {
     @DisplayName(
             "never off Windows: run 13's bytes on Linux are left alone, nothing is recorded about a"
                     + " repair, and the pout reader fails on them as before")
-    void neverOffWindows(@TempDir Path directory) throws Exception {
+    void neverOffWindows(@TempDir Path directory)
+            throws IOException, InterruptedException, RunBlockedException, ReuseRefusedException {
         Ran ran =
                 run(
                         directory,

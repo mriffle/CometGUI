@@ -137,7 +137,13 @@ class OptionalOutputTest {
 
     @Test
     @DisplayName("not written: the step succeeds, nothing is recorded, and a retry reuses the step")
-    void notWritten() throws Exception {
+    void notWritten()
+            throws IOException,
+                    InterruptedException,
+                    ReuseRefusedException,
+                    StepFailedException,
+                    ExecutionException,
+                    TimeoutException {
         try (EngineFixture fixture = EngineFixture.create(tmp, 2)) {
             Attempts attempts = new Attempts(fixture, false);
             RunResult first = attempts.run();
@@ -160,7 +166,13 @@ class OptionalOutputTest {
     @DisplayName(
             "written: recorded with its role and digest, verified and carried by a retry that"
                     + " reuses the step")
-    void written() throws Exception {
+    void written()
+            throws IOException,
+                    InterruptedException,
+                    ReuseRefusedException,
+                    StepFailedException,
+                    ExecutionException,
+                    TimeoutException {
         try (EngineFixture fixture = EngineFixture.create(tmp, 2)) {
             Attempts attempts = new Attempts(fixture, true);
             assertEquals(AttemptOutcome.FAILED, attempts.run().outcome());
@@ -181,7 +193,13 @@ class OptionalOutputTest {
 
     @Test
     @DisplayName("written and then changed: the retry refuses to reuse the step")
-    void writtenThenChanged() throws Exception {
+    void writtenThenChanged()
+            throws IOException,
+                    InterruptedException,
+                    ReuseRefusedException,
+                    StepFailedException,
+                    ExecutionException,
+                    TimeoutException {
         try (EngineFixture fixture = EngineFixture.create(tmp, 2)) {
             Attempts attempts = new Attempts(fixture, true);
             assertEquals(AttemptOutcome.FAILED, attempts.run().outcome());
@@ -196,7 +214,13 @@ class OptionalOutputTest {
 
     @Test
     @DisplayName("not recorded but on disk at the retry: the reuse is refused, never trusted")
-    void onDiskWithoutARecord() throws Exception {
+    void onDiskWithoutARecord()
+            throws IOException,
+                    InterruptedException,
+                    ReuseRefusedException,
+                    StepFailedException,
+                    ExecutionException,
+                    TimeoutException {
         try (EngineFixture fixture = EngineFixture.create(tmp, 2)) {
             Attempts attempts = new Attempts(fixture, false);
             assertEquals(AttemptOutcome.FAILED, attempts.run().outcome());

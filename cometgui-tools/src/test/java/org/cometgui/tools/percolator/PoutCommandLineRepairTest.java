@@ -39,6 +39,7 @@ import java.util.HexFormat;
 import java.util.Locale;
 import org.cometgui.domain.tools.HostOperatingSystem;
 import org.cometgui.tools.process.WindowsCodePage;
+import org.cometgui.tools.testing.Nulls;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -151,7 +152,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("the fixture is the one the builder made and run 13 printed")
-    void theFixtureIsRun13s() throws Exception {
+    void theFixtureIsRun13s() throws IOException {
         byte[] targets = fixture(TARGETS);
         byte[] decoys = fixture(DECOYS);
         assertAll(
@@ -180,7 +181,7 @@ class PoutCommandLineRepairTest {
     @DisplayName(
             "run 13's targets document on Windows 1252: repaired, the element reads protéomique,"
                     + " every other byte identical, the copy read by the product's reader")
-    void run13TargetsAreRepaired() throws Exception {
+    void run13TargetsAreRepaired() throws IOException {
         byte[] original = fixture(TARGETS);
         PoutCommandLineRepair.Repaired repaired =
                 assertInstanceOf(
@@ -222,7 +223,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("run 13's -Z document on Windows 1252: repaired, 128 PSMs with both decoy values")
-    void run13DecoysAreRepaired() throws Exception {
+    void run13DecoysAreRepaired() throws IOException {
         byte[] original = fixture(DECOYS);
         PoutCommandLineRepair.Repaired repaired =
                 assertInstanceOf(
@@ -252,7 +253,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("a document in a file is read and judged like its bytes")
-    void aFileIsJudged(@TempDir Path directory) throws Exception {
+    void aFileIsJudged(@TempDir Path directory) throws IOException {
         Path file = Files.write(directory.resolve("pout.xml"), fixture(TARGETS));
         PoutCommandLineRepair.Repaired repaired =
                 assertInstanceOf(PoutCommandLineRepair.Repaired.class, WINDOWS_1252.judge(file));
@@ -261,14 +262,14 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("an ASCII document is not repaired: NOT NEEDED, already UTF-8")
-    void asciiIsNotNeeded() throws Exception {
+    void asciiIsNotNeeded() throws IOException {
         byte[] ascii = withElement(fixture(TARGETS), ascii("C:\\proteomique run\\percolator.exe"));
         assertSame(PoutCommandLineRepair.NotNeeded.ALREADY_UTF8, WINDOWS_1252.judge(FILE, ascii));
     }
 
     @Test
     @DisplayName("an element already in valid UTF-8 is not repaired: NOT NEEDED")
-    void validUtf8IsNotNeeded() throws Exception {
+    void validUtf8IsNotNeeded() throws IOException {
         byte[] utf8 =
                 withElement(
                         fixture(TARGETS),
@@ -282,7 +283,7 @@ class PoutCommandLineRepairTest {
             value = HostOperatingSystem.class,
             names = {"LINUX", "MACOS"})
     @DisplayName("never off Windows: run 13's document is left alone and the read fails as before")
-    void neverOffWindows(HostOperatingSystem host, @TempDir Path directory) throws Exception {
+    void neverOffWindows(HostOperatingSystem host, @TempDir Path directory) throws IOException {
         PoutCommandLineRepair rule = PoutCommandLineRepair.on(host, "Cp1252");
         byte[] original = fixture(TARGETS);
         Path absent = directory.resolve("never-written.pout.xml");
@@ -305,7 +306,7 @@ class PoutCommandLineRepairTest {
     @ParameterizedTest(name = "{0}: {1}")
     @CsvSource({"Cp1252, \u00B3", "Cp1250, \u0142", "Cp1251, \u0456"})
     @DisplayName("the code page decides the letter: 0xB3 is ³ in 1252, ł in 1250 and і in 1251")
-    void theCodePageDecidesTheLetter(String codePage, String letter) throws Exception {
+    void theCodePageDecidesTheLetter(String codePage, String letter) throws IOException {
         byte[] document =
                 withElement(
                         fixture(TARGETS),
@@ -321,7 +322,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("0xE9 is é in 1252 and й in 1251: the same bytes, a different repair")
-    void theSameRun13BytesInAnotherCodePage() throws Exception {
+    void theSameRun13BytesInAnotherCodePage() throws IOException {
         PoutCommandLineRepair.Repaired cyrillic =
                 assertInstanceOf(
                         PoutCommandLineRepair.Repaired.class,
@@ -334,7 +335,7 @@ class PoutCommandLineRepairTest {
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"Cp1252", "Cp1250"})
     @DisplayName("a byte the code page does not define (0x81) is refused, never replaced")
-    void anUndefinedByteIsRefused(String codePage) throws Exception {
+    void anUndefinedByteIsRefused(String codePage) throws IOException {
         byte[] document =
                 withElement(fixture(TARGETS), concat(ascii("C:\\x"), new byte[] {(byte) 0x81}));
         PoutCommandLineRepair.Refused refused =
@@ -353,7 +354,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("an invalid byte outside the element is refused, naming the file and the byte")
-    void anInvalidByteOutsideIsRefused() throws Exception {
+    void anInvalidByteOutsideIsRefused() throws IOException {
         byte[] original = fixture(TARGETS);
         int other = indexOf(original, "<other_command_line>") + "<other_command_line>".length();
         byte[] document =
@@ -373,7 +374,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("an invalid byte before the element is refused at its own offset")
-    void anInvalidByteBeforeIsRefused() throws Exception {
+    void anInvalidByteBeforeIsRefused() throws IOException {
         byte[] original = fixture(TARGETS);
         int at = indexOf(original, "<process_info>");
         byte[] document = original.clone();
@@ -387,7 +388,7 @@ class PoutCommandLineRepairTest {
     @Test
     @DisplayName(
             "a document cut inside a UTF-8 sequence after the element is refused at its last byte")
-    void aCutSequenceIsRefused() throws Exception {
+    void aCutSequenceIsRefused() throws IOException {
         byte[] original = withElement(fixture(TARGETS), ascii("C:\\x"));
         byte[] document = concat(original, new byte[] {(byte) 0xC3});
         PoutCommandLineRepair.Refused refused = refused(WINDOWS_1252.judge(FILE, document));
@@ -398,7 +399,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("the element fine, a byte outside it invalid: refused, not passed on")
-    void onlyTheOutsideIsInvalid() throws Exception {
+    void onlyTheOutsideIsInvalid() throws IOException {
         byte[] original = withElement(fixture(TARGETS), ascii("C:\\x"));
         byte[] document = original.clone();
         document[document.length - 2] = (byte) 0xE9;
@@ -430,7 +431,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("an empty element in a document not UTF-8 elsewhere: refused for the outside byte")
-    void anEmptyElement() throws Exception {
+    void anEmptyElement() throws IOException {
         byte[] document = withElement(fixture(TARGETS), new byte[0]);
         document[document.length - 2] = (byte) 0xE9;
         PoutCommandLineRepair.Refused refused = refused(WINDOWS_1252.judge(FILE, document));
@@ -475,7 +476,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("a document that does not declare UTF-8 as Percolator does is left to the reader")
-    void notDeclaredUtf8() throws Exception {
+    void notDeclaredUtf8() throws IOException {
         byte[] original = fixture(TARGETS);
         byte[] undeclared =
                 Arrays.copyOfRange(
@@ -494,7 +495,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("an & Percolator did not escape: the copy is not well-formed and is refused")
-    void anUnescapedAmpersandIsRefused() throws Exception {
+    void anUnescapedAmpersandIsRefused() throws IOException {
         byte[] document =
                 withElement(
                         fixture(TARGETS),
@@ -514,7 +515,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("a copy that is not Percolator output is refused")
-    void notPercolatorOutputIsRefused() throws Exception {
+    void notPercolatorOutputIsRefused() throws IOException {
         byte[] original = fixture(TARGETS);
         String text = new String(original, StandardCharsets.ISO_8859_1);
         byte[] document =
@@ -532,7 +533,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("a copy with a DOCTYPE, which the converter's reader refuses, is refused")
-    void aDoctypeIsRefused() throws Exception {
+    void aDoctypeIsRefused() throws IOException {
         byte[] original = fixture(TARGETS);
         int root = indexOf(original, "<percolator_output");
         byte[] document =
@@ -553,7 +554,7 @@ class PoutCommandLineRepairTest {
     @ParameterizedTest(name = "[{0}]")
     @ValueSource(strings = {"", " ", "x-no-such-code-page"})
     @DisplayName("a code page that cannot be named is refused")
-    void anUnknownCodePageIsRefused(String codePage) throws Exception {
+    void anUnknownCodePageIsRefused(String codePage) throws IOException {
         PoutCommandLineRepair.Refused refused =
                 refused(
                         PoutCommandLineRepair.on(HostOperatingSystem.WINDOWS, codePage)
@@ -569,7 +570,7 @@ class PoutCommandLineRepairTest {
 
     @Test
     @DisplayName("an unset code page is refused and says so")
-    void anUnsetCodePageIsRefused() throws Exception {
+    void anUnsetCodePageIsRefused() throws IOException {
         PoutCommandLineRepair rule = PoutCommandLineRepair.on(HostOperatingSystem.WINDOWS, null);
         PoutCommandLineRepair.Refused refused = refused(rule.judge(FILE, fixture(TARGETS)));
         assertTrue(refused.reason().contains("(sun.jnu.encoding is unset)"), refused.reason());
@@ -600,15 +601,21 @@ class PoutCommandLineRepairTest {
                 () ->
                         assertThrows(
                                 NullPointerException.class,
-                                () -> PoutCommandLineRepair.on(null, "Cp1252")),
-                () -> assertThrows(NullPointerException.class, () -> WINDOWS_1252.judge(null)),
+                                () ->
+                                        PoutCommandLineRepair.on(
+                                                Nulls.of(HostOperatingSystem.class), "Cp1252")),
                 () ->
                         assertThrows(
                                 NullPointerException.class,
-                                () -> WINDOWS_1252.judge(null, new byte[0])),
+                                () -> WINDOWS_1252.judge(Nulls.of(Path.class))),
                 () ->
                         assertThrows(
-                                NullPointerException.class, () -> WINDOWS_1252.judge(FILE, null)));
+                                NullPointerException.class,
+                                () -> WINDOWS_1252.judge(Nulls.of(Path.class), new byte[0])),
+                () ->
+                        assertThrows(
+                                NullPointerException.class,
+                                () -> WINDOWS_1252.judge(FILE, Nulls.of(byte[].class))));
     }
 
     @Test

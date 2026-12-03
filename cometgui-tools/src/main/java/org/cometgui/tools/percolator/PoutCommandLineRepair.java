@@ -379,7 +379,31 @@ public final class PoutCommandLineRepair {
             String charset,
             String commandLine,
             int offset)
-            implements Verdict {}
+            implements Verdict {
+
+        /**
+         * Validates and copies.
+         *
+         * @throws NullPointerException if a component is {@code null}
+         */
+        public Repaired {
+            copy = Objects.requireNonNull(copy, "copy").clone();
+            Objects.requireNonNull(document, "document");
+            Objects.requireNonNull(codePage, "codePage");
+            Objects.requireNonNull(charset, "charset");
+            Objects.requireNonNull(commandLine, "commandLine");
+        }
+
+        /**
+         * The repaired document's bytes.
+         *
+         * @return a copy of them
+         */
+        @Override
+        public byte[] copy() {
+            return copy.clone();
+        }
+    }
 
     /**
      * No repair, and the document cannot be used: the plain reason, naming the file.
