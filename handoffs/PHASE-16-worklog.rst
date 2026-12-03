@@ -392,6 +392,15 @@ stage; the macOS/Windows "two installs are enough" Tier B expectation
 gate batch for 10d (module verify, PIT, ``--only`` incl. ``hardening``,
 which round 1 did not run) follows round 2.
 
+**Unit 10d round 2 read and 10d signed off locally** (2026-12-03 ~16:05;
+details in *Sign-offs*, *Unit 10d*). Round 2 ``10295c0``, ``d4f44b2``;
+its gates' exit files present before I read the report. My checks
+green: three injections red and restored; my module verify, targeted PIT
+(4 packages, 209/209) and ``--only hardening,percolator,traceability,docs``.
+**Accepted locally at** ``d4f44b2``; the one condition left is the macOS
+present path on a runner (release run 13). **Next:** unit 10e round 1
+(P16-34).
+
 
 
 **STOPPED at a clean point** (2026-12-03, the seventeenth orchestrator,
@@ -2689,7 +2698,7 @@ Work units
        without the check, targeted PIT; the macOS runner shows the present
        path; the absent path stated as not showable on a hosted runner.
      - ``D-004``; gate 3; ``AC-TST-07``
-     - round 1 read (``283f2be``..``d83322f``); round 2 in progress (P16-35)
+     - **accepted locally 2026-12-03** at ``d4f44b2`` (rounds 1-2, P16-33, P16-35); the macOS present path waits on release run 13
    * - 10e
      - **Percolator 3.07.1's XML output not observed on Windows**
        (``p16b-answers-1203b``, finding 2): the cause found from runner
@@ -5986,6 +5995,108 @@ above; ``AC-TST-07`` stays partial in the map. **Carried to unit 12:**
 (line ~739) still call Percolator under Rosetta 2 "unverified"/"untested";
 run 12 installed and probed it with XML observed on a hosted Apple-silicon
 runner but ran no search with it -- say exactly that.
+
+Unit 10d -- ``D-004``'s Rosetta 2 check (accepted locally 2026-12-03, eighteenth orchestrator; the macOS present path waits on release run 13)
+-----------------------------------------------------------------------------------------------------------------------------------------------
+
+Round 1 (``283f2be``, ``657a4fd``, ``d83322f``) and round 2 (``10295c0``,
+``d4f44b2``). Tier 1's conditions (``p16b-answers-1203b``, finding 1):
+
+#. **Detection, documented and cheap, before the stage and at
+   readiness.** ``Rosetta2Status`` reads ``/usr/bin/arch -x86_64
+   /usr/bin/true`` (arch(1); intro(2) error 86, "Bad CPU type in
+   executable"): exit 0 present, that text absent, anything else --
+   including no start and the 30 s bound -- could not tell, never present
+   (P16-33). ``Rosetta2Requirement`` decides when to ask (only a
+   ``TRANSLATED_ROSETTA_2`` manifest row, or a thin x86-64 Mach-O at the
+   stage or at registration, on macOS aarch64) and holds the only copy of
+   the words. Consulted at: the offered set and install
+   (``ProbeGatedOffers``, refused before any download), the Tool Manager
+   row, the Percolator section's stage-unavailable text
+   (``ResolutionMessages``), local registration of Percolator or Comet
+   (``ManagedToolManager.registerLocalBinary``, before the file is run),
+   the Run section's pre-run check and ``resolve-percolator`` immediately
+   before ``run-percolator``. Apple silicon from ``os.name``/``os.arch``
+   (a translated JVM would itself prove Rosetta 2 present).
+#. **Without Rosetta 2 the stage does not start; plain words.** "Percolator
+   3.07.1 is built for Intel (x86-64) Macs, so on this Mac with Apple
+   silicon it runs only under Apple's Rosetta 2, and Rosetta 2 is not
+   installed. To install Rosetta 2, open Terminal and run: softwareupdate
+   --install-rosetta (it may ask you to agree to Apple's licence and for
+   your password)." Could not tell: "... and CometGUI could not confirm
+   that Rosetta 2 is installed: its check, running /usr/bin/arch -x86_64
+   /usr/bin/true, gave no clear answer. To install ...".
+#. **Tests with both answers injected and red without the check**: the
+   agents' reds (readiness 17 run 5 failed 2 errors; stage 12 run 7
+   failed; ``resolve-percolator`` alone 12 run 3 failed; section words 4
+   run 3 failed; registration 13 run 7 failed); zero consults on Linux,
+   Windows, macOS x86-64 and for native builds (counting fakes). Targeted
+   PIT 100%.
+#. **The macOS runner's present path**: Tier B's ``install`` records the
+   product's row for 3.07.1 macos-x86-64 and grades its empty diagnostic
+   -- to be read in release run 13. The absent path cannot be shown on a
+   hosted runner (said in ``AC-INS-08``'s note and
+   ``docs/developer/tool_registry.rst``).
+
+**What I ran and saw.**
+
+* Both reports read only after their gates' exit files: round 1
+  "13 control(s) passed ... in 3418 seconds", reactor verify exit 0;
+  round 2 "13 control(s) passed ... in 3415 seconds", reactor verify exit
+  0 (49:51).
+* The production diff read (domain, install, workflow, params-percolator,
+  app wiring) and the Tier B observation (it quotes the product's row;
+  the harness runs no check of its own). One swallowed ``IOException`` in
+  ``refuseWithoutRosetta2`` is deliberate: an unreadable file goes to the
+  registrar, whose own words report it.
+* **Injection 1 (production):** ``Rosetta2Status.fromCheck``'s last
+  ``return UNDETERMINED;`` made ``return PRESENT;`` (anchor count 0):
+  ``Rosetta2StatusTest`` 5 run, 1 failed, "expected: <UNDETERMINED> but
+  was: <PRESENT>".
+* **Injection 2 (production):** ``Rosetta2Requirement.unmetFor``'s
+  ``answer == Rosetta2Status.PRESENT ?`` made ``answer !=
+  Rosetta2Status.ABSENT ?`` (anchor count 0): domain 23 run 4 failed;
+  with failures ignored, ``ManagedToolManagerRosetta2Test`` 8 run 1
+  failed, ``ProbeGatedOffersRosetta2Test`` 9 run 1 error,
+  ``Rosetta2StageTest`` 12 run 2 failed ("Expected
+  ...RunBlockedException to be thrown, but nothing was thrown").
+* **Injection 3 (production):** ``Rosetta2Requirement.explanationOf``
+  gave the absent words for ``ROSETTA_2_UNCONFIRMED`` (anchor count 0;
+  run with ``-Dspotless.check.skip`` for the injected file only):
+  ``Rosetta2RequirementTest`` 24 run 1 failed, ``Rosetta2RefusalWordsTest``
+  4 run 1 failed (``couldNotTell``: the could-not-tell words expected,
+  "Rosetta 2 is not installed" given). Each injection recorded in
+  ``_build/p16-orch/INJECTION-IN-PROGRESS.txt`` before, restored,
+  ``sha256sum -c`` OK, record deleted.
+* **My module verify** ``mvn -o -B -pl cometgui-domain,cometgui-install,
+  cometgui-params-percolator,cometgui-workflow -am verify`` at
+  ``d4f44b2``: BUILD SUCCESS 20:20 min; domain 1290, provenance 709 (2
+  skipped), process 307, results 1312, tools 1194 (1), install 1130 (2),
+  params-comet 2130, params-percolator 72, workflow 1093; 0 failures.
+* **My targeted PIT** over every gated class 10d changed or added
+  (domain ``Rosetta2Status``, ``Rosetta2Requirement``, ``MachOExecutable``,
+  ``LoaderDiagnostic``, ``ProbeFailureKind``, ``ArtefactExecutability``;
+  ``ResolutionMessages``; ``Rosetta2Probe``, ``ProbeGatedOffers``,
+  ``ManagedToolManager``), graded by ``build.sh --gates-pit-root``:
+  ``org.cometgui.domain.tools`` 71/71, ``install.manager`` 80/80,
+  ``install.probe`` 27/27, ``params.percolator.resolution`` 31/31, all
+  PASS; the grader's other lines EMPTY (untargeted packages).
+* **My gates** ``--only hardening,percolator,traceability,docs``: "4
+  control(s) passed, 0 failed, in 838 seconds" (hardening 35 in 613 s,
+  which neither agent ran; percolator 109; traceability 8; docs 1).
+* Clean-up: tree clean; no Maven or Java process;
+  ``/tmp/cometgui-*-probe-*`` 0. Logs ``_build/p16-orch/u10ds/``.
+
+**Named remainders:** a universal (fat) x86-64-only file is not read as
+translated at the stage or at registration (readiness of managed builds
+uses the manifest row); the macOS/Windows "two installs are enough" Tier B
+expectation (not small; not done). A local x86-64 Comet on Apple silicon
+is now also refused at registration without Rosetta 2 (it could not run
+anyway). **For unit 12:** ``docs/platform_support.rst`` (~113),
+``docs/percolator.rst`` (~166, ~187), ``docs/developer/limelight_integration.rst``
+(~738), ``docs/tool_manager.rst`` (~105, ~336, ~355, ~384),
+``docs/troubleshooting.rst`` (a Rosetta 2 entry),
+``docs/developer/version_capabilities.rst`` (~551).
 
 The outage (2026-11-13)
 -----------------------
