@@ -45,6 +45,7 @@ import org.cometgui.domain.tools.NoManagedBuild;
 import org.cometgui.domain.tools.ProbeFailureKind;
 import org.cometgui.domain.tools.Rosetta2Detector;
 import org.cometgui.domain.tools.Rosetta2Requirement;
+import org.cometgui.domain.tools.Rosetta2Status;
 import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.domain.tools.ToolInstallState;
 import org.cometgui.domain.tools.ToolManager;
@@ -96,7 +97,9 @@ import org.cometgui.install.registry.ArtefactSelection;
  *       Rosetta2Requirement}, asked inside {@link ProbeGatedOffers#decide} before the binary is run
  *       ({@code D-004}): on Apple silicon a {@code macos-x86-64} build whose check did not answer
  *       PRESENT is shown as not able to run here, with the words that say how to install Rosetta 2,
- *       and its install is refused before anything is downloaded.
+ *       and its install is refused before anything is downloaded. The same rule is asked of a
+ *       binary the user registers, before its registration probe runs it ({@link
+ *       #registerLocalBinary}).
  *   <li><strong>Whether a build starts here at all</strong> -- {@link ProbeGatedOffers#decide},
  *       whose last word is {@code R-TOOL-06}'s: a tool that fails loadability is never offered.
  *   <li><strong>Whether a build is installed</strong> -- {@link ToolCache#verify} and nothing else,
@@ -148,6 +151,9 @@ public final class ManagedToolManager implements ToolManager {
 
     /** The tools a binary already on the machine can be registered for. */
     private final Map<ToolName, LocalBinaryRegistrar> registrars;
+
+    /** {@code D-004}'s rule for this host: the one the gate asks, and registration too. */
+    private final Rosetta2Requirement rosetta2;
 
     /** Where an install runs, so that {@link #install} returns immediately. */
     private final Executor installThreads;
@@ -256,13 +262,13 @@ public final class ManagedToolManager implements ToolManager {
         this.loadability = Objects.requireNonNull(loadability, "loadability");
         this.registrars = Map.copyOf(Objects.requireNonNull(registrars, "registrars"));
         this.installThreads = Objects.requireNonNull(installThreads, "installThreads");
+        this.rosetta2 = new Rosetta2Requirement(host, Objects.requireNonNull(rosetta2, "rosetta2"));
         this.gate =
                 new ProbeGatedOffers(
                         versions,
                         new LoaderOutputClassifier(host, versions),
                         new ManifestAlternatives(manifest, host, versions)::forArtefact,
-                        new Rosetta2Requirement(
-                                host, Objects.requireNonNull(rosetta2, "rosetta2")));
+                        this.rosetta2);
     }
 
     @Override
@@ -338,11 +344,39 @@ public final class ManagedToolManager implements ToolManager {
                             + "; every other tool is installed from the artefact manifest, where"
                             + " its checksum is pinned.");
         }
+        refuseWithoutRosetta2(executable);
         ToolOffer registered = checkedRegistration(tool, registrar.register(executable));
         synchronized (registeredBinaries) {
             registeredBinaries.put(executable.normalize(), registered);
         }
         return registered;
+    }
+
+    /*
+     * D-004 BEFORE THE REGISTRATION PROBE RUNS THE BINARY.  Every registrar probes by running the
+     * file, and on a Mac with Apple silicon a thin x86-64 file without Rosetta 2 would fail that
+     * probe with nothing that names Rosetta 2.  So, for every tool that registers -- Percolator and
+     * Comet alike, because this is the one path both take -- the file's own Mach-O header is read
+     * first and, when it says x86-64 on Apple silicon, the Rosetta 2 check is asked; anything but
+     * PRESENT is refused in Rosetta2Requirement's words and the registrar never runs.  Off Apple
+     * silicon, and for any other file, nothing is read or asked (Rosetta2Requirement
+     * .unmetForExecutable).
+     *
+     * A file whose header cannot be read is left to the registrar, whose own words for a file that
+     * is not there or cannot be read are what a user sees today: this check is about Rosetta 2, and
+     * a file it cannot read is not one it can say needs Rosetta 2.
+     */
+    private void refuseWithoutRosetta2(Path executable) throws ToolRegistrationException {
+        Optional<Rosetta2Status> unmet;
+        try {
+            unmet = rosetta2.unmetForExecutable(executable);
+        } catch (IOException unreadable) {
+            return;
+        }
+        if (unmet.isPresent()) {
+            throw new ToolRegistrationException(
+                    Rosetta2Requirement.explanation("The file at " + executable, unmet.get()));
+        }
     }
 
     /**

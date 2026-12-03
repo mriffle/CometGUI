@@ -107,7 +107,9 @@ public interface ToolManager {
      * @param executable the absolute path of the executable or JAR
      * @return the offer for the registered binary, with {@link ToolOrigin#LOCAL}
      * @throws ToolRegistrationException if the file is not that tool, is too old, or cannot be
-     *     probed -- with a message naming what was found and what was required
+     *     probed -- with a message naming what was found and what was required; or, on a Mac with
+     *     Apple silicon, if it is an x86-64 file and Rosetta 2 was not confirmed installed ({@code
+     *     D-004}), in {@link Rosetta2Requirement}'s words, before the file is run
      * @throws NullPointerException if either argument is {@code null}
      * @throws IllegalArgumentException if {@code executable} is not absolute
      */

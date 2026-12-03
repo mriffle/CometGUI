@@ -142,6 +142,16 @@ class = "org.cometgui.workflow.steps.Rosetta2StageTest"
 note = "Phase 16 unit 10d (D-004): without a confirmed Rosetta 2 the Percolator stage does not start (pre-run check and resolve-percolator), and the run says why in the same words."
 
 [[ac."AC-INS-08".evidence]]
+kind = "test"
+class = "org.cometgui.install.manager.RegistrationRosetta2Test"
+note = "Phase 16 unit 10d round 2 (D-004): on Apple silicon a local binary that is a thin x86-64 Mach-O file is refused before its registration probe runs it unless the Rosetta 2 check answers PRESENT, in the same words; the path is shared by Percolator and Comet; the check is never consulted off Apple silicon or for an arm64 file."
+
+[[ac."AC-INS-08".evidence]]
+kind = "test"
+class = "org.cometgui.params.percolator.resolution.Rosetta2RefusalWordsTest"
+note = "Phase 16 unit 10d round 2 (D-004): the Percolator section's account of why Limelight conversion is unavailable names a build refused for want of Rosetta 2 in the same words (not installed, or could not be confirmed, and softwareupdate --install-rosetta); other refusals keep their own words."
+
+[[ac."AC-INS-08".evidence]]
 kind = "planned"
 phase = "05"
 

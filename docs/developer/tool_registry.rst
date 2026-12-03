@@ -750,6 +750,20 @@ it does, in one rule, ``org.cometgui.domain.tools.Rosetta2Requirement``:
   without PRESENT the stage does not start and the run says why in the same
   words, prefixed "the Percolator stage cannot start:". Comet is native on
   Apple silicon and is not checked.
+* **In the Percolator section.** Where the section explains why Limelight
+  conversion is unavailable, a build refused for want of Rosetta 2 is said to
+  need it, in the same words (``Rosetta2Requirement.explanationOf`` reads the
+  row's diagnostic back; ``ResolutionMessages.whyNotUsable``), rather than
+  "this computer does not meet its host requirements", which every other
+  refusal keeps.
+* **At registration.** ``ManagedToolManager.registerLocalBinary`` reads the
+  chosen file's Mach-O header before its registrar's probe runs it. On Apple
+  silicon a thin x86-64 file asks the check, and without PRESENT the
+  registration is refused in the same words ("The file at ... is built for
+  Intel (x86-64) Macs ...") and the file is never run. The path is every
+  registering tool's, so it applies to a local Comet as to a local Percolator.
+  An arm64 file, or any file off Apple silicon, is not read or asked about; a
+  file whose header cannot be read is left to the registrar's own words.
 * **Apple silicon** is read from ``os.name`` and ``os.arch``, as every host fact
   is. A JVM running under Rosetta 2 would report ``x86_64``; that is safe,
   because such a JVM proves Rosetta 2 is installed, and the packaged runtime is
@@ -760,7 +774,10 @@ The tests: ``Rosetta2StatusTest``, ``MachOExecutableTest`` and
 zero times off Apple silicon and for a native build); ``Rosetta2ProbeTest``
 (the command and the three answers over a scripted process runner);
 ``ProbeGatedOffersRosetta2Test`` and ``ManagedToolManagerRosetta2Test`` (rows
-and install over the shipped manifest with each answer injected); and
+and install over the shipped manifest with each answer injected);
+``RegistrationRosetta2Test`` (registration, each answer, both registering
+tools, and zero consults off Apple silicon and for an arm64 file);
+``Rosetta2RefusalWordsTest`` (the Percolator section's words); and
 ``Rosetta2StageTest`` (the stage, over a stand-in behind the real 3.07.1 macOS
 binary's header). The release job's macOS Tier B scenario records the product's
 PRESENT answer at the Percolator 3.07.1 row; the absent path cannot be shown on
