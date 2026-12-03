@@ -123,6 +123,17 @@ false`` is ``"false"`` rather than ``False``.  Nothing in this file compares a
 scalar to a number or a boolean, so that difference does not affect any check;
 it is written down because a future check that did compare one would be wrong.
 
+12. **The release workflow's shell scripts read the same under macOS's bash
+    3.2** (PHASE-16 unit 10c round 3; release run 10 stopped on macOS with
+    "unexpected EOF" in ``release-platform-checks.sh``).  ``bash32_compat.py``
+    beside this file follows every ``run: bash scripts/...`` of
+    ``release.yml`` through the scripts they start, and refuses a command
+    substitution bash 3.2 ends somewhere else than bash 4 (a here-document,
+    comment or case pattern inside ``$( )`` whose quotes or parentheses do
+    not match) and a bash-4 construct (``declare -A``, ``mapfile``,
+    ``${x,,}``, ...) outside the lines its ``EXEMPT`` table names as never
+    run on macOS.  A static check: no bash 3.2 is needed to run it.
+
 WHAT THIS DOES NOT VERIFY.  It is not a GitHub Actions schema validator: it
 does not know whether ``runs-on: ubuntu-latest`` is a real runner label, that
 ``timeout-minutes`` accepts an integer, or that an expression like
@@ -147,7 +158,7 @@ files themselves rather than from a hand-written copy of them.
 
 ``--self-test`` copies the workflows and scripts under ``_build/`` (and, for
 the PIT split, ``pom.xml`` and each module's POM and main sources), damages the
-copy forty-five ways and requires each damaged copy to be rejected and the
+copy fifty-four ways and requires each damaged copy to be rejected and the
 undamaged one accepted.  Nine damages are the original ones: renaming a script,
 removing its executable bit, deleting a required step, adding
 ``continue-on-error``, adding ``|| true``, putting a stub in the pull-request
@@ -178,8 +189,14 @@ Six more came with Maven's download retry on 429 and 503 (unit 7d round 4,
 its per-wait cap removed (no bound); its count raised to 20; (a seventh, at
 the orchestrator's sign-off) its interval shrunk to 1 s, too short to outlast
 Central's 429; Maven switched to
-the wagon transport, which would not read it; and a script overriding it.  The
-working tree is never touched.
+the wagon transport, which would not read it; and a script overriding it.  Six
+more came with the bash 3.2 check (unit 10c round 3): release run 10's own
+here-document with an apostrophe put back inside ``$( )``; round 2's case
+statement put back inside ``$( )``; a comment holding a quote inside ``$( )``;
+``declare -A`` in a script the release job runs; a new script, started by
+one, using ``mapfile``; and an exemption left excusing nothing.  The two
+release-order damages and the Debian image's digest written twice make the
+other three of the fifty-four.  The working tree is never touched.
 
 Exit status
 -----------
@@ -201,6 +218,20 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+import importlib.util
+
+
+def _bash32_compat():
+    """scripts/ci/bash32_compat.py, loaded from beside this file (whatever sys.path holds)."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(
+        "bash32_compat", Path(__file__).resolve().parent / "bash32_compat.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+BASH32 = _bash32_compat()
 
 EXIT_OK, EXIT_PROBLEMS, EXIT_MISUSE, EXIT_PARSE, EXIT_UNFALSIFIABLE = 0, 1, 2, 3, 4
 
@@ -1169,6 +1200,13 @@ def check(root: Path, verbose: bool = True) -> int:
         say("check-workflows: .mvn/maven.config sets Maven's download retry on HTTP 429 and 503 "
             "only, bounded, and nothing overrides it")
 
+    bash32_scripts, bash32_problems = BASH32.problems(root)
+    problems += bash32_problems
+    if not bash32_problems:
+        say(f"check-workflows: the {len(bash32_scripts)} shell scripts the release workflow runs read "
+            "the same under macOS's bash 3.2: no $( ) it ends elsewhere, no bash-4 construct but "
+            f"the {len(BASH32.EXEMPT)} lines named as never run on macOS")
+
     if problems:
         print("\ncheck-workflows: FAILED", file=sys.stderr)
         for problem in problems:
@@ -1919,6 +1957,60 @@ def self_test(root: Path) -> int:
     retry_damage_ok = len(retry_lines) == len(RETRY_KEYS)
     print(f"  {'ok  ' if retry_damage_ok else 'FAIL'} {'the retry lines were found to damage':<38} "
           f"{len(retry_lines)} of {len(RETRY_KEYS)}")
+
+    # macOS's bash 3.2 (unit 10c round 3): release run 10's here-document and
+    # round 2's case put back inside $( ), a comment with a quote there,
+    # declare -A, a new script using mapfile, and an exemption excusing nothing.
+    edited = {}
+
+    def edit(relative, old_text, new_text):
+        def damage():
+            path = tree / relative
+            text = path.read_text(encoding="utf-8")
+            edited.setdefault(path, text)
+            if old_text not in text:
+                raise SystemExit(f"check-workflows --self-test: {relative} no longer holds "
+                                 f"{old_text!r} to damage")
+            path.write_text(text.replace(old_text, new_text, 1), encoding="utf-8")
+        return damage
+
+    def unedit():
+        for path, text in edited.items():
+            path.write_text(text, encoding="utf-8")
+        edited.clear()
+        helper = tree / "scripts" / "ci" / "a-new-helper.sh"
+        if helper.exists():
+            helper.unlink()
+
+    platform_checks = "scripts/ci/release-platform-checks.sh"
+    case("bash 3.2: run 10's here-doc in $( )",
+         lambda: (edit(platform_checks, """    cat > "${dir}/green.txt" <<'TRANSCRIPT'\n""",
+                       """    green="$(cat <<'TRANSCRIPT'\n""")(),
+                  edit(platform_checks, """TRANSCRIPT\n    green="$(cat "${dir}/green.txt")"\n""",
+                       """TRANSCRIPT\n)"\n""")()),
+         unedit, EXIT_PROBLEMS)
+    case("bash 3.2: round 2's case in $( )",
+         edit(platform_checks, """| names_not_in "${known}")\"""",
+              """| while read -r name; do case " ${known} " in *" ${name} "*) ;; *) printf ' %s' "${name}" ;; esac; done)\""""),
+         unedit, EXIT_PROBLEMS)
+    case("bash 3.2: a quoted comment in $( )",
+         edit("scripts/ci/release-checksums.sh", "set -Eeuo pipefail\n",
+              "set -Eeuo pipefail\nwhere=\"$(pwd # the runner's\n)\"\n"),
+         unedit, EXIT_PROBLEMS)
+    case("bash 3.2: declare -A in a release script",
+         edit("scripts/ci/release-e2e.sh", "set -Eeuo pipefail\n",
+              "set -Eeuo pipefail\ndeclare -A seen=()\n"),
+         unedit, EXIT_PROBLEMS)
+
+    def a_new_helper():
+        (tree / "scripts" / "ci" / "a-new-helper.sh").write_text(
+            "#!/usr/bin/env bash\nmapfile -t lines < /dev/null\n", encoding="utf-8")
+        edit("scripts/ci/release-package.sh", "set -Eeuo pipefail\n",
+             "set -Eeuo pipefail\nbash \"${SCRIPT_DIR}/a-new-helper.sh\"\n")()
+    case("bash 3.2: mapfile in a script it starts", a_new_helper, unedit, EXIT_PROBLEMS)
+    case("bash 3.2: an exemption excusing nothing",
+         edit("scripts/build.sh", "mapfile -t reports", "reports+=( ) # was mapfile, reports"),
+         unedit, EXIT_PROBLEMS)
 
     control = check(tree, verbose=False)
     control_ok = control == EXIT_OK

@@ -136,6 +136,20 @@ fail() { printf '[FAIL] %s\n' "$*"; FAILED=$((FAILED + 1)); }
 # or adds is red here until this list says so.
 LWD_CASES="under-run dash-name the-run beside-run across-drives-beside across-drives-file across-drives-no-beside"
 
+# names_not_in "A B C" -- each name read from standard input that the list does
+# not hold, printed as " name".  A function, not a case inside $( ): macOS's
+# bash 3.2 takes a case pattern's ) as the end of a command substitution, a
+# syntax error only when it runs (scripts/ci/bash32_compat.py).
+names_not_in() {
+    local name
+    while read -r name; do
+        case " $1 " in
+            *" ${name} "*) ;;
+            *) printf ' %s' "${name}" ;;
+        esac
+    done
+}
+
 # grade_lwd TRANSCRIPT EXIT_STATUS -- check 6's one [PASS] or [FAIL] line.
 grade_lwd() {
     local lines status="$2" name printed ok wanted=0 problems="" known extra cases roots
@@ -153,7 +167,7 @@ grade_lwd() {
     done
     known="separator roots cases ${LWD_CASES}"
     extra="$(printf '%s\n' "${lines}" | sed -n 's/^PROBE|lwd|\([^|]*\)|.*/\1/p' | sort -u \
-        | while read -r name; do case " ${known} " in *" ${name} "*) ;; *) printf ' %s' "${name}" ;; esac; done)"
+        | names_not_in "${known}")"
     [ -z "${extra}" ] || problems="${problems}; case(s) the list does not name:${extra}"
     if printf '%s\n' "${lines}" | grep -q '^PROBE|lwd|[^|]*|WRONG|'; then
         problems="${problems}; a WRONG line"
@@ -174,7 +188,10 @@ grade_lwd() {
 lwd_self_test() {
     local dir green verdict want name status edit words problems=0 n=0 out
     dir="$(mktemp -d)"
-    green="$(cat <<'TRANSCRIPT'
+    # Written to a file, not read through $(cat <<...): macOS's bash 3.2 matches the
+    # quotes of a here-document inside $( ) as code, and the apostrophe below
+    # was "unexpected EOF" there (release run 10).
+    cat > "${dir}/green.txt" <<'TRANSCRIPT'
 PROBE|lwd|separator|\
 PROBE|lwd|roots|C:\|D:\
 PROBE|lwd|under-run|OK|outputs\comet\k562_3.pin
@@ -186,7 +203,7 @@ PROBE|lwd|across-drives-file|OK|D:\a\CometGUI\CometGUI\lwd-probe-8100.txt
 PROBE|lwd|across-drives-no-beside|OK|D:\a\CometGUI\CometGUI\lwd-probe-8100.txt
 PROBE|lwd|cases|7
 TRANSCRIPT
-)"
+    green="$(cat "${dir}/green.txt")"
     # name TAB exit TAB verdict TAB the sed program that makes it from the green one TAB words the line must hold
     while IFS=$'\t' read -r name status want edit words; do
         n=$((n + 1))

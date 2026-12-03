@@ -197,7 +197,12 @@ declare -a COVERED=()
 #                45 the same day, when the orchestrator's sign-off added the
 #                interval shrunk to 1 s; 47 on 2026-12-01, when phase 16 unit 9
 #                added the release job's order (publish moved before signing,
-#                the package moved before the platform checks).
+#                the package moved before the platform checks).  (48: the
+#                Debian image's digest written twice in release.yml.)  54 on
+#                2026-12-03, when phase 16 unit 10c round 3 added six cases on
+#                macOS's bash 3.2 (run 10's here-document and round 2's case
+#                put back inside $( ), a quoted comment there, declare -A, a
+#                new script using mapfile, an exemption excusing nothing).
 #                install: 83 on 2026-10-01, phase 05 unit 12's first shipping
 #                count; 88 on 2026-10-01, when phase 05 unit 14 added control
 #                19, the macOS quarantine re-check; 95 on 2026-10-04, when
@@ -258,11 +263,11 @@ gate_spec() {
             ;;
         workflows)
             GATE_ITEMS="6"
-            GATE_DEFECT="forty-eight damaged copies of .github/ -- a renamed step script, a dropped required step, continue-on-error, a trailing || true, a git push added to release.yml, an unknown workflow naming a missing script, an action outside a workflow allowlist, an action pinned to a tag, and the if: always() dropped from the transcript upload; and, for the Windows and the macOS Gatekeeper workflows, the transcript upload deleted, its if: always() dropped, the job moved to ubuntu-latest and the verification step pointed elsewhere; and, for the pull-request job's Debian 12 container, the image by a tag alone, the container removed, the default shell that runs every step as the unprivileged build user removed, shell: bash put on a build step, the root packages step removed and the checkout that makes .git removed; and, for the PIT mutation gate's own job of parallel pieces, a piece removed, a module named in two pieces, a target package's sources put in another piece's module, a piece naming a non-target module, the PIT job removed, its container removed, its build user removed, the container digest written twice instead of by alias, and a piece removed while empty package directories stand for its packages elsewhere; and, for Maven's download retry on HTTP 429 and 503 in .mvn/maven.config, the setting removed, widened to 500, unbounded, its count raised to 20, its interval shrunk to 1 s, Maven switched to the wagon transport and a script overriding it; and, for the release job's order, publish moved before signing and the package moved before the platform checks; and the Debian 12 image's digest written a second time, in release.yml"
+            GATE_DEFECT="fifty-four damaged copies of .github/ -- a renamed step script, a dropped required step, continue-on-error, a trailing || true, a git push added to release.yml, an unknown workflow naming a missing script, an action outside a workflow allowlist, an action pinned to a tag, and the if: always() dropped from the transcript upload; and, for the Windows and the macOS Gatekeeper workflows, the transcript upload deleted, its if: always() dropped, the job moved to ubuntu-latest and the verification step pointed elsewhere; and, for the pull-request job's Debian 12 container, the image by a tag alone, the container removed, the default shell that runs every step as the unprivileged build user removed, shell: bash put on a build step, the root packages step removed and the checkout that makes .git removed; and, for the PIT mutation gate's own job of parallel pieces, a piece removed, a module named in two pieces, a target package's sources put in another piece's module, a piece naming a non-target module, the PIT job removed, its container removed, its build user removed, the container digest written twice instead of by alias, and a piece removed while empty package directories stand for its packages elsewhere; and, for Maven's download retry on HTTP 429 and 503 in .mvn/maven.config, the setting removed, widened to 500, unbounded, its count raised to 20, its interval shrunk to 1 s, Maven switched to the wagon transport and a script overriding it; and, for the release job's order, publish moved before signing and the package moved before the platform checks; and the Debian 12 image's digest written a second time, in release.yml; and, for macOS's bash 3.2 in the scripts the release job runs, release run 10's here-document with an apostrophe and round 2's case statement put back inside \$( ), a comment with a quote inside \$( ), declare -A in a release script, a new script it starts using mapfile, and an exemption excusing nothing"
             GATE_SCRIPT="scripts/ci/check-workflows.sh"
             GATE_ARGS=(--self-test)
             GATE_PROOF=("self-test OK" "the undamaged one accepted")
-            GATE_FLOOR=48
+            GATE_FLOOR=54
             GATE_UNIT="damaged copies rejected"
             ;;
         docs)
