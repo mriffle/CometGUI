@@ -89,6 +89,20 @@
 #          -- nothing exists that could have started Comet.  The probe never
 #          starts Comet.
 #
+#   6. WINDOWS ONLY: HOW THE PRODUCT NAMES THE LIMELIGHT CONVERTER'S FILES
+#      (PHASE-16 unit 10c; unit 4e's leftovers).  scripts/ci/platform-checks/
+#      WorkingDirectoryProbe.java, on the cometgui-tools jar check 5 built,
+#      drives LimelightWorkingDirectory on this runner's file system: a run
+#      made in the JVM's temporary directory (C:) with a file under it, a file
+#      whose name begins with "-", a run beside it; and the checkout's
+#      directory (D:) as a run beside and a file in it.  Graded, against
+#      expectations the probe writes itself from the platform's separator: the
+#      relative names carry "\" (outputs\comet\k562_3.pin, .\-..., ..\<beside>\
+#      ...); a directory on another drive given as a run beside does not stop
+#      the conversion; a file on another drive is named by its absolute path,
+#      with and without it.  All 6 cases must run: the across-drive ones need
+#      the run and the checkout on two drives, as the hosted runner has them.
+#
 # Output under _build/release-platform-checks/ (gitignored); the transcript is
 # printed.  Exit status: 0 every graded check passed; 1 one failed (named);
 # 2 misuse or a broken environment.
@@ -101,7 +115,7 @@ PROBE="${SCRIPT_DIR}/platform-checks/PlatformProbe.java"
 WORK="${ROOT}/_build/release-platform-checks"
 TESTS="theMarkerIsWrittenAtomically aSecondMarkerReplacesTheFirst aSecondReasonReplacesTheFirst aFailureIsReplacedAndCleared"
 
-usage() { sed -n '7,94p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,108p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-platform-checks.sh: %s\n' "$*" >&2; exit 2; }
 case "${1:-}" in
     "") ;;
@@ -424,6 +438,24 @@ if [ "${PLATFORM}" = windows ]; then
         done
     fi
     printf '  check 5 took %s s\n' "$(( $(date +%s) - T5 ))"
+
+    printf '\n== 6. Windows: how the product names the Limelight converter'"'"'s files (PHASE-16 unit 10c)\n'
+    lwd_log="${WORK}/working-directory.txt"
+    if [ "${jars_status}" -ne 0 ] || ! grep -q 'BUILD SUCCESS' "${WORK}/probe-maven.log"; then
+        fail "6 Maven could not build the cometgui-tools jar the probe runs on (exit ${jars_status}; ${WORK#"${ROOT}/"}/probe-maven.log)"
+    else
+        lwd_status=0
+        "${JAVA}" -cp "${CLASSPATH_5B}" "$(native "${SCRIPT_DIR}/platform-checks/WorkingDirectoryProbe.java")" \
+            - "$(native "${ROOT}")" > "${lwd_log}" 2>&1 || lwd_status=$?
+        sed 's/^/  /' "${lwd_log}"
+        lwd_cases="$(sed -n 's/^PROBE|lwd|cases|//p' "${lwd_log}" | tr -d '\r')"
+        lwd_roots="$(sed -n 's/^PROBE|lwd|roots|//p' "${lwd_log}" | tr -d '\r')"
+        if [ "${lwd_status}" -eq 0 ] && [ "${lwd_cases}" = 6 ] && ! grep -q '|WRONG|' "${lwd_log}"; then
+            pass "6 LimelightWorkingDirectory on this runner (roots ${lwd_roots}): a file under the run, a name beginning with -, the run itself and a run beside it named relative with \\; a directory on the other drive given as a run beside does not stop it, and a file there is named by its absolute path (6 of 6)"
+        else
+            fail "6 LimelightWorkingDirectory: probe exit ${lwd_status}, ${lwd_cases:-no} case(s) graded (6 required: the across-drive cases need the checkout and the temporary directory on two drives, roots ${lwd_roots:-unknown}); above"
+        fi
+    fi
 fi
 
 printf '\n'
