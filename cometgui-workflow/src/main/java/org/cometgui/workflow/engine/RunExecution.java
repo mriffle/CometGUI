@@ -420,7 +420,7 @@ final class RunExecution implements EventRecorder {
 
     private static Optional<DeclaredFile> firstAbsent(StepDeclaration declaration) {
         for (DeclaredFile file : declaration.files()) {
-            if (!Files.isRegularFile(file.path())) {
+            if (!file.optional() && !Files.isRegularFile(file.path())) {
                 return Optional.of(file);
             }
         }

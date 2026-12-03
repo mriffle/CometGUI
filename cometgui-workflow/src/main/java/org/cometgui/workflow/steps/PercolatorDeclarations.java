@@ -61,8 +61,17 @@ final class PercolatorDeclarations {
     /** The learned feature weights. */
     static final String WEIGHTS = "percolator-weights";
 
-    /** The pout XML document. */
+    /** The pout XML document: the one every reader reads, repaired on Windows when needed. */
     static final String POUT_XML = "percolator-pout-xml";
+
+    /**
+     * Percolator's original pout XML, kept byte for byte when {@code run-percolator} repaired its
+     * {@code <command_line>} element (Phase 16 unit 10e); an optional output.
+     */
+    static final String POUT_XML_ORIGINAL = "percolator-pout-xml-original";
+
+    /** The original's file name, beside {@code pout.xml}: it says whose original it is. */
+    static final String POUT_XML_ORIGINAL_FILE_NAME = "pout.percolator-original.xml";
 
     /**
      * The stage identifier of the one Percolator invocation; its log is {@code
@@ -108,6 +117,16 @@ final class PercolatorDeclarations {
     }
 
     /**
+     * Where Percolator's original pout XML is kept when {@code run-percolator} repaired it.
+     *
+     * @param layout the run
+     * @return {@code outputs/percolator/pout.percolator-original.xml}
+     */
+    static Path poutXmlOriginal(RunLayout layout) {
+        return outputDirectory(layout).resolve(POUT_XML_ORIGINAL_FILE_NAME);
+    }
+
+    /**
      * The provenance role of one artefact.
      *
      * @param artefact the artefact
@@ -126,7 +145,9 @@ final class PercolatorDeclarations {
 
     /**
      * {@code run-percolator}: reads the merged PIN and the archived settings, writes every artefact
-     * its command lists, one invocation.
+     * its command lists, one invocation; on Windows, with pout XML requested, also Percolator's
+     * original pout XML as an optional output, written only when its {@code <command_line>} element
+     * was repaired.
      */
     static StepDeclaration runPercolator(PercolatorRun run) {
         List<DeclaredFile> files = new ArrayList<>();
@@ -134,6 +155,10 @@ final class PercolatorDeclarations {
         files.add(DeclaredFile.input(SETTINGS, settingsFile(run.layout())));
         for (Map.Entry<PercolatorArtefact, Path> artefact : run.command().artefacts().entrySet()) {
             files.add(DeclaredFile.output(roleOf(artefact.getKey()), artefact.getValue()));
+        }
+        if (run.mayRepairXml()) {
+            files.add(
+                    DeclaredFile.optionalOutput(POUT_XML_ORIGINAL, poutXmlOriginal(run.layout())));
         }
         return new StepDeclaration(files, List.of(INVOCATION));
     }

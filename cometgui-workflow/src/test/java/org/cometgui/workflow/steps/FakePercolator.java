@@ -97,6 +97,8 @@ final class FakePercolator {
      * @param table the table text it writes, a printf format
      * @param rejectedOption an option it refuses as real Percolator refuses one it does not know --
      *     exit 1, nothing written -- or empty
+     * @param xmlFile a file whose bytes it copies where {@code -X} says, in place of {@link #XML},
+     *     or empty
      */
     record Behaviour(
             int exitCode,
@@ -104,35 +106,52 @@ final class FakePercolator {
             String emptyOption,
             String extraFile,
             String table,
-            String rejectedOption) {
+            String rejectedOption,
+            String xmlFile) {
 
         static Behaviour normal() {
-            return new Behaviour(0, "", "", "", TABLE, "");
+            return new Behaviour(0, "", "", "", TABLE, "", "");
         }
 
         Behaviour exiting(int code) {
-            return new Behaviour(code, skipOption, emptyOption, extraFile, table, rejectedOption);
+            return new Behaviour(
+                    code, skipOption, emptyOption, extraFile, table, rejectedOption, xmlFile);
         }
 
         Behaviour skipping(String option) {
-            return new Behaviour(exitCode, option, emptyOption, extraFile, table, rejectedOption);
+            return new Behaviour(
+                    exitCode, option, emptyOption, extraFile, table, rejectedOption, xmlFile);
         }
 
         Behaviour emptying(String option) {
-            return new Behaviour(exitCode, skipOption, option, extraFile, table, rejectedOption);
+            return new Behaviour(
+                    exitCode, skipOption, option, extraFile, table, rejectedOption, xmlFile);
         }
 
         Behaviour alsoWriting(String name) {
-            return new Behaviour(exitCode, skipOption, emptyOption, name, table, rejectedOption);
+            return new Behaviour(
+                    exitCode, skipOption, emptyOption, name, table, rejectedOption, xmlFile);
         }
 
         Behaviour withTable(String text) {
             return new Behaviour(
-                    exitCode, skipOption, emptyOption, extraFile, text, rejectedOption);
+                    exitCode, skipOption, emptyOption, extraFile, text, rejectedOption, xmlFile);
         }
 
         Behaviour rejecting(String option) {
-            return new Behaviour(exitCode, skipOption, emptyOption, extraFile, table, option);
+            return new Behaviour(
+                    exitCode, skipOption, emptyOption, extraFile, table, option, xmlFile);
+        }
+
+        Behaviour writingXmlFrom(Path file) {
+            return new Behaviour(
+                    exitCode,
+                    skipOption,
+                    emptyOption,
+                    extraFile,
+                    table,
+                    rejectedOption,
+                    file.toAbsolutePath().toString());
         }
     }
 
@@ -170,7 +189,10 @@ final class FakePercolator {
                 "    --results-psms|--results-peptides|--decoy-results-psms"
                         + "|--decoy-results-peptides) printf \"$table\" > \"$2\" ;;");
         lines.add("    --weights) printf \"$weights\" > \"$2\" ;;");
-        lines.add("    -X) printf \"$xml\" > \"$2\" ;;");
+        lines.add(
+                behaviour.xmlFile().isEmpty()
+                        ? "    -X) printf \"$xml\" > \"$2\" ;;"
+                        : "    -X) cp '" + behaviour.xmlFile() + "' \"$2\" ;;");
         lines.add("  esac");
         lines.add("  shift 2");
         lines.add("done");

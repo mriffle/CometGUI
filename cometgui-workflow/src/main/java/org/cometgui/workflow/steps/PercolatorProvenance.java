@@ -16,6 +16,7 @@
 
 package org.cometgui.workflow.steps;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -36,6 +37,7 @@ import org.cometgui.tools.percolator.NotEmitted;
 import org.cometgui.tools.percolator.PercolatorArtefact;
 import org.cometgui.tools.percolator.PercolatorCommand;
 import org.cometgui.tools.percolator.PercolatorOption;
+import org.cometgui.tools.percolator.PoutCommandLineRepair;
 
 /**
  * The provenance settings a run that plans Percolator records (design decision P9-10): every key in
@@ -96,6 +98,21 @@ public final class PercolatorProvenance {
 
     /** Whether pout XML was requested, and why or why not. */
     public static final String POUT_XML = "percolator.pout-xml";
+
+    /**
+     * The rule {@code run-percolator} applies to the pout XML on this host, recorded only on
+     * Windows when pout XML is requested (Phase 16 unit 10e, the owner's option B of 2026-12-03).
+     */
+    public static final String POUT_XML_REPAIR = "percolator.pout-xml-repair";
+
+    /** The code page the {@code <command_line>} element is decoded from, as the JVM names it. */
+    public static final String POUT_XML_REPAIR_CODE_PAGE = POUT_XML_REPAIR + ".code-page";
+
+    /** The one element the repair touches: {@code command_line}. */
+    public static final String POUT_XML_REPAIR_ELEMENT = POUT_XML_REPAIR + ".element";
+
+    /** Where Percolator's original is kept when the repair is made. */
+    public static final String POUT_XML_REPAIR_ORIGINAL = POUT_XML_REPAIR + ".original";
 
     /** {@code R-PERC-08}'s warning, present only when no weights file was requested. */
     public static final String WEIGHTS_WARNING = "percolator.weights-warning";
@@ -176,6 +193,57 @@ public final class PercolatorProvenance {
         for (PercolatorSetting setting : PercolatorSetting.values()) {
             settings.put(SETTING_PREFIX + setting.id(), choice.settings().valueText(setting));
         }
+        return settings;
+    }
+
+    /**
+     * The pout XML repair's settings: on Windows, with pout XML requested, the rule in a sentence,
+     * the code page read at run time, the element and where the original is kept; otherwise none,
+     * so that nothing a run records off Windows changes. They are fixed when the run is prepared,
+     * like every key here; whether the repair was then made is what {@code files[]} says -- a
+     * {@value RunResultFiles#POUT_XML_ORIGINAL_ROLE} output exists exactly when it was, with both
+     * files' digests.
+     *
+     * @param run the Percolator half of the run
+     * @return the settings, possibly empty
+     */
+    static Map<String, String> repairSettings(PercolatorRun run) {
+        if (!run.mayRepairXml()) {
+            return Map.of();
+        }
+        Path copy = run.command().artefacts().get(PercolatorArtefact.POUT_XML);
+        Path original = PercolatorDeclarations.poutXmlOriginal(run.layout());
+        String codePage = run.repair().codePage();
+        Map<String, String> settings = new TreeMap<>();
+        settings.put(POUT_XML_REPAIR_CODE_PAGE, codePage);
+        settings.put(POUT_XML_REPAIR_ELEMENT, PoutCommandLineRepair.ELEMENT);
+        settings.put(POUT_XML_REPAIR_ORIGINAL, original.toString());
+        settings.put(
+                POUT_XML_REPAIR,
+                "on Windows, Percolator 3.07.1 writes the <"
+                        + PoutCommandLineRepair.ELEMENT
+                        + "> element of its pout XML in this system's code page ("
+                        + codePage
+                        + ") although the file says it is UTF-8; when it does, run-percolator keeps"
+                        + " Percolator's file byte for byte as "
+                        + original
+                        + " ("
+                        + PercolatorDeclarations.POUT_XML_ORIGINAL
+                        + ") and writes "
+                        + copy
+                        + " ("
+                        + PercolatorDeclarations.POUT_XML
+                        + ") with that element's text alone decoded from "
+                        + codePage
+                        + " and written as UTF-8, every other byte unchanged; every reader of the"
+                        + " pout XML, the Limelight converter included, reads "
+                        + copy
+                        + ". files[] records a "
+                        + PercolatorDeclarations.POUT_XML_ORIGINAL
+                        + " output, with its digests beside the copy's, exactly when the repair was"
+                        + " made; without one, "
+                        + copy
+                        + " is Percolator's own file, unchanged");
         return settings;
     }
 

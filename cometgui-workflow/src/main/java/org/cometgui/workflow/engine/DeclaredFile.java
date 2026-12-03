@@ -30,18 +30,28 @@ import org.cometgui.provenance.manifest.FileDirection;
  * step is <em>reused</em> in a retry, the declaration is what the engine re-hashes against the
  * recorded manifest before trusting it ({@code R-RUN-02}, P8-14).
  *
+ * <p><strong>An optional output</strong> ({@link #optionalOutput}) is the one exception: a file the
+ * step writes only when what it finds at run time calls for it, declared beforehand with its role
+ * and path so that nothing about it is decided after the fact. Its absence does not fail the step
+ * and it has no record then; when it exists it is hashed and recorded like any output, and a retry
+ * that reuses the step verifies it if it was recorded -- and refuses the reuse if it is on disk
+ * without a record. The one such file is Percolator's original pout XML, which {@code
+ * run-percolator} keeps beside its repaired copy only when the repair was made (Phase 16 unit 10e).
+ *
  * @param direction whether the step reads or writes the file
  * @param role what the file is to the run -- {@code spectrum}, {@code pepxml} and so on; the {@code
  *     role} of the provenance file record
  * @param path the file; absolute, and normalised by this constructor
+ * @param optional whether the file may be absent when the step succeeds; outputs only
  */
-public record DeclaredFile(FileDirection direction, String role, Path path) {
+public record DeclaredFile(FileDirection direction, String role, Path path, boolean optional) {
 
     /**
      * Validates and normalises.
      *
      * @throws NullPointerException naming a component that is {@code null}
-     * @throws IllegalArgumentException if the role is blank or the path is relative, quoting it
+     * @throws IllegalArgumentException if the role is blank or the path is relative, quoting it, or
+     *     an input is declared optional
      */
     public DeclaredFile {
         Objects.requireNonNull(direction, "direction");
@@ -54,6 +64,20 @@ public record DeclaredFile(FileDirection direction, String role, Path path) {
             throw new IllegalArgumentException("a declared file must be absolute: " + path);
         }
         path = path.normalize();
+        if (optional && direction != FileDirection.OUTPUT) {
+            throw new IllegalArgumentException("only an output may be optional: " + path);
+        }
+    }
+
+    /**
+     * A file that must be there: every declaration but an {@link #optionalOutput}.
+     *
+     * @param direction whether the step reads or writes the file
+     * @param role its role
+     * @param path the file
+     */
+    public DeclaredFile(FileDirection direction, String role, Path path) {
+        this(direction, role, path, false);
     }
 
     /**
@@ -76,5 +100,16 @@ public record DeclaredFile(FileDirection direction, String role, Path path) {
      */
     public static DeclaredFile output(String role, Path path) {
         return new DeclaredFile(FileDirection.OUTPUT, role, path);
+    }
+
+    /**
+     * A file the step writes only when what it finds at run time calls for it.
+     *
+     * @param role its role
+     * @param path the file
+     * @return the declaration
+     */
+    public static DeclaredFile optionalOutput(String role, Path path) {
+        return new DeclaredFile(FileDirection.OUTPUT, role, path, true);
     }
 }

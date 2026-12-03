@@ -29,6 +29,7 @@ import org.cometgui.tools.comet.PinDecoyConfiguration;
 import org.cometgui.tools.percolator.PercolatorCommand;
 import org.cometgui.tools.percolator.PercolatorOption;
 import org.cometgui.tools.percolator.PercolatorRequest;
+import org.cometgui.tools.percolator.PoutCommandLineRepair;
 import org.cometgui.workflow.engine.ToolIdentity;
 
 /**
@@ -54,6 +55,8 @@ import org.cometgui.workflow.engine.ToolIdentity;
  * @param command the command, its artefacts and what it leaves out
  * @param settings the archived {@code percolator-settings.json}
  * @param rosetta2 {@code D-004}'s check, which {@code resolve-percolator} makes before the stage
+ * @param repair the rule {@code run-percolator} applies to the pout XML Percolator writes: on
+ *     Windows, its {@code <command_line>} element decoded from the code page (Phase 16 unit 10e)
  */
 record PercolatorRun(
         RunLayout layout,
@@ -63,7 +66,8 @@ record PercolatorRun(
         ToolIdentity tool,
         PercolatorCommand command,
         PercolatorSettingsFile.Archived settings,
-        Rosetta2Requirement rosetta2) {
+        Rosetta2Requirement rosetta2,
+        PoutCommandLineRepair repair) {
 
     PercolatorRun {
         Objects.requireNonNull(layout, "layout");
@@ -74,6 +78,17 @@ record PercolatorRun(
         Objects.requireNonNull(command, "command");
         Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(rosetta2, "rosetta2");
+        Objects.requireNonNull(repair, "repair");
+    }
+
+    /**
+     * Whether {@code run-percolator} may keep Percolator's original pout XML beside a repaired
+     * copy: when the command asks for pout XML and the repair can apply on this host (Windows).
+     *
+     * @return {@code true} when the original's optional output is declared
+     */
+    boolean mayRepairXml() {
+        return command.writesXml() && repair.active();
     }
 
     /** The directory of the raw outputs. */

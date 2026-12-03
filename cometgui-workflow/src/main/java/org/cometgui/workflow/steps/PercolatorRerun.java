@@ -51,6 +51,7 @@ import org.cometgui.params.percolator.resolution.CompatibilityAction;
 import org.cometgui.provenance.hashing.CachingHashService;
 import org.cometgui.provenance.manifest.ApplicationRecord;
 import org.cometgui.tools.comet.PinDecoyConfiguration;
+import org.cometgui.tools.percolator.PoutCommandLineRepair;
 import org.cometgui.workflow.engine.RecordedFingerprints;
 import org.cometgui.workflow.engine.ReuseRefusedException;
 import org.cometgui.workflow.engine.RunHandle;
@@ -450,7 +451,13 @@ public final class PercolatorRerun {
                         RunDeclarations.MERGED_PIN,
                         source.mergedPin().hashes().sha256());
         PercolatorRun half =
-                CometWorkflow.preparePercolator(layout, hashes, decoys, choice, rosetta2);
+                CometWorkflow.preparePercolator(
+                        layout,
+                        hashes,
+                        decoys,
+                        choice,
+                        rosetta2,
+                        PoutCommandLineRepair.forThisJvm());
         RunIdentity from = source.identity();
         RunIdentity identity =
                 new RunIdentity(
@@ -483,6 +490,7 @@ public final class PercolatorRerun {
                                 half.command(),
                                 half.settings().hashes().sha256(),
                                 decoys.prefix()));
+        settings.putAll(PercolatorProvenance.repairSettings(half));
         settings.putAll(RerunProvenance.settings(source, checked.plan().provided()));
         return new DerivedRun(
                 lock.project(),

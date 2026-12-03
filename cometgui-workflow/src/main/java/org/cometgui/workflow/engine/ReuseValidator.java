@@ -122,6 +122,10 @@ final class ReuseValidator {
         List<FileRecord> verified = new ArrayList<>();
         for (DeclaredFile file : declaration.files()) {
             Optional<FileRecord> recorded = find(manifest, file);
+            if (recorded.isEmpty() && file.optional() && !Files.exists(file.path())) {
+                // An optional output the step did not write: nothing to verify, nothing to carry.
+                continue;
+            }
             if (recorded.isEmpty()) {
                 mismatches.add(mismatch(step, ReuseMismatch.Kind.NOT_RECORDED, file, null, null));
             } else if (recorded.get().status() != ProvenanceStatus.COMPLETED) {

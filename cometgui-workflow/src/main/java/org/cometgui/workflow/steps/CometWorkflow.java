@@ -50,6 +50,7 @@ import org.cometgui.tools.comet.PinDecoyConfiguration;
 import org.cometgui.tools.percolator.PercolatorCommand;
 import org.cometgui.tools.percolator.PercolatorCommands;
 import org.cometgui.tools.percolator.PercolatorRefusedException;
+import org.cometgui.tools.percolator.PoutCommandLineRepair;
 import org.cometgui.workflow.engine.ReuseCheck;
 import org.cometgui.workflow.engine.ReuseRefusedException;
 import org.cometgui.workflow.engine.RunHandle;
@@ -135,6 +136,8 @@ public final class CometWorkflow {
 
     private final PreRunChecks checks;
 
+    private final PoutCommandLineRepair repair;
+
     /**
      * Creates the workflow.
      *
@@ -167,9 +170,30 @@ public final class CometWorkflow {
             BuildIdentity build,
             boolean windows,
             Rosetta2Requirement rosetta2) {
+        this(hashes, build, windows, rosetta2, PoutCommandLineRepair.forThisJvm());
+    }
+
+    /**
+     * Creates the workflow with the pout XML repair a test chooses: a Windows host in a given code
+     * page, on any host.
+     *
+     * @param hashes the one hasher
+     * @param build the running build
+     * @param windows whether the pre-run checks are Windows's
+     * @param rosetta2 the check made before the Percolator stage, on Apple silicon only
+     * @param repair the rule {@code run-percolator} applies to Percolator's pout XML; the product's
+     *     is {@link PoutCommandLineRepair#forThisJvm}
+     */
+    CometWorkflow(
+            CachingHashService hashes,
+            BuildIdentity build,
+            boolean windows,
+            Rosetta2Requirement rosetta2,
+            PoutCommandLineRepair repair) {
         this.hashes = Objects.requireNonNull(hashes, "hashes");
         this.writer = new CanonicalParamsWriter(Objects.requireNonNull(build, "build"));
         this.checks = new PreRunChecks(hashes, writer, windows, rosetta2);
+        this.repair = Objects.requireNonNull(repair, "repair");
     }
 
     /**
@@ -347,13 +371,15 @@ public final class CometWorkflow {
                             hashes,
                             run.decoys(),
                             request.percolator().get(),
-                            checks.rosetta2());
+                            checks.rosetta2(),
+                            repair);
             settings.putAll(
                     PercolatorProvenance.settings(
                             half.choice(),
                             half.command(),
                             half.settings().hashes().sha256(),
                             half.decoys().prefix()));
+            settings.putAll(PercolatorProvenance.repairSettings(half));
             percolator = Optional.of(half);
         }
         return new PreparedRun(
@@ -380,6 +406,7 @@ public final class CometWorkflow {
      * @param decoys the decoy configuration the merged PIN is checked with
      * @param choice the Percolator half of the search
      * @param rosetta2 {@code D-004}'s check, which {@code resolve-percolator} makes again
+     * @param repair the rule {@code run-percolator} applies to Percolator's pout XML
      * @return the Percolator half
      * @throws IOException if the settings file cannot be written or the executable hashed
      */
@@ -388,7 +415,8 @@ public final class CometWorkflow {
             CachingHashService hashes,
             PinDecoyConfiguration decoys,
             PercolatorChoice choice,
-            Rosetta2Requirement rosetta2)
+            Rosetta2Requirement rosetta2,
+            PoutCommandLineRepair repair)
             throws IOException {
         PercolatorSettingsFile.Archived archived =
                 PercolatorSettingsFile.writeOnce(
@@ -422,7 +450,8 @@ public final class CometWorkflow {
                         selection.offer().artefactIdentity(),
                         capabilityIds(selection.capabilities()),
                         warnings);
-        return new PercolatorRun(layout, hashes, decoys, choice, tool, command, archived, rosetta2);
+        return new PercolatorRun(
+                layout, hashes, decoys, choice, tool, command, archived, rosetta2, repair);
     }
 
     /** A build's probed capabilities as provenance records them: their identifiers, sorted. */

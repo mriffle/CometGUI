@@ -48,6 +48,14 @@ public final class RunResultFiles {
     public static final String POUT_XML_ROLE = PercolatorDeclarations.POUT_XML;
 
     /**
+     * The provenance role of Percolator's original pout XML, recorded among {@code
+     * run-percolator}'s outputs only when that step repaired the document's {@code <command_line>}
+     * element on Windows (Phase 16 unit 10e). The file at {@link #percolatorXml} is then the
+     * repaired copy, which every reader -- the Limelight converter included -- reads.
+     */
+    public static final String POUT_XML_ORIGINAL_ROLE = PercolatorDeclarations.POUT_XML_ORIGINAL;
+
+    /**
      * The provenance role of the archived {@code parameters/comet.params}, as {@code
      * provenance.json} records it (phase 13's Provenance section reads the exact file by it).
      */
@@ -71,6 +79,18 @@ public final class RunResultFiles {
      */
     public static Path percolatorXml(RunLayout run) {
         return percolatorOutputDirectory(run).resolve(PercolatorArtefact.POUT_XML.fileName());
+    }
+
+    /**
+     * Where Percolator's original pout XML is kept when {@code run-percolator} repaired it, whether
+     * or not the run has one.
+     *
+     * @param run the run
+     * @return {@code outputs/percolator/pout.percolator-original.xml} under the run's directory
+     * @throws NullPointerException if {@code run} is {@code null}
+     */
+    public static Path percolatorXmlOriginal(RunLayout run) {
+        return PercolatorDeclarations.poutXmlOriginal(Objects.requireNonNull(run, "run"));
     }
 
     /**

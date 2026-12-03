@@ -19,6 +19,7 @@ package org.cometgui.workflow.steps;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.DosFileAttributeView;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
@@ -40,6 +41,7 @@ import org.cometgui.tools.comet.PinSummary;
 import org.cometgui.tools.percolator.PercolatorArtefact;
 import org.cometgui.tools.percolator.PercolatorPinCheck;
 import org.cometgui.tools.percolator.PercolatorRefusedException;
+import org.cometgui.tools.percolator.PoutCommandLineRepair;
 import org.cometgui.tools.percolator.PoutDocument;
 import org.cometgui.workflow.engine.Invocation;
 import org.cometgui.workflow.engine.StepAction;
@@ -156,6 +158,9 @@ final class PercolatorSteps {
             for (Path artefact : run.command().artefacts().values()) {
                 Files.deleteIfExists(artefact);
             }
+            if (run.mayRepairXml()) {
+                Files.deleteIfExists(PercolatorDeclarations.poutXmlOriginal(run.layout()));
+            }
             context.invoke(
                     new Invocation(
                             PercolatorDeclarations.INVOCATION,
@@ -188,11 +193,53 @@ final class PercolatorSteps {
                                         ? ""
                                         : "; this run requested no pout XML and expects none"));
             }
+            if (run.mayRepairXml()) {
+                repairXml(context, artefacts.get(PercolatorArtefact.POUT_XML));
+            }
             for (Path file : artefacts.values()) {
                 makeReadOnly(file);
             }
             context.addDetail("outputs.count", Integer.toString(artefacts.size()));
             context.addDetail("outputs.read-only", "true");
+        }
+
+        /*
+         * THE OWNER'S OPTION B OF 2026-12-03 (Phase 16 unit 10e), on Windows only: Percolator
+         * 3.07.1 writes its <command_line> element in the code page under encoding="UTF-8", so
+         * from an accented folder the document as written is unreadable.  PoutCommandLineRepair
+         * decides; this writes.  Repaired: Percolator's file is renamed, byte for byte, to
+         * pout.percolator-original.xml -- an optional output, hashed and recorded by the engine
+         * with its role -- and the copy takes pout.xml, so every reader, the parse step and the
+         * Limelight converter included, reads the copy, and the engine records the copy's digests
+         * under pout.xml's role.  Not needed: nothing is written.  Refused: nothing is written and
+         * the step fails with the rule's plain reason, naming the file.
+         */
+        private void repairXml(StepContext context, Path xml)
+                throws StepFailedException, IOException {
+            PoutCommandLineRepair.Verdict verdict = run.repair().judge(xml);
+            if (verdict instanceof PoutCommandLineRepair.Refused refused) {
+                throw new StepFailedException(refused.reason());
+            }
+            if (verdict instanceof PoutCommandLineRepair.Repaired repaired) {
+                Path original = PercolatorDeclarations.poutXmlOriginal(run.layout());
+                Files.move(xml, original);
+                Files.write(xml, repaired.copy(), StandardOpenOption.CREATE_NEW);
+                makeReadOnly(original);
+                context.addDetail("pout.repair", "repaired");
+                context.addDetail("pout.repair.element", PoutCommandLineRepair.ELEMENT);
+                context.addDetail("pout.repair.code-page", repaired.codePage());
+                context.addDetail("pout.repair.charset", repaired.charset());
+                context.addDetail("pout.repair.original", original.toString());
+                context.addDetail(
+                        "pout.repair.original-sha256", run.hashes().rehash(original).sha256());
+                context.addDetail("pout.repair.copy", xml.toString());
+                context.addDetail("pout.repair.copy-sha256", run.hashes().rehash(xml).sha256());
+                context.addDetail("pout.repair.command-line", repaired.commandLine());
+                return;
+            }
+            context.addDetail(
+                    "pout.repair",
+                    "not needed: " + ((PoutCommandLineRepair.NotNeeded) verdict).why());
         }
 
         private static List<String> unexpected(Path out, Map<PercolatorArtefact, Path> artefacts)
