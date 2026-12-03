@@ -190,14 +190,14 @@ public final class BridgeJar {
             }
             try (Stream<Path> listed = Files.list(from)) {
                 for (Path file : listed.sorted().toList()) {
-                    String name = file.getFileName().toString();
+                    String name = String.valueOf(file.getFileName());
                     if (!name.endsWith(".class") || !Files.isRegularFile(file)) {
                         continue;
                     }
                     String base = name.substring(0, name.length() - ".class".length());
                     int dollar = base.indexOf('$');
                     String top = dollar < 0 ? base : base.substring(0, dollar);
-                    if (top.endsWith("Test") || top.equals("TestFxUiDriver")) {
+                    if (top.endsWith("Test") || "TestFxUiDriver".equals(top)) {
                         continue;
                     }
                     entries.put(pkg + "/" + name, Files.readAllBytes(file));

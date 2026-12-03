@@ -378,13 +378,6 @@ final class TierBApplication implements AutoCloseable {
     }
 
     /**
-     * Closes the running application the way a user does -- the window manager's close message --
-     * and requires the process's own exit, status 0, reaped, with nothing left in its launch
-     * directory.
-     *
-     * @throws IOException if the window helper cannot be started or the directory read
-     */
-    /**
      * The launched class path starts in the installed class-path directory: on Linux as a prefix of
      * the string, as Tier B always required; elsewhere its first entry's directory, compared as a
      * path.
@@ -409,23 +402,24 @@ final class TierBApplication implements AutoCloseable {
      * itself (OpenJDK {@code WinLauncher.cpp}), so there what precedes it must lie inside the
      * installed application and nothing else may.
      */
-    private void assertLaunchPath(String launchPath, String reported) {
-        if (PLATFORM != TierBPlatform.WINDOWS || launchPath.equals(reported)) {
-            assertEquals(launchPath, reported);
+    private void assertLaunchPath(String launchPath, String reportedPath) {
+        if (PLATFORM != TierBPlatform.WINDOWS || launchPath.equals(reportedPath)) {
+            assertEquals(launchPath, reportedPath);
             return;
         }
         String suffix = ";" + launchPath;
         assertTrue(
-                reported != null && reported.endsWith(suffix),
-                () -> "PATH=" + reported + " must end with the launcher's " + launchPath);
-        for (String entry : reported.substring(0, reported.length() - suffix.length()).split(";")) {
+                reportedPath != null && reportedPath.endsWith(suffix),
+                () -> "PATH=" + reportedPath + " must end with the launcher's " + launchPath);
+        for (String entry :
+                reportedPath.substring(0, reportedPath.length() - suffix.length()).split(";")) {
             Path directory = Path.of(entry);
             assertTrue(
                     directory.isAbsolute()
                             && directory.startsWith(installed.applicationDirectory()),
                     () ->
                             "PATH="
-                                    + reported
+                                    + reportedPath
                                     + ": "
                                     + entry
                                     + " is in front of the launcher's PATH and is not inside "
@@ -502,6 +496,13 @@ final class TierBApplication implements AutoCloseable {
                                                 + " page is not exercised"));
     }
 
+    /**
+     * Closes the running application the way a user does -- the window manager's close message --
+     * and requires the process's own exit, status 0, reaped, with nothing left in its launch
+     * directory.
+     *
+     * @throws IOException if the window helper cannot be started or the directory read
+     */
     void closeApplication() throws IOException {
         LaunchedCometGui launched = current();
         long pid = launched.endpoint().pid();
