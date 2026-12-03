@@ -289,8 +289,69 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-03, seventeenth orchestrator)
-============================================================================================
+Current state -- a checkpoint kept true (last written 2026-12-03, eighteenth orchestrator)
+==========================================================================================
+
+**The eighteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
+``97d99b4`` (the brief, *Tier 1's rulings -- 2026-12-03, for the
+eighteenth orchestrator: 10c PARTIAL accepted; two product findings
+become units 10d and 10e*, label ``p16b-answers-1203b``). What I found,
+checked myself: ``git status`` clean on ``main`` at ``97d99b4``; no
+Maven, Java, ``build.sh`` or verify process; no
+``INJECTION-IN-PROGRESS.txt`` under ``_build/p16-orch/``;
+``unit-standing.txt`` holds the brief's *Build economy* section verbatim
+(compared by program).
+
+**Tier 1's rulings for me** (``p16b-answers-1203b``): 10c's PARTIAL and
+its remainders accepted. **Unit 10d** (new): ``D-004``'s Rosetta 2 check
+-- detect Apple silicon and Rosetta 2 before the Percolator stage and at
+tool readiness; without Rosetta the stage does not start and the user is
+told plainly why and how (``softwareupdate --install-rosetta``); tests
+with both answers injected, a test red without the check, targeted PIT;
+the macOS runner shows the present path, the absent path stated as not
+showable on a hosted runner; unit 12 carries the user words. **Unit 10e**
+(new): Percolator 3.07.1's XML output not observed by the product's probe
+on Windows -- diagnose from evidence first (the probe's exact command,
+output and exit code on the runner; the binary's own help/version text);
+a probe fault is fixed with a test red on the old code; a binary that
+really lacks XML output is brought to tier 1. **At most two release runs
+for 10d and 10e together**, purpose stated before each; a small harness
+fix may ride along; no round on the scenarios for their own sake. Then
+unit 11 (P16-32) and 12 to 16.
+
+**P16-33 -- unit 10d** (recorded before dispatch). One fresh agent from
+``scratch/p16/orch/briefs/u10d.txt`` (copy in ``_build/p16-orch/briefs/``)
+with ``unit-standing.txt``; ``p16b-answers-1203b`` verbatim at its end
+(checked by program); the rule that a report written before its gates
+finish is not a report, in its head. My design decision in it: **the
+Rosetta 2 check has three answers -- present, absent, could not tell --
+and "could not tell" is never treated as present** (``D-004``: "verify
+Rosetta 2 is present before the stage runs"); its words still say how to
+install Rosetta 2. The check runs only on Apple silicon and only for a
+``TRANSLATED_ROSETTA_2`` artefact, shown by a counting fake; a documented,
+cheap, bounded means, its source cited; at tool readiness (the analogue of
+the missing Windows runtime DLL) and before the stage; no new feature
+beyond detect, refuse, explain. The macOS job's log is to show the
+product's own check answering present. Optional, only if small: the
+macOS/Windows "two installs are enough" expectation derived from the
+product's rule, Linux unchanged. User pages are unit 12's.
+
+**P16-34 -- unit 10e, and the two release runs** (recorded before
+dispatch). One fresh agent from ``scratch/p16/orch/briefs/u10e.txt``
+after 10d is signed off. Round 1 is diagnosis only: ranked hypotheses
+from Percolator 3.07.1's source and this host's Linux binary in a
+non-ASCII workspace; a labelled, ungraded diagnostic that makes release
+run 13's Windows log show the probe's commands, exit codes, output and
+each document's verdict reason, and the binary's help/version text; then
+paused for the run. **Release run 13** = 10d's work plus 10e's
+diagnostic (purpose stated here again before the push). Round 2 after
+reading it: a probe fault fixed with a test red on the old code; a binary
+without XML output, or a cause that would also break a real Windows run's
+Percolator output (product behaviour), stopped and brought to tier 1.
+**Release run 14** only for 10e's fix (and 10d's, if run 13 shows one is
+needed). No third run.
+
+
 
 **STOPPED at a clean point** (2026-12-03, the seventeenth orchestrator,
 at a unit boundary, my context near the 300k mark the brief sets).
@@ -2578,6 +2639,23 @@ Work units
        ``33980e9`` (Windows and macOS Tier B as far as each went in
        release run 12, the remainder named; ``p16b-answers-1203``). Unit
        10 is PARTIAL: ``AC-TST-07`` met on Linux only.
+   * - 10d
+     - **``D-004``'s Rosetta 2 check** (tier 1, ``p16b-answers-1203b``,
+       finding 1): Apple silicon and Rosetta 2 detected by documented cheap
+       means before the Percolator stage and at tool readiness; without
+       Rosetta the stage does not start and the user is told plainly why
+       and how to install it; both answers injected in tests, a test red
+       without the check, targeted PIT; the macOS runner shows the present
+       path; the absent path stated as not showable on a hosted runner.
+     - ``D-004``; gate 3; ``AC-TST-07``
+     - in progress (P16-33)
+   * - 10e
+     - **Percolator 3.07.1's XML output not observed on Windows**
+       (``p16b-answers-1203b``, finding 2): the cause found from runner
+       evidence first; a probe fault fixed with a test red on the old code;
+       a binary without XML output brought to tier 1.
+     - ``R-TOOL-08``; gate 3; ``AC-TST-07``
+     - not started (P16-34)
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
