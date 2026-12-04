@@ -289,8 +289,50 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-04, twenty-first orchestrator)
-=============================================================================================
+Current state -- a checkpoint kept true (last written 2026-12-04, twenty-second orchestrator)
+==============================================================================================
+
+**The twenty-second orchestrator** was dispatched by tier 1 on 2026-12-04
+at ``3ffa29b`` (the brief, *Tier 1's notes -- 2026-12-04, for the
+twenty-second orchestrator: 11 and 10g accepted; units 12 to 16*, label
+``p16b-answers-1204c``). What I found, checked myself: ``git status``
+clean on ``main`` at ``3ffa29b``; no Maven, Java, ``build.sh`` or verify
+process; no ``INJECTION-IN-PROGRESS.txt`` under ``_build/p16-orch/``;
+``unit-standing.txt`` holds the brief's *Build economy* section verbatim
+(compared by program). Tier 1's dispatch adds to unit 16: control 4a in
+both orders; the stricter performance self-test and caption; the link
+check green honestly (``p16b-answers-1204b``); the stub-census,
+RAW-stub-owner and ``verifyReusable`` tightenings; ``StepErrorTest``'s
+traceability entry; the matrix's fixed thread count; ``check-workflows.py``'s
+self-test grading each case on its exit code alone;
+``NoFixedSleepInStepsTest`` reading the live source tree; ``testing.rst``'s
+stale "48 graded checks" (now 53), control P's ~800 s and a doubled space
+in control P's new PASS line; 10e's minor items (a retry deleting a
+read-only original on Windows, a test for derived reruns' use of the
+repair, somewhere to show a probe's refusal reason or a recorded reason
+why not); the macOS ``#launch`` click red diagnosed; Windows Tier B's
+project folder to a plain-letter path, riding on the exit-gate release
+run. After unit 16: the exit gate prepared for tier 1 (one final release
+run and one final pull-request pipeline run at the final commit, each
+read from its logs; the nine items graded with evidence; the owner's
+items listed).
+
+**P16-39 -- unit 12** (recorded before dispatch). One fresh agent from
+``scratch/p16/orch/briefs/u12.txt`` (copy in ``_build/p16-orch/briefs/``),
+checked by me against *How the remaining units are briefed* (unit 12's
+placements: the FASTA path in the Limelight upload, 4d's repeated rows,
+no figure from 5a's cut, ``D-020`` for users, ``PreRunChecks``' "Comet
+runs in the run directory", the bound on a run's paths, 3.09 "the
+newest", ``docs/limelight.rst`` on what the upload carries, per-platform
+Percolator/XML/Limelight, ``D-016``'s deferral only if the mutation
+section is touched) and against tier 1's later rulings (10b, 10c, 10d,
+10e, 10f, 10g items) -- every one present. My edits before dispatch: the
+twenty-second notes section named by full path and title; the 511-byte
+pointer corrected to unit 3b's sign-off. With ``unit-standing.txt``; the
+rule that a report written before its gates finish is not a report, in
+its head. A documentation unit: no production behaviour changes; javadoc
+only where item F names it. **No runner run.**
+
 
 **The twenty-first orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``ee51a5c`` (the brief, *Tier 1's rulings -- 2026-12-04, for the
