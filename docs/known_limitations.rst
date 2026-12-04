@@ -99,45 +99,56 @@ it again in the Comet Parameters section.
 another route. That needs the effect on Comet's results files, the Limelight
 converter and PDV measured first, so it is not attempted in this release.
 
-.. _known-limitations-windows-results-folder:
+.. _comet-windows-pepxml-repair:
 
-Where Comet writes its results, and the spectrum files' folders and names
--------------------------------------------------------------------------
+Comet's results file on Windows: repaired, not refused
+------------------------------------------------------
+
+Comet has the same habit as Percolator (below): on Windows it writes the path
+of the folder it saves its results in, and the path of each spectrum file,
+into its results file (the *pepXML*) in the code page, although the file says
+it uses the international encoding (UTF-8). A letter such as "é" -- in your
+Windows account name, which CometGUI's project folder holds
+(``%APPDATA%\CometGUI\projects\default``), or in the folder of your
+spectrum files -- would then make the file unreadable. **CometGUI repairs
+those three paths in the file instead**: just after Comet finishes, it
+re-writes only them in UTF-8, keeps Comet's own file beside the copy as
+``<name>.pep.comet-original.xml``, and every later step -- the check of
+Comet's output, the results, PDV and the Limelight conversion -- reads the
+repaired copy. Nothing else in the file changes, the scores least of all, and
+the run's provenance record says what was repaired (:ref:`what it records <provenance-comet-pepxml-repair>`).
+So a Windows account whose name has an accented letter, and a spectra folder
+such as ``C:\Données``, work. The release checks run a real search this way
+on a hosted Windows runner. On Linux and macOS nothing is repaired: there Comet writes
+UTF-8.
+
+.. _known-limitations-windows-spectrum-names:
+
+What is still refused there on Windows
+--------------------------------------
 
 **What you see.** Before the search starts, a message naming one of these:
 
-* **the project's runs folder**, where CometGUI writes each run;
-* **the folder of a spectrum file** you chose (one message per folder, naming
-  which of your files are in it);
-* **the name of a spectrum file** itself.
+* **the name of a spectrum file** that holds any letter outside plain
+  English, such as ``échantillon.mzML``;
+* **the folder of a spectrum file**, or **the project's runs folder**, when it
+  holds a letter that the computer's code page cannot represent at all (for
+  example "ł" on an English or Western European Windows).
 
-Each message names the folder or file and the letter, and suggests a folder
-such as ``C:\CometData``.
+**Why.** A spectrum file's name goes further than its folder: Comet writes it
+into every result it reports and into the file Percolator reads, and
+Percolator copies it into its own results. Those files are not repaired, so
+the name must be plain English. A letter outside the code page cannot even
+reach Comet: Windows hands Comet a damaged path in its place.
 
-**Why.** Comet writes these paths into its results file (the *pepXML*) using
-the Windows code page, although the file says it uses the international
-encoding (UTF-8). A letter such as "é" then makes the file unreadable, and the
-search would fail just after Comet with a message about the pepXML rather than
-about the folder. This was measured on a hosted Windows runner (release run
-14). The spectrum file's own name reaches the same place in the same way, so
-it is checked too.
-
-**What to do.** Move the spectrum files to a folder whose full path has only
-plain English letters, digits and ordinary punctuation, rename any whose own
-name holds such a letter, and choose them again.
-
-**The runs folder cannot be moved in this release.** CometGUI keeps its one
-project inside your user account's application data folder
-(``%APPDATA%\CometGUI\projects\default`` on Windows), and has no setting to
-choose another. So **if your Windows account name holds a letter outside plain
-English** (for example ``C:\Users\José``), the runs folder holds it too, and
-CometGUI refuses every search on that account in this release. The message
-then suggests moving the project, which CometGUI gives you no way to do. Use
-CometGUI from a Windows account whose name has only plain English letters.
-
-*A later release may lift this* -- by repairing Comet's file as CometGUI
-already repairs Percolator's (below), or by giving Comet paths that do not
-hold the folder's name.
+**What to do.** Rename the spectrum file using plain English letters, or move
+the spectrum files to a folder such as ``C:\CometData``, and choose them
+again. If the message names **the project's runs folder**, your Windows account
+name holds such a letter. CometGUI cannot move its project; the message says
+what works -- a Windows account whose folder name uses only letters of the
+code page, or setting Windows's *language for non-Unicode programs* to one
+whose code page has the letter. A letter the code page has, such as "é" on an
+English Windows, is not refused.
 
 Percolator's XML on Windows: repaired, not refused
 --------------------------------------------------
@@ -259,6 +270,19 @@ that writes XML, kept in a folder whose path has neither ``&`` nor ``<``
 you register yourself in such a folder gets its own message, which says that
 CometGUI did not see it write its XML file and that its folder (or its file
 name) holds the character -- without claiming that the folder was the cause.
+
+**The project folder too.** CometGUI keeps its one project in the same
+application data folder, so such a home folder puts the character in the
+project's runs folder as well, and CometGUI cannot move the project. What
+works and what does not, each said before the search starts:
+
+* Comet 2026.03.0 searches from it; Comet 2026.02.2 does not (it writes the
+  runs folder's path into its results file without escaping), so choose
+  2026.03.0.
+* A search without an index mode works; an index mode does not (the index is
+  kept in the project's folder, and Comet writes its path unescaped).
+* The search and Percolator's results work; the Limelight export does not
+  (Percolator writes the run folder's path into its XML unescaped).
 
 Because the runs folder is in the same application data folder, a home folder
 holding ``&`` or ``<`` also means that a run with Limelight conversion

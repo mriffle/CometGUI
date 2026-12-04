@@ -220,6 +220,15 @@ permission bit is removed; elsewhere the DOS read-only attribute is set, which
 has not run on Windows. Nothing derived is ever written here, with one
 exception on Windows, below.
 
+``outputs/comet/<base>.pep.comet-original.xml`` (and
+``<base>.decoy.pep.comet-original.xml``) -- **Windows only, and only when
+needed** (Phase 16 unit 10h). Comet's own pepXML, kept byte for byte when
+``run-comet`` repaired the three path attributes Comet writes in the code
+page; ``<base>.pep.xml`` is then CometGUI's copy, which every reader reads. The
+name does not end in ``.pep.xml``, so no reader takes it for a pepXML and no
+input's own output can carry it. Both files are read-only. See
+:ref:`ref-provenance-format-comet-pepxml-repair`.
+
 ``outputs/percolator/pout.percolator-original.xml`` -- **Windows only, and
 only when needed** (Phase 16 unit 10e; the owner's option B of 2026-12-03).
 Percolator 3.07.1 copies its own command line into the ``<command_line>``

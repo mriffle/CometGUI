@@ -445,6 +445,51 @@ One key is pinned by this format:
        two runs that differ only in this number produce different q-values, and
        a run whose seed is not recorded cannot be reproduced (``AC-PRV-10``).
 
+.. _ref-provenance-format-comet-pepxml-repair:
+
+Comet's pepXML repaired on Windows (Phase 16 unit 10h)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Windows only, and only when needed** (the owner's answer of 2026-12-04).
+Comet 2026.03.0 and 2026.02.2 write three paths into each pepXML --
+``msms_pipeline_analysis/@summary_xml``, ``msms_run_summary/@base_name`` and
+``search_summary/@base_name`` -- in the Windows code page, although the file
+declares UTF-8. After Comet exits, ``run-comet`` applies ``CometPepXmlRepair``
+(``cometgui-tools``) to each pepXML (and each separate decoy pepXML):
+Comet's file is renamed byte for byte to ``<base>.pep.comet-original.xml``
+(``<base>.decoy.pep.comet-original.xml``) and the copy, with those three
+values alone decoded from the code page and written as UTF-8, takes Comet's
+name, so every reader -- ``validate-comet-outputs``, the results, the PDV
+mzTab and the Limelight converter, unit 4d's copy without repeated rows
+included -- reads the copy. Both are made read-only. The record:
+
+* **Settings** (Windows only, fixed when the run is prepared; absent off
+  Windows): ``comet.pepxml-repair`` -- the rule in a sentence, naming both
+  files and that every reader reads the copy; ``comet.pepxml-repair.code-page``
+  -- the code page, as the JVM names it (``sun.jnu.encoding``, for example
+  ``Cp1252``; ``unknown`` if it could not be read); ``.attributes`` -- the
+  three attributes, space-separated; ``.original`` --
+  ``<run>/outputs/comet/<base>.pep.comet-original.xml``, the form of the
+  original's name.
+* **files[]**: exactly when a repair was made, one more output of
+  ``run-comet`` per repaired file, ``pepxml-original`` (or
+  ``decoy-pepxml-original``), Comet's original with its checksums; the
+  ``pepxml`` output is then the repaired copy, and every later step's
+  ``pepxml`` input is the copy. Each original is an *optional output*:
+  declared before the step runs (on Windows only), recorded only when
+  written, verified like any output when a retry reuses ``run-comet``, and the
+  reuse refused if the file is on disk without a record.
+* **events.log**: ``run-comet``'s ``stage.finished`` event carries, per input,
+  ``outputs.<stage>.pepxml.repair`` (``repaired``, or ``not needed:`` and why)
+  and, when repaired, ``.attributes`` (those whose value changed), ``.code-page``,
+  ``.charset``, ``.original``, ``.original-sha256``, ``.copy`` and
+  ``.copy-sha256``; ``outputs.<stage>.decoy-pepxml.repair...`` for a separate
+  decoy pepXML.
+
+A document that is not strict UTF-8 outside those three values, a code page
+the runtime cannot name, or a byte the code page does not define, is refused:
+``run-comet`` fails with a sentence naming the file, and nothing is written.
+
 .. _ref-provenance-format-percolator-settings:
 
 Keys a run with Percolator records

@@ -18,7 +18,10 @@ hand:
   FASTA may already hold them -- see :doc:`decoys`).
 
 On **Windows**, keep both in a folder whose full path has only plain English
-letters, digits and ordinary punctuation, such as ``C:\proteomics``. On every
+letters, digits and ordinary punctuation, such as ``C:\proteomics``: the FASTA
+must be, and spectrum file names must be. (An accented letter in your Windows
+account name, or in your spectra folder's path, is fine: CometGUI repairs the
+file Comet writes, see :ref:`comet-windows-pepxml-repair`.) On every
 platform, avoid ``&``, ``<`` and ``"`` in folder and file names. CometGUI
 refuses such names before the search starts and says why
 (:doc:`known_limitations`).

@@ -1483,6 +1483,15 @@ its project and spectra under ``protéomique run``, so on Windows its run
 would now be refused at Run readiness; the scenario is not changed to avoid
 it.
 
+*Superseded for the runs folder and the spectra folders by unit 10h* (below):
+the owner chose on 2026-12-04 to repair Comet's pepXML instead, because the
+project folder cannot be chosen. ``CometPepXmlPathGuard`` now refuses, in those
+two folders, only a letter the run-time code page cannot represent (its
+message for the runs folder no longer asks the user to move the project), and
+still refuses any letter above U+007F in a spectrum file's name (measured to
+reach the PIN). Windows Tier B keeps its project under ``protéomique run``:
+it now tests the repair.
+
 .. _dev-e2e-pepxml-code-page-measured:
 
 What an accented folder puts in a run's files on Windows, measured (Phase 16 unit 10h)
@@ -1552,6 +1561,44 @@ exactly the offsets the measured layout predicts (387 and 889; 387, 588 and
 909 with the spectra there too): the fixtures
 ``cometgui-tools/src/test/resources/fixtures/pepxml-code-page/`` are built
 from it.
+
+*What was built* (unit 10h). ``CometPepXmlRepair`` (``cometgui-tools``,
+``org.cometgui.tools.comet``, a mutation target) is the one rule: Windows only
+(off Windows the file is not read); strict UTF-8 throughout, or not declared
+as Comet declares it, is *not needed*; exactly one start tag of each of the
+three elements, carrying its attribute; every byte outside the three values
+strict UTF-8, else *refused* naming the byte; the values decoded with the code
+page from ``WindowsCodePage`` (never a replacement character); the copy read
+to its end by ``CometPepXmlValidator``'s own hardened parser. ``run-comet``
+applies it after Comet exits; the files and the record are on
+:ref:`ref-provenance-format-comet-pepxml-repair`. The fixtures from run 14's
+bytes, ASCII and UTF-8 left alone with no original written, an invalid byte
+refused, code pages 1252, 1250 and 1251, and never off Windows are
+``CometPepXmlRepairTest``; the stage, the record, separate decoys and the
+readers are ``CometPepXmlRepairStageTest`` (a stand-in Comet that writes the
+three paths through ``iconv -t CP1252``).
+
+*Release checks* (``scripts/ci/release-platform-checks.sh``). Check **5d** now
+grades what the product does: the ASCII control, a project under
+``protéomique run`` and a spectrum in ``spectres é`` *prepared*; a project
+under ``łódź`` and a spectrum in ``spectres ł`` (outside code page 1252) and a
+spectrum named ``protéome.mzML`` *refused* by the Windows pepXML guard alone,
+leaving no run directory, ``comet.params`` or Comet output. ``PreRunGuardProbe``
+takes ``--force-code-page NAME`` beside ``--force-windows`` to show those
+verdicts on Linux. Check **10** (new, graded, Windows only) runs
+``PepXmlRepairRunProbe.java``: a real search with the fetched Comet 2026.03.0
+through ``CometWorkflow.check``, ``prepare`` and ``start`` on the product's
+workflow engine, from a project at ``<home>\AppData\Roaming\CometGUI\
+projects\default`` with ``<home>`` plain (the control) and under
+``protéomique run``, the spectrum also in ``<home>\spectres é`` in the third
+case. It passes only if every case completes, the control needed no repair and
+left no original, and each accented case was *repaired* with the code page read
+at run time (``run-comet``'s detail and the run's setting equal to
+``sun.jnu.encoding``), both files present with the SHA-256 ``files[]``
+records, the copy holding "é" as UTF-8 and ``validate-comet-outputs`` counting
+spectrum queries. Off Windows it prints why it is not run. Its grade and 5d's
+are exercised by ``--self-test`` on unit 10h's verdicts and on each way they
+can fail, release run 15's 5d verdicts among them.
 
 .. _dev-e2e-failure-paths:
 

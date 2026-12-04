@@ -46,9 +46,13 @@ Why was my folder (or file) refused?
 ====================================
 
 Its name would make a tool fail, or write a results file that cannot be read.
-On Windows that is any letter outside plain English (such as "é"); on every
-platform it is ``&``, ``<`` or ``"``. Move or rename the file as the message
-says. :doc:`known_limitations`.
+On Windows that is a letter outside plain English (such as "é") in the
+FASTA's folder or in a spectrum file's own name, or, in a spectrum folder or
+your account's folder, a letter the computer's code page cannot represent
+(such as "ł" on an English Windows); an accented letter there that the code
+page has is repaired, not refused (:ref:`comet-windows-pepxml-repair`). On
+every platform it is ``&``, ``<`` or ``"``. Move or rename the file as the
+message says. :doc:`known_limitations`.
 
 Does CometGUI change my spectrum files or my FASTA?
 ===================================================

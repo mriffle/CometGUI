@@ -132,8 +132,11 @@ that cannot be read back, so CometGUI stops before the tool starts. There are
 two kinds:
 
 * **On Windows: a letter outside plain English** (an accented letter, for
-  example) in the folder of your FASTA, of your spectrum files or of any other
-  file Comet reads, or in a spectrum file's own name.
+  example) in the folder of your FASTA or of any other file Comet reads from
+  ``comet.params``, or in a spectrum file's own name; and in the folder of your
+  spectrum files only a letter the computer's code page cannot represent (an
+  accented letter of your Windows language there is repaired, see
+  :ref:`comet-windows-pepxml-repair`).
 * **On every platform: "&", "<" or '"'** in those names, and in three Comet
   settings (``decoy_prefix``, ``pinfile_protein_delimiter`` and the selected
   enzyme's name and residues).
@@ -143,10 +146,10 @@ two kinds:
 and why, is on :doc:`known_limitations`.
 
 **If the message names "the project's runs folder" on Windows**, your Windows
-account name holds a letter outside plain English. CometGUI keeps its project
-inside your account's application data folder and cannot move it in this
-release, so it cannot search on that account; see
-:ref:`known-limitations-windows-results-folder`.
+account name holds a letter the computer's code page cannot represent (an
+accented letter it can represent is repaired and never refused). CometGUI keeps
+its project inside your account's application data folder and cannot move it;
+the message says what works. See :ref:`known-limitations-windows-spectrum-names`.
 
 .. _troubleshooting-long-paths:
 

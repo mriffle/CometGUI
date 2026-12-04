@@ -203,6 +203,23 @@ however many ran at once, which can differ from one computer to another. To
 get results you can use, fix the cause and run the search again: the whole
 step is run again.
 
+.. _provenance-comet-pepxml-repair:
+
+**Comet's results file repaired on Windows.** On Windows, when Comet writes the
+path of the run folder or of a spectrum file holding a non-English letter
+into its pepXML in the wrong encoding, CometGUI repairs those paths in a copy
+and keeps Comet's file unchanged (:ref:`comet-windows-pepxml-repair`). The
+record then lists **both files** for each spectrum file, each with its
+checksums: ``outputs/comet/<name>.pep.comet-original.xml``, Comet's original
+(role ``pepxml-original``), and ``outputs/comet/<name>.pep.xml``, CometGUI's
+repaired copy (role ``pepxml``) -- the one every later step reads. The
+*run-comet* step's entry in ``events.log`` names the attributes repaired, the
+code page, and both files with their SHA-256. Among the Comet settings the run
+also records the repair rule, the code page and the three attributes the rule
+may touch. A run in which no repair was needed lists no original, and off
+Windows these settings are absent. The exact keys are in
+:ref:`ref-provenance-format-comet-pepxml-repair`.
+
 .. _provenance-windows-xml-repair:
 
 **Percolator's XML repaired on Windows.** On Windows, when Percolator 3.07.1

@@ -283,7 +283,9 @@ Windows code page, although the file declares the international encoding
 account's application data folder, a Windows account name with an accented
 letter would otherwise have made Limelight export impossible, with nothing you
 could move. CometGUI's check of a Percolator build when it is installed applies
-the same repair, so that such a build is correctly seen to write XML.
+the same repair, so that such a build is correctly seen to write XML. Comet's
+results file gets the same kind of repair on Windows:
+:ref:`comet-windows-pepxml-repair`.
 
 .. _percolator-few-decoys-warning:
 

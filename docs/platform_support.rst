@@ -62,10 +62,11 @@ saw the build do (:doc:`percolator`).
      - 3.07.1, 3.06.5 and 3.09. Each needs Microsoft's Visual C++
        runtime.
      - 3.07.1 and 3.06.5 do; 3.09 does not.
-     - **Yes**, with 3.07.1 -- but see
-       :ref:`known-limitations-windows-results-folder`: on a Windows account
-       whose name holds a letter outside plain English, CometGUI refuses
-       every search in this release.
+     - **Yes**, with 3.07.1. On a Windows account whose name holds an
+       accented letter, CometGUI repairs Comet's and Percolator's results
+       files (:ref:`comet-windows-pepxml-repair`); a letter the computer's
+       code page cannot represent is still refused
+       (:ref:`known-limitations-windows-spectrum-names`).
    * - macOS, Apple silicon
      - 3.07.1 and 3.06.5 (Intel builds, run under Rosetta 2), and 3.09 (an
        Apple-silicon build; needs macOS 15).
@@ -107,7 +108,10 @@ install on a real user's Mac or Windows computer has been recorded yet.
 * **Windows x64**: the package installs, starts, stops and uninstalls (release
   run 6). Percolator 3.07.1 was installed and seen to write its XML from a
   home folder whose name holds an accented letter, through the repair
-  described on :ref:`percolator-windows-xml-repair` (release run 14). The
+  described on :ref:`percolator-windows-xml-repair` (release run 14); the
+  release checks also run a real search to completion from a project under
+  such a home folder and from an accented spectra folder, Comet's results file
+  repaired as described on :ref:`comet-windows-pepxml-repair`. The
   refusals on :doc:`known_limitations` were seen to happen before Comet
   started (release runs 8 and 15). The nightly Thermo RAW check installs
   both Comet releases with their Thermo libraries and Percolator 3.07.1
