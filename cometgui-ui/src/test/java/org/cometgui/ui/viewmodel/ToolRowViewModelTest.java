@@ -54,6 +54,9 @@ import org.junit.jupiter.api.Test;
  */
 class ToolRowViewModelTest {
 
+    /** The file-system root, so that no test names an absolute path of this machine. */
+    private static final Path ROOT = Path.of("").toAbsolutePath().getRoot();
+
     /*
      * AN ABSOLUTE PATH THAT IS NOT A LITERAL.  SpotBugs rejects Path.of("/opt/...") as
      * DMI_HARDCODED_ABSOLUTE_FILENAME, and it is right to: an absolute path written into source is
@@ -554,9 +557,8 @@ class ToolRowViewModelTest {
                     + " says the folder, under its capabilities; a 3.09 there (no XML claimed) and"
                     + " a plain folder say nothing (unit 10g round 2)")
     void limelightFolderNoticeManaged() {
-        Path root = Path.of("").toAbsolutePath().getRoot();
         for (char character : new char[] {'&', '<'}) {
-            Path folder = root.resolve("home/R" + character + "D/tools/bin");
+            Path folder = ROOT.resolve("home/R" + character + "D/tools/bin");
             Path executable = folder.resolve("percolator");
             assertEquals(
                     "Capabilities: PSM_TSV_OUTPUT (observed-by-execution)\n"
@@ -579,7 +581,7 @@ class ToolRowViewModelTest {
                 new ToolRowViewModel(
                                 "managed",
                                 ToolOffers.managedPercolatorWithoutXml(
-                                        root.resolve("home/user/tools/bin/percolator"),
+                                        ROOT.resolve("home/user/tools/bin/percolator"),
                                         "3.07.1",
                                         true))
                         .capabilitiesText());
@@ -590,9 +592,8 @@ class ToolRowViewModelTest {
             "a registered Percolator in a folder holding '&' or '<' says what is known, under its"
                     + " capabilities; '>' and a plain folder do not (unit 10g)")
     void limelightFolderNoticeRegistered() {
-        Path root = Path.of("").toAbsolutePath().getRoot();
         for (char character : new char[] {'&', '<'}) {
-            Path folder = root.resolve("home/R" + character + "D/bin");
+            Path folder = ROOT.resolve("home/R" + character + "D/bin");
             assertEquals(
                     "Capabilities: PSM_TSV_OUTPUT (unverified)\n"
                             + LimelightFolderWords.registered("3.05", folder, character),
@@ -607,7 +608,7 @@ class ToolRowViewModelTest {
                     new ToolRowViewModel(
                                     "local",
                                     ToolOffers.localPercolator(
-                                            root.resolve(folder).resolve("percolator")))
+                                            ROOT.resolve(folder).resolve("percolator")))
                             .capabilitiesText());
         }
     }
