@@ -4550,6 +4550,40 @@ exactly one entry, every default line is byte-for-byte the line the canonical
 writer emits for that parameter in the default model, and every default enzyme
 row is the writer's own.
 
+.. _dev-comet-parameter-generated-reference-ci:
+
+Where CI builds and checks it
+-----------------------------
+
+The page is never committed: ``docs/_generated/`` is rebuilt by every
+documentation build, so every CI job that builds the documentation builds the
+reference from the metadata of the commit it runs on.
+
+* **Pull-request pipeline** (``.github/workflows/pull-request.yml``, job
+  ``gate``): the step *Strict Sphinx documentation build (-n -W)* runs
+  ``scripts/ci/docs-build.sh``, whose ``sphinx-build`` calls the generator
+  through ``docs/conf.py``'s ``builder-inited`` handler -- a metadata file the
+  generator refuses, a fragment not written, or an entry count different from
+  the metadata's fails the build and so the job. The same job's step *Compile,
+  format, static analysis, unit tests, coverage, ArchUnit*
+  (``scripts/ci/maven-verify.sh``, the reactor's ``verify``) runs
+  ``GeneratedReferenceTest`` (three tests, always on, no opt-in property),
+  which runs the generator again and compares the fragment with
+  ``MetadataLoader``'s view and the canonical writer's lines; the
+  ``mutation`` job's ``cometgui-params-comet`` piece runs the module's whole
+  test suite under PIT, this test among them.
+* **Release pipeline** (``.github/workflows/release.yml``): the step *Strict
+  Sphinx documentation build (-n -W)* runs ``docs-build.sh`` on each of the
+  three runners.
+* **Read the Docs** would generate it the same way, with the standard library
+  alone (:ref:`dev-releasing-readthedocs`).
+
+The **self-test** below, which shows the generator and the hook refusing
+damaged inputs, is not a CI step: ``docs-build.sh`` runs it only with
+``--self-test``, and the workflows call it without. It runs locally, in
+``scripts/verify-all-gates.sh --only docs`` and in the ``params`` control
+(item 8, ``scripts/verify-param-gates.sh``), and so at every phase's exit gate.
+
 The self-test
 -------------
 
