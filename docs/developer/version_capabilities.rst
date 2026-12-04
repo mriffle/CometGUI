@@ -548,10 +548,17 @@ before use. What has executed:
   tests that need them name how to rebuild them.
 * **No Windows or macOS Percolator was executed by this phase.** The DOS
   read-only branch of ``PercolatorSteps.makeReadOnly`` has never run (it is
-  the one ``NO_COVERAGE`` mutant in unit 5's PIT run); Rosetta 2, the Windows
-  Visual C++ runtime and the ``LANG=C.UTF-8``-only environment on those
-  platforms are unverified. Every non-Linux capability is the manifest's
-  claim, carried with its evidence until an install there probes it.
+  the one ``NO_COVERAGE`` mutant in unit 5's PIT run); the Windows Visual C++
+  runtime and the ``LANG=C.UTF-8``-only environment on those platforms were
+  unverified by this phase. Every non-Linux capability is the manifest's
+  claim, carried with its evidence until an install there probes it. *Since
+  then (Phase 16):* the product checks for Rosetta 2 (unit 10d,
+  :ref:`dev-tool-registry-rosetta-2`), and on hosted runners 3.07.1 was
+  installed and probed with ``XML_OUTPUT`` observed under Rosetta 2 on Apple
+  silicon (release run 13, 47158208267) and on Windows from an accented home
+  through the ``<command_line>`` repair (release run 14, 47241354719); the
+  manifest's evidence column was not changed by those runs
+  (:ref:`platform-support-percolator-limelight`).
 
 Known limits, recorded rather than hidden:
 

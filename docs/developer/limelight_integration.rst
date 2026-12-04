@@ -736,7 +736,16 @@ Specifically **unverified**:
 * **Windows and macOS**: no conversion, rerun, upload or credential store has
   run there. The converter is a JAR and should run wherever CometGUI's Java
   runs; that is untested. On macOS, a Limelight-enabled run needs the x86-64
-  Percolator 3.07.1 under Rosetta 2 on Apple silicon (``D-004``); untested.
+  Percolator 3.07.1 under Rosetta 2 on Apple silicon (``D-004``). Since Phase
+  16 unit 10d the product checks for Rosetta 2 before it installs such a
+  build, at tool readiness, in the Percolator and Run sections and before the
+  stage, and without it says plainly how to install it
+  (``softwareupdate --install-rosetta``; :ref:`dev-tool-registry-rosetta-2`,
+  user words at :ref:`platform-support-rosetta`). Release run 13
+  (47158208267) showed the present path on a hosted Apple-silicon runner:
+  3.07.1 installed and probed under Rosetta 2 with ``XML_OUTPUT`` observed.
+  No conversion has been run on macOS; the absent path cannot be shown on a
+  hosted runner and is held by the unit tests.
 * **A real Limelight server**: never contacted, by design (P12-11, P12-13).
   The client is proved against the fake and the fake against the real
   importer; a server of another version, a proxy in front of a real server,
