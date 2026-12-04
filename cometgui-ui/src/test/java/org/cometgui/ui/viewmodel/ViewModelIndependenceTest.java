@@ -1,6 +1,6 @@
 /*
  * CometGUI -- Comet to Percolator proteomics search workflow with provenance.
- * Copyright (C) 2026 The CometGUI authors.
+ * Copyright (C) 2026 Michael Riffle and the University of Washington
  *
  * This program is free software: you can redistribute it and/or modify it
  * under the terms of the GNU General Public License, version 3, as published
@@ -42,6 +42,10 @@ import org.junit.jupiter.api.Test;
  * other side of the boundary.
  */
 class ViewModelIndependenceTest {
+
+    /** D-009's line, decided 2026-11-27, as a whole header line. */
+    private static final String D009_COPYRIGHT_LINE =
+            " * Copyright (C) 2026 Michael Riffle and the University of Washington\n";
 
     /**
      * Constructs no view-model in this package may contain, each with the reason it is banned.
@@ -239,7 +243,7 @@ class ViewModelIndependenceTest {
     void everySourceCarriesTheCopyrightLine() {
         for (Map.Entry<String, String> source : ViewModelSources.all().entrySet()) {
             assertTrue(
-                    source.getValue().contains(" * Copyright (C) 2026 The CometGUI authors."),
+                    source.getValue().contains(D009_COPYRIGHT_LINE),
                     source.getKey() + " is missing the D-009 copyright line");
         }
     }
