@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # CometGUI -- Comet to Percolator proteomics search workflow with provenance.
-# Copyright (C) 2026 The CometGUI authors.
+# Copyright (C) 2026 Michael Riffle and the University of Washington
 # SPDX-License-Identifier: GPL-3.0-only (see LICENSE at the repository root)
 #
 # build-app-image.sh -- build the packaged CometGUI from the reactor: the

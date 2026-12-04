@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # CometGUI -- Comet to Percolator proteomics search workflow with provenance.
-# Copyright (C) 2026 The CometGUI authors.
+# Copyright (C) 2026 Michael Riffle and the University of Washington
 # SPDX-License-Identifier: GPL-3.0-only
 """Maven's download retry on HTTP 429 and 503, shown against a local stub.
 
