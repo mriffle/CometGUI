@@ -1411,9 +1411,22 @@ phase = "15"
 note = "The NIGHTLY half is not met yet. Since Phase 16 unit 7b the real-data nightly jobs -- nightly-large-dataset.sh, nightly-determinism-fixture.sh, nightly-performance-fixture.sh and nightly-fixture-acceptance.sh -- fetch the test fixture on the runner and run their real work over it (the performance one red there by design: no runner profile); one nightly run on ubuntu-latest on 2026-11-29 (https://github.com/mriffle/CometGUI/actions/runs/46249984063, branch phase16/fixture-ci-1 at 1b99621 plus a push-trigger commit) passed large-dataset (RUN-PASSED 4, every pair equal to its reviewed golden), determinism-fixture and fixture-acceptance (ok 60, RED 0; self-test OK), and performance-fixture was red there by design (no runner profile). One run on one Linux runner; macOS and Windows not run."
 
 [[ac."AC-TST-11".evidence]]
+kind = "test"
+class = "org.cometgui.app.matrix.WindowsRawSmoke"
+method = "everyCometReadsTheRawFile"
+note = "Phase 16 unit 11: the Windows Thermo RAW smoke test through the product. Every Comet offered on windows-x86-64 installed with its three Thermo companions by the product's Tool Manager, THERMO_RAW_WINDOWS required of its probe, and the product's whole Comet -> Percolator workflow (the version matrix's pair run) on D-019's ph050213_18.raw itself against the committed WH8102 proteome with D-019's seven ion-trap values, twice per Comet. Windows only: on any other host it fails, saying so. Opt-in (-Dcometgui.matrix=true)."
+
+[[ac."AC-TST-11".evidence]]
+kind = "check"
+command = "bash scripts/ci/nightly-windows-raw.sh"
+file = "scripts/ci/nightly-windows-raw.sh"
+contains = "the Windows Thermo RAW smoke test through the"
+note = "Phase 16 unit 11: nightly.yml's Windows job. Fetches ph050213_18.raw from PRIDE by size and SHA-256 (never committed), runs WindowsRawSmoke once, and grades it with scripts/ci/windows_raw_smoke.py: green only when every offered Windows Comet ran twice with every check passed, at least one spectrum searched, and the first run equal to its reviewed golden for windows-x86-64 (R-TEST-07). Refuses with exit 3 on any other host. windows_raw_smoke.py --self-test proves each red offline."
+
+[[ac."AC-TST-11".evidence]]
 kind = "planned"
 phase = "15"
-note = "No evidence. Comet reads Thermo RAW only on Windows, and this project has no Windows runner and no RAW fixture (D-006's CI fixture set holds none). scripts/ci/nightly-windows-raw.sh is a stub that exits 70 naming both; the version matrix records the combination UNVERIFIED. The criterion applies when that feature ships."
+note = "Built, not yet seen on a runner. Comet reads Thermo RAW only on Windows and this project has no Windows machine: the check above runs only on nightly.yml's Windows job, and it stays red until a golden taken from a runner is reviewed and committed (R-TEST-07). Phase 16 unit 1's bare-tools trial read the file on a Windows runner (run 43150059739); the run through the product, its golden and a second run green are outstanding. The version matrix, which runs on Linux, records the feature UNVERIFIED and names this check."
 
 [[ac."AC-TST-12".evidence]]
 kind = "check"

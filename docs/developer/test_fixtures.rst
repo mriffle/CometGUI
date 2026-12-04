@@ -1279,6 +1279,115 @@ pinned value ran on the cut in 111.2 s against 107.8 s before (one run each).
 The second half's measurement of every moved class is in the table of the
 affected classes' time above.
 
+.. _dev-test-fixtures-raw:
+
+The Thermo RAW fixture
+======================
+
+Phase 16 unit 11, 2026-12-04 (``AC-TST-11``; ``phases/PHASE-16-release.rst``,
+*The Thermo RAW fixture*, step 2). The specification asks the nightly
+pipeline for "a Windows Thermo RAW smoke test where infrastructure permits".
+Comet reads Thermo RAW files only on Windows, with ``CometWrapper.dll`` and
+the two ``ThermoFisher.CommonCore`` libraries beside ``comet.exe``, so the
+test runs on nightly.yml's Windows job and nowhere else.
+
+**What the fixture is.** Three things, none of them the K562 fixture above:
+
+* ``ph050213_18.raw`` from PRIDE project ``PXD002914`` (an LTQ Velos run of
+  *Synechococcus* WH8102, 9,961,477 bytes, SHA-256 ``b5ebbb2e...01c6c``), the
+  file the owner chose (``D-019``; the fallback ``ph280213_36.raw`` is used
+  only if this one stops reading on Windows, and any other file is a question
+  for the owner). Its project states *EBI terms of use*, which is not a
+  licence to redistribute, so it is **fetched, never committed**:
+  ``scripts/ci/windows_raw_smoke.py fetch`` downloads it once, holds it to its
+  size and SHA-256, and refuses anything else -- a mismatch, a failed download
+  (no retry), or a file beside it in the directory.
+* ``fixtures/synechococcus-wh8102/UP000001422_84588.fasta``, the organism's
+  UniProt proteome (2,513 records, CC BY 4.0, committed whole with its
+  ``ATTRIBUTION.txt``), copied beside the RAW file and held to its pin.
+* ``fixtures/synechococcus-wh8102/ion-trap-search.params``, the seven Comet
+  values ``D-019`` records for these low-resolution ion-trap spectra (a 3.0 Da
+  precursor window in amu, no isotope error, ``fragment_bin_tol`` 1.0005 with
+  offset 0.4, M peak only). Changing one changes the search, and so the
+  golden.
+
+The directory is ``_build/raw-smoke/fixture`` in the job's checkout: a plain
+ASCII path, because on Windows the product refuses a spectrum folder holding
+a letter outside ASCII, ``&``, ``<`` or ``"`` (units 10b and 10f), and
+``fetch`` refuses one too. No RAW converter is used anywhere (*No RAW
+converter enters the project*).
+
+**What runs.** ``scripts/ci/nightly-windows-raw.sh``, after the job's
+toolchain and virtualenv steps:
+
+#. the fetch above;
+#. one Maven run of ``org.cometgui.app.matrix.WindowsRawSmoke``
+   (``cometgui-app`` test code, opt-in with ``-Dcometgui.matrix=true``). The
+   product's Tool Manager, over an empty cache, installs every Comet the
+   product offers on Windows (2026.02.2 and 2026.03.0 today), each with its
+   three Thermo companions, and Percolator 3.07.1, all from their pinned
+   upstream URLs. For each Comet the product's whole workflow -- its run
+   port, command builders and engine, exactly as the version matrix runs a
+   pair (``VersionMatrixPairs.pair``) -- searches the RAW file itself against
+   the FASTA with the release's defaults, decoys, four Comet threads, the
+   seven values and Percolator's fixed seed, then does it again in a second
+   fresh project. Every exact check the matrix makes of a pair applies, and
+   four more: the probe advertises ``THERMO_RAW_WINDOWS`` with the three
+   companions beside ``comet.exe``; provenance records the RAW file as an
+   input at the digest found here; Comet's pepXML holds at least one
+   ``spectrum_query``; the second run gives every golden value of the first;
+#. ``windows_raw_smoke.py grade``: green only when every Comet
+   ``manifests/tools.json`` offers on ``windows-x86-64`` (read independently
+   of the product) has both its runs, every check passed, the searched file
+   is ``D-019``'s and the fixture this one, at least one spectrum was
+   searched, the goldens obey ``R-TEST-07``'s review rule, Maven exited 0, and
+   the first run equals its reviewed golden exactly.
+
+On any other host the script refuses, exit 3, and searches nothing; the
+JUnit class fails the same way.
+
+**The golden.** One per Comet,
+``cometgui-app/src/test/resources/goldens/comet-<c>_percolator-3.07.1/fixture-<digest>.windows-x86-64.json``
+beside the pair's Linux goldens, keyed by the RAW fixture's digest (the
+matrix's rule: the SHA-256 of the sorted ``<sha256>  <name>`` lines of the
+RAW file and the FASTA, ``08b968fb...3d4b``). It holds the values the version
+matrix holds for a pair -- PIN, PSM and peptide counts at the default cut-off
+(q <= 0.01), their decoys, digests of the sorted selected identifiers,
+the weights' shape, the pout XML counts -- and ``pepxml.spectrumQueries``. It
+is compared exactly, with no tolerance: on one platform at a fixed seed and
+thread count nothing these values come from varies, and the job measures that
+every night with its second run. It is taken from a runner, never from
+``D-019``'s figures: reading the RAW file Comet loads fewer spectra than from
+a converted mzML and assigns charge differently, so the counts differ by about
+3% (unit 1). Until a reviewed golden is committed the job is red, naming the
+missing golden and printing its candidate for review; the candidate is never
+written into the tree.
+
+**What it proves, and what it does not.** That on a GitHub ``windows-latest``
+runner the product installs the Windows Comets with their companions,
+advertises ``THERMO_RAW_WINDOWS``, and its own workflow searches a real Thermo
+RAW file through Percolator to reviewed counts. Not: a clean end-user machine
+(the runner image has the Visual C++ runtime and .NET that Comet needs), the
+packaged ``.msi`` (Tier B in ``release.yml`` runs that, with mzML), any other
+RAW file or instrument, Percolator other than 3.07.1, or the GUI.
+
+**How it was seen red.** On this Linux host (no Windows machine): the script
+refuses (exit 3); with a stand-in ``uname`` answering ``MINGW64`` it fetched
+the real file from PRIDE and held it to its pin, and the class refused on
+Linux, so the grade was red with "no row" for all four runs; with the pin's
+last digit changed it refused the file as "PIN MISMATCH ... These are not
+D-019's bytes" before Maven. ``windows_raw_smoke.py --self-test`` shows each
+grading red on synthetic rows -- a count unlike the golden, zero spectra, a
+missing run, a failed check, another RAW file or fixture, no golden, a
+golden with no review record, Maven red -- and the clean rows green (24
+cases, offline). A run of the class's mechanics over an mzML on Linux (a
+working-tree change, restored) passed every check but ``THERMO_RAW_WINDOWS``,
+which was red as it must be there, and its second run equalled its first.
+
+**Time.** On this host the class's four runs took about 47 s (8 to 9 s each
+over an mzML), plus Maven's build. On the runner the job adds the toolchain
+and virtualenv steps, one 10 MB download and the reactor's compile.
+
 .. _dev-test-fixtures-cancel:
 
 The tests that cancel a search
@@ -2752,7 +2861,9 @@ Each lists the scratch files it needs and stops when one is missing.
      - the text of a CI stub it injects into
      - text. done 2026-11-29 (unit 7b): controls K and Ka read
        ``nightly-windows-raw.sh``, the one PHASE-15 stub left, whose text
-       names neither ``D-006`` nor the old fixture
+       names neither ``D-006`` nor the old fixture. Since unit 11
+       (2026-12-04) it is real, K requires it real and Ka plants a stub in
+       its place (:ref:`dev-test-fixtures-raw`)
 
 CI steps and the suites' own messages
 -------------------------------------
@@ -2783,7 +2894,9 @@ CI steps and the suites' own messages
        three ``release-e2e-*``), or the RAW smoke test through the product
        (``nightly-windows-raw.sh``, unit 11); none names ``D-006`` as open.
        Since unit 10a (2026-12-02) the three ``release-e2e-*`` are real on
-       Linux and fetch the fixture there (:ref:`dev-e2e-release-steps`)
+       Linux and fetch the fixture there (:ref:`dev-e2e-release-steps`), and
+       since unit 11 (2026-12-04) ``nightly-windows-raw.sh`` is real
+       (:ref:`dev-test-fixtures-raw`)
    * - ``.github/workflows/nightly.yml``
      - three comments saying no fixture exists on a runner
      - text. done 2026-11-29 (unit 7b), with a toolchain step in each

@@ -1209,6 +1209,19 @@ later ones find them and verify them. On a runner each job fetches its own.
 What each runs, its thread settings at two and four cores and its measured
 time are in :ref:`dev-test-fixtures-ci`.
 
+**The Windows RAW step** (Phase 16 unit 11). ``nightly-windows-raw.sh``, the
+nightly's Windows job, is real: it fetches ``D-019``'s ``ph050213_18.raw``
+from PRIDE by its SHA-256 into ``_build/raw-smoke/fixture`` beside a copy of
+the committed WH8102 proteome, runs the opt-in
+``org.cometgui.app.matrix.WindowsRawSmoke`` -- every Comet offered on Windows
+installed with its Thermo companions by the product's Tool Manager, the
+product's whole Comet -> Percolator workflow on the RAW file itself, twice per
+Comet -- and grades the runs against reviewed goldens for
+``windows-x86-64`` (``scripts/ci/windows_raw_smoke.py``). On any other host
+it refuses with exit 3, so ``run-pipeline-locally.sh`` records it NOT RUN with
+the rest of the Windows job. What it proves and what it does not:
+:ref:`dev-test-fixtures-raw`.
+
 .. _dev-maven-download-retry:
 
 **Maven Central's "429 Too Many Requests": a download retry, not a test
@@ -3570,9 +3583,10 @@ pass is worse than no aggregator at all.
        step whose work is not done *is* a stub, and each must exit 70 rather
        than 0. Since Phase 15 the ``hardening`` control's census also requires
        every PHASE-15 stub to say it waits for ``D-006`` or a runner, and
-       shows that red twice (:ref:`dev-hardening-falsifiability`); since
-       Phase 16 unit 7b the one PHASE-15 stub left is
-       ``nightly-windows-raw.sh``, which waits for a runner.
+       shows that red twice (:ref:`dev-hardening-falsifiability`); from
+       Phase 16 unit 7b the one PHASE-15 stub left was
+       ``nightly-windows-raw.sh``, which waited for a runner, and since unit
+       11 it is real, so no PHASE-15 stub is left.
      - A stub that exited 0 fails ``run-pipeline-locally.sh``, which classifies
        each step before running it -- in its own ``git archive HEAD`` checkout,
        never the working tree, since Phase 15 unit 10.
@@ -5577,8 +5591,10 @@ injection is proved by its digest and its anchor.
        ``run-pipeline-locally.sh`` classifies it; every stub run in an empty
        environment; every PHASE-15 stub required to wait on ``D-006`` or a
        runner. Then ``--waits-for`` removed from ``nightly-windows-raw.sh``
-       (``nightly-large-dataset.sh`` until Phase 16 unit 7b made it real),
-       and ``nightly-determinism.sh`` made a PHASE-15 stub.
+       (``nightly-large-dataset.sh`` until Phase 16 unit 7b made it real;
+       since unit 11 made the Windows RAW test real, Ka plants a PHASE-15
+       stub that waits for nothing in its place), and
+       ``nightly-determinism.sh`` made a PHASE-15 stub.
      - ``census: OK`` -- on 2026-11-07, 36 step scripts in five workflows, 22
        real and 14 stubs, four of them PHASE-15's (the large dataset, the
        determinism and performance fixture halves, the Windows RAW test); then
@@ -5587,7 +5603,10 @@ injection is proved by its digest and its anchor.
        same for ``nightly-determinism.sh``. Since 2026-11-29 (Phase 16 unit
        7b) the census requires ``nightly-windows-raw.sh`` to be a stub and
        ``nightly-large-dataset.sh`` real, and Ka is red naming
-       ``nightly-windows-raw.sh``.
+       ``nightly-windows-raw.sh``. Since Phase 16 unit 11 it requires
+       ``nightly-windows-raw.sh`` real; with no PHASE-15 stub left its
+       harness-failure guard asks for at least one stub of any phase rather
+       than one of PHASE-15's, and Ka is red naming the planted stub.
    * - ``1a``, ``1c``, ``1b``
      - Item 1. ``run-matrix.sh --part tools --offline``, clean (the bytecode
        baseline); ``matrix.py``'s manifest reader skipping Percolator 3.06.5
@@ -5832,21 +5851,24 @@ is named, the row says so.
        and ``fixture-acceptance`` jobs fetch it on the runner and run their
        real work (:ref:`dev-test-fixtures-ci`). One run on ``ubuntu-latest``
        on 2026-11-29 passed the three that can pass there and was red, as
-       designed, on the performance one (no profile). Still stubs that exit 70, none waiting on
+       designed, on the performance one (no profile). Still a stub that exits 70, not waiting on
        ``D-006``: ``nightly-gui-tests.sh`` (a display, Percolator 3.09 and
-       the packaged archive) and ``nightly-windows-raw.sh`` (unit 11's smoke
-       test through the product on a Windows runner). The release job's
+       the packaged archive); ``nightly-windows-raw.sh`` is real since unit
+       11 (:ref:`dev-test-fixtures-raw`). The release job's
        ``release-e2e-canonical.sh``, ``release-e2e-limelight.sh`` and
        ``release-e2e-noxml.sh`` fetch the fixture on Linux since Phase 16
        unit 10a (:ref:`dev-e2e-release-steps`). Locally, with the fixture directory,
        everything here but the Windows RAW test has run on Linux.
 
    * - Thermo RAW
-     - none recorded through the product; needs Phase 16 unit 11 (the RAW
-       file is ``D-019``'s, read by bare tools on a Windows runner in unit 1)
-     - Comet reads RAW only on Windows. The matrix records the Windows smoke
-       test ``UNVERIFIED`` (``AC-TST-11``, "when that feature ships") and
-       ``nightly-windows-raw.sh`` is a stub.
+     - built (Phase 16 unit 11); **no reviewed golden yet and not yet seen
+       on a runner**
+     - Comet reads RAW only on Windows. ``nightly-windows-raw.sh`` runs the
+       smoke test through the product on the nightly's Windows job
+       (:ref:`dev-test-fixtures-raw`); it is red until a golden taken from a
+       runner is reviewed and committed (``R-TEST-07``). The version matrix,
+       which runs on Linux, still records the feature ``UNVERIFIED`` and says
+       where it is exercised (``AC-TST-11``).
 
    * - Mutation testing of ``org.cometgui.workflow.{engine,steps,storage}``
      - tier 1 (escalated by Phase 15)
