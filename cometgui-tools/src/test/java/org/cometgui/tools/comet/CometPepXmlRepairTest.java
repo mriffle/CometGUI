@@ -527,21 +527,39 @@ class CometPepXmlRepairTest {
     }
 
     @Test
-    @DisplayName("the attributes out of Comet's order are refused")
-    void outOfOrderIsRefused() {
+    @DisplayName("attributes out of Comet's order are still cut at their own values")
+    void outOfOrderIsCutAtItsValues() {
         byte[] document =
                 latin1(
-                        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<x><msms_run_summary"
-                                + " base_name=\"C:\\d\\k\"/><msms_pipeline_analysis"
-                                + " summary_xml=\"C:\\a\u00E9\"/><search_summary"
-                                + " base_name=\"C:\\a\u00E9\"/></x>");
+                        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<msms_pipeline_analysis"
+                                + " xmlns=\""
+                                + CometPepXmlValidator.NAMESPACE
+                                + "\" summary_xml=\"C:\\a\u00E9\"><search_summary"
+                                + " base_name=\"C:\\b\u00E9\"/><msms_run_summary"
+                                + " base_name=\"C:\\c\u00E9\"></msms_run_summary>"
+                                + "</msms_pipeline_analysis>");
+        Repaired repaired = repaired(WINDOWS_1252.judge(FILE, document));
+        assertEquals(
+                List.of("C:\\a\u00E9", "C:\\b\u00E9", "C:\\c\u00E9"),
+                repaired.attributes().stream().map(RepairedAttribute::value).toList());
+        assertEquals(
+                List.of(SUMMARY_XML, SEARCH_BASE, RUN_BASE),
+                repaired.attributes().stream().map(RepairedAttribute::attribute).toList());
+        assertEquals(
+                new String(document, StandardCharsets.ISO_8859_1),
+                new String(repaired.copy(), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    @DisplayName("a document ending at the last search_summary's '>' is found and then unreadable")
+    void aDocumentEndingAtATag() {
+        byte[] document = minimal("C:\\a\u00E9\\k.pep.xml", "C:\\d\\k", "C:\\a\u00E9\\k");
+        byte[] cut =
+                Arrays.copyOf(document, indexOf(document, latin1("search_id=\"1\"/>"), 0) + 15);
+        assertEquals('>', cut[cut.length - 1]);
+        String reason = refusal(WINDOWS_1252.judge(FILE, cut));
         assertTrue(
-                refusal(WINDOWS_1252.judge(FILE, document))
-                        .contains(
-                                ": its path attributes are not in the order Comet writes them"
-                                        + " ([msms_pipeline_analysis/@summary_xml,"
-                                        + " msms_run_summary/@base_name,"
-                                        + " search_summary/@base_name])."));
+                reason.contains("it is still not a pepXML document the product can read"), reason);
     }
 
     @Test

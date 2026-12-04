@@ -29,6 +29,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -71,7 +72,7 @@ import org.cometgui.tools.process.WindowsCodePage;
  *       NotNeeded}; so is one that does not begin with the declaration Comet writes, {@value
  *       #DECLARATION}, which is not the document this repair is for and is left to the validator.
  *   <li><strong>Only those attributes.</strong> Each of the three elements must have exactly one
- *       start tag, carrying its attribute; otherwise {@link Refused}.
+ *       start tag, carrying its attribute inside it; otherwise {@link Refused}.
  *   <li><strong>Only when safe.</strong> Every byte outside the three attributes' values must
  *       decode as strict UTF-8 -- a decoder that reports, never one that substitutes -- otherwise
  *       {@link Refused}, naming the first bad byte.
@@ -212,12 +213,12 @@ public final class CometPepXmlRepair {
                                 + "> start tag(s) where the repair needs exactly one, so the paths"
                                 + " written in the Windows code page cannot be told from the rest");
             }
-            int tag = indexOf(document, startTag, 0);
-            int tagEnd = indexOf(document, ascii(">"), tag);
-            int name = indexOf(document, ascii(" " + attribute.name() + "=\""), tag);
+            int tag = indexOf(document, startTag, 0, document.length);
+            int tagEnd = Math.max(tag, indexOf(document, ascii(">"), tag, document.length));
+            int name = indexOf(document, ascii(" " + attribute.name() + "=\""), tag, tagEnd);
             int start = name + attribute.name().length() + 3;
-            int end = name == -1 ? -1 : indexOf(document, ascii("\""), start);
-            if (end == -1 || end > tagEnd) {
+            int end = name == -1 ? -1 : indexOf(document, ascii("\""), start, tagEnd);
+            if (end == -1) {
                 return refused(
                         file,
                         "its <"
@@ -226,17 +227,12 @@ public final class CometPepXmlRepair {
                                 + attribute
                                 + " attribute where Comet writes it");
             }
-            values[index] = new int[] {start, end};
+            values[index] = new int[] {start, end, index};
         }
+        // Comet writes them in this order; a document that does not is still cut at its values
+        Arrays.sort(values, Comparator.comparingInt(value -> value[0]));
         int from = 0;
         for (int[] value : values) {
-            if (value[0] < from) {
-                return refused(
-                        file,
-                        "its path attributes are not in the order Comet writes them ("
-                                + ATTRIBUTES
-                                + ")");
-            }
             int outside = firstInvalidUtf8(document, from, value[0]);
             if (outside != -1) {
                 return outsideRefusal(file, document, outside);
@@ -261,6 +257,7 @@ public final class CometPepXmlRepair {
         List<RepairedAttribute> repaired = new ArrayList<>();
         byte[][] decoded = new byte[values.length][];
         for (int index = 0; index < values.length; index++) {
+            Attribute attribute = ATTRIBUTES.get(values[index][2]);
             byte[] original = Arrays.copyOfRange(document, values[index][0], values[index][1]);
             String text;
             try {
@@ -269,7 +266,7 @@ public final class CometPepXmlRepair {
                 return refused(
                         file,
                         "its "
-                                + ATTRIBUTES.get(index)
+                                + attribute
                                 + " attribute holds bytes that this Windows system's code page ("
                                 + codePage()
                                 + ", "
@@ -278,7 +275,7 @@ public final class CometPepXmlRepair {
             }
             decoded[index] = text.getBytes(StandardCharsets.UTF_8);
             if (!Arrays.equals(decoded[index], original)) {
-                repaired.add(new RepairedAttribute(ATTRIBUTES.get(index), values[index][0], text));
+                repaired.add(new RepairedAttribute(attribute, values[index][0], text));
             }
         }
         byte[] copy = splice(document, values, decoded);
@@ -395,14 +392,17 @@ public final class CometPepXmlRepair {
 
     private static int count(byte[] bytes, byte[] pattern) {
         int found = 0;
-        for (int at = indexOf(bytes, pattern, 0); at != -1; at = indexOf(bytes, pattern, at + 1)) {
+        for (int at = indexOf(bytes, pattern, 0, bytes.length);
+                at != -1;
+                at = indexOf(bytes, pattern, at + 1, bytes.length)) {
             found++;
         }
         return found;
     }
 
-    private static int indexOf(byte[] bytes, byte[] pattern, int from) {
-        for (int at = from; at <= bytes.length - pattern.length; at++) {
+    /** Where the pattern first lies wholly within {@code [from, to)}, or -1. */
+    private static int indexOf(byte[] bytes, byte[] pattern, int from, int to) {
+        for (int at = from; at <= to - pattern.length; at++) {
             if (Arrays.equals(bytes, at, at + pattern.length, pattern, 0, pattern.length)) {
                 return at;
             }
@@ -493,7 +493,8 @@ public final class CometPepXmlRepair {
      * @param copy the repaired document's bytes
      * @param codePage the code page, as it was given
      * @param charset the charset that name stands for
-     * @param attributes the attributes whose values changed, in document order
+     * @param attributes the attributes whose values changed, in the order they stand in the
+     *     document
      */
     public record Repaired(
             byte[] copy, String codePage, String charset, List<RepairedAttribute> attributes)
