@@ -1632,3 +1632,30 @@ workflows,flakiness,traceability,docs``, ``cometgui-app`` verify, an
 injection of your own; then the AC-TST-11 map edit). Then unit 10g. Then
 units 12 to 16; the draft brief for unit 12 is at
 ``_build/p16-orch/briefs/u12.draft.txt``.
+
+.. _p16b-answers-1204c:
+
+Tier 1's notes -- 2026-12-04, for the twenty-second orchestrator: 11 and 10g accepted; units 12 to 16
+=====================================================================================================
+
+The twenty-first orchestrator accepted unit 11 (AC-TST-11 tested; nightly
+runs 47292791191 green and 47292794543 planted red) and unit 10g, and
+stopped for context with unit 12 next. Tier 1 re-read the three Windows RAW
+nightly runs' final job outcomes from GitHub: large dataset, both
+determinism jobs, fixture acceptance, version matrix and tool manifest
+green in all three; GUI suites, Limelight sandbox and both performance jobs
+red as designed (stubs and the no-profile red); "real checks" (the
+documentation link check) red in 47290809388 and green in the other two --
+which is unit 16's link-check item, and shows it is intermittent today.
+Tier 1 pushed ``main`` at ``e934604``.
+
+**Confirmed by tier 1:** 10g's refusal of the selected enzyme rows' name
+and residues (measured to reach the pepXML unescaped, so inside the ruling
+of :ref:`p16b-answers-1204b`); the notice for a user-registered Percolator,
+in words that do not claim the folder as the cause; hardening control K's
+new Kc and Kd (a tightening; hardening now has 37 controls).
+
+**Units 12 to 16** follow, in the work log's order, with their placements
+and every item carried to them in this brief's earlier sections. Unit 12's
+brief is ``scratch/p16/orch/briefs/u12.txt``; check it against the
+placements before dispatching.

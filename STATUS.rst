@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-12-04
-:Updated by: Main orchestrator, session 13 (2026-12-04, last: unit 10f
+:Updated by: Main orchestrator, session 13 (2026-12-04, last: units 11
+   and 10g accepted; a twenty-second orchestrator dispatched for units 12
+   to 16. Earlier: unit 10f
    accepted; unit 11's runner evidence in; tier 1 ruled on 10f's items; a
    twenty-first orchestrator dispatched. Earlier: unit 10e
    accepted; the owner chose a clear refusal for accented run and spectra
@@ -106,9 +108,9 @@ Project Status
    fault in Comet's file, and stopped for a product decision, which the
    owner made on 2026-12-04. A twentieth accepted unit 10f (the two
    refusals), brought unit 11 (the Windows RAW search) to green on a runner
-   without signing it off, and stopped for context. **A twenty-first phase
-   orchestrator is running**; its first jobs are unit 11's sign-off and
-   unit 10g, then units 12 to 16.
+   without signing it off, and stopped for context. A twenty-first
+   accepted units 11 and 10g and stopped for context. **A twenty-second
+   phase orchestrator is running**, on units 12 to 16.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5223,6 +5225,20 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-04
+     - 16
+     - **Units 11 and 10g accepted by tier 2.** Unit 11: a real Thermo RAW
+       file searched through CometGUI on a Windows runner matches the two
+       reviewed reference results, and a planted defect is caught, so
+       AC-TST-11 is tested. Unit 10g: when the folder holding Percolator
+       contains "&" or "<", CometGUI now says plainly that Limelight export
+       is unavailable and why (a notice, never silent); and "&", "<" and
+       '"' are refused, on every platform, in the Comet parameter values
+       measured to reach its XML unescaped (``decoy_prefix``,
+       ``pinfile_protein_delimiter``, the selected enzyme rows). Tier 1
+       re-read the nightly runs and pushed ``main`` at ``e934604``. See
+       :ref:`p16b-answers-1204c`. A twenty-second orchestrator dispatched
+       for units 12 to 16.
    * - 2026-12-04
      - 16
      - **Unit 10f accepted by tier 2.** On Windows, CometGUI refuses a run
