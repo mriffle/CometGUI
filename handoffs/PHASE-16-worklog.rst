@@ -462,6 +462,113 @@ rule for every place; red on round 1's code for the 3.09 case; and a test
 of the compatible-version rerun route (round 1 tested only the new
 search). Item 3 not reopened.
 
+**Unit 10g round 2 read** (2026-12-04 ~14:26; ``_build/p16u10g/r2/REPORT.txt``,
+STATE DONE; exit files checked first: ``verify.exit`` 0 (``-pl
+domain,params-comet,params-percolator,workflow,ui -am verify``, BUILD
+SUCCESS, 22:47 min; ``verify-1.exit`` 1 was a SpotBugs finding in a new
+test, fixed in ``f5eadd7`` before the green run); ``gates.exit`` 0 "10
+control(s) passed, 0 failed, in 2667 seconds" (docs, quality,
+percolator, limelight, workflow, paramui, shell, results, pdv,
+provenanceui); ``pit.exit`` 0; tree clean; no injection record; no
+Maven). Commits ``4794250`` (one rule in
+``PercolatorXmlFolder.limelightUnavailable(ToolOffer)``: nothing if the
+probe observed XML_OUTPUT; a managed build only when its
+``unconfirmedClaims`` hold XML_OUTPUT -- so never 3.09 or 4.x; a
+registered build in words that say only what is known; every place
+round 1 added calls it; ``PercolatorRerunTest.limelightFolderNoticeBeforeTheRerunsStage``
+covers the rerun route), ``89b97ba`` (``e2e_harness.rst``), ``f5eadd7``
+(test-only). Agent's red on round 1's condition: seven tests in six
+classes, the rerun-route test among them. PIT ``PercolatorXmlFolder``
+25/25, ``XmlPathCharacterGuard`` 30/30, ``ResolutionMessages`` 35/35.
+``e2e`` not rerun by round 2 (only the notice's condition changed;
+round 1's ``e2e`` was green at ``31833be``): I agree -- no end-to-end
+scenario holds "&" or "<" in a path, so no scenario's behaviour moved.
+
+**Unit 10g sign-off, my checks** (logs ``_build/p16-orch/u10gs/``):
+
+* **Diff read** (``6bb9d99``..``f5eadd7``): item 3 --
+  ``XmlValueCharacterRule`` (params-comet validation, a PIT target) called
+  once from ``CometValidator``, the characters
+  ``XmlPathCharacterGuard.IN_ATTRIBUTE`` (one copy), two ERROR rules
+  (``text.breaks_pepxml``, ``enzyme_table.row_breaks_pepxml``); path
+  parameters left to 10f's guard. Item 2 -- ``PercolatorXmlFolder``
+  (domain, PIT target; ``BREAKING = "&<"``, which
+  ``XmlPathCharacterGuard.IN_TEXT`` now reads: one copy), used by
+  ``ToolRowViewModel.capabilitiesText``, ``ResolutionMessages.folderReason``,
+  ``RunViewModel.limelightNotice``, ``PercolatorSteps.ResolvePercolator``
+  (``context.warn``) and ``PercolatorProvenance.reason`` (the ``-X``
+  not-emitted reason) through ``PreRunChecks.limelightFolderNotice``; a
+  notice, never a refusal; no probe, reader or repair changed. The
+  measurement record (``dev-e2e-xml-value-characters``) is committed
+  before the refusal code.
+* **My injections** (recorded in ``INJECTION-IN-PROGRESS.txt`` first;
+  anchors 1 before, 0 after; one Maven run of the two classes with
+  ``-Dmaven.test.failure.ignore``): (I1) ``PercolatorXmlFolder`` with
+  the managed build's XML-claim condition made ``if (false)`` (round 1's
+  rule) -- ``PercolatorXmlFolderTest`` 7 run, 1 failed
+  (``managedClaimingNoXml:200``, ".../3.09/bin/percolator ==> expected:
+  <Optional.empty> but was: <Optional[Limelight export is una..."); (I2)
+  ``CometValidator`` without the ``XmlValueCharacterRule.check`` call --
+  ``XmlValueCharacterRuleTest`` 7 run, 4 failed (``textsRefused:87``,
+  ``several:120``, ``selectedRowRefused:158``, ``searchOrSampleOnly:243``,
+  "expected: <1> but was: <0>"). Restored, ``sha256sum -c`` OK, record
+  deleted, tree clean.
+* **Targeted PIT** (mine): ``PercolatorXmlFolder`` 25 generated, 25
+  killed; ``XmlValueCharacterRule`` 20 generated, 20 killed;
+  ``/tmp/cometgui-*-probe-*`` 0 before and after.
+* **Module verify** (mine, at ``f5eadd7``; ``-pl domain,params-comet,
+  params-percolator,workflow,ui -am verify``): BUILD SUCCESS, 22:50 min;
+  domain 1297, provenance 709 (2 skipped), process 316, results 1312,
+  tools 1237 (1 skipped), params-comet 2151, params-percolator 76,
+  workflow 1114, ui 854; 0 failures, 0 errors. (cometgui-app's code is
+  unchanged by 10g; round 1's 13-module verify covered it.)
+* **Gates not rerun by me**, with why: the agents' batches ran every
+  harness that reads what 10g changed (round 1: docs, quality, shell,
+  params, paramui, workflow, percolator, results, pdv, limelight,
+  provenanceui, and e2e alone; round 2 the same less params, after its
+  last change); ``hardening`` and ``install`` anchor on nothing 10g
+  touched (no harness names its files); ``pipeline`` reads no Java and is
+  red only on the link check's 429 (unit 16). **No runner run**: Comet's
+  and Percolator's handling of these characters is the same on every
+  platform (tier 1's item 3), and item 2's notice is platform-free code.
+* **Conditions met** (``p16b-answers-1204b``): item 2 -- never silent: at
+  tool readiness (Tool Manager row, Percolator section, Run section) and
+  before the Percolator stage on both routes (new search, compatible
+  rerun: warning and provenance reason), naming the folder and the
+  character with its U+ code, Limelight export unavailable, no repair;
+  item 3 -- measured first and committed; exactly ``& < "`` refused in
+  exactly the values measured to reach the pepXML unescaped, at
+  parameter validation, every platform; tests red without each; PIT.
+
+**Unit 10g accepted** (2026-12-04 ~14:55, by me): commits ``6bb9d99``,
+``af7f7ef``, ``d8591e0``, ``477b134``, ``94d618f``, ``9c4f63f``,
+``31833be`` (round 1), ``4794250``, ``89b97ba``, ``f5eadd7`` (round 2).
+**For tier 1:** (1) the enzyme-table rows that ``sample_enzyme_number``
+and ``search_enzyme_number`` select are refused too -- not metadata
+parameters, but values Comet writes unescaped into the pepXML (measured);
+(2) a REGISTERED Percolator in such a folder met the same silent loss
+and is now covered, in words that do not claim the folder as the cause
+(nothing declares what a registered build can do); (3) round 1 would have
+blamed the folder for 3.09/4.x, which write no XML -- caught at my
+sign-off and fixed in round 2. **To unit 12:** the sentences in both
+reports' "SENTENCES UNIT 12 MUST CARRY"; the unit 12 brief
+(``scratch/p16/orch/briefs/u12.txt``, item A.4b) now carries them.
+
+**STOPPED for context** (2026-12-04 ~14:55, the twenty-first
+orchestrator, near 300k tokens). Accepted by me: units 11 and 10g.
+Nothing running; no injection in place; tree clean; nothing pushed by me
+(no runner run was needed). **A successor's first job:** unit 12 from
+``scratch/p16/orch/briefs/u12.txt`` (copy in ``_build/p16-orch/briefs/``;
+brought up to date by me: the brief's sections named by full path and
+title, item A.4b for 10g) -- read it against the placements in *How the
+remaining units are briefed* before dispatch; then 13 to 16 with their
+placements and tier 1's list in ``p16b-answers-1204b`` (unit 16: the
+link check's 429s honestly green, Windows Tier B's project folder moved
+to a plain-letter path, the macOS ``#launch`` click red diagnosed). The
+"real checks" job (documentation link check) of the three Windows RAW
+nightly runs was still running at 08:02; read its outcome for unit 16's
+link-check measurements.
+
 **The twentieth orchestrator** was dispatched by tier 1 on 2026-12-04 at
 ``37f13c0`` (the brief, *The owner's answer and tier 1's ruling --
 2026-12-04, for the twentieth orchestrator: Comet's pepXML on Windows;

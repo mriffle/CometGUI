@@ -24,7 +24,15 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-04 ~09:05, the twenty-first orchestrator.**
+   **True now -- 2026-12-04 ~14:55, the twenty-first orchestrator,
+   STOPPED for context.** **Accepted:** units 1 to 10b, 10d to 10g, and
+   11; 10c PARTIAL, accepted as such. **First thing a successor does:**
+   unit 12 from ``scratch/p16/orch/briefs/u12.txt`` (brought up to date,
+   10g included), then 13 to 16, as the work log's *Current state*
+   (twenty-first block, "STOPPED for context") says. Nothing running, no
+   injection in place, tree clean.
+
+   **Earlier -- 2026-12-04 ~09:05, the twenty-first orchestrator.**
    **Accepted:** units 1 to 10b, 10d to 10f, and **11** (my sign-off;
    AC-TST-11 tested, ``25dcc1f``); 10c PARTIAL, accepted as such. **Next:**
    unit 10g (``p16b-answers-1204b`` items 2 and 3; P16-38, brief
