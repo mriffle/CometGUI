@@ -571,6 +571,46 @@ and 10f refusals bind any Windows run it builds (RAW file, FASTA and
 project on plain ASCII paths without ``& < "``). Nothing else live in
 the tree.
 
+**Unit 11 round 1 read** (2026-12-04 ~07:40;
+``_build/p16u11/REPORT.txt``, STATE PAUSED FOR A RUNNER RUN, written at
+07:37:06 after its last exit file, 07:36:17; I checked the exit files
+myself: ``docs.exit`` 0 "docs-build.sh: PASSED."; ``gates4.exit`` 0 "4
+control(s) passed, 0 failed, in 115 seconds" (docs, traceability,
+workflows, flakiness); ``verify.exit`` 0 (``-pl cometgui-app -am
+verify``, BUILD SUCCESS, 2989 s); ``hardening.exit`` 0 "1 control(s)
+passed, 0 failed, in 612 seconds" (35; K: "39 real, 4 stub(s), 0 of them
+PHASE-15's"); tree clean). Commits ``2280ea9``, ``383c88d``, ``79426c1``.
+Design: one opt-in JUnit class ``org.cometgui.app.matrix.WindowsRawSmoke``
+(``-Dcometgui.matrix=true``) run by ``scripts/ci/nightly-windows-raw.sh``
+(now real; exit 3 off Windows, "not a pass") in ``nightly.yml``'s Windows
+job: the product's Tool Manager installs every Comet offered on
+windows-x86-64 (2026.02.2, 2026.03.0) with the three Thermo companions,
+and Percolator 3.07.1; each Comet's probe must observe
+``THERMO_RAW_WINDOWS``; the version matrix's own pair run on
+``ph050213_18.raw`` (fetched once by size and SHA-256, never committed)
+against the committed WH8102 FASTA with ``D-019``'s seven values
+(``fixtures/synechococcus-wh8102/ion-trap-search.params``, new), the RAW
+recorded in provenance at its digest, spectra > 0, and a repeat in a
+fresh project equal on every golden value; ``scripts/ci/windows_raw_smoke.py``
+grades it (no golden is RED with the candidate printed, never written;
+``--self-test`` 24 cases). Stub censuses follow (control K requires the
+script real; Ka plants a PHASE-15 stub). No production Java changed. No
+ThermoRawFileParser anywhere.
+
+**Nightly run, purpose stated before the push** (the first of unit 11's
+runner runs; the measuring run): ``phase16/windows-raw-1`` = the tree at
+``79426c1`` plus this work-log commit plus a three-line P16-1 ``push``
+trigger in ``nightly.yml`` naming the branch, pushed by me. Purpose:
+measure, on ``windows-latest``, the product's own install, probe and
+workflow on the RAW file; expected the Windows job's RAW step RED, exit 1,
+only for want of reviewed goldens ("no reviewed golden for
+comet-<c>_percolator-3.07.1 ...", two "CANDIDATE GOLDEN" blocks), every
+other check of each of the four runs passed, the RAW digest D-019's, the
+first run equal to its repeat. The other nightly jobs run with known
+outcomes and are not read for this unit. Any other red is a finding; if
+the product cannot read the RAW file where unit 1's bare tools did, the
+unit's stop rule applies.
+
 **The nineteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``42a52d0`` (the brief, *The owner's answer -- 2026-12-03, for the
 nineteenth orchestrator: Percolator's XML on Windows (unit 10e)*, label
