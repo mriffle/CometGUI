@@ -11,14 +11,15 @@ reproduce a run later.
 
 .. |rarr| unicode:: U+2192
 
-.. warning::
+If you are new to CometGUI, start with :doc:`installation` and
+:doc:`getting_started`. What it cannot do in this release, and what to do
+instead, is on :doc:`known_limitations`; what each platform supports is on
+:doc:`platform_support`.
 
-   **This tree is a skeleton, not the product documentation.** Phase 01 created
-   every page below as a stub so that the strict documentation build
-   (``sphinx-build -n -W``) is in place before there is anything to document.
-   Each page names the phase that owns its content. Phase 16 completes the
-   tree; until then, ``specification.rst`` in the repository root is the
-   authority on what CometGUI does.
+.. note::
+
+   The user guide describes the application as built for this release. The
+   :doc:`release_notes` page is still a placeholder.
 
 User guide
 ==========
