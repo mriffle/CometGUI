@@ -103,7 +103,9 @@ The four kinds of row
      - ``CometGUI-managed: not published for this platform`` where upstream
        publishes nothing for this operating system and architecture, or
        ``CometGUI-managed: cannot run on this host`` where it is published but
-       this machine does not meet what it requires.
+       this machine does not meet what it requires -- for example
+       Percolator 3.07.1 and 3.06.5 on a Mac with Apple silicon without
+       Rosetta 2 (`When a build will not run here`_).
      - Nothing. The row is shown rather than hidden, with its reason, so that
        "where did Percolator 3.09 go?" has an answer. There is no Install
        action on it.
@@ -225,7 +227,11 @@ capability of the kind this list describes. It does not mean the probe failed.
 
 The words *verified*, *confirmed*, *proven* and *tested* are not used anywhere
 in the registry of a build nobody has run -- so if a row does not say
-``observed-by-execution``, nobody in this project has started that binary.
+``observed-by-execution``, nobody in this project had started that binary when
+the tool list was written. Some have been run since, on hosted Windows and
+Mac machines, without the list being changed; :doc:`platform_support` says
+which. Either way, once a build is installed on your computer, what counts is
+CometGUI's own check of it there.
 
 .. _tool-manager-download-size:
 
@@ -338,6 +344,30 @@ Windows, a missing Visual C++ runtime is reported as a missing
 tells you to install a runtime and the second would send you to change
 Percolator version for no reason.
 
+**On a Mac with Apple silicon, Rosetta 2.** Percolator 3.07.1 and 3.06.5 are
+Intel builds and run there only under Apple's Rosetta 2. CometGUI checks for
+it before it installs either build and whenever it reads their rows. Without
+it, the row cannot be installed and says::
+
+    Percolator 3.07.1 is built for Intel (x86-64) Macs, so on this Mac with
+    Apple silicon it runs only under Apple's Rosetta 2, and Rosetta 2 is not
+    installed. To install Rosetta 2, open Terminal and run:
+    softwareupdate --install-rosetta (it may ask you to agree to Apple's
+    licence and for your password).
+
+A Comet or Percolator for Intel Macs that you register yourself on such a Mac
+is refused the same way, before it is run. Percolator 3.09, an Apple-silicon
+build, is not affected. See :ref:`platform-support-rosetta`.
+
+**A Percolator in a folder whose name holds "&" or "<".** CometGUI keeps the
+tools it installs in a folder inside your user account's application data
+folder. If your home folder's name holds ``&`` or ``<``, Percolator 3.07.1 and
+3.06.5 cannot write a readable XML file from there, so their rows say that
+*Limelight export is unavailable* with that Percolator, naming the folder and
+the character; searches still run. Percolator 3.09 writes no XML anywhere, so
+its row says nothing about the folder. What to do:
+:ref:`known-limitations-percolator-folder`.
+
 .. _tool-manager-limits:
 
 What this section cannot do yet
@@ -381,9 +411,15 @@ took 353 ms on the development machine, because every installed build is asked
 whether it still starts. On a slower machine that is a visible pause when the
 section is opened.
 
-**macOS is unverified.** No macOS binary has ever been executed anywhere in
-this project, on any machine, so on macOS everything on this page describes what
-the application is built to do rather than what has been seen to happen. On
-Windows, one Percolator build has been executed once, on a hosted CI runner --
-not on a clean end-user machine. Everything described here as measured was
-measured on Linux x86-64.
+**Windows and macOS have been seen only on hosted machines.** On a hosted
+Apple-silicon Mac, the Tool Manager installed Percolator 3.07.1 after its
+Rosetta 2 check answered *present*, and saw it write XML under Rosetta 2
+(release run 13). On hosted Windows machines it installed Percolator 3.07.1
+and saw it write XML from a home folder whose name holds an accented letter
+(release run 14), and installed both Comet releases with their Thermo
+libraries (the nightly Thermo RAW check). A hosted machine is a fresh computer
+with the hosting service's own software, not a clean end-user machine; no
+install on a real user's Mac or Windows computer has been recorded. What
+CometGUI says when Rosetta 2 is missing has not been seen on a Mac (hosted
+Macs have it); it is held by the application's own tests. Everything else
+described here as measured was measured on Linux x86-64.
