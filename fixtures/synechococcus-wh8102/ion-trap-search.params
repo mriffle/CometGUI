@@ -16,4 +16,4 @@ peptide_mass_units = 0
 isotope_error = 0
 fragment_bin_tol = 1.0005
 fragment_bin_offset = 0.4
-theoretical_fragment_ions = 1
+theoretical_fragment_ions = 0
