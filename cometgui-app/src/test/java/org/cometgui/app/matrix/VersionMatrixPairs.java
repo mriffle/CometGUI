@@ -210,7 +210,15 @@ class VersionMatrixPairs {
                     row.observe("goldenKey", "comet-" + c + "_percolator-" + p);
                     row.observe("fixtureDigest", fixture.digest());
                     row.observe("fixtureFiles", fixture.files());
-                    pair(row, engine, projectDirectory, fixture, comet, percolator, percolators);
+                    pair(
+                            row,
+                            engine,
+                            projectDirectory,
+                            fixture,
+                            comet,
+                            percolator,
+                            percolators,
+                            Map.of());
                     try {
                         row.finish();
                     } catch (AssertionError red) {
@@ -301,14 +309,32 @@ class VersionMatrixPairs {
     // One pair
     // ------------------------------------------------------------------------------------------
 
-    private static void pair(
+    /**
+     * One pair's whole run and every check the matrix makes of it, recorded in {@code row}; its
+     * golden values go into the row's {@code metrics}. Shared with the Windows Thermo RAW smoke
+     * test ({@link WindowsRawSmoke}), which searches a RAW file with its own parameter edits.
+     *
+     * @param row the row the checks and values are recorded in
+     * @param engine the session's run port
+     * @param projectDirectory the session's project directory
+     * @param fixture the fixture
+     * @param comet the Comet build
+     * @param percolator the Percolator build
+     * @param every every Percolator build offered, for the product's resolution
+     * @param edits further Comet parameters, name to text, as {@link #runOnce(SessionEngine, Path,
+     *     Fixture, ToolOffer, ToolOffer, List, String, PercolatorSettings, Map)} applies them
+     * @return the run's directory, or empty when the run did not succeed
+     * @throws IOException if the project cannot be read
+     */
+    static Optional<Path> pair(
             Row row,
             SessionEngine engine,
             Path projectDirectory,
             Fixture fixture,
             ToolOffer comet,
             ToolOffer percolator,
-            List<ToolOffer> every)
+            List<ToolOffer> every,
+            Map<String, String> edits)
             throws IOException {
         Map<String, Object> metrics = new LinkedHashMap<>();
         row.observe("metrics", metrics);
@@ -326,7 +352,8 @@ class VersionMatrixPairs {
                                             percolator,
                                             every,
                                             COMET_THREADS,
-                                            PercolatorSettings.defaults());
+                                            PercolatorSettings.defaults(),
+                                            edits);
                             row.observe("runSeconds", run.seconds());
                             row.observe("runDirectory", run.name());
                             directory[0] = run.directory();
@@ -336,7 +363,7 @@ class VersionMatrixPairs {
                                     () -> "the attempt: " + run.result().failures());
                         });
         if (!ran) {
-            return;
+            return Optional.empty();
         }
         Path run = directory[0];
         row.check(
@@ -534,6 +561,7 @@ class VersionMatrixPairs {
                         metrics.put("pout.peptides", document.peptideCount());
                     }
                 });
+        return Optional.of(run);
     }
 
     /**

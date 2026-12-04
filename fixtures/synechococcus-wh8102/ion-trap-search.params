@@ -1,0 +1,19 @@
+# ion-trap-search.params -- the search parameters of CometGUI's Thermo RAW
+# fixture (DECISIONS.rst, D-019): the seven Comet values D-019 records for
+# the low-resolution ion-trap spectra of ph050213_18.raw (PRIDE PXD002914,
+# LTQ Velos), the same seven for every candidate and the first setting tried.
+#
+# They are applied, in this order and as a scientist would set them, on top
+# of each Comet release's own defaults with this directory's FASTA, decoys
+# searched (decoy_search = 1) and four threads (num_threads = 4), by the
+# Windows Thermo RAW smoke test (cometgui-app's
+# org.cometgui.app.matrix.WindowsRawSmoke, run by
+# scripts/ci/nightly-windows-raw.sh).  Exactly these seven lines are read;
+# changing one changes the search, and so the reviewed golden (R-TEST-07).
+peptide_mass_tolerance_upper = 3.0
+peptide_mass_tolerance_lower = -3.0
+peptide_mass_units = 0
+isotope_error = 0
+fragment_bin_tol = 1.0005
+fragment_bin_offset = 0.4
+theoretical_fragment_ions = 1

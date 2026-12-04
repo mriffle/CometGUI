@@ -23,9 +23,12 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -292,6 +295,20 @@ final class MatrixSupport {
         return RealSearch.sha256(file);
     }
 
+    /**
+     * A SHA-256 of bytes in memory, this test's own.
+     *
+     * @param bytes the bytes
+     * @return lower-case hexadecimal
+     */
+    static String sha256Of(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new AssertionError("every Java runtime provides SHA-256", impossible);
+        }
+    }
+
     /** One matrix row: observed values and named checks, written whether it passed or not. */
     static final class Row {
 
@@ -327,6 +344,16 @@ final class MatrixSupport {
         Row observe(String name, Object value) {
             observed.put(name, value);
             return this;
+        }
+
+        /**
+         * A value recorded earlier.
+         *
+         * @param name its name
+         * @return the value, or {@code null} when none was recorded
+         */
+        Object observed(String name) {
+            return observed.get(name);
         }
 
         /**
