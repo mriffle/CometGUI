@@ -1305,6 +1305,106 @@ compatible-version rerun's, which share ``PreRunChecks.percolatorProblems``.
 ``>`` and ``'`` are never refused. Check 9 of ``release-platform-checks.sh``
 grades it on every runner (a FASTA in ``fasta-&``).
 
+.. _dev-e2e-xml-value-characters:
+
+Which characters in a parameter value break the pepXML (Phase 16 unit 10g)
+--------------------------------------------------------------------------
+
+Tier 1 ruled on 2026-12-04 that the reasoning for paths holds for any value
+Comet writes into its pepXML unescaped: measure which values reach it and which
+characters break it there, then refuse exactly those, in exactly those values,
+at parameter validation. This is the measurement, made on the Linux development
+host on 2026-12-04 before any refusal was written (transcripts
+``_build/p16u10g/measure.txt``, ``measure-extra.txt`` and
+``measure-extra2.txt``, program ``scratch/p16/u10g/ValueCharMeasure.java``
+built on 10f's; none committed).
+
+*How.* The bundled metadata's 118 parameters were sorted by value kind: five
+``path`` parameters (judged by 10f, above, and not again here), two free-text
+``STRING`` values (``decoy_prefix``, ``pinfile_protein_delimiter``), one
+``STRING_ENUM`` and seventeen ``INTEGER_ENUM`` choices, fifteen
+``variable_modNN`` tuples, and numbers (whole, decimal, flags, ranges, the
+tolerance pair, ``mass_offsets``, the three enzyme numbers); beside them, the
+``[COMET_ENZYME_INFO]`` table's rows, which an imported ``comet.params``
+carries. Each of ``&``, ``<``, ``>``, ``"`` and ``'`` was put in a
+representative value of each kind -- through the editor's route
+(``CometParameters.withText``) and through an import (``CometParamsParser``
+over the canonical file with that one line changed) -- and judged by
+``CometValidator``. Every value the product accepted was written by
+``CanonicalParamsWriter`` and searched by Comet 2026.03.0 and 2026.02.2 (the
+pinned Linux binaries) exactly as 10f's harness does; the pepXML was read by
+``CometPepXmlValidator``, ``PepXmlSearchHitReader`` and the JDK's StAX parser,
+the PIN merged by ``PinMerger`` and run through Percolator 3.07.1 with XML
+asked for, the pout XML read by ``PoutDocument``, ``PercolatorXmlPsms`` and
+StAX, and the pinned converter v2.8.1 run on both. The two releases agreed in
+all 46 cases that reached Comet; every reader agreed in every case; the
+converter wrote its Limelight XML exactly when both documents were read; the
+ASCII controls were read by all of them (728 ``spectrum_query``).
+
+.. list-table:: A character in a value: does the pepXML stay readable?
+   :header-rows: 1
+   :widths: 30 34 12 12 12
+
+   * - Value
+     - Where Comet writes it
+     - ``&``, ``<``
+     - ``"``
+     - ``>``, ``'``
+   * - ``decoy_prefix``
+     - ``<parameter value>`` only (line 303), **not escaped**; through the
+       PIN, Percolator's ``<protein_id>`` text, **not escaped**
+     - **refused** (both)
+     - **refused** (pepXML; pout read)
+     - read
+   * - ``pinfile_protein_delimiter``
+     - the same
+     - **refused** (both)
+     - **refused** (pepXML; pout read)
+     - read
+   * - Name of the enzyme row ``sample_enzyme_number`` names
+     - ``sample_enzyme/@name``, **not escaped**
+     - **refused**
+     - **refused**
+     - read
+   * - Name of the enzyme row ``search_enzyme_number`` names
+     - ``enzymatic_search_constraint/@enzyme``, **not escaped**
+     - **refused**
+     - **refused**
+     - read
+   * - Cut and no-cut residues of the row ``sample_enzyme_number`` names
+     - ``specificity/@cut`` and ``@no_cut``, **not escaped**
+     - **refused**
+     - **refused**
+     - read
+   * - A row named only by ``search_enzyme2_number``, or by no number
+     - nowhere
+     - read
+     - read
+     - read
+   * - ``variable_modNN`` residues; every number
+     - --
+     - cannot hold it
+     - cannot hold it
+     - cannot hold it
+   * - ``activation_method`` and every other choice
+     - --
+     - not a choice
+     - not a choice
+     - not a choice
+
+"Cannot hold it": the product's own reader refuses the text in the editor and
+on import (``"M&" holds '&'; a residue token is letters A-Z ...``, ``"5&" is
+not a whole number``, ``"1.0&" is not a number``), so the value never exists.
+"Not a choice": the ``choice`` validator refuses it as an error. Neither
+release's defaults, nor any value the product writes, holds any of the five
+characters. The decoy prefix and the delimiter reach the pout XML through the
+PIN's protein column (1524 and 166 rows in the measurement), where ``&`` and
+``<`` break it too; the pepXML breaks first, so the search would stop at
+``validate-comet-outputs`` before Percolator.
+
+*What is refused*: nothing yet. This record is committed before any refusal
+is written (unit 10g's order of work).
+
 .. _dev-e2e-pepxml-paths-windows:
 
 Accented project and spectrum folders on Windows (Phase 16 unit 10f)
