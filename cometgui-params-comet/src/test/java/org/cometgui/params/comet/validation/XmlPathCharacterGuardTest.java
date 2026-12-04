@@ -185,9 +185,11 @@ class XmlPathCharacterGuardTest {
                                 + ONE
                                 + " Comet"
                                 + INTO_PEPXML
-                                + " The index is kept in the project's folder and named after the"
-                                + " FASTA: move the project, or rename the FASTA, so that neither"
-                                + " holds it."),
+                                + " The index is kept in the project's folder and named after the FASTA. CometGUI cannot"
+                                + " move the project, so if its folder holds it, a search"
+                                + " without an index mode, which gives Comet the FASTA itself,"
+                                + " still works; if the FASTA's name holds it, rename the FASTA"
+                                + " without it and choose it again."),
                 XmlPathCharacterGuard.cometRefusals(
                         withDatabase(NEW, fasta), Optional.of(index), at("runs"), List.of()));
         assertEquals(
@@ -251,7 +253,9 @@ class XmlPathCharacterGuardTest {
                                 + SEVERAL
                                 + " Comet 2026.02.2"
                                 + INTO_PEPXML
-                                + " Move the project to a folder whose path does not hold them.",
+                                + " CometGUI keeps its project in this folder and cannot move it; Comet"
+                                + " 2026.03.0 and later escape this folder's path, so choose one of"
+                                + " them for this search.",
                         "The folder "
                                 + shared
                                 + " of spectrum files 1 and 3 holds '<' (U+003C)"
@@ -297,7 +301,9 @@ class XmlPathCharacterGuardTest {
                                 + " holds '&' (U+0026) and '<' (U+003C)"
                                 + SEVERAL
                                 + PERCOLATOR
-                                + " Move the project to a folder whose path does not hold them.",
+                                + " CometGUI keeps its project in this folder and cannot move it, so a"
+                                + " Limelight export cannot be made from it; the search and"
+                                + " Percolator's results can, with the Limelight export turned off.",
                         "The Percolator executable "
                                 + exe
                                 + " holds '<' (U+003C)"

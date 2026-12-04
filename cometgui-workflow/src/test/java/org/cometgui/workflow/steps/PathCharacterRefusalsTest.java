@@ -371,9 +371,11 @@ class PathCharacterRefusalsTest {
                                     + ", holds '&' (U+0026)"
                                     + XML_ONE
                                     + INTO_PEPXML
-                                    + " The index is kept in the project's folder and named after"
-                                    + " the FASTA: move the project, or rename the FASTA, so that"
-                                    + " neither holds it."),
+                                    + " The index is kept in the project's folder and named after the FASTA. CometGUI cannot"
+                                    + " move the project, so if its folder holds it, a search"
+                                    + " without an index mode, which gives Comet the FASTA itself,"
+                                    + " still works; if the FASTA's name holds it, rename the FASTA"
+                                    + " without it and choose it again."),
                     refused.report().problems(),
                     mode::wireName);
             assertEquals(
@@ -414,7 +416,9 @@ class PathCharacterRefusalsTest {
                                 + " holds '&' (U+0026)"
                                 + XML_ONE
                                 + PERCOLATOR
-                                + " Move the project to a folder whose path does not hold it.",
+                                + " CometGUI keeps its project in this folder and cannot move it, so a"
+                                + " Limelight export cannot be made from it; the search and"
+                                + " Percolator's results can, with the Limelight export turned off.",
                         "The Percolator executable "
                                 + exe.toAbsolutePath()
                                 + " holds '<' (U+003C)"

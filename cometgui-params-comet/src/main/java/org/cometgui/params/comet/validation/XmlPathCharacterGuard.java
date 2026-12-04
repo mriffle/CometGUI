@@ -136,9 +136,12 @@ public final class XmlPathCharacterGuard {
                 path = searchedIndex.get().toAbsolutePath().toString();
                 what = "The index Comet would search, " + path + ",";
                 action =
-                        " The index is kept in the project's folder and named after the FASTA:"
-                                + " move the project, or rename the FASTA, so that neither holds ";
-                end = ".";
+                        " The index is kept in the project's folder and named after the FASTA."
+                                + " CometGUI cannot move the project, so if its folder holds it, a"
+                                + " search without an index mode, which gives Comet the FASTA"
+                                + " itself, still works; if the FASTA's name holds it, rename the"
+                                + " FASTA without ";
+                end = " and choose it again.";
             }
             Set<String> found = found(path, IN_ATTRIBUTE);
             if (!found.isEmpty()) {
@@ -158,9 +161,11 @@ public final class XmlPathCharacterGuard {
                                 + " Comet "
                                 + model.version().text()
                                 + INTO_PEPXML
-                                + " Move the project to a folder whose path does not hold "
-                                + them(found)
-                                + ".");
+                                + " CometGUI keeps its project in this folder and cannot move it;"
+                                + " Comet "
+                                + ESCAPES_HEADER_PATHS.text()
+                                + " and later escape this folder's path, so choose one of them"
+                                + " for this search.");
             }
         }
         Map<String, List<Integer>> folders = new LinkedHashMap<>();
@@ -231,9 +236,10 @@ public final class XmlPathCharacterGuard {
                             + runs
                             + held(inRuns)
                             + PERCOLATOR
-                            + " Move the project to a folder whose path does not hold "
-                            + them(inRuns)
-                            + ".");
+                            + " CometGUI keeps its project in this folder and cannot move it, so"
+                            + " a Limelight export cannot be made from it; the search and"
+                            + " Percolator's results can, with the Limelight export turned"
+                            + " off.");
         }
         String exe = executable.toAbsolutePath().toString();
         Set<String> inExe = found(exe, IN_TEXT);
