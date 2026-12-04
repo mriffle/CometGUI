@@ -289,8 +289,113 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-04, twentieth orchestrator)
-=========================================================================================
+Current state -- a checkpoint kept true (last written 2026-12-04, twenty-first orchestrator)
+=============================================================================================
+
+**The twenty-first orchestrator** was dispatched by tier 1 on 2026-12-04
+at ``ee51a5c`` (the brief, *Tier 1's rulings -- 2026-12-04, for the
+twenty-first orchestrator: 10f's six items; the link check's 429s*, label
+``p16b-answers-1204b``). What I found, checked myself: ``git status``
+clean on ``main`` at ``ee51a5c``; no Maven, Java, ``build.sh`` or verify
+process; no ``INJECTION-IN-PROGRESS.txt``; ``unit-standing.txt`` holds the
+brief's *Build economy* section verbatim (compared by program).
+
+**Tier 1's rulings for me** (``p16b-answers-1204b``): 10f's spectrum-name
+refusal confirmed; **unit 10g** = item 2 (a Percolator folder holding a
+character measured to break its XML -- the managed tools folder -- said
+plainly at tool readiness and before the Percolator stage, never silent,
+no repair) and item 3 (Comet parameter values that reach the pepXML
+unescaped: measure, then refuse exactly the breaking characters in
+exactly those values at parameter validation; no runner run); unit 16:
+Windows Tier B's project folder to a plain-letter path (the accented
+home stays; rides on the exit-gate release run), the macOS ``#launch``
+click red diagnosed from evidence (no retry or wait), and the
+documentation link check green honestly (no link skipped, no list
+shortened, no 429 counted a pass, the 600 s limit not raised without
+tier 1). Order: unit 11's local sign-off, 10g, then 12 to 16.
+
+**The three Windows RAW nightly runs' other jobs, read** (08:02 UTC, from
+the API): in all three, large dataset, both determinism jobs, fixture
+acceptance, version matrix and tool manifest **success**; GUI suites,
+Limelight sandbox and both performance jobs **failure** (stubs and the
+no-profile red, as designed); "real checks" (the documentation link
+check) still in progress -- not relied on. Only the Windows job is relied
+on for unit 11.
+
+**Unit 11 sign-off, my checks** (logs ``_build/p16-orch/u11s/``):
+
+* **Diff read** (``2280ea9``..``e5c4e39``): ``WindowsRawSmoke`` (opt-in,
+  ``-Dcometgui.matrix=true``; every offered Windows Comet with its three
+  companions, ``THERMO_RAW_WINDOWS`` required of the probe, the RAW
+  digest recorded, twice per Comet in fresh projects, repeat equal to
+  first); ``VersionMatrixPairs.pair`` shared with an ``edits`` map (the
+  matrix passes ``Map.of()``, so its behaviour is unchanged) and returns
+  the run directory; ``MatrixSupport.sha256Of``/``Row.observed``;
+  ``windows_raw_smoke.py`` (fetch by size and SHA-256; grade: every
+  offered Comet's two rows, every check passed, the RAW D-019's, the
+  fixture digest, spectra > 0, the golden compared exactly with the
+  matrix's own ``compare_golden``, R-TEST-07 records checked, Maven's
+  exit); ``nightly-windows-raw.sh`` (exit 3 off Windows, "not a pass");
+  ``nightly.yml`` (JDK/Maven and Python provisioned in the Windows job);
+  ``check-workflows.py``'s stub specimen now ``nightly-gui-tests.sh``;
+  ``flakiness_check.py``'s opt-in registry; hardening K requires the step
+  REAL and Ka plants a PHASE-15 stub (its harness-failure guard now asks
+  for any stub, not a PHASE-15 one, since none is left); the two goldens
+  and REVIEW.json (each the runner's candidate block with only
+  ``fixture`` and ``why`` written); ``ion-trap-search.params`` (D-019's
+  seven values). The green run's tip ``75aefa2`` differs from
+  ``434e514`` only by the trigger; the red run's ``21afd73`` from it only
+  by the trigger's branch and ``theoretical_fragment_ions = 0``.
+* **A gap closed by me** (``53f9a42``): ``windows_raw_smoke.py
+  --self-test`` (24 cases) was run by no gate -- the shape tier 1 had
+  closed for 10a's grader and 10c's platform checks. Hardening control K
+  now runs it (Kc, green on its OK line) and plants a grade that never
+  compares a row with its reviewed golden (Kd, the self-test must exit 7
+  naming "a count differing from the golden"); ``testing.rst``'s K row
+  says so.
+* ``--only workflows,flakiness,traceability,docs`` (at ``ee51a5c``): "4
+  control(s) passed, 0 failed, in 111 seconds".
+* **My injection** (recorded in ``INJECTION-IN-PROGRESS.txt`` first):
+  ``windows_raw_smoke.py`` ``grade()``'s golden comparison replaced by
+  ``golden = []`` (anchor 1 before, 0 after) -- ``--self-test`` exit 7,
+  "FAILED -- 2 case(s): ['grade: no reviewed golden -> RED, the candidate
+  printed', 'grade: a count differing from the golden -> RED naming
+  it']"; restored, ``sha256sum -c`` OK, record deleted, self-test OK
+  again.
+* **AC-TST-11 tested** (``25dcc1f``, round 2's edit file applied by me):
+  the planned entry removed; the check's note names run 47292791191 (job
+  144904980441, ``75aefa2``) green and 47292794543 red;
+  ``testing.rst``'s Thermo RAW row and ``test_fixtures.rst`` say so.
+  ``docs-build.sh`` PASSED; ``--only docs,traceability`` "PASS docs",
+  "PASS traceability: 8 injected defects caught"; the generated report's
+  tally 53 automated, 11 partial, 8 planned, 8 human sign-off.
+
+**P16-38 -- unit 10g** (recorded before dispatch). One fresh agent from
+``scratch/p16/orch/briefs/u10g.txt`` (copy in ``_build/p16-orch/briefs/``)
+with ``unit-standing.txt``; ``p16b-answers-1204b`` verbatim at its end
+(checked by program); items 2 and 3 only; the rule that a report written
+before its gates finish is not a report, in its head. My design
+decisions in it: (a) one rule, one place, PIT-gated; the character sets
+are 10f's measured ones, never a second copy; (b) item 2 judges the
+folder of the Percolator executable the product would use against "&"
+and "<" (10f's measurement for that path), says it at tool readiness and
+before the Percolator stage on every route (new run, derived rerun), in
+readiness and the run log, and replaces any generic "cannot write XML"
+reason with this one; not a refusal of the search, no repair, the probe
+not loosened; a registered (user-supplied) Percolator in such a folder
+covered by the same message if the code shows the same silent loss (for
+tier 1); every platform; (c) item 3 measured first on this host with
+both pinned Comets through 10f's harness -- which values reach the
+pepXML (line 303's ``<parameter value>`` and anywhere else, e.g.
+``decoy_prefix`` in protein attributes), which of ``& < " > '`` break
+which reader and the converter, which values can hold them at all --
+committed as a table before code; a surprise (a product-written value, an
+offered release's default) is a stop; refused at parameter validation,
+every platform, plainly, path parameters left to 10f's guard; (d)
+nothing else changes. Gates: module verify, targeted PIT, docs, quality,
+params, paramui, workflow, percolator, install if touched, traceability
+if touched, e2e alone. **No runner run** (tier 1: the tools behave the
+same on every platform).
 
 **The twentieth orchestrator** was dispatched by tier 1 on 2026-12-04 at
 ``37f13c0`` (the brief, *The owner's answer and tier 1's ruling --
