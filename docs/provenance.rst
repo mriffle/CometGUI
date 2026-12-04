@@ -40,7 +40,7 @@ What the record is, and where it lives
 The record is written into the run's own folder, under ``provenance/``, as the
 run goes. Three files make it up::
 
-    MyProject/runs/20260828T231500Z-run-0001/
+    <application data folder>/projects/default/runs/20260828T231500Z-run-0001/
         run.json             the run's identity and its attempts
         parameters/
             comet.params     the exact Comet parameter file the run used
@@ -202,6 +202,34 @@ finished). The marking is the same whatever order the searches ran in and
 however many ran at once, which can differ from one computer to another. To
 get results you can use, fix the cause and run the search again: the whole
 step is run again.
+
+.. _provenance-windows-xml-repair:
+
+**Percolator's XML repaired on Windows.** On Windows, when Percolator 3.07.1
+writes a path holding a non-English letter into its XML file in the wrong
+encoding, CometGUI repairs that one entry in a copy and keeps Percolator's file
+unchanged (:ref:`percolator-windows-xml-repair`). The record then lists **both
+files**, each with its checksums: ``outputs/percolator/pout.percolator-original.xml``,
+Percolator's original, and ``outputs/percolator/pout.xml``, CometGUI's repaired
+copy -- the one the Limelight converter reads. Among the Percolator settings
+in the Parameters part, the run also records the repair rule, the code page
+the entry was decoded from, the element repaired (``command_line``), and where
+the original is kept. A run in which no repair was needed lists no original,
+and off Windows these settings are absent. The exact keys are in
+:ref:`ref-provenance-format-percolator-settings`.
+
+.. _provenance-repeated-psm-rows:
+
+**Rows left out of the merged PIN.** When Comet lists the same match twice
+for one spectrum, CometGUI leaves the second listing out before Percolator
+(:ref:`percolator-repeated-psm-rows`). This is recorded in ``events.log``, in
+the event that ends the merge step: how many rows were left out (``0`` when
+none) and, for each, the file, spectrum file, scan, charge, peptide, rank,
+target-or-decoy label and the row it repeats, with a warning event for each.
+When rows were left out, the copies of Comet's pepXML files made for the
+Limelight converter (in ``inputs/pepxml/``) are recorded in the same event,
+with their checksums; they are not listed among the files in
+``provenance.json``.
 
 Parameters
 ----------
