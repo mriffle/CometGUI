@@ -1,17 +1,20 @@
 # Read the Docs build configuration for CometGUI -- schema version 2.
 # Reference: https://docs.readthedocs.com/platform/en/stable/config-file/v2.html
 #
-# UNVERIFIED AGAINST THE SERVICE. There is no Read the Docs project for
-# CometGUI and none can be created yet: Read the Docs builds from a git remote
-# and the project has none, which is decision D-008 and not an agent's to make.
-# What has been verified locally (Phase 01, 2026-08-29): this file is valid
-# YAML; every key used here is a documented v2 key; every value is in the
-# documented set of allowed values; and the build it describes --
-# `sphinx-build -n -W -b html docs docs/_build/html` -- passes locally. What has
-# NOT been verified is that Read the Docs accepts and builds it. AC-DOC-01
-# ("Sphinx builds with warnings as errors, and Read the Docs builds
-# successfully") is therefore only half proved until a remote exists; Phase 16
-# owns closing it.
+# UNVERIFIED AGAINST THE SERVICE. The project has its git remote (D-008,
+# decided 2026-08-30; the URL is kept in one place, CONTRIBUTING.rst), but no
+# Read the Docs project is connected to it: connecting one means an account on
+# Read the Docs, which is the owner's step and not an agent's. What has been
+# verified locally: this file is valid YAML; every key used here is a
+# documented v2 key; every value is in the documented set of allowed values
+# (Phase 01, 2026-08-29); and the build it describes passes from a fresh clone
+# in a new Python 3.11 virtualenv holding exactly docs/requirements.txt, run
+# with the html builder on docs/conf.py and -W --keep-going (Phase 16 unit 13,
+# 2026-12-04; the commands are in docs/developer/releasing.rst, "The
+# documentation build Read the Docs runs"). What has NOT been verified is that
+# Read the Docs accepts and builds it. AC-DOC-01 ("Sphinx builds with warnings
+# as errors, and Read the Docs builds successfully") is therefore only half
+# proved until a project is connected and its first build is read.
 
 version: 2
 
