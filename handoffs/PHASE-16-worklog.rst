@@ -353,6 +353,66 @@ run", which fails unless every claimed capability is observed. The
 agent's round ends PAUSED FOR A RUNNER RUN; I push run 14 with its
 purpose stated here first.
 
+**Unit 10e round 2 read** (2026-12-04 ~01:05; ``_build/p16u10e/r2/REPORT.txt``,
+STATE PAUSED FOR A RUNNER RUN; before reading it I checked its exit files
+myself: ``verify.exit`` 0 -- "BUILD SUCCESS", 50:03 min; ``gates.exit``
+0 -- "17 control(s) passed, 0 failed, in 4359 seconds (72m39s)"
+(percolator, hardening, workflows, pipeline, e2e, traceability, docs,
+flakiness, shell, paramui, results, pdv, limelight, provenanceui,
+workflow, install, provenance); ``pit-tools3.exit`` 0; tree clean; no
+injection record; no Maven or Java process; ``/tmp/cometgui-*-probe-*``
+0). Commits ``ac59790``, ``c732597``, ``ab42460``, ``865667b``,
+``16a9acb``. ``PoutCommandLineRepair`` (cometgui-tools; NOT NEEDED /
+REPAIRED / REFUSED), ``WindowsCodePage`` (cometgui-process, now the
+guard's source too); Percolator's original renamed byte for byte to
+``outputs/percolator/pout.percolator-original.xml`` (role
+``percolator-pout-xml-original``, an optional output new to the engine)
+and the copy written at ``pout.xml``, so every reader is on the copy;
+provenance settings ``percolator.pout-xml-repair`` (+ ``.code-page``,
+``.element``, ``.original``) on Windows, both files in ``files[]`` when
+repaired, ``pout.repair.*`` stage details. Fixture: run 13's element
+bytes (log lines 602, 620). Agent's reds: probe 77 run 4 failed; stage 4
+run 3 failed; engine 5 run 2 and 1 failed. PIT tools 154/154, process
+29/29. **Condition 8, from Comet's source:** ``resolve_fullpaths``
+defaults on and the product never sets it, so ``summary_xml`` and
+``search_summary/@base_name`` hold the run folder and
+``msms_run_summary/@base_name`` the spectra folder; predicted on
+Windows: code-page bytes there, and the product's strict
+``CometPepXmlValidator`` (``validate-comet-outputs``, every search)
+refuses -- run 14's new check 8 (DIAGNOSTIC) measures it, and Tier B's
+``#run`` meets it (its run folder is under the accented home). Open from
+the round: P16-36 f's "where the probe already records diagnostics" has
+no referent in the product (no such place exists; the reason shows in
+check 7 and as the stage's failure); a retry deleting a read-only
+original on Windows is unverified (pre-existing for every artefact);
+derived reruns share the code but have no test of their own; a folder
+name holding "&" makes Percolator's XML unreadable on every platform
+(Percolator escapes nothing; pre-existing) -- for unit 12.
+
+**Release run 14, purpose stated before the push** (the LAST run
+``p16b-owner-1203`` allows for 10d and 10e): ``phase16/release-14`` =
+the tree at ``16a9acb`` plus this work-log commit (units 10e round 2;
+nothing else but ``handoffs/``) plus the one-line P16-1 trigger, pushed
+by me. Purpose: (a) **10e, graded** -- the Windows job's Tier B
+``#install`` passes step 15 from "protéomique run": the product's probe
+observes ``XML_OUTPUT`` and ``XML_DECOY_OUTPUT`` for Percolator 3.07.1
+from the accented home (condition 7); (b) **10e, diagnostic** -- check 7
+shows, for the two accented placements, Percolator's raw documents
+REJECTED followed by "REPAIRED" with code page ``Cp1252`` read at run
+time, both digests, and both capabilities observed; the ASCII placement
+NOT NEEDED; (c) **condition 8, diagnostic** -- check 8 prints where
+Comet 2026.03.0's pepXML carries non-ASCII bytes from an accented run
+folder, whether it is strict UTF-8, and whether the product's validator
+and the JDK parser accept it; Tier B's ``#run`` on Windows meets the same
+question for real. Expected: Linux and macOS as in run 13 (Linux to its
+step 16 end; macOS red at the "two installs" wait, a named remainder).
+**If (a) fails there is no run 15**: I stop and bring it to tier 1.
+**If (c) shows code-page bytes the product or converter reads**, I stop
+and bring it to tier 1 (condition 8), whatever (a) shows. My local
+sign-off checks (module verify, targeted PIT, my own injections,
+``--only`` batch) run while the runner runs; nothing of mine writes
+under ``scratch/`` after the push worktree is made and removed.
+
 **The eighteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``97d99b4`` (the brief, *Tier 1's rulings -- 2026-12-03, for the
 eighteenth orchestrator: 10c PARTIAL accepted; two product findings
