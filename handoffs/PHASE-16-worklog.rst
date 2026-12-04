@@ -423,6 +423,45 @@ same on every platform).
 **Unit 10g dispatched** (2026-12-04 ~09:10): one fresh agent from
 ``scratch/p16/orch/briefs/u10g.txt``; nothing else live in the tree.
 
+**Unit 10g round 1 read** (2026-12-04 ~12:40; ``_build/p16u10g/REPORT.txt``,
+STATE DONE, written 12:37:36 after its last exit file 12:36:50; I checked
+the exit files myself first: ``verify.exit`` 0 (13 modules, BUILD
+SUCCESS, 50 min); ``gates.exit`` 0 "11 control(s) passed, 0 failed, in
+2767 seconds" (docs, quality, shell, params, paramui, workflow,
+percolator, results, pdv, limelight, provenanceui); ``e2e.exit`` 0 "1
+control(s) passed, 0 failed, in 1779 seconds", alone; ``pit.exit`` 0;
+tree clean; no injection record; no Maven). Commits ``6bb9d99`` (item 3's
+measurement, ``e2e_harness.rst`` ``dev-e2e-xml-value-characters``, before
+code), ``af7f7ef`` (item 3: ``XmlValueCharacterRule`` in
+``CometValidator``, ``& < "`` refused in ``decoy_prefix``,
+``pinfile_protein_delimiter``, the selected enzyme rows' name and the
+sample row's residues -- measured: both releases, every reader and the
+converter agree; ``>`` and ``'`` read; numeric and choice values cannot
+hold them), ``d8591e0``/``477b134`` (item 2: ``PercolatorXmlFolder`` in
+cometgui-domain, ``& <``; said on the Tool Manager row, in the Percolator
+section, the Run section, as ``resolve-percolator``'s warning before the
+stage and in the ``-X`` not-emitted provenance reason; managed and
+registered builds), ``94d618f``, ``9c4f63f``, ``31833be`` (SpotBugs test
+fixes). Agent's reds on the old code and PIT 13/13, 78/78, 35/35. **For
+tier 1** (agent's): the enzyme-table rows are refused too (values Comet
+writes unescaped, not metadata parameters); a registered Percolator meets
+the same silent loss and is covered.
+
+**Not accepted: round 2 needed** (my reading of the diff).
+``PercolatorXmlFolder.limelightUnavailable(offer)`` gives the folder
+notice for ANY Percolator whose path holds ``&`` or ``<`` -- including
+3.09 and 4.x, which write no XML anywhere (the manifest declares none).
+On Linux, where the default managed Percolator is 3.09, a user whose
+home holds ``&`` would be told on every run, and on 3.09's Tool Manager
+row, that the folder is why Limelight is unavailable with 3.09: a wrong
+cause. Round 2 (``scratch/p16/orch/briefs/u10g-2.txt``, one fresh agent):
+the notice only for a managed build the manifest claims XML_OUTPUT for
+and the probe did not confirm; for a registered build, only what is
+known, without claiming the cause; nothing for a build without XML; one
+rule for every place; red on round 1's code for the 3.09 case; and a test
+of the compatible-version rerun route (round 1 tested only the new
+search). Item 3 not reopened.
+
 **The twentieth orchestrator** was dispatched by tier 1 on 2026-12-04 at
 ``37f13c0`` (the brief, *The owner's answer and tier 1's ruling --
 2026-12-04, for the twentieth orchestrator: Comet's pepXML on Windows;
