@@ -58,7 +58,8 @@ import org.cometgui.workflow.storage.RunStore;
  * launcher and the product's module jars on the class path:
  *
  * <pre>
- *   java -cp JARS PreRunGuardProbe.java COMET RELEASE WORK SPECTRUM FASTA [--force-windows] CASE...
+ *   java -cp JARS PreRunGuardProbe.java COMET RELEASE WORK SPECTRUM FASTA [--force-windows]
+ *       [--force-code-page NAME] CASE...
  * </pre>
  *
  * <p>A CASE is {@code LABEL:MODE}, MODE an index mode's wire name ({@code none}, {@code
@@ -68,7 +69,10 @@ import org.cometgui.workflow.storage.RunStore;
  * fasta-ascii}: {@code project-e-acute}, the project under {@code protéomique run}; {@code
  * spectra-e-acute}, the spectrum copied into {@code spectres é}; {@code name-e-acute}, the spectrum
  * copied as {@code protéome.mzML} into a plain folder; and {@code fasta-amp}, the FASTA in {@code
- * fasta-&}. Every letter is named here, not on the command line, because the Java launcher on
+ * fasta-&}. Unit 10h added (check 5d, now that an accented runs folder and spectra folder are
+ * repaired, not refused): {@code project-l-stroke}, the project under {@code łódź}, and {@code
+ * spectra-l-stroke}, the spectrum in {@code spectres ł} -- letters outside code page 1252, still
+ * refused. Every letter is named here, not on the command line, because the Java launcher on
  * Windows reads its own arguments in the ANSI code page. Everything else is the product's, through its public entry
  * points, as the user interface calls them for a run: a project made by {@link ProjectStore} and
  * locked by {@link ProjectLock}, a {@link SearchRequest} of the release's starting parameters with
@@ -98,6 +102,12 @@ public final class PreRunGuardProbe {
     /** What every refusal by unit 10f's Windows pepXML guard holds. */
     static final String PEPXML_PHRASE = "On Windows, Comet cannot write its results correctly";
 
+    /**
+     * What every refusal of a letter outside the code page by that guard holds, since unit 10h
+     * (the runs folder and a spectra folder; a spectrum name's keeps {@link #PEPXML_PHRASE}).
+     */
+    static final String CODE_PAGE_PHRASE = "Windows hands Comet a damaged path";
+
     /** What every refusal by unit 10f's XML character guard holds. */
     static final String XML_PHRASE = "without the escaping XML needs";
 
@@ -119,6 +129,13 @@ public final class PreRunGuardProbe {
         if ("--force-windows".equals(args[first])) {
             System.setProperty("os.name", "Windows 11");
             first++;
+        }
+        if ("--force-code-page".equals(args[first])) {
+            // Unit 10h: the product reads the code page from sun.jnu.encoding when the workflow
+            // is made; this sets the value it reads (not the JVM's own file-name encoding), so
+            // that a Windows code page's verdicts can be shown on Linux before a release run.
+            System.setProperty("sun.jnu.encoding", args[first + 1]);
+            first += 2;
         }
         Files.createDirectories(work);
         // The fixture's spectra are kept as served, with carriage returns added in transit; every
@@ -144,7 +161,7 @@ public final class PreRunGuardProbe {
                         + release
                         + "|host|os.name="
                         + System.getProperty("os.name")
-                        + (first == 6 ? " (forced by --force-windows)" : "")
+                        + (first > 5 ? " (forced by " + String.join(" ", List.of(args).subList(5, first)) + ")" : "")
                         + " sun.jnu.encoding="
                         + System.getProperty("sun.jnu.encoding"));
         int broken = 0;
@@ -152,7 +169,12 @@ public final class PreRunGuardProbe {
             String[] parts = args[index].split(":", 2);
             String letters =
                     switch (parts[0]) {
-                        case "ascii", "project-e-acute", "spectra-e-acute", "name-e-acute" ->
+                        case "ascii",
+                                        "project-e-acute",
+                                        "spectra-e-acute",
+                                        "name-e-acute",
+                                        "project-l-stroke",
+                                        "spectra-l-stroke" ->
                                 "ascii";
                         case "e-acute" -> "é";
                         case "l-stroke" -> "ł";
@@ -196,16 +218,22 @@ public final class PreRunGuardProbe {
         Path database = folder.resolve("k562-subset.fasta");
         Files.copy(fasta, database, StandardCopyOption.REPLACE_EXISTING);
         Path projectParent =
-                kind.equals("project-e-acute")
-                        ? caseDirectory.resolve("protéomique run")
-                        : caseDirectory;
+                switch (kind) {
+                    case "project-e-acute" -> caseDirectory.resolve("protéomique run");
+                    case "project-l-stroke" -> caseDirectory.resolve("łódź");
+                    default -> caseDirectory;
+                };
         Files.createDirectories(projectParent);
         ProjectLayout project = new ProjectLayout(projectParent.resolve("project"));
-        if (kind.equals("spectra-e-acute") || kind.equals("name-e-acute")) {
+        if (kind.startsWith("spectra-") || kind.equals("name-e-acute")) {
             Path copy =
-                    kind.equals("spectra-e-acute")
-                            ? caseDirectory.resolve("spectres é").resolve("k562_3.mzML")
-                            : caseDirectory.resolve("spectra").resolve("protéome.mzML");
+                    switch (kind) {
+                        case "spectra-e-acute" ->
+                                caseDirectory.resolve("spectres é").resolve("k562_3.mzML");
+                        case "spectra-l-stroke" ->
+                                caseDirectory.resolve("spectres ł").resolve("k562_3.mzML");
+                        default -> caseDirectory.resolve("spectra").resolve("protéome.mzML");
+                    };
             Files.createDirectories(copy.getParent());
             spectrum = Files.copy(spectrum, copy, StandardCopyOption.REPLACE_EXISTING);
         }
@@ -253,7 +281,12 @@ public final class PreRunGuardProbe {
                 List<String> guard =
                         problems.stream().filter(problem -> problem.contains(GUARD_PHRASE)).toList();
                 List<String> pepXml =
-                        problems.stream().filter(problem -> problem.contains(PEPXML_PHRASE)).toList();
+                        problems.stream()
+                                .filter(
+                                        problem ->
+                                                problem.contains(PEPXML_PHRASE)
+                                                        || problem.contains(CODE_PAGE_PHRASE))
+                                .toList();
                 List<String> xml =
                         problems.stream().filter(problem -> problem.contains(XML_PHRASE)).toList();
                 System.out.println(

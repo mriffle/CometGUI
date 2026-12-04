@@ -90,22 +90,26 @@
 #          -- nothing exists that could have started Comet.  The probe never
 #          starts Comet.
 #
-#      5d. ACCENTED PROJECT AND SPECTRUM FOLDERS AND NAMES ARE REFUSED BEFORE
-#          COMET STARTS (PHASE-16 unit 10f; the owner's answer of 2026-12-04).
-#          Comet 2026.03.0 writes the run folder's and the spectrum's paths
-#          into its pepXML in the ANSI code page (release run 14, check 8), so
-#          the product now refuses, on Windows only, a character above U+007F
-#          in the project's runs folder, a spectrum file's folder and a
-#          spectrum file's name.  The same probe as 5c, the fetched Comet
-#          2026.03.0, no index mode, the FASTA in "fasta-ascii": the ASCII
-#          control (5c's) and project-e-acute (the project under "protéomique
-#          run"), spectra-e-acute (the spectrum in "spectres é") and
-#          name-e-acute (the spectrum named "protéome.mzML" in a plain
-#          folder).  Graded: each accented case REFUSED by prepare with
-#          exactly one problem, made by the Windows pepXML guard (and by no
-#          other guard), whose words name the folder or the file, U+00E9 and
-#          (for a folder) the C:\CometData example, leaving 0 run
-#          directories, 0 comet.params and 0 Comet outputs.
+#      5d. WHAT THE PRODUCT NOW PREPARES AND STILL REFUSES FROM ACCENTED FOLDERS
+#          (PHASE-16 unit 10h; the owner's answer of 2026-12-04: repair Comet's
+#          pepXML on Windows).  Unit 10f refused any letter above U+007F in the
+#          project's runs folder, a spectrum file's folder and its name; since
+#          unit 10h run-comet repairs the three pepXML attributes those folders
+#          reach, so only what still cannot work is refused.  The same probe as
+#          5c, the fetched Comet 2026.03.0, no index mode, the FASTA in
+#          "fasta-ascii".  Graded: the ASCII control, project-e-acute (the
+#          project under "protéomique run") and spectra-e-acute (the spectrum in
+#          "spectres é") PREPARED -- "é" is in the runner's code page 1252;
+#          project-l-stroke (the project under "łódź") and spectra-l-stroke (the
+#          spectrum in "spectres ł") REFUSED by prepare with exactly one problem,
+#          made by the Windows pepXML guard alone, naming U+0142 and saying the
+#          code page cannot represent it (the project's refusal says CometGUI
+#          cannot move the project; the folder's gives C:\CometData), leaving 0
+#          run directories, 0 comet.params and 0 Comet outputs; name-e-acute (the
+#          spectrum named "protéome.mzML" in a plain folder) REFUSED the same way
+#          with U+00E9 and "Rename the file": a spectrum file's name reaches the
+#          PIN and Percolator's files too, which are not repaired (measured,
+#          docs/developer/e2e_harness.rst).
 #
 #   6. WINDOWS ONLY: HOW THE PRODUCT NAMES THE LIMELIGHT CONVERTER'S FILES
 #      (PHASE-16 unit 10c; unit 4e's leftovers).  scripts/ci/platform-checks/
@@ -177,11 +181,36 @@
 #      character guard, naming U+0026, leaving 0 run directories, 0
 #      comet.params and 0 Comet outputs.
 #
+#  10. WINDOWS ONLY: A REAL SEARCH COMPLETES FROM AN ACCENTED HOME AND AN
+#      ACCENTED SPECTRA FOLDER (PHASE-16 unit 10h, the owner's condition 8 of
+#      2026-12-04).  scripts/ci/platform-checks/PepXmlRepairRunProbe.java, on
+#      5c's jars, runs the fetched Comet 2026.03.0 through the product's own
+#      workflow engine -- CometWorkflow.check, prepare and start, every stage a
+#      search without Percolator runs, validate-comet-outputs among them -- on
+#      the fixture spectrum and the committed FASTA (in "fasta-ascii"), with the
+#      project where CometGUI keeps it on Windows, <home>\AppData\Roaming\
+#      CometGUI\projects\default: ascii (the control: a plain home and plain
+#      spectra), home-e-acute (<home> under "protéomique run") and
+#      home-and-spectra-e-acute (the spectrum in <home>\spectres é too).
+#      Graded: the probe saw Windows by the product's own os.name reading; each
+#      case READY with no problem and COMPLETED (every stage succeeded); the
+#      control's repair "not needed", no original written or recorded; each
+#      accented case's repair "repaired", the code page in run-comet's detail
+#      and in the run's setting equal to sun.jnu.encoding (read at run time),
+#      Comet's original and the copy both present with the SHA-256 files[]
+#      records, the copy holding "é" as UTF-8 and the original the code page's
+#      byte; every case's validate-comet-outputs counted spectrum queries.  On
+#      Linux and macOS there is no Windows Comet to run and the repair is never
+#      active, so check 10 is not run there (it says so); the never-off-Windows
+#      behaviour is the workflow module's CometPepXmlRepairStageTest.
+#
 # --self-test grades fake check-6 transcripts (no Java, no Windows): release
 # run 9's own green one, and each way it can be wrong (a case missing,
-# WRONG, printed twice, unknown, one root, the count differing, exit 1); and
-# fake pre-run transcripts by the grade checks 5d and 9 share (refused as
-# wanted, and each way a refusal can be wrong).
+# WRONG, printed twice, unknown, one root, the count differing, exit 1); fake
+# pre-run transcripts by the grade checks 5d and 9 share (refused as wanted,
+# and each way a refusal can be wrong); check 5d's whole grade on unit 10h's
+# verdicts and on release run 15's (unit 10f's "é" refused: red); and check
+# 10's grade on a completed repair and on each way it can fail to show one.
 #
 # Output under _build/release-platform-checks/ (gitignored); the transcript is
 # printed.  Exit status: 0 every graded check passed; 1 one failed (named);
@@ -195,7 +224,7 @@ PROBE="${SCRIPT_DIR}/platform-checks/PlatformProbe.java"
 WORK="${ROOT}/_build/release-platform-checks"
 TESTS="theMarkerIsWrittenAtomically aSecondMarkerReplacesTheFirst aSecondReasonReplacesTheFirst aFailureIsReplacedAndCleared"
 
-usage() { sed -n '7,188p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,217p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-platform-checks.sh: %s\n' "$*" >&2; exit 2; }
 FAILED=0
 pass() { printf '[PASS] %s\n' "$*"; }
@@ -383,10 +412,231 @@ CASES
     fi
 }
 
+# Check 5d's cases since unit 10h, by the labels PreRunGuardProbe.java knows.
+CASES_5D="ascii:none project-e-acute:none spectra-e-acute:none name-e-acute:none project-l-stroke:none spectra-l-stroke:none"
+
+# grade_5d LOG -- check 5d's [PASS] and [FAIL] lines from PreRunGuardProbe's transcript: the
+# control and the "é" folders PREPARED (unit 10h repairs Comet's pepXML), "ł" in either folder
+# and "é" in a spectrum's name REFUSED by the Windows pepXML guard alone, nothing left behind.
+grade_5d() {
+    local log="$1" host name outcome c w1 w2 w3 problems
+    host="$(sed -n "s/^PROBE|pre-run 2026.03.0|host|//p" "${log}" | tr -d '\r' | head -1)"
+    case "${host}" in
+        os.name=Windows*) ;;
+        *) fail "5d the probe did not see Windows by the product's own os.name reading (${host:-no answer}), so it graded nothing"; return 0 ;;
+    esac
+    for name in ascii project-e-acute spectra-e-acute; do
+        outcome="$(sed -n "s/^PROBE|pre-run 2026.03.0 ${name} none|outcome|//p" "${log}" | tr -d '\r' | head -1)"
+        case "${outcome}" in
+            PREPARED*) pass "5d ${name}: not refused -- ${outcome}" ;;
+            *) fail "5d ${name}: ${outcome:-no answer} -- since unit 10h a letter the code page holds is prepared in the project's and the spectra's folders (run-comet repairs Comet's pepXML), or the probe cannot be read" ;;
+        esac
+    done
+    for c in "project-l-stroke|(U+0142)|cannot represent|cannot move it" \
+        "spectra-l-stroke|(U+0142)|cannot represent|C:\\CometData" \
+        "name-e-acute|(U+00E9)|The name of spectrum file 1, prot|Rename the file"; do
+        IFS='|' read -r name w1 w2 w3 <<EOF
+${c}
+EOF
+        problems="$(refused_problems "${log}" "pre-run 2026.03.0 ${name} none" \
+            "windows-params=0 windows-pepxml=1 xml-characters=0" "${w1}" "${w2}" "${w3}")"
+        if [ -z "${problems}" ]; then
+            pass "5d ${name}: refused before Comet started by the Windows pepXML guard alone, naming ${w1}; runs: 0, comet.params: 0, Comet outputs: 0"
+        else
+            fail "5d ${name}: ${problems} -- the refusal must come from the pre-run check's Windows pepXML guard alone, name ${w1}, and leave nothing that could start Comet"
+        fi
+    done
+}
+
+# --self-test, part 3: check 5d's whole grade.  The green transcript is unit 10h's verdicts as
+# the probe prints them; "run-15" is release run 15's (unit 10f: every "é" refused), red now.
+grade_5d_self_test() {
+    local dir name want edit out fails problems=0 n=0
+    dir="$(mktemp -d)"
+    cat > "${dir}/source.txt" <<'PRERUN'
+PROBE|pre-run 2026.03.0|host|os.name=Windows Server 2025 sun.jnu.encoding=Cp1252
+PROBE|pre-run 2026.03.0 ascii none|outcome|PREPARED: run probe recorded, not refused
+PROBE|pre-run 2026.03.0 project-e-acute none|outcome|PREPARED: run probe recorded, not refused
+PROBE|pre-run 2026.03.0 spectra-e-acute none|outcome|PREPARED: run probe recorded, not refused
+PROBE|pre-run 2026.03.0 project-l-stroke none|outcome|REFUSED BEFORE COMET: prepare threw RunBlockedException, 1 problem(s), 0 by the Windows guard
+PROBE|pre-run 2026.03.0 project-l-stroke none|guards|windows-params=0 windows-pepxml=1 xml-characters=0
+PROBE|pre-run 2026.03.0 project-l-stroke none|guard|The project's runs folder D:\a\\u0142\u00F3d\u017A\project\runs holds '\u0142' (U+0142) and '\u017A' (U+017A), which this Windows system's code page (windows-1252) cannot represent. Windows hands Comet a damaged path ... CometGUI keeps its project in this folder and cannot move it: a search can run ...
+PROBE|pre-run 2026.03.0 project-l-stroke none|runs|0 run directories
+PROBE|pre-run 2026.03.0 project-l-stroke none|comet-params|0 []
+PROBE|pre-run 2026.03.0 project-l-stroke none|comet-outputs|0 []
+PROBE|pre-run 2026.03.0 spectra-l-stroke none|outcome|REFUSED BEFORE COMET: prepare threw RunBlockedException, 1 problem(s), 0 by the Windows guard
+PROBE|pre-run 2026.03.0 spectra-l-stroke none|guards|windows-params=0 windows-pepxml=1 xml-characters=0
+PROBE|pre-run 2026.03.0 spectra-l-stroke none|guard|The folder D:\a\spectres \u0142 of spectrum file 1 holds '\u0142' (U+0142), which this Windows system's code page (windows-1252) cannot represent. ... -- for example C:\CometData -- move the spectrum files there and choose them again.
+PROBE|pre-run 2026.03.0 spectra-l-stroke none|runs|0 run directories
+PROBE|pre-run 2026.03.0 spectra-l-stroke none|comet-params|0 []
+PROBE|pre-run 2026.03.0 spectra-l-stroke none|comet-outputs|0 []
+PROBE|pre-run 2026.03.0 name-e-acute none|outcome|REFUSED BEFORE COMET: prepare threw RunBlockedException, 1 problem(s), 0 by the Windows guard
+PROBE|pre-run 2026.03.0 name-e-acute none|guards|windows-params=0 windows-pepxml=1 xml-characters=0
+PROBE|pre-run 2026.03.0 name-e-acute none|guard|The name of spectrum file 1, prot\u00E9ome.mzML (in D:\a\spectra), holds '\u00E9' (U+00E9), which is not a plain English letter, digit or punctuation mark. ... Rename the file using only plain English letters, digits and ordinary punctuation, and choose it again.
+PROBE|pre-run 2026.03.0 name-e-acute none|runs|0 run directories
+PROBE|pre-run 2026.03.0 name-e-acute none|comet-params|0 []
+PROBE|pre-run 2026.03.0 name-e-acute none|comet-outputs|0 []
+PRERUN
+    # name TAB the number of [FAIL] lines wanted TAB the sed program that makes it from the green one
+    while IFS=$'\t' read -r name want edit; do
+        n=$((n + 1))
+        sed "${edit}" "${dir}/source.txt" | sed 's/$/\r/' > "${dir}/${name}.txt"
+        out="$(grade_5d "${dir}/${name}.txt")"
+        fails="$(printf '%s\n' "${out}" | grep -c '^\[FAIL\]' || true)"
+        if [ "${fails}" = "${want}" ] && { [ "${want}" != 0 ] || [ "$(printf '%s\n' "${out}" | grep -c '^\[PASS\]')" = 6 ]; }; then
+            printf '  ok   %-22s %s [FAIL] line(s)\n' "${name}" "${fails}"
+        else
+            printf '  BAD  %-22s want %s [FAIL] line(s); got:\n%s\n' "${name}" "${want}" "${out}"
+            problems=$((problems + 1))
+        fi
+    done <<'CASES'
+green-10h	0	s/^//
+run-15-e-refused	2	s/\(project-e-acute none|outcome|\).*/\1REFUSED BEFORE COMET: prepare threw RunBlockedException, 1 problem(s), 0 by the Windows guard/; s/\(spectra-e-acute none|outcome|\).*/\1REFUSED BEFORE COMET: prepare threw RunBlockedException, 1 problem(s), 0 by the Windows guard/
+l-stroke-prepared	1	s/\(project-l-stroke none|outcome|\).*/\1PREPARED: run probe recorded, not refused/
+old-runs-message	1	s/which this Windows system's code page (windows-1252) cannot represent. Windows hands Comet a damaged path ... CometGUI keeps its project in this folder and cannot move it/which is not a plain English letter ... and move the project there/
+name-prepared	1	s/\(name-e-acute none|outcome|\).*/\1PREPARED: run probe recorded, not refused/
+a-run-left	1	s/\(spectra-l-stroke none|runs|\)0 run/\11 run/
+not-windows	1	s/os.name=Windows Server 2025/os.name=Linux/
+empty	1	d
+CASES
+    rm -rf -- "${dir}"
+    if [ "${problems}" -eq 0 ]; then
+        printf 'release-platform-checks.sh --self-test: PASSED -- %s check-5d transcripts graded as expected\n' "${n}"
+    else
+        printf 'release-platform-checks.sh --self-test: FAILED -- %s of %s check-5d transcript(s) not graded as expected\n' "${problems}" "${n}"
+        exit 1
+    fi
+}
+
+# Check 10's cases, by the names PepXmlRepairRunProbe.java knows.
+CASES_10="ascii home-e-acute home-and-spectra-e-acute"
+
+# probe10 LOG CASE KEY -- one value of PepXmlRepairRunProbe's transcript.
+probe10() { sed -n "s/^PROBE|run 2026.03.0 $2|$3|//p" "$1" | tr -d '\r' | head -1; }
+
+# same_sha VALUE -- empty when VALUE is "present; sha256 X; files[] ROLE sha256 X" with one X.
+same_sha() {
+    local on recorded
+    case "$1" in present\;\ sha256\ *) ;; *) printf 'not present (%s)' "${1:-no answer}"; return 0 ;; esac
+    on="${1#present; sha256 }"; on="${on%%;*}"
+    recorded="${1##* sha256 }"
+    [ -n "${on}" ] && [ "${on}" = "${recorded}" ] || printf 'on disk %s, files[] %s' "${on:-none}" "${recorded:-none}"
+}
+
+# grade_10 LOG EXIT_STATUS -- check 10's [PASS] and [FAIL] lines.
+grade_10() {
+    local log="$1" status="$2" host jnu c problems value
+    host="$(sed -n "s/^PROBE|run 2026.03.0|host|//p" "${log}" | tr -d '\r' | head -1)"
+    case "${host}" in
+        os.name=Windows*) ;;
+        *) fail "10 the probe did not see Windows by the product's own os.name reading (${host:-no answer}), so it graded nothing"; return 0 ;;
+    esac
+    jnu="${host##*sun.jnu.encoding=}"
+    for c in ${CASES_10}; do
+        problems=""
+        value="$(probe10 "${log}" "${c}" readiness)"
+        [ "${value}" = "READY, 0 problem(s)" ] || problems="${problems}; readiness: ${value:-none}"
+        value="$(probe10 "${log}" "${c}" outcome)"
+        case "${value}" in "COMPLETED: every stage succeeded ("*) ;; *) problems="${problems}; outcome: ${value:-none}" ;; esac
+        value="$(probe10 "${log}" "${c}" validated)"
+        case "${value}" in spectrum-queries=[1-9]*) ;; *) problems="${problems}; validate-comet-outputs: ${value:-none}" ;; esac
+        value="$(same_sha "$(probe10 "${log}" "${c}" copy)")"
+        [ -z "${value}" ] || problems="${problems}; the copy: ${value}"
+        if [ "${c}" = ascii ]; then
+            value="$(probe10 "${log}" "${c}" repair)"
+            [ "${value}" = "not needed: already UTF-8 throughout" ] || problems="${problems}; repair: ${value:-none}"
+            value="$(probe10 "${log}" "${c}" original)"
+            [ "${value}" = "absent; files[] pepxml-original none" ] || problems="${problems}; original: ${value:-none}"
+        else
+            value="$(probe10 "${log}" "${c}" repair)"
+            [ "${value}" = repaired ] || problems="${problems}; repair: ${value:-none}"
+            value="$(probe10 "${log}" "${c}" code-page)"
+            [ "${value}" = "detail ${jnu}; setting ${jnu}; sun.jnu.encoding ${jnu}" ] || problems="${problems}; code page: ${value:-none}"
+            value="$(same_sha "$(probe10 "${log}" "${c}" original)")"
+            [ -z "${value}" ] || problems="${problems}; the original: ${value}"
+            value="$(probe10 "${log}" "${c}" letter)"
+            case "${value}" in *"(C3 A9): yes; original holds the code page's single byte: yes") ;; *) problems="${problems}; letter: ${value:-none}" ;; esac
+        fi
+        if [ -z "${problems}" ]; then
+            if [ "${c}" = ascii ]; then
+                pass "10 ${c}: a real search completed through the product's workflow engine; repair not needed, no original written or recorded; $(probe10 "${log}" "${c}" validated)"
+            else
+                pass "10 ${c}: a real search completed through the product's workflow engine from $(probe10 "${log}" "${c}" project); run-comet REPAIRED Comet's pepXML (code page ${jnu}, read at run time); original and copy present with the digests files[] records; the copy holds the letter as UTF-8; $(probe10 "${log}" "${c}" validated)"
+            fi
+        else
+            fail "10 ${c}:${problems#;}"
+        fi
+    done
+    [ "${status}" = 0 ] || fail "10 the probe exited ${status} (a case could not be run; above)"
+}
+
+# --self-test, part 4: check 10's grade.  The green transcript is the shape the probe prints for
+# a completed repair; each other one is a way the repair can fail to be shown.
+grade_10_self_test() {
+    local dir name want edit status out fails problems=0 n=0 h1 h2
+    dir="$(mktemp -d)"
+    h1="1111111111111111111111111111111111111111111111111111111111111111"
+    h2="2222222222222222222222222222222222222222222222222222222222222222"
+    {
+        printf 'PROBE|run 2026.03.0|host|os.name=Windows Server 2025 sun.jnu.encoding=Cp1252\n'
+        for c in ${CASES_10}; do
+            printf 'PROBE|run 2026.03.0 %s|project|D:\\a\\%s\\home\\AppData\\Roaming\\CometGUI\\projects\\default\\runs\n' "${c}" "${c}"
+            printf 'PROBE|run 2026.03.0 %s|readiness|READY, 0 problem(s)\n' "${c}"
+            printf 'PROBE|run 2026.03.0 %s|outcome|COMPLETED: every stage succeeded (6 of 6)\n' "${c}"
+            if [ "${c}" = ascii ]; then
+                printf 'PROBE|run 2026.03.0 %s|repair|not needed: already UTF-8 throughout\n' "${c}"
+                printf 'PROBE|run 2026.03.0 %s|code-page|detail null; setting Cp1252; sun.jnu.encoding Cp1252\n' "${c}"
+                printf 'PROBE|run 2026.03.0 %s|original|absent; files[] pepxml-original none\n' "${c}"
+            else
+                printf 'PROBE|run 2026.03.0 %s|repair|repaired\n' "${c}"
+                printf 'PROBE|run 2026.03.0 %s|code-page|detail Cp1252; setting Cp1252; sun.jnu.encoding Cp1252\n' "${c}"
+                printf 'PROBE|run 2026.03.0 %s|original|present; sha256 %s; files[] pepxml-original sha256 %s\n' "${c}" "${h2}" "${h2}"
+                printf 'PROBE|run 2026.03.0 %s|letter|copy holds "\\u00E9" as UTF-8 (C3 A9): yes; original holds the code page'"'"'s single byte: yes\n' "${c}"
+            fi
+            printf 'PROBE|run 2026.03.0 %s|copy|present; sha256 %s; files[] pepxml sha256 %s\n' "${c}" "${h1}" "${h1}"
+            printf 'PROBE|run 2026.03.0 %s|validated|spectrum-queries=728\n' "${c}"
+        done
+    } > "${dir}/source.txt"
+    # name TAB exit TAB the number of [FAIL] lines wanted TAB the sed program
+    while IFS=$'\t' read -r name status want edit; do
+        n=$((n + 1))
+        sed "${edit}" "${dir}/source.txt" | sed 's/$/\r/' > "${dir}/${name}.txt"
+        out="$(grade_10 "${dir}/${name}.txt" "${status}")"
+        fails="$(printf '%s\n' "${out}" | grep -c '^\[FAIL\]' || true)"
+        if [ "${fails}" = "${want}" ] && { [ "${want}" != 0 ] || [ "$(printf '%s\n' "${out}" | grep -c '^\[PASS\]')" = 3 ]; }; then
+            printf '  ok   %-26s %s [FAIL] line(s)\n' "${name}" "${fails}"
+        else
+            printf '  BAD  %-26s want %s [FAIL] line(s); got:\n%s\n' "${name}" "${want}" "${out}"
+            problems=$((problems + 1))
+        fi
+    done <<'CASES'
+green	0	0	s/^//
+unrepaired-stops	0	1	/home-e-acute|/{s/|outcome|.*/|outcome|STOPPED: FAILED; 4 of 6 stages succeeded; {VALIDATE_COMET_OUTPUTS=the pepXML file x is not well-formed XML}/;s/|repair|.*/|repair|null/;s/|validated|.*/|validated|spectrum-queries=null/;}
+refused-at-readiness	0	1	/home-and-spectra-e-acute|/{s/|readiness|.*/|readiness|BLOCKED, 1 problem(s)/;s/|outcome|.*/|outcome|REFUSED BEFORE COMET: 1 problem(s)/;}
+not-needed-on-windows	0	1	/home-e-acute|/{s/|repair|.*/|repair|not needed: already UTF-8 throughout/;}
+no-original	0	1	/home-e-acute|/{s/|original|.*/|original|absent; files[] pepxml-original none/;}
+original-unrecorded	0	1	/home-e-acute|/{s/files\[\] pepxml-original sha256 2*/files[] pepxml-original sha256 null/;}
+copy-digest-differs	0	1	/home-and-spectra-e-acute|/{s/files\[\] pepxml sha256 1*/files[] pepxml sha256 3333/;}
+hard-coded-code-page	0	2	s/|code-page|detail Cp1252/|code-page|detail windows-1252/
+letter-not-utf8	0	1	/home-e-acute|/{s/(C3 A9): yes/(C3 A9): no/;}
+control-repaired	0	1	/ascii|/{s/|original|.*/|original|present; sha256 9; files[] pepxml-original sha256 9/;}
+not-windows	0	1	s/os.name=Windows Server 2025/os.name=Linux/
+exit-1	1	1	s/^//
+empty	0	1	d
+CASES
+    rm -rf -- "${dir}"
+    if [ "${problems}" -eq 0 ]; then
+        printf 'release-platform-checks.sh --self-test: PASSED -- %s check-10 transcripts graded as expected\n' "${n}"
+    else
+        printf 'release-platform-checks.sh --self-test: FAILED -- %s of %s check-10 transcript(s) not graded as expected\n' "${problems}" "${n}"
+        exit 1
+    fi
+}
+
 case "${1:-}" in
     "") ;;
     --help|-h) usage; exit 0 ;;
-    --self-test) lwd_self_test; prerun_self_test; exit 0 ;;
+    --self-test) lwd_self_test; prerun_self_test; grade_5d_self_test; grade_10_self_test; exit 0 ;;
     *) usage >&2; exit 2 ;;
 esac
 
@@ -701,39 +951,17 @@ if [ "${PLATFORM}" = windows ]; then
             done
         done
 
-        printf -- '-- 5d. the product'"'"'s pre-run check refuses an accented project folder, spectrum folder and spectrum name before Comet starts\n'
+        printf -- '-- 5d. the product'"'"'s pre-run check prepares a project and spectra under "é", refuses "ł" and an accented spectrum name\n'
         exe="$(sed -n "s/^PROBE|comet 2026.03.0|file|//p" "${tools_log}" | tr -d '\r' | head -1)"
         if [ -z "${exe}" ]; then
             fail "5d no fetched Comet 2026.03.0 (5a)"
         else
-            log="${WORK}/prerun-10f.txt"
+            log="${WORK}/prerun-10h.txt"
             "${JAVA}" -cp "${CLASSPATH_5C}" "$(native "${SCRIPT_DIR}/platform-checks/PreRunGuardProbe.java")" \
-                "${exe}" 2026.03.0 "$(native "${WORK}/prerun-10f")" "$(native "${SPECTRUM}")" "$(native "${FASTA}")" \
-                ascii:none project-e-acute:none spectra-e-acute:none name-e-acute:none > "${log}" 2>&1 || :
+                "${exe}" 2026.03.0 "$(native "${WORK}/prerun-10h")" "$(native "${SPECTRUM}")" "$(native "${FASTA}")" \
+                ${CASES_5D} > "${log}" 2>&1 || :
             sed 's/^/  /' "${log}"
-            host="$(sed -n "s/^PROBE|pre-run 2026.03.0|host|//p" "${log}" | tr -d '\r')"
-            control="$(sed -n "s/^PROBE|pre-run 2026.03.0 ascii none|outcome|//p" "${log}" | tr -d '\r')"
-            case "${host}" in
-                os.name=Windows*)
-                    case "${control}" in
-                        PREPARED*) pass "5d the ASCII control: not refused -- ${control}" ;;
-                        *) fail "5d the ASCII control: ${control:-no answer} -- a plain path must not be refused, or the probe cannot be read" ;;
-                    esac
-                    for c in "project-e-acute:The project's runs folder:C:\\CometData" \
-                        "spectra-e-acute:of spectrum file 1 holds:C:\\CometData" \
-                        "name-e-acute:The name of spectrum file 1, prot:Rename the file"; do
-                        name="${c%%:*}"; words="${c#*:}"
-                        problems="$(refused_problems "${log}" "pre-run 2026.03.0 ${name} none" \
-                            "windows-params=0 windows-pepxml=1 xml-characters=0" "${words%%:*}" "(U+00E9)" "${words#*:}")"
-                        if [ -z "${problems}" ]; then
-                            pass "5d ${name}: refused before Comet started by the Windows pepXML guard alone, naming U+00E9; runs: 0, comet.params: 0, Comet outputs: 0"
-                        else
-                            fail "5d ${name}: ${problems} -- the refusal must come from the pre-run check's Windows pepXML guard alone, name U+00E9, and leave nothing that could start Comet"
-                        fi
-                    done
-                    ;;
-                *) fail "5d the probe did not see Windows by the product's own os.name reading (${host:-no answer}), so it graded nothing" ;;
-            esac
+            grade_5d "${log}"
         fi
     fi
     printf '  check 5 took %s s\n' "$(( $(date +%s) - T5 ))"
@@ -853,6 +1081,28 @@ else
     fi
 fi
 printf '  check 9 took %s s\n' "$(( $(date +%s) - T9 ))"
+
+printf '\n== 10. Windows: a real search completes from an accented home and spectra folder, Comet'"'"'s pepXML repaired (PHASE-16 unit 10h)\n'
+if [ "${PLATFORM}" != windows ]; then
+    printf '  not run on %s: there is no Windows Comet to run here and the repair is active only on Windows (the workflow module'"'"'s CometPepXmlRepairStageTest shows it never acts elsewhere)\n' "${PLATFORM}"
+else
+    pcomet="$(sed -n 's/^PROBE|comet 2026.03.0|file|//p' "${tools_log}" | tr -d '\r' | head -1)"
+    if [ -z "${pcomet}" ]; then
+        fail "10 no fetched Comet 2026.03.0 (5a)"
+    elif [ "${jars_status}" -ne 0 ] || ! grep -q 'BUILD SUCCESS' "${WORK}/probe-maven.log" || [ ! -s "${SPECTRUM}" ]; then
+        fail "10 the product jars or the fixture spectrum are missing (5b), so no search was run"
+    else
+        T10="$(date +%s)"
+        log="${WORK}/repair-run.txt"
+        run_status=0
+        "${JAVA}" -cp "${CLASSPATH_5C}" "$(native "${SCRIPT_DIR}/platform-checks/PepXmlRepairRunProbe.java")" \
+            "${pcomet}" 2026.03.0 "$(native "${WORK}/repair-run")" "$(native "${SPECTRUM}")" "$(native "${FASTA}")" \
+            ${CASES_10} > "${log}" 2>&1 || run_status=$?
+        sed 's/^/  /' "${log}"
+        grade_10 "${log}" "${run_status}"
+        printf '  check 10 took %s s\n' "$(( $(date +%s) - T10 ))"
+    fi
+fi
 
 printf '\n'
 if [ "${FAILED}" -eq 0 ]; then
