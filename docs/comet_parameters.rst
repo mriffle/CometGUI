@@ -350,6 +350,15 @@ does not block a run. (For example, a precursor window that does not include
 zero is a warning, not an error: it is unusual but can be deliberate.) A
 configuration that would block a run also cannot be saved.
 
+**Characters a tool cannot write.** On every platform, ``&``, ``<`` and ``"``
+are errors in ``decoy_prefix``, in ``pinfile_protein_delimiter`` and in the
+name and residues of the enzyme rows the search selects, because Comet copies
+these values into its results file in a way that would make it unreadable.
+The paths of the FASTA and of the other files a parameter names are checked
+too -- on Windows also for letters outside plain English -- before the run.
+Each message names the value and the character; why, and what to do:
+:doc:`known_limitations`.
+
 Outputs the workflow requires
 =============================
 
