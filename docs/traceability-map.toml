@@ -1426,7 +1426,7 @@ note = "Phase 16 unit 11: nightly.yml's Windows job. Fetches ph050213_18.raw fro
 [[ac."AC-TST-11".evidence]]
 kind = "planned"
 phase = "15"
-note = "Built, not yet seen on a runner. Comet reads Thermo RAW only on Windows and this project has no Windows machine: the check above runs only on nightly.yml's Windows job, and it stays red until a golden taken from a runner is reviewed and committed (R-TEST-07). Phase 16 unit 1's bare-tools trial read the file on a Windows runner (run 43150059739); the run through the product, its golden and a second run green are outstanding. The version matrix, which runs on Linux, records the feature UNVERIFIED and names this check."
+note = "Built; measured on a runner, not yet seen green there. Comet reads Thermo RAW only on Windows and this project has no Windows machine: the check above runs only on nightly.yml's Windows job. Phase 16 unit 1's bare-tools trial read the file on a Windows runner (run 43150059739). The measuring run through the product (run 47290809388, 2026-12-04) passed every check of all four runs, each repeat equal to its first run, and was red only for want of goldens; the two windows-x86-64 goldens were taken from it with their review records (R-TEST-07, unit 11 round 2). A second runner run green against them is outstanding. The version matrix, which runs on Linux, records the feature UNVERIFIED and names this check."
 
 [[ac."AC-TST-12".evidence]]
 kind = "check"

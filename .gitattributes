@@ -28,9 +28,16 @@
 #
 # THIS ALSO FIXES A LATENT FAILURE THAT ALREADY EXISTED.  The Windows job in
 # .github/workflows/nightly.yml runs `bash scripts/ci/nightly-windows-raw.sh`
-# and would have hit exactly this wall the first time it ran.  It never has --
-# GitHub has executed nothing in this repository -- so the bug has never been
-# observed, and it is fixed here before it can be.
+# and would have hit exactly this wall the first time it ran.  These rules
+# were in place before it first ran, so the failure was never observed.  It
+# has run since (first measured 2026-12-04, nightly run 47290809388 on branch
+# phase16/windows-raw-1): on windows-latest, under GitHub's core.autocrlf, the
+# script was checked out LF and ran to its end.  What it does now: it fetches
+# D-019's Thermo RAW file from PRIDE by its pin, runs the product's whole
+# Comet -> Percolator workflow on it through every Comet offered on Windows
+# (org.cometgui.app.matrix.WindowsRawSmoke), and grades the counts against the
+# reviewed windows-x86-64 goldens (docs/developer/test_fixtures.rst, "The
+# Thermo RAW fixture").
 #
 # DELIBERATELY NOT `* text=auto`.  A blanket rule decides line endings for
 # every file in the repository by guessing which ones are text, and this

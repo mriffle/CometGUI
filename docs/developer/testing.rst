@@ -1217,7 +1217,12 @@ the committed WH8102 proteome, runs the opt-in
 installed with its Thermo companions by the product's Tool Manager, the
 product's whole Comet -> Percolator workflow on the RAW file itself, twice per
 Comet -- and grades the runs against reviewed goldens for
-``windows-x86-64`` (``scripts/ci/windows_raw_smoke.py``). On any other host
+``windows-x86-64`` (``scripts/ci/windows_raw_smoke.py``). The two goldens,
+taken from the measuring run ``47290809388`` (unit 11 round 2) with their
+review records, are
+``cometgui-app/src/test/resources/goldens/comet-<c>_percolator-3.07.1/fixture-08b968fb4503067489dd394082795fe18b1042d0fdaf3f0c55c3eb38a7df3d4b.windows-x86-64.json``
+for Comet 2026.02.2 and 2026.03.0: 901 and 936 PSMs, 755 and 807 peptides at
+q <= 0.01, 3,531 spectrum queries each, 21 values compared exactly. On any other host
 it refuses with exit 3, so ``run-pipeline-locally.sh`` records it NOT RUN with
 the rest of the Windows job. What it proves and what it does not:
 :ref:`dev-test-fixtures-raw`.
@@ -5861,12 +5866,14 @@ is named, the row says so.
        everything here but the Windows RAW test has run on Linux.
 
    * - Thermo RAW
-     - built (Phase 16 unit 11); **no reviewed golden yet and not yet seen
-       on a runner**
+     - built (Phase 16 unit 11); goldens taken from a runner (round 2);
+       **not yet seen green on a runner**
      - Comet reads RAW only on Windows. ``nightly-windows-raw.sh`` runs the
        smoke test through the product on the nightly's Windows job
-       (:ref:`dev-test-fixtures-raw`); it is red until a golden taken from a
-       runner is reviewed and committed (``R-TEST-07``). The version matrix,
+       (:ref:`dev-test-fixtures-raw`). Its measuring run (``47290809388``)
+       passed every check and was red only for want of goldens; the two
+       reviewed goldens were taken from it (``R-TEST-07``), and a second run
+       green against them is outstanding. The version matrix,
        which runs on Linux, still records the feature ``UNVERIFIED`` and says
        where it is exercised (``AC-TST-11``).
 

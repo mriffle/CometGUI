@@ -1363,6 +1363,50 @@ a converted mzML and assigns charge differently, so the counts differ by about
 missing golden and printing its candidate for review; the candidate is never
 written into the tree.
 
+**The two goldens** (unit 11 round 2, 2026-12-04), taken from the measuring
+run -- nightly.yml run ``47290809388``, Windows job ``144898485715``, at
+``fafd8f4`` -- with their review records in each directory's
+``REVIEW.json``:
+
+* ``comet-2026.02.2_percolator-3.07.1/fixture-08b968fb4503067489dd394082795fe18b1042d0fdaf3f0c55c3eb38a7df3d4b.windows-x86-64.json``
+* ``comet-2026.03.0_percolator-3.07.1/fixture-08b968fb4503067489dd394082795fe18b1042d0fdaf3f0c55c3eb38a7df3d4b.windows-x86-64.json``
+
+.. list-table::
+   :header-rows: 1
+   :widths: 16 22 14 14 14 20
+
+   * - Comet
+     - PIN rows (target / decoy)
+     - PSMs, q <= 0.01
+     - Peptides, q <= 0.01
+     - Decoy PSMs / peptides
+     - Spectrum queries
+   * - 2026.02.2
+     - 17,651 (9,672 / 7,979)
+     - 901
+     - 755
+     - 8 / 6
+     - 3,531
+   * - 2026.03.0
+     - 17,653 (9,672 / 7,981)
+     - 936
+     - 807
+     - 8 / 7
+     - 3,531
+
+Each also pins the four selected-identifier digests, the weights' shape (3
+splits by 22 features) and the pout XML counts: 21 values. Each file is the
+grade's printed candidate byte for byte, taken from the job log by program,
+with only its ``fixture`` and ``why`` written (``check_goldens.py`` refuses
+the candidate's placeholders); the same program checked that the candidate
+equals what the log printed for the first run *and* for its repeat, all 21
+values. They are not unit 1's figures and are not meant to be: unit 1's bare
+tools on the same RAW file gave 873 / 761 and 894 / 767 (and ``D-019``'s 906
+/ 787 is a converted mzML on Linux), with another base parameter file, all
+cores, Percolator's own defaults on Comet's own PIN and q < 0.01; each
+review record sets out the differences. A second runner run equal to them is
+what makes ``AC-TST-11`` tested.
+
 **What it proves, and what it does not.** That on a GitHub ``windows-latest``
 runner the product installs the Windows Comets with their companions,
 advertises ``THERMO_RAW_WINDOWS``, and its own workflow searches a real Thermo
@@ -1383,10 +1427,20 @@ golden with no review record, Maven red -- and the clean rows green (24
 cases, offline). A run of the class's mechanics over an mzML on Linux (a
 working-tree change, restored) passed every check but ``THERMO_RAW_WINDOWS``,
 which was red as it must be there, and its second run equalled its first.
+After the goldens were committed (round 2), the grade was run on this host
+over the runner's four rows, rebuilt from the job log, and the RAW fixture
+directory rebuilt from the same two files (its digest recomputed, equal):
+GREEN, both first runs "equal to its reviewed golden", every metric line the
+runner printed printed again; with one pinned count raised by one (a recorded
+working-tree change, restored) RED, "golden comet-2026.02.2_percolator-3.07.1:
+'psms.tsv.passingDefaultCutoff' expected 902, observed 901", and the review
+rule's refusal of the unreviewed bytes.
 
 **Time.** On this host the class's four runs took about 47 s (8 to 9 s each
-over an mzML), plus Maven's build. On the runner the job adds the toolchain
-and virtualenv steps, one 10 MB download and the reactor's compile.
+over an mzML), plus Maven's build. On the runner (run ``47290809388``) the
+job took about three minutes: Maven 137 s with the reactor's compile, the
+class 72 s, each of the four searches 13 to 15 s, plus the toolchain and
+virtualenv steps and one 10 MB download.
 
 .. _dev-test-fixtures-cancel:
 
