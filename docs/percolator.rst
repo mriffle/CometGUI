@@ -17,10 +17,12 @@ not the newest one and why, and records the choice.**
 .. note::
 
    Written for Phase 09 (Percolator Adapter and Version Capabilities) on
-   2026-10-08, against the application as built. Everything described here as
-   measured was measured on Linux x86-64. No Percolator has been run by
-   CometGUI on Windows or macOS yet, so on those platforms this page describes
-   what the application is built to do. The results tables and the learned
+   2026-10-08, against the application as built, and brought up to date for
+   the release in Phase 16. Everything described here as measured was
+   measured on Linux x86-64 unless it says otherwise. On hosted Windows and
+   Apple-silicon machines CometGUI has since installed Percolator 3.07.1 and
+   seen it write its XML; what has and has not been run on each platform is
+   on :ref:`platform-support-percolator-limelight`. The results tables and the learned
    weights view, built in Phase 10, have their own pages (:doc:`results`,
    :doc:`learned_feature_weights`), and so, since Phase 12, has Limelight
    conversion (:doc:`limelight`). This page says only what the Percolator
@@ -42,8 +44,11 @@ Limelight converter needs exactly that file. Every other output CometGUI uses
 -- the PSM and peptide tables, the decoy tables and the learned feature
 weights -- comes from 3.06.5, 3.07.1 and 3.09 alike. So:
 
-* if you do **not** want Limelight conversion, the newest Percolator is the
-  best choice, and CometGUI uses it;
+* if you do **not** want Limelight conversion, the newest Percolator
+  CometGUI offers is the best choice, and CometGUI uses it. That is 3.09:
+  Percolator 4.00 and 4.00.01 exist upstream but are **not offered in this
+  release** (the owner's decision of 2026-11-27) -- they write no XML either,
+  and they train differently, so their results differ from 3.09's;
 * if you **do**, CometGUI must use a Percolator that writes XML, and today the
   newest release that publishes such a build for Linux, Windows and macOS
   alike is **3.07.1** (``D-002``).
@@ -73,17 +78,17 @@ What that gives today:
        (``D-003``)
      - 3.07.1
    * - Linux, with 3.09 registered as your own binary
-     - **3.09**, the newest
+     - **3.09**, the newest offered
      - **3.07.1**, and CometGUI says it passed over 3.09 because 3.09 cannot
        write XML
-   * - Windows (not yet run by CometGUI)
+   * - Windows
      - 3.09 (it must be installed from the :doc:`tool_manager` before it can
        run)
      - 3.07.1
 
-**On a Mac** (also not yet run by CometGUI), 3.07.1's ability to write XML is,
-until you install it, an inference from the downloaded file rather than
-something anyone has watched it do, so it does not count yet. Until 3.07.1 is
+**On a Mac**, 3.07.1's ability to write XML is, until you install it on your
+computer, a claim from CometGUI's tool list rather than something CometGUI has
+watched it do there, so it does not count yet. Until 3.07.1 is
 installed, switching Limelight conversion on reports conversion as unavailable
 and says that installing 3.07.1 will check it. This is deliberate: CometGUI
 does not promise what it has not seen. (Upstream's 3.09 for macOS is for Apple
@@ -164,7 +169,10 @@ tool list, word for word. For example:
   older Linux systems; it is not a recommended default, and its handling of
   peptide protein identifiers is known to differ from later releases.
 * Platform caveats, such as the Windows build needing a Visual C++ runtime, or
-  the x86-64 macOS build needing Rosetta 2 on Apple silicon.
+  the x86-64 macOS build needing Rosetta 2 on Apple silicon. Without Rosetta 2
+  such a build is not installed and the Percolator stage does not start;
+  CometGUI says so and gives the command that installs it
+  (:ref:`platform-support-rosetta`).
 
 When Limelight conversion is unavailable
 ========================================
@@ -180,6 +188,19 @@ offers the two documented remedies:
 
 The default then falls back to the newest Percolator that *can* run here, so
 you still get your rescored results; only the conversion is unavailable.
+
+Two causes have their own words:
+
+* **On a Mac with Apple silicon without Rosetta 2**, the XML-capable builds
+  cannot run, and the paragraph says that Rosetta 2 is needed and how to
+  install it (:ref:`platform-support-rosetta`).
+* **When the Percolator's folder holds "&" or "<"** -- for the builds CometGUI
+  installs, that means your home folder's name holds one -- Percolator cannot
+  write a readable XML file. The paragraph names the folder and the character,
+  and says that searches still run and only the Limelight export is affected.
+  The same words appear on the Tool Manager's Percolator row, in the Run
+  section and in the run's warnings. This is a known limitation of this
+  release, with what to do instead: :ref:`known-limitations-percolator-folder`.
 
 Registering your own Percolator
 ===============================
@@ -218,6 +239,109 @@ CometGUI asks of a Percolator, and that 3.09 can do all of them except the two
 XML ones. A build installed by an earlier version of CometGUI, whose check
 knew about fewer capabilities, is shown as not installed until it is installed
 again, so that it is checked again rather than believed.
+
+.. _percolator-windows-xml-repair:
+
+Percolator's XML on Windows
+===========================
+
+**What happens.** On Windows only, when Percolator 3.07.1 writes a path that
+holds a non-English letter (an accented letter, say) into its XML file, it
+writes that letter in the wrong encoding, and the file becomes unreadable for
+the Limelight converter. When that happens, **CometGUI re-writes only that one
+entry -- the record of Percolator's own command line -- in a copy of the file.
+Scores and results are not touched.** Every other byte of the copy is
+Percolator's own.
+
+**What you find in the run's folder:**
+
+* ``outputs/percolator/pout.percolator-original.xml`` -- Percolator's own file,
+  unchanged, byte for byte;
+* ``outputs/percolator/pout.xml`` -- CometGUI's copy with that one entry
+  repaired. This is the file CometGUI and the Limelight converter read.
+
+**When it happens, and when it does not.** Only on Windows, only when the
+XML was asked for (Limelight conversion switched on), and only when that
+entry is actually wrong. A file that is already correct -- the usual case,
+when every folder involved has plain English names -- is left exactly as
+Percolator wrote it, and no original copy is made. On Linux and macOS the
+repair never runs.
+
+**Only when it is safe.** CometGUI repairs the file only if everything outside
+that entry is already correct, and only if the repaired copy then reads back
+as valid XML. Otherwise the run stops with a message naming the file, and
+nothing is written. The entry is decoded with the code page Windows actually
+used for this computer (read when the run starts, never assumed).
+
+**What the run records.** The run's provenance says that the repair was made,
+in which file and which element (``command_line``), with which code page, and
+both files' checksums; see :ref:`what the provenance page says about it <provenance-windows-xml-repair>`.
+
+**Why.** Percolator copies its own command line into its XML file in the
+Windows code page, although the file declares the international encoding
+(UTF-8). Because CometGUI keeps the tools it installs inside your user
+account's application data folder, a Windows account name with an accented
+letter would otherwise have made Limelight export impossible, with nothing you
+could move. CometGUI's check of a Percolator build when it is installed applies
+the same repair, so that such a build is correctly seen to write XML.
+
+.. _percolator-few-decoys-warning:
+
+"The number of negative samples read is too small"
+==================================================
+
+On a small search you may see this warning from Percolator, in the Console
+and in the run's Percolator log::
+
+    Warning : the number of negative samples read is too small to perform a
+    correct classification.
+
+**What it means.** Percolator learns to tell good matches from bad ones by
+comparing your target matches with decoy matches (the *negative samples*).
+It prints this warning when it has few decoy matches to learn from -- about
+five for each feature in the merged PIN, roughly a hundred for Comet's
+features. This is expected on small inputs: one or two spectrum files
+searched with one result per spectrum, or a small FASTA, where few spectra
+have a decoy as their best match.
+
+**What CometGUI does.** Nothing: Percolator still trains and scores the run,
+and the run finishes normally. The project's own small test search, which is
+converted for Limelight, prints this warning every time; the project's owner
+judged that acceptable (``D-020``). For a search whose results you will rely
+on, more spectra -- or more results per spectrum (``num_results``) -- give
+Percolator more decoys to learn from.
+
+.. _percolator-repeated-psm-rows:
+
+When Comet lists the same match twice
+=====================================
+
+**What happens.** Occasionally Comet lists the same modified peptide twice for
+one spectrum, with two different scores. Before Percolator runs, CometGUI
+**leaves out the second listing** -- a row of the merged PIN that repeats an
+earlier row's spectrum file, scan, charge, modified peptide and target-or-decoy
+label -- and keeps the first. The spectrum is then scored once for that
+peptide.
+
+**Why.** Percolator and the Limelight converter would otherwise see two rows
+for one match; the converter would mix the two rows' scores in one result.
+
+**Where you see it.** Each row left out is a warning in the Console and in the
+run's warnings, for example::
+
+    Comet listed the same peptide, GGHM[15.9949]DDGGYSMNFNMSSSR, twice for one
+    spectrum -- scan 11483 at charge 2 in k562_3.mzML -- with two different
+    scores. CometGUI kept the first listing (rank 1) and left the second (rank
+    3) out before Percolator, so the spectrum is scored once for that peptide.
+    Comet's own files are unchanged.
+
+**Where the run records it.** The merge's event in the run's provenance event
+log (``provenance/events.log``) records how many rows were left out and, for
+each, the file, scan, charge, peptide, rank and the row it repeats. Comet's
+own files are never changed: when a row is left out, the Limelight converter is
+given copies of Comet's pepXML files without those listings, kept in the run's
+``inputs/pepxml/`` folder; the copies and their checksums are recorded in the
+same event log. See :ref:`what the provenance page says about it <provenance-repeated-psm-rows>`.
 
 Usage analytics are switched off
 ================================
@@ -328,8 +452,10 @@ example **Rerun Percolator with 3.07.1 for Limelight**; :doc:`limelight`).
 What is kept, and what is recorded
 ==================================
 
-**Percolator's own output files are never changed.** After a successful run
-they are made read-only in the run's ``outputs/percolator/`` directory:
+**Percolator's own output files are never changed** (on Windows, one line of
+the XML file is repaired in a copy and Percolator's original is kept beside
+it: `Percolator's XML on Windows`_). After a successful run they are made
+read-only in the run's ``outputs/percolator/`` directory:
 ``psms.tsv`` and ``peptides.tsv`` (the target results), ``decoy-psms.tsv`` and
 ``decoy-peptides.tsv``, ``weights.txt`` (the learned feature weights), and
 ``pout.xml`` only when XML was needed and the build can write it. Filtering
