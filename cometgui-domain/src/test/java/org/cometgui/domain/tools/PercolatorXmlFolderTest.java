@@ -49,8 +49,16 @@ class PercolatorXmlFolderTest {
             " To export to Limelight, move this Percolator to a folder whose path has no '&' or"
                     + " '<', with a file name that has neither, and register it again.";
 
-    private static Optional<String> said(String path, ToolOrigin origin) {
-        return PercolatorXmlFolder.limelightUnavailable("Percolator 3.07.1", Path.of(path), origin);
+    /** The file-system root, so that no test names an absolute path of this machine. */
+    private static final Path ROOT = Path.of("").toAbsolutePath().getRoot();
+
+    private static String at(String relative) {
+        return ROOT.resolve(relative).toString();
+    }
+
+    private static Optional<String> said(String relative, ToolOrigin origin) {
+        return PercolatorXmlFolder.limelightUnavailable(
+                "Percolator 3.07.1", ROOT.resolve(relative), origin);
     }
 
     @Test
@@ -59,12 +67,13 @@ class PercolatorXmlFolderTest {
         assertEquals(
                 Optional.of(
                         "Limelight export is unavailable with Percolator 3.07.1: the folder"
-                                + " /home/R&D/.local/share/cometgui/tools/percolator/3.07.1/bin"
+                                + " "
+                                + at("home/R&D/.local/share/cometgui/tools/percolator/3.07.1/bin")
                                 + " holds '&' (U+0026)"
                                 + MIDDLE
                                 + MANAGED),
                 said(
-                        "/home/R&D/.local/share/cometgui/tools/percolator/3.07.1/bin/percolator",
+                        "home/R&D/.local/share/cometgui/tools/percolator/3.07.1/bin/percolator",
                         ToolOrigin.MANAGED));
     }
 
@@ -74,17 +83,21 @@ class PercolatorXmlFolderTest {
         assertEquals(
                 Optional.of(
                         "Limelight export is unavailable with Percolator 3.07.1: the folder"
-                                + " /opt/a<b holds '<' (U+003C)"
+                                + " "
+                                + at("opt/a<b")
+                                + " holds '<' (U+003C)"
                                 + MIDDLE
                                 + LOCAL),
-                said("/opt/a<b/percolator", ToolOrigin.LOCAL));
+                said("opt/a<b/percolator", ToolOrigin.LOCAL));
         assertEquals(
                 Optional.of(
                         "Limelight export is unavailable with Percolator 3.07.1: the folder"
-                                + " /opt/x<y&z<&/bin holds '<' (U+003C) and '&' (U+0026)"
+                                + " "
+                                + at("opt/x<y&z<&/bin")
+                                + " holds '<' (U+003C) and '&' (U+0026)"
                                 + MIDDLE
                                 + LOCAL),
-                said("/opt/x<y&z<&/bin/percolator", ToolOrigin.LOCAL));
+                said("opt/x<y&z<&/bin/percolator", ToolOrigin.LOCAL));
     }
 
     @Test
@@ -93,10 +106,12 @@ class PercolatorXmlFolderTest {
         assertEquals(
                 Optional.of(
                         "Limelight export is unavailable with Percolator 3.07.1: its file name"
-                                + " perc&olator (in /opt/tools) holds '&' (U+0026)"
+                                + " perc&olator (in "
+                                + at("opt/tools")
+                                + ") holds '&' (U+0026)"
                                 + MIDDLE
                                 + LOCAL),
-                said("/opt/tools/perc&olator", ToolOrigin.LOCAL));
+                said("opt/tools/perc&olator", ToolOrigin.LOCAL));
     }
 
     @Test
@@ -104,10 +119,10 @@ class PercolatorXmlFolderTest {
     void harmless() {
         for (String path :
                 List.of(
-                        "/home/a\"b/percolator",
-                        "/home/a>b/perc>olator",
-                        "/home/o'brien/percolator",
-                        "/home/user/percolator")) {
+                        "home/a\"b/percolator",
+                        "home/a>b/perc>olator",
+                        "home/o'brien/percolator",
+                        "home/user/percolator")) {
             for (ToolOrigin origin : ToolOrigin.values()) {
                 assertEquals(Optional.empty(), said(path, origin), path);
             }
@@ -132,9 +147,9 @@ class PercolatorXmlFolderTest {
             "an installed Percolator offer is judged by its installed path; another tool, or a"
                     + " build with no path, is not")
     void offers() {
-        Path odd = Path.of("/home/R&D/tools/percolator");
+        Path odd = ROOT.resolve("home/R&D/tools/percolator");
         assertEquals(
-                said(odd.toString(), ToolOrigin.MANAGED),
+                said("home/R&D/tools/percolator", ToolOrigin.MANAGED),
                 PercolatorXmlFolder.limelightUnavailable(
                         offer(ToolName.PERCOLATOR, Optional.of(odd))));
         assertEquals(

@@ -34,6 +34,9 @@ import org.junit.jupiter.api.Test;
  */
 class RunLimelightNoticeTest {
 
+    /** The file-system root, so that no test names an absolute path of this machine. */
+    private static final Path ROOT = Path.of("").toAbsolutePath().getRoot();
+
     private static PercolatorRequest half(Path executable) {
         return new PercolatorRequest(
                 Optional.of(ToolOffers.localPercolator(executable)),
@@ -47,8 +50,8 @@ class RunLimelightNoticeTest {
     @Test
     @DisplayName("'&' and '<' are said after a blank line; '>', ''' and a plain folder say nothing")
     void notice() {
-        for (String folder : List.of("/home/R&D/bin", "/home/a<b/bin")) {
-            Path executable = Path.of(folder, "percolator");
+        for (String folder : List.of("home/R&D/bin", "home/a<b/bin")) {
+            Path executable = ROOT.resolve(folder).resolve("percolator");
             assertEquals(
                     "\n\n"
                             + PercolatorXmlFolder.limelightUnavailable(
@@ -56,8 +59,10 @@ class RunLimelightNoticeTest {
                                     .orElseThrow(),
                     RunViewModel.limelightNotice(half(executable)));
         }
-        for (String folder : List.of("/home/a>b/bin", "/home/o'b/bin", "/home/user/bin")) {
-            assertEquals("", RunViewModel.limelightNotice(half(Path.of(folder, "percolator"))));
+        for (String folder : List.of("home/a>b/bin", "home/o'b/bin", "home/user/bin")) {
+            assertEquals(
+                    "",
+                    RunViewModel.limelightNotice(half(ROOT.resolve(folder).resolve("percolator"))));
         }
         assertEquals("", RunViewModel.limelightNotice(PercolatorRequest.blocked(List.of("none"))));
     }

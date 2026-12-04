@@ -44,6 +44,9 @@ import org.junit.jupiter.api.Test;
  */
 class FolderReasonWordsTest {
 
+    /** The file-system root, so that no test names an absolute path of this machine. */
+    private static final Path ROOT = Path.of("").toAbsolutePath().getRoot();
+
     private static final Set<DownstreamStage> LIMELIGHT =
             EnumSet.of(DownstreamStage.LIMELIGHT_CONVERSION);
 
@@ -65,8 +68,8 @@ class FolderReasonWordsTest {
             "'&' or '<' in the folder: the explanation and the selection reason carry the folder"
                     + " words, the generic sentence is not the reason")
     void folderSaid() {
-        for (String folder : List.of("/home/R&D/tools/bin", "/home/a<b/tools/bin")) {
-            ToolOffer offer = installedAt(Path.of(folder, "percolator"));
+        for (String folder : List.of("home/R&D/tools/bin", "home/a<b/tools/bin")) {
+            ToolOffer offer = installedAt(ROOT.resolve(folder).resolve("percolator"));
             String words = PercolatorXmlFolder.limelightUnavailable(offer).orElseThrow();
             PercolatorResolution resolution = PercolatorResolver.resolve(List.of(offer), LIMELIGHT);
             String explanation =
@@ -91,8 +94,8 @@ class FolderReasonWordsTest {
     @Test
     @DisplayName("a plain folder, and '>' or ''' in it, keep today's words")
     void plainUnchanged() {
-        for (String folder : List.of("/home/user/tools/bin", "/home/o'b>c/bin")) {
-            ToolOffer offer = installedAt(Path.of(folder, "percolator"));
+        for (String folder : List.of("home/user/tools/bin", "home/o'b>c/bin")) {
+            ToolOffer offer = installedAt(ROOT.resolve(folder).resolve("percolator"));
             PercolatorResolution resolution = PercolatorResolver.resolve(List.of(offer), LIMELIGHT);
             assertFalse(
                     resolution
