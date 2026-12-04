@@ -1,0 +1,32 @@
+{
+  "key": "comet-2026.03.0_percolator-3.07.1",
+  "platform": "windows-x86-64",
+  "fixtureDigest": "08b968fb4503067489dd394082795fe18b1042d0fdaf3f0c55c3eb38a7df3d4b",
+  "fixture": "the Thermo RAW fixture (D-019, decided 2026-11-12; PHASE-16, 'The Thermo RAW fixture'): the directory scripts/ci/windows_raw_smoke.py fetch makes on the nightly Windows job -- ph050213_18.raw of PRIDE PXD002914 (LTQ Velos; 9,961,477 bytes, SHA-256 b5ebbb2e24dcbdbeeb44ddff690c102f7901a43c5d004edc501dadf9c9e01c6c), fetched from PRIDE by that pin and never committed, read by Comet's own Thermo reader on Windows, and a copy of the committed FASTA fixtures/synechococcus-wh8102/UP000001422_84588.fasta (UniProt UP000001422, Synechococcus WH8102, 2,513 records; SHA-256 b4c8aaf48778566e87b0517af6f861bf0b93b33a3ebd95fd071bab9a6dd1750d). Searched by org.cometgui.app.matrix.WindowsRawSmoke through the product's workflow: this Comet release's own defaults, decoy_search 1, num_threads 4 and D-019's seven ion-trap values (fixtures/synechococcus-wh8102/ion-trap-search.params); Percolator 3.07.1 with the product's defaults and seed. Derived results only: counts, and digests of sorted identifier lists",
+  "comparison": "exact",
+  "why": "exact: measured stable on windows-x86-64 -- in nightly run 47290809388 (job 144898485715, 2026-12-04, commit fafd8f4) WindowsRawSmoke ran this pair twice, each time in a fresh project, and the repeat equalled the first run on every one of the 21 values here, counts and identifier digests alike. Comet runs with num_threads 4 (the setting under which the version matrix measured Comet's PINs byte-identical run to run) and Percolator with the product's fixed --seed 1, so nothing these values derive from varies between runs on one platform. PSM identifiers are compared without the run directory Comet prefixes them with. Exact equality is per platform and per input: Comet's Thermo reader exists only on Windows, so this golden is Windows's own and is never compared with a Linux mzML search, which is why no tolerance is taken",
+  "expected": {
+    "pin.rows": 17653,
+    "pin.targetRows": 9672,
+    "pin.decoyRows": 7981,
+    "psms.tsv.rows": 9672,
+    "psms.tsv.passingDefaultCutoff": 936,
+    "psms.tsv.selectedIdentifiersSha256": "9e2f3ea6944dbf5da765b472dcd59fc010730f38f3dad1c16f5c304081e7e1c3",
+    "peptides.tsv.rows": 8898,
+    "peptides.tsv.passingDefaultCutoff": 807,
+    "peptides.tsv.selectedIdentifiersSha256": "79b8b69ceefe6a27cbc99cd5e56d99289474d64e27d73286e59e9ba088f5066d",
+    "decoy-psms.tsv.rows": 7981,
+    "decoy-psms.tsv.passingDefaultCutoff": 8,
+    "decoy-psms.tsv.selectedIdentifiersSha256": "e831c34ec0c288d2ba64e3533f3b854a227bb5a578015f974165cbfa60c7a273",
+    "decoy-peptides.tsv.rows": 7543,
+    "decoy-peptides.tsv.passingDefaultCutoff": 7,
+    "decoy-peptides.tsv.selectedIdentifiersSha256": "49677e084aae9995cf98d3d6293ebbdd2123a6952e68875882bd03173a7b4809",
+    "weights.splits": 3,
+    "weights.features": 22,
+    "pout.psms": 9672,
+    "pout.decoyPsms": 0,
+    "pout.peptides": 8898,
+    "pepxml.spectrumQueries": 3531
+  },
+  "tolerances": {}
+}
