@@ -371,6 +371,78 @@ here first. Gates named in the brief; ``e2e`` alone, detached; I run
 **Unit 10f round 1 dispatched** (2026-12-04): one fresh agent; nothing
 else live in the tree.
 
+**Unit 10f round 1 read** (2026-12-04 ~04:50;
+``_build/p16u10f/REPORT.txt``, STATE PAUSED FOR A RUNNER RUN; before
+reading it I checked its exit files myself: ``verify.exit`` 0 -- "BUILD
+SUCCESS", 19:18 min; ``gates.exit`` 0 -- "12 control(s) passed, 0
+failed, in 2757 seconds (45m57s)" (docs, quality, workflows, shell,
+params, workflow, percolator, paramui, results, pdv, limelight,
+provenanceui); ``e2e.exit`` 0 -- "1 control(s) passed, 0 failed, in 1765
+seconds"; ``pit.exit`` 0; ``rpc-linux.exit`` 0; tree clean; no
+injection record). Commits ``ae96393`` (the measurement, before any Part
+B code: ``docs/developer/e2e_harness.rst``, label
+``dev-e2e-xml-path-characters``), ``ca078d6``, ``924054a``,
+``45b3d6b``. ``CometPepXmlPathGuard`` (Part A, Windows, above U+007F in
+the runs folder, each spectrum folder and each spectrum file's name --
+decision (b): Comet's source shows the name reaching the pepXML by the
+same narrow route) and ``XmlPathCharacterGuard`` (Part B, every
+platform), both in ``org.cometgui.params.comet.validation``, called from
+``PreRunChecks.check`` and ``percolatorProblems`` (a search's readiness,
+prepare and ``validate-configuration``; the compatible-version rerun; the
+derived run's ``validate-configuration``). **The measurement** (real
+pinned binaries on this host; every reader -- ``CometPepXmlValidator``,
+``PepXmlSearchHitReader``, ``PoutDocument``, the JDK parser, the pinned
+converter v2.8.1 itself -- agreed in every case): ``>`` and ``'`` break
+nothing; ``&`` and ``<`` break every path a tool writes unescaped, ``"``
+only inside an attribute; Comet 2026.03.0 escapes the runs and spectrum
+folders in its header, 2026.02.2 does not; both leave the spectrum
+file's name (``spectrum_query/@spectrum``) and every path parameter's
+value (``<parameter value>``, the FASTA or the ``-D`` index, ``peff_obo``)
+unescaped; Percolator 3.07.1 leaves its whole command line (the runs
+folder, its own path) unescaped. So Part B refuses ``& < "`` in spectrum
+names and set path parameters (and, before 2026.03.0, the runs and
+spectrum folders) before every search, and ``& <`` in the runs folder and
+Percolator's path only when the command writes XML. Release checks
+``5d`` (Windows: ASCII control prepared; "é" in the project, a spectrum
+folder and a spectrum name each refused with 0 runs, 0 ``comet.params``,
+0 Comet outputs) and ``9`` (every platform: a FASTA folder holding ``&``
+refused; ASCII control prepared). **For tier 1** (the agent's findings):
+(1) Percolator in a folder holding ``&`` or ``<`` -- the managed tools
+folder included, i.e. a home path holding them -- is already not
+observed as XML-capable by the product's probe, so such a user gets "no
+XML"/Limelight unavailable on every platform rather than this refusal;
+(2) Comet echoes every parameter value unescaped, so a non-path value
+holding ``& < "`` (``decoy_prefix``, say) would break the pepXML too --
+outside the ruling (paths), not refused; (3) Windows Tier B's ``#run``
+(project and spectra under "protéomique run") would now be refused at
+readiness (two problems) and time out waiting for "The workflow engine
+can run this search."; today ``#install`` stops earlier (10c's named
+remainder); not changed. **A gap to close before sign-off:**
+``verify-e2e-gates.sh`` grades only the check-6 ``--self-test`` line, not
+the new "10 pre-run transcripts" line -- a self-test no gate requires
+(the shape 10c round 3 closed for check 6).
+
+**Release run 15, purpose stated before the push** (the ONLY run
+``p16b-owner-1204`` allows for 10f): ``phase16/release-15`` = the tree at
+``45b3d6b`` plus this work-log commit (unit 10f round 1; nothing else
+but ``handoffs/``) plus the one-line P16-1 trigger, pushed by me.
+Purpose: (a) **10f, graded** -- Windows check 5d: the product's own
+``CometWorkflow.check``/``prepare`` refuses an accented project folder, an
+accented spectrum folder and an accented spectrum name before Comet
+starts (0 runs, 0 ``comet.params``, 0 Comet outputs) and prepares the
+ASCII control; check 5c 8/8 as before; (b) **10f, graded** -- check 9 on
+all three platforms: a FASTA folder holding ``&`` refused before Comet,
+the ASCII control prepared (the agent's one uncertainty: on Windows the
+check's stand-in ``comet`` file must be seen as executable); (c)
+**recorded** -- whether run 14's macOS ``#launch`` click red ("a click on
+#nav-tool-manager did not select it") recurs; if it does, it goes to
+unit 16 or tier 1. Expected otherwise: Windows checks 7 and 8 as in run
+14, Tier B red at the "two installs" wait (named remainder); Linux Tier B
+26 graded green and step 16 exit 70; macOS platform checks and smoke
+PASSED. If (a) or (b) is red for a product reason, a fresh round 2 fixes
+it locally; there is no run 16 without tier 1. My local sign-off checks
+run while the runner runs.
+
 **The nineteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``42a52d0`` (the brief, *The owner's answer -- 2026-12-03, for the
 nineteenth orchestrator: Percolator's XML on Windows (unit 10e)*, label
