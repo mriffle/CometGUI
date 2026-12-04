@@ -363,6 +363,28 @@ run 15, check 10 "not run on" each with its reason. If (a) or (b) is red
 for a product reason, a fresh round fixes it locally; no run 17 without
 tier 1.
 
+**Release run 16 read** (47416184340, all three jobs completed by 20:34
+UTC; logs ``_build/p16-orch/rel16/``): Windows check 10 3 of 3 and check
+5d 6 of 6, "PASSED on windows"; Linux and macOS as expected; macOS Tier B
+passed ``#launch`` this time (*Runner runs relied on*).
+
+**Unit 10h accepted** (2026-12-04 ~21:20, by me; *Unit 10h* under
+*Sign-offs*): ``b67abaa`` .. ``402d568``; my diff reading, module verify,
+three injections red and restored, targeted PIT 100%, ``docs-build.sh``,
+``--only docs,workflows,params,workflow,provenance,traceability`` and
+``--only e2e`` green, release run 16 read from its logs. **For tier 1:**
+an accented spectrum file **name** stays refused on Windows (decision
+(a)'s stop rule; it reaches the PIN, Percolator's tables and ``psm_id``).
+16d's brief amended (A1b, A2's 10h half, A5 the run number, run 16's
+macOS evidence; Part C withdrawn).
+
+**P16-42 -- unit 13** (recorded before dispatch): one fresh agent from
+``scratch/p16/orch/briefs/u13.txt`` as drafted (P16-40), checked by me
+against unit 13's placements (the row; ``CONTRIBUTING.rst``'s two items;
+``.readthedocs.yaml``'s stale words; the generated reference in CI; the
+hosted build unverified). A documentation unit: no production code. No
+runner run.
+
 **The twenty-second orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``3ffa29b`` (the brief, *Tier 1's notes -- 2026-12-04, for the
 twenty-second orchestrator: 11 and 10g accepted; units 12 to 16*, label
@@ -3899,7 +3921,7 @@ Work units
        proofs as 10e's; one Windows release run (16) in which a search
        from an accented home and spectra folder completes.
      - ``R-CMT-08``; gate 3; ``AC-TST-07``
-     - dispatched 2026-12-04 (P16-41)
+     - **accepted 2026-12-04** at ``402d568`` (round 1, P16-41; release run 16, 47416184340, showed check 10 3/3 and 5d 6/6); spectrum names stay refused (stop rule) -- for tier 1
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
@@ -7435,6 +7457,142 @@ to choose one"), so on Windows an account name with a non-English letter
 makes 10f's guard refuse **every** search, with a message asking the user
 to move the project, which the product cannot do.
 
+Unit 10h -- Comet's pepXML repaired on Windows (accepted 2026-12-04, twenty-third orchestrator; release run 16; spectrum names stay refused -- for tier 1)
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+
+One fresh agent from ``scratch/p16/orch/briefs/u10h.txt`` (P16-41), with
+the owner's nine conditions (``p16b-owner-1204d``) copied in verbatim. One
+round. The agent ended its turn once while its own reactor verify ran; I
+resumed it by message (it then finished every gate before reporting).
+Report ``_build/p16u10h/REPORT.txt`` ("STATE PAUSED FOR A RUNNER RUN",
+written 20:11:40, after its last exit file 20:10:13). Commits
+``b67abaa`` (measurement record and run 14's real-bytes fixtures, before
+any product code), ``3c5be38``, ``a603a96``, ``2ef2c4c``, ``8144c88``,
+``dc21682``, ``5e865a3``, ``7660b30``, ``402d568``.
+
+*The agent's exit lines, checked by me before reading the report:*
+reactor ``verify`` exit 0 ("BUILD SUCCESS", 49:44 min; attempt 1 red on
+SpotBugs in its own test, fixed in ``402d568``, which only touched tests);
+the 16-control batch (docs, quality, workflows, shell, params, workflow,
+percolator, paramui, results, pdv, limelight, provenanceui, traceability,
+flakiness, pipeline, provenance) exit 0, "16 control(s) passed, 0 failed,
+in 3485 seconds"; ``--only hardening`` alone exit 0 (606 s); ``--only e2e
+--jobs 1`` alone exit 0 (1781 s); the whole release script on Linux exit
+0; all after ``402d568``.
+
+*The measurement* (decision a; pinned Linux Comets 2026.03.0 and 2026.02.2
+started with byte-``E9`` folder and file names, which reproduce Windows'
+bytes): an accented **runs folder** reaches only
+``msms_pipeline_analysis/@summary_xml`` and ``search_summary/@base_name``;
+an accented **spectra folder** only ``msms_run_summary/@base_name``; the
+PIN, Percolator's tables and weights, and the Limelight XML stay ASCII;
+Percolator's XML only in ``<command_line>``, which 10e repairs; the
+converter reads the decoded copy (exit 0) and not the original (exit 1).
+``decoy_search = 2``'s separate decoy pepXML carries the same three
+attributes and is repaired too. **An accented spectrum file name** also
+reaches every ``spectrum_query/@spectrum``, the PIN's ``SpecId``,
+Percolator's ``PSMId`` and the pout XML's ``psm_id``: **the stop rule
+fired; that refusal is kept on Windows**, nothing was extended -- for tier
+1 (the owner's condition 6 named spectrum names; the measured chain
+reaches files the owner's answer does not cover).
+
+*What I ran and saw myself* (logs ``_build/p16-orch/u10hs/``):
+
+* **Diff read** (``f4c99ce``..``402d568``, 31 files): ``CometPepXmlRepair``
+  (``cometgui-tools``; not Windows -> NOT NEEDED without reading; strict
+  UTF-8 -> NOT NEEDED; exactly one start tag per element with its
+  attribute, else REFUSED; outside the three values strict UTF-8 by a
+  ``REPORT`` decoder, else REFUSED naming byte and offset; code page from
+  ``WindowsCodePage``; undefined byte REFUSED; the copy must be read to
+  its end by the validator's own hardened StAX); ``SearchSteps.RunComet``
+  renames Comet's file to ``<base>.pep.comet-original.xml`` (a name no
+  ``.pep.xml`` reader can take), writes the copy under Comet's name, both
+  read-only, a REFUSED verdict fails the step plainly; the originals are
+  ``DeclaredFile.optionalOutput`` on Windows only; settings
+  ``comet.pepxml-repair*`` and ``run-comet`` details with both digests;
+  ``CometPepXmlValidator`` unchanged (no diff); ``CometPepXmlPathGuard``
+  now refuses in the runs and spectra folders only letters the run-time
+  code page cannot encode (all non-ASCII when the code page is unknown)
+  and still any non-ASCII spectrum name; ``PreRunChecks`` gets the code
+  page from the same value the repair uses; ``XmlPathCharacterGuard``'s
+  three runs-folder ("&"/"<") messages no longer ask the user to move the
+  project and say what works (Comet 2026.03.0; a search without an index
+  mode; the search without the Limelight export); check 5d rewritten, new
+  graded check 10 (``PepXmlRepairRunProbe``: the product's own
+  ``CometWorkflow`` check/prepare/run with the pinned Comet; on Linux and
+  macOS it says why it is not run). The pre-delete in ``run-comet`` now
+  clears a read-only flag before deleting an earlier attempt's file
+  (Windows retry; only the POSIX path has run -- carried to 16d A1).
+* **Module verify** (``-pl cometgui-tools,cometgui-params-comet,cometgui-workflow
+  -am verify``): BUILD SUCCESS, 19:25 min; domain 1297, provenance 709
+  (2 skipped), process 316, results 1312, tools 1263 (1 skipped),
+  params-comet 2153, params-percolator 76, workflow 1121; 0 failures, 0
+  errors.
+* **My injections** (each recorded in ``INJECTION-IN-PROGRESS.txt`` first,
+  the anchor shown gone, restored by ``git checkout``, ``sha256sum -c``
+  OK, record deleted):
+
+  * **A** -- ``CometPepXmlRepair``: the code page hard-coded to
+    windows-1252 instead of read (condition 4). ``CometPepXmlRepairTest``:
+    26 run, 4 failures (``theCodePageDecidesTheLetter`` [2] and [3],
+    ``anUndefinedByteIsRefused`` [2], ``anUnknownCodePageIsRefused``).
+  * **B** -- ``SearchSteps.repairPepXml``: the repaired copy written
+    beside Comet's file instead of in its place, so every reader gets
+    Comet's original (condition 5). ``CometPepXmlRepairStageTest``: 6
+    run, 3 failures (``everyReaderReadsTheCopy``, ``repairedAndRecorded``,
+    ``separateDecoys``: "expected: <SUCCEEDED> but was: <FAILED>").
+  * **C** -- ``CometPepXmlPathGuard.notRepresentable``: every non-ASCII
+    letter let through when a code page is known (condition 6's
+    "letters outside it stay refused"). ``CometPepXmlPathGuardTest``: 8
+    run, 4 failures (``runsFolder``, ``spectrumFolders``, ``order``,
+    ``notRepresentable``).
+
+* **Targeted PIT** (mine): ``CometPepXmlRepair`` and its inner classes
+  "Generated 87 mutations Killed 87 (100%)", lines 138/138 (the agent's
+  run, before its last rewrite of the rule, reported 90/90); the two
+  params-comet guards "Generated 54 mutations Killed 54 (100%)", lines
+  132/134 (private constructors). ``cometgui-workflow`` is not
+  mutation-tested (``D-016`` C). ``/tmp/cometgui-*-probe-*`` 0 before and
+  after.
+* ``docs-build.sh`` exit 0. ``--only docs,workflows,params,workflow,provenance,traceability``:
+  "6 control(s) passed, 0 failed, in 605 seconds". ``--only e2e --jobs 1``
+  alone: "1 control(s) passed, 0 failed, in 1777 seconds (29m37s)."
+* **Release run 16** read from each job's own log (*Runner runs relied
+  on*): Windows check 10 **3 of 3** -- the ASCII control completed with no
+  original; "home-e-acute" (runs folder under ``...\protéomique
+  run\home\AppData\Roaming\CometGUI\projects\default``) and
+  "home-and-spectra-e-acute" (spectra in ``...\spectres é``) each
+  "COMPLETED: every stage succeeded (8 of 8)", REPAIRED with code page
+  ``Cp1252`` read at run time (detail, setting and ``sun.jnu.encoding``
+  equal), original and copy present with the digests ``files[]`` records,
+  the copy holding ``C3 A9``, 728 spectrum queries validated; check 5d
+  **6 of 6** ("é" project and spectra folders PREPARED; "ł" in each and
+  an "é" spectrum name refused before Comet, 0 runs, 0 ``comet.params``,
+  0 outputs); "release-platform-checks.sh: PASSED on windows". Windows
+  Tier B (project still under "protéomique run"): its readiness text now
+  holds only "Percolator 3.09 ... is not installed" -- the 10f refusal of
+  the runs folder is gone -- and it stops at the "two installs" wait, the
+  named remainder (P16-35).
+
+*Ruling on the readers without a test of their own* (the agent asked):
+unit 4d's converter copy (``RepeatedRows.forConverter`` reads
+``layout.pepXmlFile(base)``), a derived Percolator rerun and reuse read
+Comet's file **by its name**, which the copy now holds; injection B shows
+that a copy written anywhere else is caught. Accepted for this unit; a
+derived-rerun test on a repaired run is added to unit 16d's A2 beside
+10e's.
+
+**Unit 10h accepted** (2026-12-04, by me), with one item for tier 1:
+**an accented spectrum file name stays refused on Windows** (the stop
+rule; evidence ``docs/developer/e2e_harness.rst``, label
+``dev-e2e-pepxml-code-page-measured``, and ``_build/p16u10h/measure.txt``).
+The user can rename a spectrum file, so it is avoidable, and the refusal
+says so. Carried: 16d A1 (read-only originals on a Windows retry), 16d A2
+(derived rerun on a repaired run), the run number "release run 16" into
+``known_limitations.rst``/``platform_support.rst`` (16d), and the macOS
+``#launch`` click **passed** in run 16 (red at the "two installs" wait
+instead) -- evidence for 16d's diagnosis.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -8039,6 +8197,25 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        ``144826876779``: check 9 2 of 2; smoke PASSED; Tier B red at
        ``#launch`` again ("a click on #nav-tool-manager did not select
        it") -- recurs, unit 16. Logs ``_build/p16-orch/rel15/``
+   * - ``phase16/release-16``
+     - ``ef1e2aa`` (unit 10h round 1 ``b67abaa``..``402d568``; nothing else
+       but ``handoffs/``) plus trigger, tip ``88a4f05``, pushed by the
+       twenty-third orchestrator 2026-12-04 ~20:12 UTC; the one run
+       ``p16b-owner-1204d`` allows for 10h. Purpose stated before the push
+     - https://github.com/mriffle/CometGUI/actions/runs/47416184340 --
+       **Windows** ``145332393122``: check 10 3 of 3 (a real search
+       through ``CometWorkflow`` completed 8 of 8 stages from a runs
+       folder under "protéomique run" and with an "é" spectra folder,
+       REPAIRED, ``Cp1252`` read at run time, digests equal to
+       ``files[]``; ASCII control no original); check 5d 6 of 6; "PASSED
+       on windows"; Tier B red at the "two installs" wait (named
+       remainder), the runs-folder refusal gone from its readiness text.
+       **Linux** ``145332393574``: check 10 "not run on linux" with its
+       reason; Tier B 26 graded green, Limelight 2, no-XML 17; step 16
+       exit 70 as before. **macOS** ``145332393608``: platform checks and
+       smoke PASSED; **Tier B passed ``#launch``** this time and stopped
+       at the "two installs" wait (named remainder). Logs
+       ``_build/p16-orch/rel16/``
    * - ``phase16/windows-raw-1``, ``-2``, ``-red-1`` (nightly)
      - ``586843e`` (unit 11 round 1) and ``434e514`` (round 2, the
        goldens) plus a three-line ``push`` trigger in ``nightly.yml``;
