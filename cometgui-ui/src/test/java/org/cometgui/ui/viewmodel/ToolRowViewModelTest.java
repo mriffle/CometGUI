@@ -555,11 +555,7 @@ class ToolRowViewModelTest {
     void limelightFolderNotice() {
         for (String folder : java.util.List.of("home/R&D/bin", "home/a<b/bin")) {
             java.nio.file.Path executable =
-                    java.nio.file.Path.of("")
-                            .toAbsolutePath()
-                            .getRoot()
-                            .resolve(folder)
-                            .resolve("percolator");
+                    java.nio.file.Path.of(folder, "percolator").toAbsolutePath();
             ToolRowViewModel row =
                     new ToolRowViewModel("local", ToolOffers.localPercolator(executable));
             String words =
@@ -577,11 +573,8 @@ class ToolRowViewModelTest {
                     new ToolRowViewModel(
                                     "local",
                                     ToolOffers.localPercolator(
-                                            java.nio.file.Path.of("")
-                                                    .toAbsolutePath()
-                                                    .getRoot()
-                                                    .resolve(folder)
-                                                    .resolve("percolator")))
+                                            java.nio.file.Path.of(folder, "percolator")
+                                                    .toAbsolutePath()))
                             .capabilitiesText());
         }
     }
