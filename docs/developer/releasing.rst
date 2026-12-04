@@ -234,11 +234,12 @@ All at the **same commit**, the one the release is made from:
 * **The release workflow**, on all three runners, to the expected end above.
 * **Locally, once per release**: ``bash scripts/build.sh`` green from a clean
   ``_build/``, and the whole of ``bash scripts/verify-all-gates.sh`` green.
-  These are the full build and every gate's falsifiability control; they take
-  hours (at the Phase 15 sign-off 144 and 95 minutes on a 64-core host, and
-  the suite has grown since), so they are run **once at a release, or at a
+  These are the full build and every gate's falsifiability control; together
+  they take about four hours on this host (``STATUS.rst``), so by the owner's
+  standing build-economy rule they are run **once at a release, or at a
   phase's exit gate, by the main orchestrator or the maintainer** -- not for
-  every change (``CONTRIBUTING.rst``, *Before you report a unit done*).
+  every change (``CONTRIBUTING.rst``, *Before you report a unit done*;
+  :doc:`testing`).
 * **The documentation build Read the Docs runs**, below.
 
 .. _dev-releasing-readthedocs:

@@ -99,11 +99,28 @@ builds, or a contributor needs a private incantation to get a green run, that
 is a defect in ``scripts/build.sh``, not a personal workaround. Fix the
 script.
 
-Narrower commands are fine while you iterate -- a single module's ``mvn
-verify``, ``scripts/ci/docs-build.sh`` for documentation alone,
-``scripts/feasibility/check-docs.sh FILE.rst`` for one page. They are
-shortcuts, not substitutes: run the documented command before you report work
-finished.
+It is also slow: ``scripts/build.sh`` and the full
+``scripts/verify-all-gates.sh`` take about four hours together on this host
+(``STATUS.rst``). So, by the owner's standing build-economy rule (said three
+times: 2026-09-17, 2026-09-18, 2026-10-01; ``ONBOARDING.rst``, *Working with
+the owner*), **both run in full once per phase, at its exit gate, and once at
+a release -- by the main orchestrator (tier 1) or the maintainer**, never as
+routine. They are still required, and nothing is released or signed off as a
+phase without them green; they are just not run for every change.
+
+For every other piece of work, the narrower commands are the work:
+
+* ``bash scripts/dev-verify.sh`` while you iterate -- it maps the diff to the
+  modules it can break (``--dry-run`` shows the selection; ``--mutation`` adds
+  PIT over the changed classes). It is never a gate;
+* ``mvn -o -B -pl <module> -am verify`` for the module you changed (``verify``,
+  not ``test``);
+* ``bash scripts/ci/docs-build.sh`` for documentation;
+* ``bash scripts/verify-all-gates.sh --only NAME`` for each gate whose harness
+  reads what you changed (``--list`` names them and what each reads).
+
+What a unit runs before it is reported done is listed under `Before you report
+a unit done`_.
 
 Commit conventions
 ==================
@@ -221,12 +238,15 @@ Documentation conventions
 * **``CLAUDE.md`` is the only Markdown file in the repository.** It exists
   because the coding harness reads it and it contains nothing but pointers.
   Do not add a second Markdown file, and do not move content into it.
-* **Check a page before you commit it.** ``scripts/ci/docs-build.sh`` is the
-  gate and covers both the published tree and the repository-root, ``phases/``
-  and ``handoffs/`` documents. ``scripts/feasibility/check-docs.sh FILE.rst``
-  is the quick single-file check while writing; it builds a throwaway tree
-  under ``_build/`` that shares no configuration with ``docs/conf.py``, which
-  makes it a useful independent cross-check but not the gate.
+* **Check a page before you commit it.** ``bash scripts/ci/docs-build.sh`` is
+  the check for any page: it builds the published tree and the
+  repository-root, ``phases/`` and ``handoffs/`` documents, takes about half a
+  minute on this host, and has no single-page mode -- a page's
+  cross-references can only be checked against the tree they point into.
+  ``scripts/feasibility/check-docs.sh FILE.rst`` checks only the Phase 00
+  evidence pages under ``docs/feasibility/`` and refuses any other page; it
+  builds a throwaway tree that shares no configuration with ``docs/conf.py``,
+  so it is a cross-check for those pages, not the gate.
 * **Generated pages stay generated.** The Comet parameter reference
   (``R-DOC-04``) and the traceability report (``R-DOC-03``) are produced
   during the documentation build so that they cannot silently diverge from the
@@ -500,7 +520,19 @@ architecture tests as well as by review:
 Before you report a unit done
 =============================
 
-#. ``bash scripts/build.sh`` is green from a clean ``_build/``.
+#. **The checks for what you changed are green, each run after your last
+   change to what it reads**: ``mvn -o -B -pl <module> -am verify`` for each
+   module you changed; targeted PIT (``bash scripts/dev-verify.sh
+   --mutation``) where mutation-gated production code changed; your own
+   defect injections into the production code you changed, each seen red and
+   then restored; ``bash scripts/ci/docs-build.sh`` if any ``.rst`` changed;
+   and ``bash scripts/verify-all-gates.sh --only NAME`` for every gate whose
+   harness reads what you changed (``--help`` and ``--list`` say what each
+   reads) -- no narrower than that. A unit does **not** run
+   ``scripts/build.sh`` or the whole of ``scripts/verify-all-gates.sh``: those
+   run in full once per phase, at its exit gate, and once at a release, by the
+   main orchestrator or the maintainer (`The one documented build command`_),
+   and they must be green there.
 #. Every acceptance condition of your unit has been **demonstrated**, with the
    command and its actual output, not asserted.
 #. Any gate you added has been seen to fail on the defect it exists to catch.
