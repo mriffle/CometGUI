@@ -5590,7 +5590,7 @@ injection is proved by its digest and its anchor.
        org.cometgui.app.e2e.tiera.TierACanonicalScenarioTest is
        release-critical (end-to-end, failure-path map, gate harness,
        traceability)``.
-   * - ``K``, ``Ka``, ``Kb``
+   * - ``K``, ``Ka``, ``Kb``, ``Kc``, ``Kd``
      - The census (new): every ``run:`` step of every workflow, read through
        ``check-workflows.py --list-steps`` and classified exactly as
        ``run-pipeline-locally.sh`` classifies it; every stub run in an empty
@@ -5599,7 +5599,10 @@ injection is proved by its digest and its anchor.
        (``nightly-large-dataset.sh`` until Phase 16 unit 7b made it real;
        since unit 11 made the Windows RAW test real, Ka plants a PHASE-15
        stub that waits for nothing in its place), and
-       ``nightly-determinism.sh`` made a PHASE-15 stub.
+       ``nightly-determinism.sh`` made a PHASE-15 stub. Kc and Kd (added at
+       unit 11's sign-off): the Windows RAW step refuses off Windows, so its
+       grade's own ``windows_raw_smoke.py --self-test`` is run here, then run
+       again with the grade never comparing a row with its reviewed golden.
      - ``census: OK`` -- on 2026-11-07, 36 step scripts in five workflows, 22
        real and 14 stubs, four of them PHASE-15's (the large dataset, the
        determinism and performance fixture halves, the Windows RAW test); then
@@ -5612,6 +5615,10 @@ injection is proved by its digest and its anchor.
        ``nightly-windows-raw.sh`` real; with no PHASE-15 stub left its
        harness-failure guard asks for at least one stub of any phase rather
        than one of PHASE-15's, and Ka is red naming the planted stub.
+       Kc: ``windows-raw-smoke --self-test: OK -- every red red, every green
+       green``; Kd: ``windows-raw-smoke --self-test: FAILED -- 2 case(s)``,
+       exit 7, naming ``grade: a count differing from the golden -> RED
+       naming it``.
    * - ``1a``, ``1c``, ``1b``
      - Item 1. ``run-matrix.sh --part tools --offline``, clean (the bytecode
        baseline); ``matrix.py``'s manifest reader skipping Percolator 3.06.5

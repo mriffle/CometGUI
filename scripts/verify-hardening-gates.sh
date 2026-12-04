@@ -63,6 +63,10 @@
 #       put back as a PHASE-15 stub that waits for nothing -- red naming it.
 #       Kb: nightly-determinism.sh made a PHASE-15 stub with no --waits-for --
 #       red naming it.
+#       Kc: the Windows RAW step refuses off Windows, so its grade's own
+#       --self-test (scripts/ci/windows_raw_smoke.py) is run here -- OK.  Kd:
+#       that grade never comparing a row with its reviewed golden -- the
+#       self-test FAILED, naming the golden cases (exit 7).
 #   1a  item 1, clean: scripts/matrix/run-matrix.sh --part tools --offline --
 #       every offered Linux build installed from upstream into an empty cache
 #       and exercised; GREEN.  Its compiled classes are the bytecode baseline.
@@ -179,6 +183,7 @@ readonly DETERMINISM_DATA="scripts/matrix/determinism-data.json"
 readonly QUARANTINE="scripts/ci/quarantine.toml"
 readonly LARGE_DATASET="scripts/ci/nightly-large-dataset.sh"
 readonly WINDOWS_RAW="scripts/ci/nightly-windows-raw.sh"
+readonly WINDOWS_RAW_GRADE="scripts/ci/windows_raw_smoke.py"
 readonly NIGHTLY_DETERMINISM="scripts/ci/nightly-determinism.sh"
 
 # The one release-critical test 6b registers, and why it is one (the
@@ -771,6 +776,21 @@ exec bash \"\${SCRIPT_DIR}/stub-lib.sh\" --script nightly-determinism.sh --phase
     grade_red "Kb a PHASE-15 stub left in place of a real step" "${RUN_RC}" 1 "${log}" \
         "STUB   ${NIGHTLY_DETERMINISM}" "census: RED -- ${NIGHTLY_DETERMINISM} is a PHASE-15 stub" || true
     restore tree "${NIGHTLY_DETERMINISM}"
+
+    # The one real nightly step that cannot run here (it refuses off Windows):
+    # its grade's own self-test is what this host can hold to account.
+    log="${LOGS}/Kc-raw-grade-selftest.log"
+    run_in tree "${log}" "${PYTHON}" -I -B "${WINDOWS_RAW_GRADE}" --self-test
+    grade_green "Kc the Windows RAW grade's self-test" "${RUN_RC}" "${log}" \
+        "windows-raw-smoke --self-test: OK -- every red red, every green green" || true
+
+    inject "Kd the Windows RAW grade never comparing a row with its reviewed golden" tree "${WINDOWS_RAW_GRADE}" \
+        "golden = matrix.compare_golden(row, PLATFORM, goldens)" "golden = []"
+    log="${LOGS}/Kd-raw-grade-selftest.log"
+    run_in tree "${log}" "${PYTHON}" -I -B "${WINDOWS_RAW_GRADE}" --self-test
+    grade_red "Kd a grade that never compares with the golden" "${RUN_RC}" 7 "${log}" \
+        "windows-raw-smoke --self-test: FAILED" "FAIL grade: a count differing from the golden -> RED naming it" || true
+    restore tree "${WINDOWS_RAW_GRADE}"
     end_control
 }
 
