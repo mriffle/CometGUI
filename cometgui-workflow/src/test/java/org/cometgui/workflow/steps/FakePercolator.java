@@ -222,6 +222,43 @@ final class FakePercolator {
             ToolOrigin origin,
             Set<ToolCapability> capabilities,
             List<ToolAdvisory> advisories) {
+        return offer(executable, version, origin, capabilities, advisories, Set.of());
+    }
+
+    /**
+     * The same, with the manifest's claims the probe did not confirm -- a managed 3.07.1 whose
+     * folder breaks its XML carries {@code XML_OUTPUT} and {@code XML_DECOY_OUTPUT} here.
+     *
+     * @param executable the stand-in
+     * @param version the version it claims
+     * @param origin managed or local
+     * @param capabilities its observed capabilities
+     * @param advisories its advisories
+     * @param unconfirmed the manifest's claims its probe did not find
+     * @return the offer
+     */
+    static ToolOffer offer(
+            Path executable,
+            String version,
+            ToolOrigin origin,
+            Set<ToolCapability> capabilities,
+            List<ToolAdvisory> advisories,
+            Set<ToolCapability> unconfirmed) {
+        return new ToolOffer(
+                ToolName.PERCOLATOR,
+                ToolVersion.parse(version),
+                origin,
+                ToolInstallState.INSTALLED,
+                declared(capabilities, "observed by a test's stand-in"),
+                advisories,
+                Optional.empty(),
+                Optional.of(executable),
+                origin == ToolOrigin.MANAGED ? OptionalLong.of(1000) : OptionalLong.empty(),
+                declared(unconfirmed, "claimed by a test's manifest"));
+    }
+
+    private static List<DeclaredCapability> declared(
+            Set<ToolCapability> capabilities, String note) {
         List<DeclaredCapability> declared = new ArrayList<>();
         for (ToolCapability capability : ToolCapability.values()) {
             if (!capabilities.contains(capability)) {
@@ -229,20 +266,9 @@ final class FakePercolator {
             }
             declared.add(
                     new DeclaredCapability(
-                            capability,
-                            CapabilityEvidence.OBSERVED_BY_EXECUTION,
-                            "observed by a test's stand-in"));
+                            capability, CapabilityEvidence.OBSERVED_BY_EXECUTION, note));
         }
-        return new ToolOffer(
-                ToolName.PERCOLATOR,
-                ToolVersion.parse(version),
-                origin,
-                ToolInstallState.INSTALLED,
-                declared,
-                advisories,
-                Optional.empty(),
-                Optional.of(executable),
-                origin == ToolOrigin.MANAGED ? OptionalLong.of(1000) : OptionalLong.empty());
+        return declared;
     }
 
     /**

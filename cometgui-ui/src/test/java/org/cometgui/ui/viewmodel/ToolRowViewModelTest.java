@@ -36,6 +36,7 @@ import org.cometgui.domain.tools.ToolName;
 import org.cometgui.domain.tools.ToolOffer;
 import org.cometgui.domain.tools.ToolOrigin;
 import org.cometgui.domain.tools.ToolVersion;
+import org.cometgui.ui.testing.LimelightFolderWords;
 import org.cometgui.ui.testing.Nulls;
 import org.cometgui.ui.testing.ScriptedToolManager;
 import org.cometgui.ui.testing.ToolOffers;
@@ -549,32 +550,64 @@ class ToolRowViewModelTest {
 
     @Test
     @DisplayName(
-            "an installed Percolator in a folder holding '&' or '<' says, under its capabilities,"
-                    + " why Limelight export is unavailable; '>' and a plain folder do not (unit"
-                    + " 10g)")
-    void limelightFolderNotice() {
-        for (String folder : java.util.List.of("home/R&D/bin", "home/a<b/bin")) {
-            java.nio.file.Path executable =
-                    java.nio.file.Path.of(folder, "percolator").toAbsolutePath();
-            ToolRowViewModel row =
-                    new ToolRowViewModel("local", ToolOffers.localPercolator(executable));
-            String words =
-                    org.cometgui.domain.tools.PercolatorXmlFolder.limelightUnavailable(
-                                    "Percolator 3.05",
-                                    executable,
-                                    org.cometgui.domain.tools.ToolOrigin.LOCAL)
-                            .orElseThrow();
+            "a managed Percolator claiming XML_OUTPUT, unconfirmed, in a folder holding '&' or '<'"
+                    + " says the folder, under its capabilities; a 3.09 there (no XML claimed) and"
+                    + " a plain folder say nothing (unit 10g round 2)")
+    void limelightFolderNoticeManaged() {
+        Path root = Path.of("").toAbsolutePath().getRoot();
+        for (char character : new char[] {'&', '<'}) {
+            Path folder = root.resolve("home/R" + character + "D/tools/bin");
+            Path executable = folder.resolve("percolator");
             assertEquals(
-                    "Capabilities: PSM_TSV_OUTPUT (unverified)\n" + words, row.capabilitiesText());
+                    "Capabilities: PSM_TSV_OUTPUT (observed-by-execution)\n"
+                            + LimelightFolderWords.managed("3.07.1", folder, character),
+                    new ToolRowViewModel(
+                                    "managed",
+                                    ToolOffers.managedPercolatorWithoutXml(
+                                            executable, "3.07.1", true))
+                            .capabilitiesText());
+            assertEquals(
+                    "Capabilities: PSM_TSV_OUTPUT (observed-by-execution)",
+                    new ToolRowViewModel(
+                                    "managed",
+                                    ToolOffers.managedPercolatorWithoutXml(
+                                            executable, "3.09", false))
+                            .capabilitiesText());
         }
-        for (String folder : java.util.List.of("home/a>b/bin", "home/user/bin")) {
+        assertEquals(
+                "Capabilities: PSM_TSV_OUTPUT (observed-by-execution)",
+                new ToolRowViewModel(
+                                "managed",
+                                ToolOffers.managedPercolatorWithoutXml(
+                                        root.resolve("home/user/tools/bin/percolator"),
+                                        "3.07.1",
+                                        true))
+                        .capabilitiesText());
+    }
+
+    @Test
+    @DisplayName(
+            "a registered Percolator in a folder holding '&' or '<' says what is known, under its"
+                    + " capabilities; '>' and a plain folder do not (unit 10g)")
+    void limelightFolderNoticeRegistered() {
+        Path root = Path.of("").toAbsolutePath().getRoot();
+        for (char character : new char[] {'&', '<'}) {
+            Path folder = root.resolve("home/R" + character + "D/bin");
+            assertEquals(
+                    "Capabilities: PSM_TSV_OUTPUT (unverified)\n"
+                            + LimelightFolderWords.registered("3.05", folder, character),
+                    new ToolRowViewModel(
+                                    "local",
+                                    ToolOffers.localPercolator(folder.resolve("percolator")))
+                            .capabilitiesText());
+        }
+        for (String folder : List.of("home/a>b/bin", "home/user/bin")) {
             assertEquals(
                     "Capabilities: PSM_TSV_OUTPUT (unverified)",
                     new ToolRowViewModel(
                                     "local",
                                     ToolOffers.localPercolator(
-                                            java.nio.file.Path.of(folder, "percolator")
-                                                    .toAbsolutePath()))
+                                            root.resolve(folder).resolve("percolator")))
                             .capabilitiesText());
         }
     }

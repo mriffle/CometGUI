@@ -446,17 +446,18 @@ final class PreRunChecks {
      * Tier 1's ruling of 2026-12-04 (10f's item 2) before the Percolator stage: a Percolator whose
      * path holds {@code &} or {@code <} runs, but its probe could not observe {@code XML_OUTPUT},
      * so the run goes ahead without Limelight export -- and says why, in {@link
-     * PercolatorXmlFolder}'s words, the same the Tool Manager, the Percolator section and Run
-     * readiness show. Never a refusal.
+     * PercolatorXmlFolder}'s words and by its one rule, the same the Tool Manager, the Percolator
+     * section and Run readiness show: for a managed build only when its manifest claims {@code
+     * XML_OUTPUT} and the probe did not confirm it (a build that writes no XML anywhere, such as
+     * 3.09, says nothing), for a registered build only what is known. Judged on the selection's
+     * offer, whose installed path is the executable ({@link PercolatorSelection}). Never a refusal.
      *
      * @param selection the Percolator about to run
-     * @return the sentences, or empty when its path holds neither character
+     * @return the sentences, or empty when {@link PercolatorXmlFolder#limelightUnavailable} has
+     *     none
      */
     static Optional<String> limelightFolderNotice(PercolatorSelection selection) {
-        return PercolatorXmlFolder.limelightUnavailable(
-                "Percolator " + selection.version().text(),
-                selection.executable(),
-                selection.offer().origin());
+        return PercolatorXmlFolder.limelightUnavailable(selection.offer());
     }
 
     private void checkComet(CometParameters model, CometSelection comet, List<String> problems) {

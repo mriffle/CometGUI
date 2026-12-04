@@ -74,9 +74,10 @@ final class PercolatorSteps {
      * held to the SHA-256 it was selected at ({@code R-RUN-02}'s spirit); and, on Apple silicon, an
      * x86-64 Percolator held to a confirmed Rosetta 2 ({@code D-004}), checked now, immediately
      * before {@code run-percolator}, so the stage never meets a bad CPU type. A Percolator whose
-     * path holds {@code &} or {@code <} is said, as a warning of the run, to leave the run without
-     * Limelight export ({@link PreRunChecks#limelightFolderNotice}) -- a new search and a derived
-     * rerun alike, since both run this step.
+     * path holds {@code &} or {@code <} and whose probe did not observe {@code XML_OUTPUT} -- a
+     * managed build only when its manifest claims it -- is said, as a warning of the run, to leave
+     * the run without Limelight export ({@link PreRunChecks#limelightFolderNotice}) -- a new search
+     * and a derived rerun alike, since both run this step.
      */
     static final class ResolvePercolator implements StepAction {
 

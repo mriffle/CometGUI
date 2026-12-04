@@ -245,6 +245,45 @@ public final class ToolOffers {
     }
 
     /**
+     * A managed Percolator installed at {@code executable} whose probe did not observe {@code
+     * XML_OUTPUT} -- as in a folder whose name breaks its XML (unit 10g round 2).
+     *
+     * @param executable where it lives, which must be absolute
+     * @param version the release, {@code 3.07.1} or {@code 3.09}
+     * @param claimsXml whether the manifest claims {@code XML_OUTPUT} and {@code XML_DECOY_OUTPUT}
+     *     for it, unconfirmed by the probe (3.07.1), or claims nothing (3.09)
+     * @return the offer
+     */
+    public static ToolOffer managedPercolatorWithoutXml(
+            Path executable, String version, boolean claimsXml) {
+        return new ToolOffer(
+                ToolName.PERCOLATOR,
+                ToolVersion.parse(version),
+                ToolOrigin.MANAGED,
+                ToolInstallState.INSTALLED,
+                List.of(
+                        new DeclaredCapability(
+                                ToolCapability.PSM_TSV_OUTPUT,
+                                CapabilityEvidence.OBSERVED_BY_EXECUTION,
+                                "probed by execution")),
+                List.of(),
+                Optional.empty(),
+                Optional.of(executable),
+                OptionalLong.of(PERCOLATOR_3_07_1_LINUX_BYTES),
+                claimsXml
+                        ? List.of(
+                                new DeclaredCapability(
+                                        ToolCapability.XML_OUTPUT,
+                                        CapabilityEvidence.OBSERVED_BY_EXECUTION,
+                                        "claimed by the manifest"),
+                                new DeclaredCapability(
+                                        ToolCapability.XML_DECOY_OUTPUT,
+                                        CapabilityEvidence.OBSERVED_BY_EXECUTION,
+                                        "claimed by the manifest"))
+                        : List.of());
+    }
+
+    /**
      * A Comet release the manifest publishes nothing of for this platform, as an Intel Mac is
      * offered every Comet release ({@code D-011}).
      *

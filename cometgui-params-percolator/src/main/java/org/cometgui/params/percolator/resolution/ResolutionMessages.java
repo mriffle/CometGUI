@@ -173,7 +173,9 @@ final class ResolutionMessages {
      * Tier 1's ruling of 2026-12-04 (10f's item 2): a Percolator whose path holds a character
      * that breaks its XML never has XML_OUTPUT observed, and saying only that it lacks it would
      * leave the user without the reason -- so a stage that needs pout XML says the folder and the
-     * character, in PercolatorXmlFolder's words.
+     * character, in PercolatorXmlFolder's words and by its one rule: a managed build only when its
+     * manifest claims XML_OUTPUT and the probe did not confirm it (3.09 and 4.x claim none, and
+     * keep the generic sentence), a registered build only what is known (unit 10g round 2).
      */
     static Optional<String> folderReason(DownstreamStage stage, ToolOffer offer) {
         if (!stage.requiredCapabilities().contains(ToolCapability.XML_OUTPUT)) {

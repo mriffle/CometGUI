@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import org.cometgui.domain.log.LogMessage;
 import org.cometgui.domain.ports.FileHashes;
 import org.cometgui.domain.ports.HashService;
 import org.cometgui.domain.ports.ToolCommand;
@@ -54,6 +55,8 @@ import org.cometgui.params.comet.model.DecoySource;
 import org.cometgui.params.comet.model.ValueOrigin;
 import org.cometgui.params.percolator.PercolatorSettings;
 import org.cometgui.params.percolator.resolution.DownstreamStage;
+import org.cometgui.provenance.events.ProvenanceEvent;
+import org.cometgui.provenance.events.ProvenanceEventType;
 import org.cometgui.provenance.hashing.CachingHashService;
 import org.cometgui.provenance.hashing.StreamingHashService;
 import org.cometgui.provenance.manifest.FileDirection;
@@ -999,6 +1002,96 @@ class PercolatorRerunTest {
                             + " does not exist or cannot be executed",
                     fixture.refusal(choice));
             Files.move(kept, with);
+        }
+    }
+
+    @Test
+    @DisplayName(
+            "the compatible-version rerun says before its Percolator stage what a search says: a"
+                    + " managed build claiming XML_OUTPUT, unconfirmed, with '&' or '<' in its"
+                    + " folder -- the folder is why; a registered build -- what is known; a 3.09"
+                    + " there -- nothing (unit 10g round 2)")
+    void limelightFolderNoticeBeforeTheRerunsStage(@TempDir Path directory)
+            throws IOException,
+                    InterruptedException,
+                    RunBlockedException,
+                    ReuseRefusedException,
+                    RerunRefusedException {
+        Fixture fixture = fixture(directory);
+        try (RealProject project = fixture.project()) {
+            int reruns = 0;
+            for (LimelightFolderNoticeTest.Build build : LimelightFolderNoticeTest.Build.values()) {
+                for (char character : new char[] {'&', '<'}) {
+                    Path folder =
+                            fixture.search()
+                                    .root()
+                                    .resolve("rerun-" + ++reruns + character + "home/bin");
+                    Path odd =
+                            FakePercolator.write(
+                                    folder.resolve("percolator"),
+                                    FakePercolator.Behaviour.normal());
+                    ToolOffer offer = LimelightFolderNoticeTest.offer(odd, build);
+                    DerivedRun derived =
+                            fixture.prepare(
+                                    FakePercolator.choice(
+                                            offer,
+                                            List.of(offer),
+                                            LIMELIGHT,
+                                            PercolatorSettings.defaults()));
+                    int before = project.sink().messages().size();
+                    RunResult result = fixture.start(derived);
+                    List<LogMessage> messages = project.sink().messages();
+                    List<String> console =
+                            messages.subList(before, messages.size()).stream()
+                                    .map(LogMessage::text)
+                                    .toList();
+                    List<String> warnings = new ArrayList<>();
+                    for (ProvenanceEvent event : RunEvidence.events(derived.layout())) {
+                        if (event.type() == ProvenanceEventType.WARNING_RAISED) {
+                            warnings.add(
+                                    event.payload().get(ProvenanceEvent.STAGE_KEY)
+                                            + ": "
+                                            + event.payload().get(ProvenanceEvent.MESSAGE_KEY));
+                        }
+                    }
+                    String pout = derived.settings().get(PercolatorProvenance.POUT_XML);
+                    String context = build + " in " + folder;
+                    assertEquals(
+                            AttemptOutcome.SUCCEEDED,
+                            result.outcome(),
+                            () -> context + ": " + result.failures());
+                    assertEquals(1, launchesOf(fixture, odd), context);
+                    Optional<String> notice =
+                            switch (build) {
+                                case CLAIMING_XML ->
+                                        Optional.of(
+                                                LimelightFolderNoticeTest.managedWords(
+                                                        "3.07.1", folder, character));
+                                case REGISTERED ->
+                                        Optional.of(
+                                                LimelightFolderNoticeTest.registeredWords(
+                                                        "3.05", folder, character));
+                                case CLAIMING_NO_XML -> Optional.empty();
+                            };
+                    if (notice.isPresent()) {
+                        String said = notice.get();
+                        assertEquals(List.of("resolve-percolator: " + said), warnings, context);
+                        assertEquals(1, console.stream().filter(said::equals).count(), context);
+                        assertTrue(pout.endsWith("; " + said), pout);
+                    } else {
+                        assertEquals(List.of(), warnings, context);
+                        assertFalse(
+                                console.stream()
+                                        .anyMatch(
+                                                line ->
+                                                        line.contains(
+                                                                "Limelight export is"
+                                                                        + " unavailable")),
+                                context);
+                        assertFalse(pout.contains("Limelight export is unavailable"), pout);
+                    }
+                }
+            }
         }
     }
 

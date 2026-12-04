@@ -288,8 +288,9 @@ public final class PercolatorProvenance {
     /**
      * Why an option was left out, as the command builder said it -- and, for the pout XML of a
      * Percolator whose path holds {@code &} or {@code <}, why that build lacks it ({@link
-     * PreRunChecks#limelightFolderNotice}), so the record the Limelight section reads carries the
-     * reason rather than the bare missing capability.
+     * PreRunChecks#limelightFolderNotice}, by {@code PercolatorXmlFolder}'s one rule: a managed
+     * build only when its manifest claims {@code XML_OUTPUT}), so the record the Limelight section
+     * reads carries the reason rather than the bare missing capability.
      */
     static String reason(PercolatorChoice choice, NotEmitted left) {
         if (left.option() != PercolatorOption.XML_OUTPUT) {

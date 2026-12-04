@@ -412,7 +412,9 @@ public final class RunViewModel {
     /**
      * Tier 1's ruling of 2026-12-04 (10f's item 2), at Run readiness: a run whose Percolator's path
      * holds {@code &} or {@code <} goes ahead, but without Limelight export, and says why beside
-     * the preview -- not as a reason, because it blocks nothing.
+     * the preview -- not as a reason, because it blocks nothing. Said by {@link
+     * PercolatorXmlFolder}'s one rule: a managed build only when its manifest claims {@code
+     * XML_OUTPUT} and the probe did not confirm it; a registered build only what is known.
      *
      * @param half the Percolator half
      * @return a blank line and {@link PercolatorXmlFolder}'s sentences, or nothing

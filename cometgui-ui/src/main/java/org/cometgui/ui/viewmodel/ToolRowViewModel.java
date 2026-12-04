@@ -205,9 +205,11 @@ public final class ToolRowViewModel {
      * watched a binary perform and one inferred from its bytes, and a user choosing a tool for a
      * run needs to know which they are being offered.
      *
-     * <p>An installed Percolator whose path holds {@code &} or {@code <} adds, on a line of its
-     * own, why Limelight export is unavailable with it ({@link PercolatorXmlFolder}; tier 1's
-     * ruling of 2026-12-04): its probe could not observe {@code XML_OUTPUT}, and the row says why.
+     * <p>An installed Percolator whose path holds {@code &} or {@code <} and whose probe did not
+     * observe {@code XML_OUTPUT} adds, on a line of its own, why Limelight export is unavailable
+     * with it ({@link PercolatorXmlFolder}; tier 1's ruling of 2026-12-04) -- a managed build only
+     * when its manifest claims {@code XML_OUTPUT}, so a build that writes no XML anywhere (3.09)
+     * says nothing more than its capabilities.
      *
      * @return for example {@code "Capabilities: XML_OUTPUT (observed-by-execution),
      *     XML_DECOY_OUTPUT (observed-by-execution)"}, or {@link #NO_CAPABILITIES}

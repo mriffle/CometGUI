@@ -21,25 +21,27 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import org.cometgui.domain.tools.PercolatorXmlFolder;
-import org.cometgui.domain.tools.ToolOrigin;
+import org.cometgui.domain.tools.ToolOffer;
+import org.cometgui.ui.testing.LimelightFolderWords;
 import org.cometgui.ui.testing.ToolOffers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tier 1's ruling of 2026-12-04 (10f's item 2) at Run readiness: the run's Percolator half whose
- * build lives in a folder holding {@code &} or {@code <} adds, after the preview, why the run will
- * have no Limelight export -- and blocks nothing.
+ * Tier 1's ruling of 2026-12-04 (10f's item 2) at Run readiness, by unit 10g round 2's rule: the
+ * run's Percolator half adds, after the preview, why the run will have no Limelight export -- for a
+ * managed build claiming {@code XML_OUTPUT}, unconfirmed, in a folder holding {@code &} or {@code
+ * <}, the folder as the reason; for a registered build, only what is known; for a managed build
+ * that claims no XML (3.09) in the same folder, or a plain folder, nothing -- and blocks nothing.
  */
 class RunLimelightNoticeTest {
 
     /** The file-system root, so that no test names an absolute path of this machine. */
     private static final Path ROOT = Path.of("").toAbsolutePath().getRoot();
 
-    private static PercolatorRequest half(Path executable) {
+    private static PercolatorRequest half(ToolOffer build) {
         return new PercolatorRequest(
-                Optional.of(ToolOffers.localPercolator(executable)),
+                Optional.of(build),
                 true,
                 Optional.empty(),
                 Optional.empty(),
@@ -47,22 +49,46 @@ class RunLimelightNoticeTest {
                 false);
     }
 
+    private static String notice(ToolOffer build) {
+        return RunViewModel.limelightNotice(half(build));
+    }
+
     @Test
-    @DisplayName("'&' and '<' are said after a blank line; '>', ''' and a plain folder say nothing")
-    void notice() {
-        for (String folder : List.of("home/R&D/bin", "home/a<b/bin")) {
-            Path executable = ROOT.resolve(folder).resolve("percolator");
+    @DisplayName(
+            "a managed build claiming XML in a folder holding '&' or '<' says the folder after a"
+                    + " blank line; a 3.09 there, and a plain folder, say nothing")
+    void managed() {
+        for (char character : new char[] {'&', '<'}) {
+            Path folder = ROOT.resolve("home/R" + character + "D/tools/bin");
+            Path executable = folder.resolve("percolator");
             assertEquals(
-                    "\n\n"
-                            + PercolatorXmlFolder.limelightUnavailable(
-                                            "Percolator 3.05", executable, ToolOrigin.LOCAL)
-                                    .orElseThrow(),
-                    RunViewModel.limelightNotice(half(executable)));
+                    "\n\n" + LimelightFolderWords.managed("3.07.1", folder, character),
+                    notice(ToolOffers.managedPercolatorWithoutXml(executable, "3.07.1", true)));
+            assertEquals(
+                    "", notice(ToolOffers.managedPercolatorWithoutXml(executable, "3.09", false)));
+        }
+        assertEquals(
+                "",
+                notice(
+                        ToolOffers.managedPercolatorWithoutXml(
+                                ROOT.resolve("home/user/tools/bin/percolator"), "3.07.1", true)));
+    }
+
+    @Test
+    @DisplayName(
+            "a registered build: '&' and '<' say what is known after a blank line; '>', ''' and a"
+                    + " plain folder say nothing")
+    void registered() {
+        for (char character : new char[] {'&', '<'}) {
+            Path folder = ROOT.resolve("home/R" + character + "D/bin");
+            assertEquals(
+                    "\n\n" + LimelightFolderWords.registered("3.05", folder, character),
+                    notice(ToolOffers.localPercolator(folder.resolve("percolator"))));
         }
         for (String folder : List.of("home/a>b/bin", "home/o'b/bin", "home/user/bin")) {
             assertEquals(
                     "",
-                    RunViewModel.limelightNotice(half(ROOT.resolve(folder).resolve("percolator"))));
+                    notice(ToolOffers.localPercolator(ROOT.resolve(folder).resolve("percolator"))));
         }
         assertEquals("", RunViewModel.limelightNotice(PercolatorRequest.blocked(List.of("none"))));
     }
