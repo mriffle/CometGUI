@@ -10,13 +10,11 @@ pages describe the implementation that satisfies them.
 
 .. note::
 
-   **Two pages below are still stubs created by Phase 01**: :doc:`security`
-   (Phase 12 added its credentials and upload section) and :doc:`releasing`.
-   Each names the phase that owns its content. Every
-   other page has been written by a phase that built what it describes. This
-   index and the strict documentation build existed
-   first on purpose: a documentation gate added at the end of a project
-   measures nothing.
+   Every page below was written by the phase that built what it describes;
+   :doc:`security` and :doc:`releasing` were completed in Phase 16, which
+   brings the release together. This index and the strict documentation
+   build existed first on purpose: a documentation gate added at the end of a
+   project measures nothing.
 
 .. toctree::
    :maxdepth: 2
