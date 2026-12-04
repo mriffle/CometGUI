@@ -443,6 +443,126 @@ PASSED. If (a) or (b) is red for a product reason, a fresh round 2 fixes
 it locally; there is no run 16 without tier 1. My local sign-off checks
 run while the runner runs.
 
+**Release run 15 pushed** (2026-12-04 ~04:46 UTC): ``phase16/release-15``
+tip ``21cc493`` (``cb3c395`` plus the trigger commit, whose whole diff is
+the five-line ``push`` trigger naming this branch, as run 14's), built
+by ``_build/p16-orch/push-trigger.sh`` without touching the working tree:
+https://github.com/mriffle/CometGUI/actions/runs/47269064170.
+
+**Release run 15 read** (47269064170, all three jobs completed by 05:04
+UTC; logs ``_build/p16-orch/rel15/``, read from each job's own log):
+
+* **Windows** (job ``144826876996``): check 5c 8 of 8 as before; **check
+  5d 4 of 4 (graded)** -- "[PASS] 5d the ASCII control: not refused --
+  PREPARED"; "[PASS] 5d project-e-acute|spectra-e-acute|name-e-acute:
+  refused before Comet started by the Windows pepXML guard alone, naming
+  U+00E9; runs: 0, comet.params: 0, Comet outputs: 0"; **check 9 2 of 2
+  (graded)** -- the ASCII control prepared, "fasta-amp on windows: refused
+  before Comet started by the XML character guard alone, naming U+0026";
+  the agent's uncertainty (the stand-in ``comet`` seen as executable) did
+  not bite; checks 7 and 8 (DIAGNOSTIC) as in run 14 (REPAIRED for the
+  four accented Percolator documents; Comet's pepXML from the accented
+  run folder ``E9`` at offset 387, refused by ``CometPepXmlValidator``);
+  "release-platform-checks.sh: PASSED on windows". Tier B ``#install``
+  red at the "two installs" wait (named remainder); its last readiness
+  text now holds both the 10f refusal of the runs folder under
+  "protéomique run" and "Percolator 3.09 ... is not installed".
+* **Linux** (job ``144826877100``): check 9 2 of 2, "PASSED on linux";
+  Tier B "GRADED GREEN: 26 test method(s)", Limelight 2 and no-XML 17
+  graded green; ended at step 16 (sign and notarise) exit 70, as run 14.
+* **macOS** (job ``144826876779``): check 9 2 of 2, "PASSED on macos";
+  smoke "PASSED -- M0-M12 ... L5-L11"; **Tier B red at ``#launch`` again**:
+  "a click on #nav-tool-manager did not select it" (13 s; run 14 the
+  same; run 13 passed it). Runner image ``macos-26-arm64`` 20261123 in
+  runs 13 and 14, 20261130 in run 15, so the image is not what changed
+  between 13 and 14. **It recurs: recorded for unit 16** (diagnose the
+  click on the macOS runner; nothing in 10e or 10f touches the
+  interface).
+
+**Unit 10f signed off by me** (2026-12-04; logs ``_build/p16-orch/u10fs/``):
+
+* **Diff read** (``ae96393``..``45b3d6b``): the two guards as described
+  above, pure and PIT-gated, one ASCII rule shared with 10b
+  (``CometParamsPathGuard.notPlain``/``listed``); ``PreRunChecks`` calls
+  ``CometPepXmlPathGuard.refusals`` (Windows flag) and
+  ``XmlPathCharacterGuard.cometRefusals`` in ``check``, and
+  ``percolatorRefusals`` in ``percolatorProblems`` only when
+  ``PercolatorCommand.writesXml()``; nothing in Comet's or Percolator's
+  command lines, ``comet.params``, goldens, digests, provenance or the
+  10e repair changed; the validator and readers untouched. The
+  measurement record is committed (``e2e_harness.rst``,
+  ``dev-e2e-xml-path-characters``) before the Part B code.
+* **Module verify** (``-pl cometgui-params-comet,cometgui-workflow -am
+  verify``): BUILD SUCCESS, 19:16 min; domain 1290, provenance 709 (2
+  skipped), process 316, results 1312, tools 1237 (1 skipped),
+  params-comet 2144, params-percolator 72, workflow 1108; 0 failures.
+* **Targeted PIT** (mine) over ``CometPepXmlPathGuard``,
+  ``XmlPathCharacterGuard`` and ``CometParamsPathGuard``: 69 generated,
+  69 killed (21, 30, 18); ``/tmp/cometgui-*-probe-*`` 0 before and after.
+* **My injections** (recorded in ``INJECTION-IN-PROGRESS.txt`` first; old
+  anchors 0 after; one run of the four test classes with
+  ``-Dmaven.test.failure.ignore``; restored; ``sha256sum -c`` OK; record
+  deleted; classes recompiled): (I1) ``CometPepXmlPathGuard`` judging the
+  runs folder as "" -- ``CometPepXmlPathGuardTest`` 6 run, 2 failed
+  (``runsFolder``, ``order``), ``PathCharacterRefusalsTest``
+  ``windowsRefusesAccentedPaths`` and ``windowsRefusalCreatesNoRun``
+  ("nothing blocks the run ==> expected: <true> but was: <false>"); (I2)
+  ``XmlPathCharacterGuard.IN_ATTRIBUTE`` without ``"`` --
+  ``XmlPathCharacterGuardTest`` 8 run, 3 failed (``database``,
+  ``spectrumName``, ``headerPathsByRelease``); (I3) ``PreRunChecks``
+  judging Percolator's paths without XML (``writesXml() || true``) --
+  ``PathCharacterRefusalsTest.percolatorWritingXml`` ("no XML asked for,
+  nothing judged ==> expected: <[]> but was: <[The project's runs folder
+  .../r&uns/...") and ``PercolatorRerunTest`` 26 run, 1 error (the rerun
+  refused). The agent's red on the old ``PreRunChecks``: 31 run, 6 failed.
+* **A gap closed by me** (``a9208e7``): ``verify-e2e-gates.sh`` control P
+  graded only the check-6 ``--self-test`` line; it now requires the second
+  line ("PASSED -- 10 pre-run transcripts graded as expected") too. Shown:
+  ``release-platform-checks.sh --self-test`` with the pre-run half removed
+  exits 0 and the old condition grades it green, the new condition red
+  (the sandbox is a ``git archive HEAD``, so the injection was graded by
+  the control's own condition on a copy, not by a committed defect);
+  control P green restored in my ``e2e`` run below.
+* **Gates** (mine, at ``a9208e7``): ``--only e2e,shell,pipeline --jobs 3``
+  -- e2e 53 PASS (1778 s), shell 30 PASS (627 s), **pipeline FAIL**
+  (3535 s) on one step only: the nightly documentation link check, "1
+  broken link(s)": ``https://github.com/UWPR/Comet/blob/v2026.02.2/Comet.cpp``
+  answered "429 Too Many Requests" past ``linkcheck_rate_limit_timeout``
+  (600 s); 339 links checked, 233 working. Every other step of the local
+  nightly and release pipelines OK, the release platform checks among
+  them (exit 0, 27 s). 10f adds no link. Not rerun: GitHub's web rate
+  limit is the root cause, and the link check's behaviour under it is
+  unit 16's (its placement: the link check's run time; note that a
+  credential helps api.github.com, not github.com's web pages). Recorded,
+  not counted green. ``--only hardening`` alone: see below. The agent's
+  12-control batch and its ``e2e`` alone were at ``45b3d6b``.
+* ``--only hardening --jobs 1``, alone: "1 control(s) passed, 0 failed,
+  in 597 seconds" (35 controls). Tree clean; no injection record;
+  ``/tmp/cometgui-*-probe-*`` 0.
+* **Conditions met.** Part A 1-4: on Windows only, before the run and at
+  readiness, the runs folder, each spectrum folder and each spectrum
+  name refused, plainly, ``C:\CometData``; nothing else changed;
+  validator not loosened; red without it, ASCII passes, "é" refused for
+  each, never off Windows; PIT; run 15 shows it on Windows (5d). Part B
+  1-3: measured first, committed; exactly the measured characters in the
+  measured paths refused on every platform before the stage; red without
+  it; PIT; run 15 shows a case on each platform (9). Part A 5 and Part B
+  3's words: unit 12.
+
+**For tier 1 from 10f:** (1) the spectrum file's own NAME is judged
+(decision (b); Comet's source and run 15's ``name-e-acute`` case); (2) a
+Percolator in a folder holding ``&`` or ``<`` -- including the managed
+tools folder, i.e. a home path holding them -- is not observed as
+XML-capable by the product's probe, so such a user meets "no XML" and no
+Limelight on every platform, not this refusal; (3) Comet echoes every
+parameter value unescaped, so a non-path value holding ``& < "``
+(``decoy_prefix``, say) would break its pepXML -- outside the ruling,
+not refused; (4) Windows Tier B's run folder under "protéomique run" is
+now refused at readiness (seen in run 15's ``#install`` text); the
+scenario is not changed and ``#install`` stops first (10c's remainder);
+(5) the macOS ``#launch`` click red recurred in run 15 -- unit 16; (6) the
+link check's 429 from github.com web pages -- unit 16.
+
 **The nineteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``42a52d0`` (the brief, *The owner's answer -- 2026-12-03, for the
 nineteenth orchestrator: Percolator's XML on Windows (unit 10e)*, label
@@ -3196,7 +3316,7 @@ Work units
        writes, before that stage; tests red without each; targeted PIT;
        release run 15.
      - ``R-CMT-08``; gate 3; ``AC-TST-07``
-     - round 1 dispatched 2026-12-04 (P16-37)
+     - **accepted 2026-12-04** at ``45b3d6b`` (round 1, P16-37; ``a9208e7`` mine, control P's second self-test line; release run 15, 47269064170, showed 5d and 9 green)
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
@@ -7237,6 +7357,22 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        its expected end (step 16 exit 70). **macOS** ``144733291829``:
        Tier B red at ``#launch`` ("a click on #nav-tool-manager did not
        select it"; run 13 passed it). Logs ``_build/p16-orch/rel14/``
+   * - ``phase16/release-15``
+     - ``cb3c395`` (unit 10f round 1 ``ae96393``..``45b3d6b``; nothing else
+       but ``handoffs/``) plus trigger, tip ``21cc493``, pushed by the
+       twentieth orchestrator 2026-12-04 ~04:46 UTC; the only run
+       ``p16b-owner-1204`` allows for 10f. Purpose stated before the push
+     - https://github.com/mriffle/CometGUI/actions/runs/47269064170 --
+       **Windows** ``144826876996``: check 5d 4 of 4 (an "é" project
+       folder, spectrum folder and spectrum name each refused before
+       Comet, 0 runs / ``comet.params`` / outputs; ASCII prepared); check
+       9 2 of 2 (a FASTA folder holding ``&`` refused); 5c 8 of 8; checks
+       7 and 8 as run 14; Tier B red at the "two installs" wait (named
+       remainder). **Linux** ``144826877100``: check 9 2 of 2; Tier B 26
+       graded green; at its expected end (step 16 exit 70). **macOS**
+       ``144826876779``: check 9 2 of 2; smoke PASSED; Tier B red at
+       ``#launch`` again ("a click on #nav-tool-manager did not select
+       it") -- recurs, unit 16. Logs ``_build/p16-orch/rel15/``
 
 Rejections and rework
 =====================
