@@ -1483,6 +1483,76 @@ its project and spectra under ``protéomique run``, so on Windows its run
 would now be refused at Run readiness; the scenario is not changed to avoid
 it.
 
+.. _dev-e2e-pepxml-code-page-measured:
+
+What an accented folder puts in a run's files on Windows, measured (Phase 16 unit 10h)
+---------------------------------------------------------------------------------------
+
+The owner chose on 2026-12-04 to repair Comet's pepXML on Windows, as unit
+10e repairs Percolator's, because CometGUI keeps its one project under
+``%APPDATA%\CometGUI`` and a user cannot choose another folder. Before any
+repair was written, this host measured which attributes Comet writes from
+the runs folder, a spectra folder and a spectrum file's name, and which
+*other* files of the run -- that the product or the Limelight converter
+reads -- carry the same bytes (transcripts ``_build/p16u10h/measure.txt``
+and ``measure-decoy2.txt``, not committed; program
+``scratch/p16/u10h/measure.py``).
+
+*How.* Linux file names are bytes, so a folder or file whose name holds the
+single byte ``E9`` -- what Windows's narrow ``argv`` and ``_fullpath`` hand
+Comet for "é" in code page 1252 -- makes the Linux Comet write ``E9``
+exactly where the Windows Comet does. The folders were made from Python
+with byte paths (Java cannot name them under a UTF-8 file-name encoding).
+The pinned Linux Comet 2026.03.0 and 2026.02.2 (SHA-256 ``ad93b4cf...`` and
+``af515b6e...``) were started as release run 14 shows the product starting
+the Windows one: ``-P<run>/parameters/comet.params``, ``-N<base>``, the
+spectrum's absolute path, working directory ``<run>/outputs/comet``, with
+the product's own ``comet.params`` (``decoy_search = 1``; a second set with
+``decoy_search = 2``). The fixture spectrum file
+``20100614_Velos1_TaGe_SA_K562_3.mzML`` (its CR-free copy) searched the
+committed FASTA in a plain folder. Percolator 3.07.1 then ran on the PIN as
+the product runs it (``-X``, the four tables, the weights; the PIN's
+repeated rows left out first, as ``merge-pin`` does), and the pinned
+converter v2.8.1 ran on copies of the pepXML (unit 4d's repeated hits
+removed) and the pout XML in a plain folder: as written, and with only the
+attributes below (and 10e's ``<command_line>``) decoded from code page 1252.
+
+*Comet's pepXML, both releases alike* (each case also searched with
+``decoy_search = 2``: the separate ``<base>.decoy.pep.xml`` carries the
+same three):
+
+======================================  ==========================================  ===========================================
+case                                    attributes holding ``E9``                   every other file of the run
+======================================  ==========================================  ===========================================
+runs folder ``protéomique run``         ``msms_pipeline_analysis/@summary_xml``,    PIN, Percolator's four tables, weights:
+                                        ``search_summary/@base_name``               ASCII; pout XML: only ``<command_line>``
+                                                                                    (10e's repair); converter: refuses the
+                                                                                    file as written, reads the decoded copy
+                                                                                    (exit 0), its Limelight XML ASCII
+spectra folder ``spectres é``           ``msms_run_summary/@base_name``             all ASCII; converter as above
+spectrum name ``protéome.mzML``         the three above, and                        PIN ``SpecId`` (3629 rows); Percolator's
+                                        ``spectrum_query/@spectrum`` (728)          tables' ``PSMId``; pout XML
+                                                                                    ``psm/@p:psm_id`` and ``<psm_id>`` (2112
+                                                                                    each); converter refuses both
+ASCII control                           none                                        all ASCII; converter exit 0
+======================================  ==========================================  ===========================================
+
+*What it decides.* The runs folder and a spectra folder reach no file but
+Comet's pepXML (and Percolator's ``<command_line>``, which unit 10e already
+repairs), so the repair covers exactly the three attributes and the
+refusal of a letter the code page holds is lifted for those two path kinds.
+A spectrum file's name reaches the PIN through ``-N`` (Comet builds each
+row's ``SpecId`` from it) and from there Percolator's tables and its pout
+XML outside ``<command_line>``: those are not Comet's pepXML, the owner's
+answer covers that file only, so a non-ASCII letter in a spectrum file's
+name stays refused on Windows. The converter's Limelight XML holds none of
+these paths. The product's mzTab is written by the product, from the
+pepXML it reads. Release run 14's Windows document has the ``E9`` bytes at
+exactly the offsets the measured layout predicts (387 and 889; 387, 588 and
+909 with the spectra there too): the fixtures
+``cometgui-tools/src/test/resources/fixtures/pepxml-code-page/`` are built
+from it.
+
 .. _dev-e2e-failure-paths:
 
 The failure-path map
