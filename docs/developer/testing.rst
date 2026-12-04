@@ -290,7 +290,12 @@ everything that needs spectra.
        Comet started, with 0 run directories, 0 ``comet.params`` and 0 Comet
        outputs left -- the product's own pre-run path on a real Windows
        host, not a user's own Windows installation
-       (:ref:`dev-e2e-release-steps`).
+       (:ref:`dev-e2e-release-steps`). Since Phase 16 unit 10f check 5d
+       grades, on Windows, that an accented project folder, spectrum folder
+       and spectrum file name are refused the same way, and check 9, on
+       every runner, that a FASTA folder holding "&" is refused
+       (:ref:`dev-e2e-xml-path-characters`); neither has run on a hosted
+       runner yet.
        The three end-to-end steps are real on Linux since Phase 16 unit 10a
        (green on a hosted runner in release run 7, 2026-12-02, run
        46819694076, and release run 12, 2026-12-03, run 47070252643); on

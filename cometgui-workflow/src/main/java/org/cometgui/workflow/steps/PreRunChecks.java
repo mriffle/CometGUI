@@ -91,6 +91,22 @@ import org.cometgui.tools.percolator.PercolatorRefusedException;
  *       the file, each character with its U+ code, and a folder to move it to ({@link
  *       CometParamsPathGuard}; the owner's answer of 2026-12-02, option A). Linux and macOS are not
  *       checked.
+ *   <li>On Windows only, the project's runs folder, each spectrum file's folder and each spectrum
+ *       file's own name hold nothing but plain English letters, digits and ordinary punctuation:
+ *       Comet writes those paths into its pepXML through the narrow {@code _fullpath}, so in the
+ *       code page under {@code encoding="UTF-8"}, and the product cannot read the file (release run
+ *       14, 2026-12-04). One message for the runs folder, one per spectrum folder naming its files,
+ *       one per spectrum name, each with the character's U+ code and the example {@code
+ *       C:\CometData} ({@link CometPepXmlPathGuard}; the owner's answer of 2026-12-04). Linux and
+ *       macOS are not checked.
+ *   <li>On every platform, the characters measured to break the XML Comet writes a path into
+ *       without escaping it -- {@code &}, {@code <} and {@code "} -- in each spectrum file's name,
+ *       in every set {@code path} parameter (in an index mode, the index given with {@code -D} in
+ *       {@code database_name}'s place) and, for Comet 2026.02.2, in the runs folder and each
+ *       spectrum folder ({@link XmlPathCharacterGuard}; tier 1's ruling of 2026-12-04, measured by
+ *       Phase 16 unit 10f). With a Percolator half whose command will write XML, {@code &} and
+ *       {@code <} in the runs folder and in Percolator's own path, in {@link #percolatorProblems},
+ *       which the compatible-version rerun shares.
  *   <li>The project's {@code runs/} directory exists and is writable.
  *   <li>The validator judges the model with every fact gathered: the decoy blocks and the index
  *       compatibility rules are its own, so there is no second rule here.
@@ -190,7 +206,8 @@ final class PreRunChecks {
     /**
      * Checks a search, with its Percolator half when it has one: the selected Percolator exists, is
      * executable and still has the SHA-256 it was selected at, and its probed capabilities let the
-     * command builder build the run's command (the target tables are the run's purpose).
+     * command builder build the run's command (the target tables are the run's purpose); when that
+     * command writes XML, no path Percolator copies into it holds a character that breaks it.
      *
      * @param project the project the run would belong to
      * @param model the parameters
@@ -324,9 +341,11 @@ final class PreRunChecks {
     /**
      * The Percolator half's own problems: the selected executable exists, is executable and still
      * has the SHA-256 it was selected at, runs here as far as Rosetta 2 goes ({@code D-004}), and
-     * its probed capabilities let the command builder build the run's command. Shared by a search's
-     * pre-run check and the compatible-version rerun's ({@link PercolatorRerun}), so the two cannot
-     * disagree.
+     * its probed capabilities let the command builder build the run's command, and, when that
+     * command writes XML, neither the runs folder nor the executable's path holds {@code &} or
+     * {@code <} ({@link XmlPathCharacterGuard#percolatorRefusals}). Shared by a search's pre-run
+     * check, the compatible-version rerun's ({@link PercolatorRerun}) and the derived run's own
+     * {@code validate-configuration}, so they cannot disagree.
      *
      * @param hashes the one hasher
      * @param project the project the run would belong to

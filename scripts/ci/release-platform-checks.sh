@@ -90,6 +90,23 @@
 #          -- nothing exists that could have started Comet.  The probe never
 #          starts Comet.
 #
+#      5d. ACCENTED PROJECT AND SPECTRUM FOLDERS AND NAMES ARE REFUSED BEFORE
+#          COMET STARTS (PHASE-16 unit 10f; the owner's answer of 2026-12-04).
+#          Comet 2026.03.0 writes the run folder's and the spectrum's paths
+#          into its pepXML in the ANSI code page (release run 14, check 8), so
+#          the product now refuses, on Windows only, a character above U+007F
+#          in the project's runs folder, a spectrum file's folder and a
+#          spectrum file's name.  The same probe as 5c, the fetched Comet
+#          2026.03.0, no index mode, the FASTA in "fasta-ascii": the ASCII
+#          control (5c's) and project-e-acute (the project under "protéomique
+#          run"), spectra-e-acute (the spectrum in "spectres é") and
+#          name-e-acute (the spectrum named "protéome.mzML" in a plain
+#          folder).  Graded: each accented case REFUSED by prepare with
+#          exactly one problem, made by the Windows pepXML guard (and by no
+#          other guard), whose words name the folder or the file, U+00E9 and
+#          (for a folder) the C:\CometData example, leaving 0 run
+#          directories, 0 comet.params and 0 Comet outputs.
+#
 #   6. WINDOWS ONLY: HOW THE PRODUCT NAMES THE LIMELIGHT CONVERTER'S FILES
 #      (PHASE-16 unit 10c; unit 4e's leftovers).  scripts/ci/platform-checks/
 #      WorkingDirectoryProbe.java, on the cometgui-tools jar check 5 built,
@@ -145,9 +162,26 @@
 #      UTF-8, whether the product's CometPepXmlValidator accepts it, and
 #      whether the JDK's XML parser reads it to the end.
 #
+#   9. EVERY PLATFORM: A FOLDER HOLDING "&" IS REFUSED BEFORE COMET STARTS
+#      (PHASE-16 unit 10f; tier 1's ruling of 2026-12-04).  Comet echoes every
+#      parameter's value into its pepXML unescaped, so "&", "<" and '"' in
+#      the FASTA's path make the file unreadable on every platform
+#      (docs/developer/e2e_harness.rst, measured on Linux).  PreRunGuardProbe
+#      .java, on the product's jars (check 5's on Windows, built here
+#      elsewhere), with a stand-in Comet executable and a stand-in spectrum
+#      file -- the probe never starts Comet, and the pre-run check reads
+#      only that each exists, can be read and is named as Comet's input --
+#      and the committed FASTA: the ASCII control (prepared) and fasta-amp
+#      (the FASTA in "fasta-&").  Graded: the control PREPARED; fasta-amp
+#      REFUSED by prepare with exactly one problem, made by the XML
+#      character guard, naming U+0026, leaving 0 run directories, 0
+#      comet.params and 0 Comet outputs.
+#
 # --self-test grades fake check-6 transcripts (no Java, no Windows): release
 # run 9's own green one, and each way it can be wrong (a case missing,
-# WRONG, printed twice, unknown, one root, the count differing, exit 1).
+# WRONG, printed twice, unknown, one root, the count differing, exit 1); and
+# fake pre-run transcripts by the grade checks 5d and 9 share (refused as
+# wanted, and each way a refusal can be wrong).
 #
 # Output under _build/release-platform-checks/ (gitignored); the transcript is
 # printed.  Exit status: 0 every graded check passed; 1 one failed (named);
@@ -161,7 +195,7 @@ PROBE="${SCRIPT_DIR}/platform-checks/PlatformProbe.java"
 WORK="${ROOT}/_build/release-platform-checks"
 TESTS="theMarkerIsWrittenAtomically aSecondMarkerReplacesTheFirst aSecondReasonReplacesTheFirst aFailureIsReplacedAndCleared"
 
-usage() { sed -n '7,154p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,188p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-platform-checks.sh: %s\n' "$*" >&2; exit 2; }
 FAILED=0
 pass() { printf '[PASS] %s\n' "$*"; }
@@ -275,10 +309,84 @@ CASES
     fi
 }
 
+# refused_problems LOG LABEL GUARDS WORD... -- empty when PreRunGuardProbe's case
+# LABEL was refused by prepare with exactly one problem, the guards line is
+# GUARDS, the first refusal printed holds every WORD, and nothing was left
+# that could start Comet; otherwise what is wrong, for the [FAIL] line.
+# Checks 5d and 9 grade with it.
+refused_problems() {
+    local log="$1" label="$2" guards="$3" word problems="" outcome got guard left
+    shift 3
+    outcome="$(sed -n "s/^PROBE|${label}|outcome|//p" "${log}" | tr -d '\r' | head -1)"
+    got="$(sed -n "s/^PROBE|${label}|guards|//p" "${log}" | tr -d '\r' | head -1)"
+    guard="$(sed -n "s/^PROBE|${label}|guard|//p" "${log}" | tr -d '\r' | head -1)"
+    left="runs: $(sed -n "s/^PROBE|${label}|runs|//p" "${log}" | tr -d '\r' | head -1)"
+    left="${left}; comet.params: $(sed -n "s/^PROBE|${label}|comet-params|//p" "${log}" | tr -d '\r' | head -1)"
+    left="${left}; Comet outputs: $(sed -n "s/^PROBE|${label}|comet-outputs|//p" "${log}" | tr -d '\r' | head -1)"
+    case "${outcome}" in
+        "REFUSED BEFORE COMET: prepare threw RunBlockedException, 1 problem(s),"*) ;;
+        *) problems="${problems}; outcome: ${outcome:-none}" ;;
+    esac
+    [ "${got}" = "${guards}" ] || problems="${problems}; guards: ${got:-none}, wanted ${guards}"
+    for word in "$@"; do
+        [[ "${guard}" == *"${word}"* ]] || problems="${problems}; the refusal does not say: ${word}"
+    done
+    [ "${left}" = "runs: 0 run directories; comet.params: 0 []; Comet outputs: 0 []" ] \
+        || problems="${problems}; left: ${left}"
+    printf '%s' "${problems#; }"
+}
+
+# --self-test, part 2: refused_problems on fake pre-run transcripts.  The
+# refused one is the probe's own output for 5d's project-e-acute, run on Linux
+# with --force-windows (PHASE-16 unit 10f).
+prerun_self_test() {
+    local dir name want edit words problems=0 n=0 out
+    dir="$(mktemp -d)"
+    cat > "${dir}/source.txt" <<'PRERUN'
+PROBE|pre-run 2026.03.0 project-e-acute none|outcome|REFUSED BEFORE COMET: prepare threw RunBlockedException, 1 problem(s), 0 by the Windows guard
+PROBE|pre-run 2026.03.0 project-e-acute none|guards|windows-params=0 windows-pepxml=1 xml-characters=0
+PROBE|pre-run 2026.03.0 project-e-acute none|guard|The project's runs folder D:\a\prot\u00E9omique run\project\runs holds '\u00E9' (U+00E9), which is not a plain English letter, digit or punctuation mark. On Windows, Comet cannot write its results correctly ... -- for example C:\CometData -- and move the project there.
+PROBE|pre-run 2026.03.0 project-e-acute none|runs|0 run directories
+PROBE|pre-run 2026.03.0 project-e-acute none|comet-params|0 []
+PROBE|pre-run 2026.03.0 project-e-acute none|comet-outputs|0 []
+PRERUN
+    # name TAB verdict (empty: refused as wanted) TAB the sed program that makes it from the refused one TAB words the verdict must hold
+    while IFS=$'\t' read -r name want edit words; do
+        n=$((n + 1))
+        sed "${edit}" "${dir}/source.txt" | sed 's/$/\r/' > "${dir}/${name}.txt"
+        out="$(refused_problems "${dir}/${name}.txt" "pre-run 2026.03.0 project-e-acute none" \
+            "windows-params=0 windows-pepxml=1 xml-characters=0" "The project's runs folder" "(U+00E9)" "C:\CometData")"
+        if { [ "${want}" = refused ] && [ -z "${out}" ]; } || { [ "${want}" = wrong ] && [[ "${out}" == *"${words}"* ]]; }; then
+            printf '  ok   %-22s %s\n' "${name}" "${out:-refused as wanted}"
+        else
+            printf '  BAD  %-22s want %s with "%s"; got: %s\n' "${name}" "${want}" "${words}" "${out:-refused as wanted}"
+            problems=$((problems + 1))
+        fi
+    done <<'CASES'
+refused	refused	s/^//	-
+prepared	wrong	s/|outcome|.*/|outcome|PREPARED: run x recorded, not refused/	outcome: PREPARED
+two-problems	wrong	s/1 problem(s)/2 problem(s)/	outcome: REFUSED BEFORE COMET: prepare threw RunBlockedException, 2 problem(s)
+another-guard	wrong	s/windows-params=0 windows-pepxml=1/windows-params=1 windows-pepxml=0/	guards: windows-params=1 windows-pepxml=0 xml-characters=0
+no-guards-line	wrong	/|guards|/d	guards: none
+other-letter	wrong	s/(U+00E9)/(U+0142)/	the refusal does not say: (U+00E9)
+no-example	wrong	s/C:\\CometData/C:\\proteomics/	the refusal does not say: C:\CometData
+a-run-left	wrong	s/|runs|0 run/|runs|1 run/	left: runs: 1 run directories
+comet-params-left	wrong	s/|comet-params|0 \[\]/|comet-params|1 [project\/runs\/x\/parameters\/comet.params]/	left: runs: 0 run directories; comet.params: 1
+empty	wrong	d	outcome: none
+CASES
+    rm -rf -- "${dir}"
+    if [ "${problems}" -eq 0 ]; then
+        printf 'release-platform-checks.sh --self-test: PASSED -- %s pre-run transcripts graded as expected\n' "${n}"
+    else
+        printf 'release-platform-checks.sh --self-test: FAILED -- %s of %s pre-run transcript(s) not graded as expected\n' "${problems}" "${n}"
+        exit 1
+    fi
+}
+
 case "${1:-}" in
     "") ;;
     --help|-h) usage; exit 0 ;;
-    --self-test) lwd_self_test; exit 0 ;;
+    --self-test) lwd_self_test; prerun_self_test; exit 0 ;;
     *) usage >&2; exit 2 ;;
 esac
 
@@ -592,6 +700,41 @@ if [ "${PLATFORM}" = windows ]; then
                 fi
             done
         done
+
+        printf -- '-- 5d. the product'"'"'s pre-run check refuses an accented project folder, spectrum folder and spectrum name before Comet starts\n'
+        exe="$(sed -n "s/^PROBE|comet 2026.03.0|file|//p" "${tools_log}" | tr -d '\r' | head -1)"
+        if [ -z "${exe}" ]; then
+            fail "5d no fetched Comet 2026.03.0 (5a)"
+        else
+            log="${WORK}/prerun-10f.txt"
+            "${JAVA}" -cp "${CLASSPATH_5C}" "$(native "${SCRIPT_DIR}/platform-checks/PreRunGuardProbe.java")" \
+                "${exe}" 2026.03.0 "$(native "${WORK}/prerun-10f")" "$(native "${SPECTRUM}")" "$(native "${FASTA}")" \
+                ascii:none project-e-acute:none spectra-e-acute:none name-e-acute:none > "${log}" 2>&1 || :
+            sed 's/^/  /' "${log}"
+            host="$(sed -n "s/^PROBE|pre-run 2026.03.0|host|//p" "${log}" | tr -d '\r')"
+            control="$(sed -n "s/^PROBE|pre-run 2026.03.0 ascii none|outcome|//p" "${log}" | tr -d '\r')"
+            case "${host}" in
+                os.name=Windows*)
+                    case "${control}" in
+                        PREPARED*) pass "5d the ASCII control: not refused -- ${control}" ;;
+                        *) fail "5d the ASCII control: ${control:-no answer} -- a plain path must not be refused, or the probe cannot be read" ;;
+                    esac
+                    for c in "project-e-acute:The project's runs folder:C:\\CometData" \
+                        "spectra-e-acute:of spectrum file 1 holds:C:\\CometData" \
+                        "name-e-acute:The name of spectrum file 1, prot:Rename the file"; do
+                        name="${c%%:*}"; words="${c#*:}"
+                        problems="$(refused_problems "${log}" "pre-run 2026.03.0 ${name} none" \
+                            "windows-params=0 windows-pepxml=1 xml-characters=0" "${words%%:*}" "(U+00E9)" "${words#*:}")"
+                        if [ -z "${problems}" ]; then
+                            pass "5d ${name}: refused before Comet started by the Windows pepXML guard alone, naming U+00E9; runs: 0, comet.params: 0, Comet outputs: 0"
+                        else
+                            fail "5d ${name}: ${problems} -- the refusal must come from the pre-run check's Windows pepXML guard alone, name U+00E9, and leave nothing that could start Comet"
+                        fi
+                    done
+                    ;;
+                *) fail "5d the probe did not see Windows by the product's own os.name reading (${host:-no answer}), so it graded nothing" ;;
+            esac
+        fi
     fi
     printf '  check 5 took %s s\n' "$(( $(date +%s) - T5 ))"
 
@@ -663,6 +806,53 @@ if [ "${PLATFORM}" = windows ]; then
             "${summary}" "${pep_status}" "$(( $(date +%s) - T8 ))"
     fi
 fi
+
+printf '\n== 9. Every platform: a FASTA folder holding "&" is refused before Comet starts (PHASE-16 unit 10f)\n'
+T9="$(date +%s)"
+X9="${WORK}/xml-characters"
+mkdir -p -- "${X9}/bin"
+printf '#!/bin/sh\nexit 0\n' > "${X9}/bin/comet"
+chmod +x "${X9}/bin/comet"
+printf 'a stand-in spectrum file: the probe never starts Comet\n' > "${X9}/k562_3.mzML"
+jars9_status=0
+if [ ! -s "${WORK}/probe-maven.log" ]; then
+    (cd -- "${ROOT}" && mvn -B -Dmaven.repo.local="$(native "${ROOT}/_build/m2repo")" \
+        -Dspotless.check.skip=true -Dcheckstyle.skip=true -Dspotbugs.skip=true -Djacoco.skip=true \
+        -pl cometgui-workflow -am -DskipTests \
+        package dependency:copy-dependencies -DincludeScope=runtime) > "${WORK}/probe-maven.log" 2>&1 || jars9_status=$?
+fi
+CLASSPATH_9=""
+SEP9=':'
+[ "${PLATFORM}" = windows ] && SEP9=';'
+for jar in "${ROOT}"/cometgui-workflow/target/cometgui-workflow-*.jar "${ROOT}"/cometgui-workflow/target/dependency/*.jar; do
+    [ -f "${jar}" ] || continue
+    case "${jar}" in *-sources.jar|*-javadoc.jar|*-tests.jar) continue ;; esac
+    CLASSPATH_9="${CLASSPATH_9}${CLASSPATH_9:+${SEP9}}$(native "${jar}")"
+done
+if [ "${jars9_status}" -ne 0 ] || ! grep -q 'BUILD SUCCESS' "${WORK}/probe-maven.log"; then
+    tail -30 "${WORK}/probe-maven.log"
+    fail "9 Maven could not build the product jars the probe runs on (exit ${jars9_status}; ${WORK#"${ROOT}/"}/probe-maven.log)"
+else
+    log="${WORK}/prerun-xml-characters.txt"
+    "${JAVA}" -cp "${CLASSPATH_9}" "$(native "${SCRIPT_DIR}/platform-checks/PreRunGuardProbe.java")" \
+        "$(native "${X9}/bin/comet")" 2026.03.0 "$(native "${X9}/run")" "$(native "${X9}/k562_3.mzML")" \
+        "$(native "${ROOT}/fixtures/human-k562-subset/uniprot-human-2026_02-k562-subset.fasta")" \
+        ascii:none fasta-amp:none > "${log}" 2>&1 || :
+    sed 's/^/  /' "${log}"
+    control="$(sed -n "s/^PROBE|pre-run 2026.03.0 ascii none|outcome|//p" "${log}" | tr -d '\r')"
+    case "${control}" in
+        PREPARED*) pass "9 the ASCII control: not refused -- ${control}" ;;
+        *) fail "9 the ASCII control: ${control:-no answer} -- a plain path must not be refused, or the probe cannot be read" ;;
+    esac
+    problems="$(refused_problems "${log}" "pre-run 2026.03.0 fasta-amp none" \
+        "windows-params=0 windows-pepxml=0 xml-characters=1" "database_name" "'&' (U+0026)" "without the escaping XML needs")"
+    if [ -z "${problems}" ]; then
+        pass "9 fasta-amp on ${PLATFORM}: refused before Comet started by the XML character guard alone, naming U+0026; runs: 0, comet.params: 0, Comet outputs: 0"
+    else
+        fail "9 fasta-amp on ${PLATFORM}: ${problems} -- the refusal must come from the pre-run check's XML character guard alone, name U+0026, and leave nothing that could start Comet"
+    fi
+fi
+printf '  check 9 took %s s\n' "$(( $(date +%s) - T9 ))"
 
 printf '\n'
 if [ "${FAILED}" -eq 0 ]; then

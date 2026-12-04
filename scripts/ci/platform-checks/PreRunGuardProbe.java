@@ -61,11 +61,15 @@ import org.cometgui.workflow.storage.RunStore;
  *   java -cp JARS PreRunGuardProbe.java COMET RELEASE WORK SPECTRUM FASTA [--force-windows] CASE...
  * </pre>
  *
- * <p>A CASE is {@code LABEL:MODE}, LABEL one of {@code ascii}, {@code e-acute} and {@code
- * l-stroke}, MODE an index mode's wire name ({@code none}, {@code fragment-ion}, {@code peptide}):
- * the FASTA is copied into {@code WORK/RELEASE/LABEL-MODE/fasta-X/}, X being {@code ascii}, "é"
- * or "ł" -- named here, not on the command line, because the Java launcher on Windows reads its
- * own arguments in the ANSI code page. Everything else is the product's, through its public entry
+ * <p>A CASE is {@code LABEL:MODE}, MODE an index mode's wire name ({@code none}, {@code
+ * fragment-ion}, {@code peptide}). LABEL {@code ascii}, {@code e-acute} or {@code l-stroke}: the
+ * FASTA is copied into {@code WORK/RELEASE/LABEL-MODE/fasta-X/}, X being {@code ascii}, "é" or "ł"
+ * (unit 10b, check 5c). Unit 10f added (checks 5d and 9), each with the FASTA in {@code
+ * fasta-ascii}: {@code project-e-acute}, the project under {@code protéomique run}; {@code
+ * spectra-e-acute}, the spectrum copied into {@code spectres é}; {@code name-e-acute}, the spectrum
+ * copied as {@code protéome.mzML} into a plain folder; and {@code fasta-amp}, the FASTA in {@code
+ * fasta-&}. Every letter is named here, not on the command line, because the Java launcher on
+ * Windows reads its own arguments in the ANSI code page. Everything else is the product's, through its public entry
  * points, as the user interface calls them for a run: a project made by {@link ProjectStore} and
  * locked by {@link ProjectLock}, a {@link SearchRequest} of the release's starting parameters with
  * {@code database_name} the FASTA's absolute path (as {@code CometParamsProbe} sets them), the
@@ -78,9 +82,11 @@ import org.cometgui.workflow.storage.RunStore;
  *
  * <p>Prints {@code PROBE|LABEL|key|value} lines, every character outside ASCII shown as {@code
  * \}{@code uXXXX} so that the transcript is the same bytes in any console code page: the host; the
- * database path; Run readiness's verdict and each problem; the outcome -- REFUSED (prepare threw
- * {@link RunBlockedException}) or PREPARED (a run was recorded) -- and the guard's refusal when
- * there is one; and what exists afterwards: the project's run directories, every {@code
+ * database and spectrum paths; Run readiness's verdict and each problem; the outcome -- REFUSED
+ * (prepare threw {@link RunBlockedException}) or PREPARED (a run was recorded) -- with how many of
+ * its problems each path guard made ({@code guards}: 10b's Windows guard, 10f's Windows pepXML
+ * guard and 10f's XML character guard, told apart by their own words) and each such refusal; and
+ * what exists afterwards: the project's run directories, every {@code
  * comet.params} and every Comet output ({@code .pep.xml}, {@code .pin}) under the case's
  * directory. Measures; grades nothing. Exit 0 unless the probe itself could not run a case.
  */
@@ -88,6 +94,12 @@ public final class PreRunGuardProbe {
 
     /** What every refusal by the Windows guard holds, and nothing else the pre-run check says. */
     static final String GUARD_PHRASE = "On Windows, Comet cannot open a file whose folder";
+
+    /** What every refusal by unit 10f's Windows pepXML guard holds. */
+    static final String PEPXML_PHRASE = "On Windows, Comet cannot write its results correctly";
+
+    /** What every refusal by unit 10f's XML character guard holds. */
+    static final String XML_PHRASE = "without the escaping XML needs";
 
     private PreRunGuardProbe() {}
 
@@ -140,9 +152,11 @@ public final class PreRunGuardProbe {
             String[] parts = args[index].split(":", 2);
             String letters =
                     switch (parts[0]) {
-                        case "ascii" -> "ascii";
+                        case "ascii", "project-e-acute", "spectra-e-acute", "name-e-acute" ->
+                                "ascii";
                         case "e-acute" -> "é";
                         case "l-stroke" -> "ł";
+                        case "fasta-amp" -> "&";
                         default -> throw new IllegalArgumentException("unknown case " + args[index]);
                     };
             IndexMode mode = IndexMode.fromWireName(parts[1]);
@@ -150,6 +164,7 @@ public final class PreRunGuardProbe {
             try {
                 runCase(
                         label,
+                        parts[0],
                         letters,
                         mode,
                         work.resolve(parts[0] + "-" + mode.wireName()),
@@ -167,6 +182,7 @@ public final class PreRunGuardProbe {
 
     private static void runCase(
             String label,
+            String kind,
             String letters,
             IndexMode mode,
             Path caseDirectory,
@@ -179,7 +195,20 @@ public final class PreRunGuardProbe {
         Files.createDirectories(folder);
         Path database = folder.resolve("k562-subset.fasta");
         Files.copy(fasta, database, StandardCopyOption.REPLACE_EXISTING);
-        ProjectLayout project = new ProjectLayout(caseDirectory.resolve("project"));
+        Path projectParent =
+                kind.equals("project-e-acute")
+                        ? caseDirectory.resolve("protéomique run")
+                        : caseDirectory;
+        Files.createDirectories(projectParent);
+        ProjectLayout project = new ProjectLayout(projectParent.resolve("project"));
+        if (kind.equals("spectra-e-acute") || kind.equals("name-e-acute")) {
+            Path copy =
+                    kind.equals("spectra-e-acute")
+                            ? caseDirectory.resolve("spectres é").resolve("k562_3.mzML")
+                            : caseDirectory.resolve("spectra").resolve("protéome.mzML");
+            Files.createDirectories(copy.getParent());
+            spectrum = Files.copy(spectrum, copy, StandardCopyOption.REPLACE_EXISTING);
+        }
         new ProjectStore(Clock.systemUTC()).create(project, new ProjectId("pre-run-probe"));
         CometParameters model =
                 ReleaseDefaults.load(MetadataLoader.loadBundled(), selection.release())
@@ -188,6 +217,7 @@ public final class PreRunGuardProbe {
                         .withWorkflowEnforcedOutputs();
         SearchRequest request = new SearchRequest(model, List.of(spectrum), selection, mode);
         System.out.println("PROBE|" + label + "|database|" + plain(database.toString()));
+        System.out.println("PROBE|" + label + "|spectrum|" + plain(spectrum.toString()));
 
         PreRunReport readiness = workflow.check(project, request);
         System.out.println(
@@ -219,10 +249,13 @@ public final class PreRunGuardProbe {
                                 + prepared.layout().root().getFileName()
                                 + " recorded, not refused");
             } catch (RunBlockedException refused) {
+                List<String> problems = refused.report().problems();
                 List<String> guard =
-                        refused.report().problems().stream()
-                                .filter(problem -> problem.contains(GUARD_PHRASE))
-                                .toList();
+                        problems.stream().filter(problem -> problem.contains(GUARD_PHRASE)).toList();
+                List<String> pepXml =
+                        problems.stream().filter(problem -> problem.contains(PEPXML_PHRASE)).toList();
+                List<String> xml =
+                        problems.stream().filter(problem -> problem.contains(XML_PHRASE)).toList();
                 System.out.println(
                         "PROBE|"
                                 + label
@@ -232,8 +265,19 @@ public final class PreRunGuardProbe {
                                 + " problem(s), "
                                 + guard.size()
                                 + " by the Windows guard");
-                for (String problem : guard) {
-                    System.out.println("PROBE|" + label + "|guard|" + plain(problem));
+                System.out.println(
+                        "PROBE|"
+                                + label
+                                + "|guards|windows-params="
+                                + guard.size()
+                                + " windows-pepxml="
+                                + pepXml.size()
+                                + " xml-characters="
+                                + xml.size());
+                for (List<String> each : List.of(guard, pepXml, xml)) {
+                    for (String problem : each) {
+                        System.out.println("PROBE|" + label + "|guard|" + plain(problem));
+                    }
                 }
             }
         }

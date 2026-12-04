@@ -1285,7 +1285,57 @@ probe did not observe ``XML_OUTPUT`` (its own probe document is broken the
 same way), so the product never asks that build for XML and the user meets
 "cannot write XML" rather than a refusal; ``>``, ``"`` and ``'`` there were
 observed. ``"``, ``<`` and ``>`` cannot be in a Windows file name; ``&`` and
-``'`` can.
+``'`` can. Comet also echoes every other parameter's value unescaped, so a
+non-path value holding ``&``, ``<`` or ``"`` (a ``decoy_prefix``, say) would
+break the pepXML the same way; the ruling covers paths, so it is not refused.
+
+*What is refused* (``XmlPathCharacterGuard``,
+``org.cometgui.params.comet.validation``, a mutation target), on every
+platform, by the workflow's pre-run check (Run readiness, ``prepare`` and
+every attempt's ``validate-configuration``), so a refused run has no run
+directory. Before Comet: ``&``, ``<`` and ``"`` in each spectrum file's
+name, in every set ``path`` parameter -- in an index mode, the index Comet
+is given by ``-D`` (``<project>/index-cache/<key>/<FASTA name>.idx``) in
+``database_name``'s place -- and, for Comet 2026.02.2 only, in the project's
+runs folder and each spectrum folder. Before a Percolator whose command will
+write XML (``PercolatorCommand.writesXml``: an enabled stage needs it and the
+build's probe observed ``XML_OUTPUT``): ``&`` and ``<`` in the runs folder
+and in Percolator's own path -- in the search's check and in the
+compatible-version rerun's, which share ``PreRunChecks.percolatorProblems``.
+``>`` and ``'`` are never refused. Check 9 of ``release-platform-checks.sh``
+grades it on every runner (a FASTA in ``fasta-&``).
+
+.. _dev-e2e-pepxml-paths-windows:
+
+Accented project and spectrum folders on Windows (Phase 16 unit 10f)
+--------------------------------------------------------------------
+
+Check 8 showed (release run 14, 2026-12-04, run 47241354719, Windows job
+144733291470) that Comet 2026.03.0 on Windows writes the run folder's path,
+and from an accented spectra folder the spectrum's path, in the ANSI code
+page under ``encoding="UTF-8"``: ``CometPepXmlValidator`` and the JDK's
+parser refused the file, and the search stopped at ``validate-comet-outputs``.
+The owner chose on 2026-12-04 to refuse it clearly before Comet starts.
+``CometPepXmlPathGuard`` (``org.cometgui.params.comet.validation``, a mutation
+target) refuses, on Windows only, any character above U+007F in the project's
+runs folder (the rest of Comet's working directory -- the run directory's
+timestamp and id and ``outputs/comet`` -- is ASCII by construction), in each
+spectrum file's folder (one message per folder, naming its files), and in
+each spectrum file's own name, which ``msms_run_summary/@base_name`` carries
+through the same narrow ``_fullpath`` and from which the ``-N`` name in the
+other two is derived. Each message names the folder or file, each character
+with its U+ code, and a plain folder such as ``C:\CometData``. The pre-run
+check adds them after 10b's, so readiness, ``prepare`` and
+``validate-configuration`` refuse alike. Linux and macOS are not checked;
+Comet's output, ``resolve_fullpaths``, the goldens and the validator are
+unchanged. Check 5d grades it on the Windows runner with
+``PreRunGuardProbe.java`` (the ASCII control prepared; the project under
+``protéomique run``, the spectrum in ``spectres é`` and a spectrum named
+``protéome.mzML`` each refused by that guard alone with U+00E9, leaving no
+run directory, ``comet.params`` or Comet output). Tier B's fresh home keeps
+its project and spectra under ``protéomique run``, so on Windows its run
+would now be refused at Run readiness; the scenario is not changed to avoid
+it.
 
 .. _dev-e2e-failure-paths:
 

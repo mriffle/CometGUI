@@ -66,7 +66,10 @@ import org.cometgui.params.comet.schema.ValidatorId;
  * refused: their Comet reads the bytes the product wrote.
  *
  * <p>The command line is guarded separately, by the process service's narrow-command-line guard
- * ({@code org.cometgui.tools.process.NarrowCommandLineGuard}).
+ * ({@code org.cometgui.tools.process.NarrowCommandLineGuard}). The paths Comet writes into its
+ * pepXML -- the project's runs folder and each spectrum file's folder and name -- are guarded on
+ * Windows by {@link CometPepXmlPathGuard}, and the characters that break that file's XML on every
+ * platform by {@link XmlPathCharacterGuard} (Phase 16 unit 10f).
  */
 public final class CometParamsPathGuard {
 
