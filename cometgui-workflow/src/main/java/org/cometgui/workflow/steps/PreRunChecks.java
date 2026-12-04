@@ -49,6 +49,7 @@ import org.cometgui.tools.comet.FastaDecoyScanner;
 import org.cometgui.tools.percolator.PercolatorCommand;
 import org.cometgui.tools.percolator.PercolatorCommands;
 import org.cometgui.tools.percolator.PercolatorRefusedException;
+import org.cometgui.tools.process.WindowsCodePage;
 
 /**
  * The pre-run check: everything about a search that needs the file system, gathered into one {@link
@@ -92,14 +93,15 @@ import org.cometgui.tools.percolator.PercolatorRefusedException;
  *       the file, each character with its U+ code, and a folder to move it to ({@link
  *       CometParamsPathGuard}; the owner's answer of 2026-12-02, option A). Linux and macOS are not
  *       checked.
- *   <li>On Windows only, the project's runs folder, each spectrum file's folder and each spectrum
- *       file's own name hold nothing but plain English letters, digits and ordinary punctuation:
- *       Comet writes those paths into its pepXML through the narrow {@code _fullpath}, so in the
- *       code page under {@code encoding="UTF-8"}, and the product cannot read the file (release run
- *       14, 2026-12-04). One message for the runs folder, one per spectrum folder naming its files,
- *       one per spectrum name, each with the character's U+ code and the example {@code
- *       C:\CometData} ({@link CometPepXmlPathGuard}; the owner's answer of 2026-12-04). Linux and
- *       macOS are not checked.
+ *   <li>On Windows only, the project's runs folder and each spectrum file's folder hold no letter
+ *       the system's code page cannot represent, and each spectrum file's own name holds nothing
+ *       but plain English letters, digits and ordinary punctuation. Comet writes those paths into
+ *       its pepXML in the code page; {@code run-comet} repairs exactly those attributes (the
+ *       owner's answer of 2026-12-04, unit 10h), but a letter outside the code page reaches Comet
+ *       damaged, and a spectrum file's name also reaches the PIN and Percolator's files. One
+ *       message for the runs folder (which does not ask the user to move the project), one per
+ *       spectrum folder naming its files, one per spectrum name, each with the character's U+ code
+ *       ({@link CometPepXmlPathGuard}). Linux and macOS are not checked.
  *   <li>On every platform, the characters measured to break the XML Comet writes a path into
  *       without escaping it -- {@code &}, {@code <} and {@code "} -- in each spectrum file's name,
  *       in every set {@code path} parameter (in an index mode, the index given with {@code -D} in
@@ -138,6 +140,8 @@ final class PreRunChecks {
 
     private final Rosetta2Requirement rosetta2;
 
+    private final String codePage;
+
     PreRunChecks(CachingHashService hashes, CanonicalParamsWriter writer, boolean windows) {
         this(hashes, writer, windows, CometWorkflow.rosetta2NotChecked());
     }
@@ -147,11 +151,31 @@ final class PreRunChecks {
             CanonicalParamsWriter writer,
             boolean windows,
             Rosetta2Requirement rosetta2) {
+        this(hashes, writer, windows, rosetta2, WindowsCodePage.ofThisJvm());
+    }
+
+    /**
+     * The pre-run check with the Windows code page a test chooses.
+     *
+     * @param hashes the one hasher
+     * @param writer the parameter file's writer
+     * @param windows whether the checks are Windows's
+     * @param rosetta2 the check made before the Percolator stage, on Apple silicon only
+     * @param codePage the code page Windows gives Comet its narrow paths in, as {@link
+     *     WindowsCodePage#ofThisJvm} names it -- the product's -- or {@code null} when not known
+     */
+    PreRunChecks(
+            CachingHashService hashes,
+            CanonicalParamsWriter writer,
+            boolean windows,
+            Rosetta2Requirement rosetta2,
+            String codePage) {
         this.hashes = Objects.requireNonNull(hashes, "hashes");
         this.writer = Objects.requireNonNull(writer, "writer");
         this.validator = CometValidator.standard();
         this.windows = windows;
         this.rosetta2 = Objects.requireNonNull(rosetta2, "rosetta2");
+        this.codePage = codePage;
     }
 
     /**
@@ -281,7 +305,8 @@ final class PreRunChecks {
                 CometPepXmlPathGuard.refusals(
                         project.runsDirectory().toAbsolutePath().toString(),
                         spectra.stream().map(file -> file.toAbsolutePath().toString()).toList(),
-                        windows));
+                        windows,
+                        WindowsCodePage.charset(codePage)));
         problems.addAll(
                 XmlPathCharacterGuard.cometRefusals(
                         model,

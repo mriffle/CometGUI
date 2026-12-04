@@ -19,6 +19,7 @@ package org.cometgui.workflow.steps;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -32,6 +33,7 @@ import org.cometgui.params.comet.validation.ValidationReport;
 import org.cometgui.provenance.manifest.FileDirection;
 import org.cometgui.tools.comet.CometIndexCommand;
 import org.cometgui.tools.comet.CometOutputException;
+import org.cometgui.tools.comet.CometPepXmlRepair;
 import org.cometgui.tools.comet.CometPepXmlValidator;
 import org.cometgui.tools.comet.CometPinValidator;
 import org.cometgui.tools.comet.CometSearchCommands;
@@ -190,7 +192,7 @@ final class SearchSteps {
      * {@code run-comet}: one invocation per spectrum file, each with {@code -N} into the run and
      * one input, through the engine's bounded concurrency at the parameters' {@code num_threads}.
      * Outputs left by an earlier attempt are removed first, so a stale file can never pass for a
-     * fresh one.
+     * fresh one. On Windows each pepXML Comet wrote then goes through {@link CometPepXmlRepair}.
      */
     static final class RunComet implements StepAction {
 
@@ -231,7 +233,13 @@ final class SearchSteps {
                 throws StepFailedException, IOException, InterruptedException {
             for (DeclaredFile file : declaration().files()) {
                 if (file.direction() == FileDirection.OUTPUT) {
-                    Files.deleteIfExists(file.path());
+                    Path path = file.path();
+                    if (Files.exists(path) && !Files.isWritable(path)) {
+                        // a repaired pepXML and its original are read-only; on Windows the DOS
+                        // read-only attribute would stop the delete of an earlier attempt's file
+                        path.toFile().setWritable(true);
+                    }
+                    Files.deleteIfExists(path);
                 }
             }
             List<OutputBase> outputs = run.outputs();
@@ -243,6 +251,67 @@ final class SearchSteps {
                                 outputs.get(index).stageId(), run.tool(), commands.get(index)));
             }
             context.invokeAll(invocations, run.threads());
+            if (run.pepXmlRepair().active()) {
+                for (OutputBase output : outputs) {
+                    String prefix = "outputs." + output.stageId() + ".";
+                    repairPepXml(
+                            context,
+                            prefix + RunDeclarations.PEP_XML,
+                            run.layout().pepXmlFile(output.base()),
+                            RunDeclarations.pepXmlOriginal(run.layout(), output.base()));
+                    if (RunDeclarations.separateDecoys(run)) {
+                        repairPepXml(
+                                context,
+                                prefix + RunDeclarations.DECOY_PEP_XML,
+                                RunDeclarations.decoyPepXml(run.layout(), output.base()),
+                                RunDeclarations.decoyPepXmlOriginal(run.layout(), output.base()));
+                    }
+                }
+            }
+        }
+
+        /*
+         * THE OWNER'S ANSWER OF 2026-12-04 (Phase 16 unit 10h), on Windows only: Comet writes the
+         * run folder's and the spectrum file's paths into three attributes of its pepXML in the code
+         * page under encoding="UTF-8", so from an accented folder the document as written is
+         * unreadable.  CometPepXmlRepair decides; this writes.  Repaired: Comet's file is renamed,
+         * byte for byte, to <base>.pep.comet-original.xml -- an optional output, hashed and
+         * recorded by the engine with its role -- and the copy takes Comet's name, so every reader
+         * (validate-comet-outputs, the results, the PDV mzTab, the Limelight converter and unit
+         * 4d's copy for it, a derived run) reads the copy, and the engine records the copy's
+         * digests under the pepXML's role.  Both are read-only.  Not needed: nothing is written.
+         * Refused: nothing is written and the step fails with the rule's plain reason, naming the
+         * file.  A pepXML Comet did not write is left to validate-comet-outputs, which names it.
+         */
+        private void repairPepXml(StepContext context, String detail, Path pepXml, Path original)
+                throws StepFailedException, IOException {
+            if (!Files.isRegularFile(pepXml)) {
+                return;
+            }
+            CometPepXmlRepair.Verdict verdict = run.pepXmlRepair().judge(pepXml);
+            if (verdict instanceof CometPepXmlRepair.Refused refused) {
+                throw new StepFailedException(refused.reason());
+            }
+            if (verdict instanceof CometPepXmlRepair.Repaired repaired) {
+                Files.move(pepXml, original);
+                Files.write(pepXml, repaired.copy(), StandardOpenOption.CREATE_NEW);
+                RunResultFiles.makeReadOnly(original);
+                RunResultFiles.makeReadOnly(pepXml);
+                context.addDetail(detail + ".repair", "repaired");
+                context.addDetail(detail + ".repair.attributes", repaired.attributeNames());
+                context.addDetail(detail + ".repair.code-page", repaired.codePage());
+                context.addDetail(detail + ".repair.charset", repaired.charset());
+                context.addDetail(detail + ".repair.original", original.toString());
+                context.addDetail(
+                        detail + ".repair.original-sha256", run.hashes().rehash(original).sha256());
+                context.addDetail(detail + ".repair.copy", pepXml.toString());
+                context.addDetail(
+                        detail + ".repair.copy-sha256", run.hashes().rehash(pepXml).sha256());
+                return;
+            }
+            context.addDetail(
+                    detail + ".repair",
+                    "not needed: " + ((CometPepXmlRepair.NotNeeded) verdict).why());
         }
     }
 

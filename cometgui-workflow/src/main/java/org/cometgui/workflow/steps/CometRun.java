@@ -32,6 +32,7 @@ import org.cometgui.params.comet.model.CometParameters;
 import org.cometgui.params.comet.model.DecoySource;
 import org.cometgui.params.comet.model.ParameterValue;
 import org.cometgui.provenance.hashing.CachingHashService;
+import org.cometgui.tools.comet.CometPepXmlRepair;
 import org.cometgui.tools.comet.PinDecoyConfiguration;
 import org.cometgui.workflow.engine.ToolIdentity;
 
@@ -54,6 +55,9 @@ import org.cometgui.workflow.engine.ToolIdentity;
  *     invocation
  * @param hashes the one hasher
  * @param checks the pre-run check, which the run's validate step repeats
+ * @param pepXmlRepair the rule {@code run-comet} applies to each pepXML Comet writes: on Windows,
+ *     its three path attributes decoded from the code page ({@link CometPepXmlRepair}); the
+ *     product's is {@link CometPepXmlRepair#forThisJvm}
  */
 record CometRun(
         ProjectLayout project,
@@ -65,7 +69,8 @@ record CometRun(
         Optional<IndexCacheEntry> cacheEntry,
         boolean buildIndex,
         CachingHashService hashes,
-        PreRunChecks checks) {
+        PreRunChecks checks,
+        CometPepXmlRepair pepXmlRepair) {
 
     /** The parameter holding Comet's thread count. */
     static final String NUM_THREADS = "num_threads";
@@ -80,6 +85,7 @@ record CometRun(
         Objects.requireNonNull(cacheEntry, "cacheEntry");
         Objects.requireNonNull(hashes, "hashes");
         Objects.requireNonNull(checks, "checks");
+        Objects.requireNonNull(pepXmlRepair, "pepXmlRepair");
         if (cacheEntry.isPresent() != (identity.indexMode() != IndexMode.NONE)) {
             throw new IllegalArgumentException(
                     "a run has an index cache entry exactly when it has an index mode; mode "
@@ -87,6 +93,35 @@ record CometRun(
                             + ", entry "
                             + cacheEntry);
         }
+    }
+
+    /**
+     * A run with this JVM's pepXML repair ({@link CometPepXmlRepair#forThisJvm}): what a test that
+     * does not choose a platform builds.
+     */
+    CometRun(
+            ProjectLayout project,
+            RunLayout layout,
+            RunIdentity identity,
+            CometParameters model,
+            CometSelection comet,
+            ToolIdentity tool,
+            Optional<IndexCacheEntry> cacheEntry,
+            boolean buildIndex,
+            CachingHashService hashes,
+            PreRunChecks checks) {
+        this(
+                project,
+                layout,
+                identity,
+                model,
+                comet,
+                tool,
+                cacheEntry,
+                buildIndex,
+                hashes,
+                checks,
+                CometPepXmlRepair.forThisJvm());
     }
 
     /**

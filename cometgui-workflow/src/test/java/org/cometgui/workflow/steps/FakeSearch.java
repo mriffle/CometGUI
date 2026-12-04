@@ -91,4 +91,14 @@ record FakeSearch(Path root, Path executable, List<Path> spectra, Path fasta, Pa
     static PreRunChecks checks(CachingHashService hashes, boolean windows) {
         return new PreRunChecks(hashes, new CanonicalParamsWriter(RealComet.BUILD), windows);
     }
+
+    /** The pre-run check with a chosen Windows code page (Phase 16 unit 10h). */
+    static PreRunChecks checks(CachingHashService hashes, boolean windows, String codePage) {
+        return new PreRunChecks(
+                hashes,
+                new CanonicalParamsWriter(RealComet.BUILD),
+                windows,
+                CometWorkflow.rosetta2NotChecked(),
+                codePage);
+    }
 }

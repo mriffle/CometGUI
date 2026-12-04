@@ -46,6 +46,7 @@ import org.cometgui.params.comet.writer.CanonicalParamsWriter;
 import org.cometgui.params.comet.writer.WrittenParams;
 import org.cometgui.provenance.hashing.CachingHashService;
 import org.cometgui.provenance.manifest.ApplicationRecord;
+import org.cometgui.tools.comet.CometPepXmlRepair;
 import org.cometgui.tools.comet.PinDecoyConfiguration;
 import org.cometgui.tools.percolator.PercolatorCommand;
 import org.cometgui.tools.percolator.PercolatorCommands;
@@ -127,6 +128,26 @@ public final class CometWorkflow {
     /** The logical tool name provenance records for Comet. */
     public static final String TOOL_NAME = "comet";
 
+    /**
+     * The pepXML repair's rule, in a sentence, recorded on Windows only (Phase 16 unit 10h): which
+     * attributes, which code page, where Comet's original is kept, and that every reader reads the
+     * copy.
+     */
+    public static final String PEPXML_REPAIR_SETTING = "comet.pepxml-repair";
+
+    /** The code page the pepXML repair decodes with, as {@code sun.jnu.encoding} names it. */
+    public static final String PEPXML_REPAIR_CODE_PAGE_SETTING =
+            PEPXML_REPAIR_SETTING + ".code-page";
+
+    /** The attributes the pepXML repair may decode, space-separated. */
+    public static final String PEPXML_REPAIR_ATTRIBUTES_SETTING =
+            PEPXML_REPAIR_SETTING + ".attributes";
+
+    /**
+     * Where Comet's original pepXML is kept when it is repaired: the folder and the name's form.
+     */
+    public static final String PEPXML_REPAIR_ORIGINAL_SETTING = PEPXML_REPAIR_SETTING + ".original";
+
     /** The logical tool name provenance records for Percolator. */
     public static final String PERCOLATOR_TOOL_NAME = "percolator";
 
@@ -137,6 +158,8 @@ public final class CometWorkflow {
     private final PreRunChecks checks;
 
     private final PoutCommandLineRepair repair;
+
+    private final CometPepXmlRepair pepXmlRepair;
 
     /**
      * Creates the workflow.
@@ -190,10 +213,35 @@ public final class CometWorkflow {
             boolean windows,
             Rosetta2Requirement rosetta2,
             PoutCommandLineRepair repair) {
+        this(hashes, build, windows, rosetta2, repair, CometPepXmlRepair.forThisJvm());
+    }
+
+    /**
+     * Creates the workflow with both repairs a test chooses: a Windows host in a given code page,
+     * on any host. The pre-run check reads the code page from the pepXML repair, so the guard and
+     * the repair it makes room for decide by the same code page.
+     *
+     * @param hashes the one hasher
+     * @param build the running build
+     * @param windows whether the pre-run checks are Windows's
+     * @param rosetta2 the check made before the Percolator stage, on Apple silicon only
+     * @param repair the rule {@code run-percolator} applies to Percolator's pout XML; the product's
+     *     is {@link PoutCommandLineRepair#forThisJvm}
+     * @param pepXmlRepair the rule {@code run-comet} applies to each pepXML Comet writes; the
+     *     product's is {@link CometPepXmlRepair#forThisJvm}
+     */
+    CometWorkflow(
+            CachingHashService hashes,
+            BuildIdentity build,
+            boolean windows,
+            Rosetta2Requirement rosetta2,
+            PoutCommandLineRepair repair,
+            CometPepXmlRepair pepXmlRepair) {
         this.hashes = Objects.requireNonNull(hashes, "hashes");
         this.writer = new CanonicalParamsWriter(Objects.requireNonNull(build, "build"));
-        this.checks = new PreRunChecks(hashes, writer, windows, rosetta2);
         this.repair = Objects.requireNonNull(repair, "repair");
+        this.pepXmlRepair = Objects.requireNonNull(pepXmlRepair, "pepXmlRepair");
+        this.checks = new PreRunChecks(hashes, writer, windows, rosetta2, pepXmlRepair.codePage());
     }
 
     /**
@@ -349,8 +397,17 @@ public final class CometWorkflow {
                         ToolWarnings.comet(comet));
         CometRun run =
                 new CometRun(
-                        project, layout, identity, model, comet, tool, entry, build, hashes,
-                        checks);
+                        project,
+                        layout,
+                        identity,
+                        model,
+                        comet,
+                        tool,
+                        entry,
+                        build,
+                        hashes,
+                        checks,
+                        pepXmlRepair);
         Map<String, String> settings = new TreeMap<>();
         settings.put(RELEASE_SETTING, comet.release().text());
         settings.put(INDEX_MODE_SETTING, mode.wireName());
@@ -358,6 +415,7 @@ public final class CometWorkflow {
         settings.put(PARAMS_SHA256_SETTING, written.hashes().sha256());
         settings.putAll(origins);
         settings.putAll(ToolWarnings.cometSettings(comet));
+        settings.putAll(RunDeclarations.pepXmlRepairSettings(run));
         entry.ifPresent(
                 cached ->
                         settings.put(

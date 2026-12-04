@@ -33,6 +33,7 @@ import org.cometgui.domain.project.ProjectId;
 import org.cometgui.domain.project.ProjectLayout;
 import org.cometgui.domain.run.IndexMode;
 import org.cometgui.domain.run.RunId;
+import org.cometgui.domain.tools.HostOperatingSystem;
 import org.cometgui.domain.tools.ToolOffer;
 import org.cometgui.domain.tools.ToolOrigin;
 import org.cometgui.params.comet.model.CometParameters;
@@ -41,6 +42,8 @@ import org.cometgui.params.comet.model.ValueOrigin;
 import org.cometgui.params.percolator.PercolatorSettings;
 import org.cometgui.params.percolator.resolution.DownstreamStage;
 import org.cometgui.provenance.hashing.CachingHashService;
+import org.cometgui.tools.comet.CometPepXmlRepair;
+import org.cometgui.tools.percolator.PoutCommandLineRepair;
 import org.cometgui.workflow.storage.ProjectLock;
 import org.cometgui.workflow.storage.ProjectStore;
 import org.cometgui.workflow.storage.RunStore;
@@ -63,18 +66,24 @@ class PathCharacterRefusalsTest {
     private static final String NOT_PLAIN =
             ", which is not a plain English letter, digit or punctuation mark.";
 
+    /** The Windows code page these tests give the pre-run check: unit 10h reads it at run time. */
+    private static final String CODE_PAGE = "Cp1252";
+
+    private static final String IN_1252 =
+            ", which this Windows system's code page (windows-1252) cannot represent.";
+
     private static final String RUNS_TAIL =
-            " On Windows, Comet cannot write its results correctly when the path of the folder it"
-                    + " writes them to holds such a letter (one outside ASCII), so the search would"
-                    + " fail after Comet. Choose a folder whose full path has only plain English"
-                    + " letters, digits and ordinary punctuation -- for example C:\\CometData --"
-                    + " and move the project there.";
+            " Windows hands Comet a damaged path when the folder it writes its results to holds"
+                    + " such a letter, so Comet could not run. CometGUI keeps its project in this"
+                    + " folder and cannot move it: a search can run from a Windows account whose"
+                    + " folder name uses only letters this code page holds, or once Windows's"
+                    + " language for non-Unicode programs is set to one whose code page holds the"
+                    + " letter.";
 
     private static final String FOLDER_TAIL =
-            " On Windows, Comet cannot write its results correctly when a spectrum file's folder"
-                    + " holds such a letter (one outside ASCII), so the search would fail after"
-                    + " Comet. Choose a folder whose full path has only plain English letters,"
-                    + " digits and ordinary punctuation -- for example C:\\CometData -- move the"
+            " Windows hands Comet a damaged path when a spectrum file's folder holds such a letter,"
+                    + " so Comet could not read the spectra. Choose a folder whose full path has"
+                    + " only letters this code page holds -- for example C:\\CometData -- move the"
                     + " spectrum files there and choose them again.";
 
     private static final String NAME_TAIL =
@@ -126,10 +135,25 @@ class PathCharacterRefusalsTest {
     private List<String> problems(
             boolean windows, ProjectLayout project, CometParameters model, List<Path> spectra)
             throws IOException {
-        return FakeSearch.checks(hashes, windows)
+        return FakeSearch.checks(hashes, windows, CODE_PAGE)
                 .check(project, model, spectra, fake.selection(), IndexMode.NONE)
                 .report()
                 .problems();
+    }
+
+    /** The workflow, on Windows in code page 1252 (both repairs and the guard read it). */
+    private CometWorkflow workflow(boolean windows) {
+        return new CometWorkflow(
+                hashes,
+                RealComet.BUILD,
+                windows,
+                CometWorkflow.rosetta2NotChecked(),
+                PoutCommandLineRepair.on(
+                        windows ? HostOperatingSystem.WINDOWS : HostOperatingSystem.LINUX,
+                        CODE_PAGE),
+                CometPepXmlRepair.on(
+                        windows ? HostOperatingSystem.WINDOWS : HostOperatingSystem.LINUX,
+                        CODE_PAGE));
     }
 
     /**
@@ -140,7 +164,7 @@ class PathCharacterRefusalsTest {
     private void refusedBeforeARun(
             boolean windows, ProjectLayout project, SearchRequest request, List<String> expected)
             throws IOException {
-        CometWorkflow workflow = new CometWorkflow(hashes, RealComet.BUILD, windows);
+        CometWorkflow workflow = workflow(windows);
         PreRunReport readiness = workflow.check(project, request);
         for (String refusal : expected) {
             assertTrue(readiness.problems().contains(refusal), readiness::message);
@@ -175,35 +199,36 @@ class PathCharacterRefusalsTest {
 
     @Test
     @DisplayName(
-            "on Windows an accented runs folder, spectrum folder and spectrum name are each"
-                    + " refused, after every other problem; off Windows the same search is not")
+            "on Windows a runs folder and a spectrum folder are refused only for a letter the"
+                    + " code page cannot represent (unit 10h lifted the rest), an accented spectrum"
+                    + " name still, after every other problem; off Windows the same search is not")
     void windowsRefusesAccentedPaths() throws IOException {
-        ProjectLayout project = project(fake.root().resolve("prot\u00e9omique run"));
-        Path folder = fake.root().resolve("spectres \u0142");
+        ProjectLayout project = project(fake.root().resolve("prot\u00e9omique \u0142"));
+        Path folder = fake.root().resolve("spectres \u0142\u00e9");
         List<Path> spectra =
                 List.of(
                         spectrum(0, folder, "k562_3.mzML"),
-                        spectrum(1, fake.root().resolve("plain"), "prot\u00e9ome.mzML"));
+                        spectrum(1, fake.root().resolve("donn\u00e9es"), "prot\u00e9ome.mzML"));
         List<String> elsewhere = problems(false, project, model(), spectra);
         assertFalse(
-                elsewhere.stream().anyMatch(problem -> problem.contains("plain English")),
+                elsewhere.stream().anyMatch(problem -> problem.contains("code page")),
                 elsewhere::toString);
         List<String> expected = new ArrayList<>(elsewhere);
         expected.add(
                 "The project's runs folder "
                         + project.runsDirectory().toAbsolutePath()
-                        + " holds '\u00e9' (U+00E9)"
-                        + NOT_PLAIN
+                        + " holds '\u0142' (U+0142)"
+                        + IN_1252
                         + RUNS_TAIL);
         expected.add(
                 "The folder "
                         + folder.toAbsolutePath()
                         + " of spectrum file 1 holds '\u0142' (U+0142)"
-                        + NOT_PLAIN
+                        + IN_1252
                         + FOLDER_TAIL);
         expected.add(
                 "The name of spectrum file 2, prot\u00e9ome.mzML (in "
-                        + fake.root().resolve("plain").toAbsolutePath()
+                        + fake.root().resolve("donn\u00e9es").toAbsolutePath()
                         + "), holds '\u00e9' (U+00E9)"
                         + NOT_PLAIN
                         + NAME_TAIL);
@@ -212,11 +237,35 @@ class PathCharacterRefusalsTest {
 
     @Test
     @DisplayName(
-            "on Windows Run readiness and prepare both refuse an accented project folder, and a"
-                    + " plain project with an accented spectrum folder: no run directory, no"
-                    + " comet.params, no Comet output")
-    void windowsRefusalCreatesNoRun() throws IOException {
+            "LIFTED on Windows: a project under \"prot\u00e9omique run\" with its spectra in"
+                    + " \"donn\u00e9es\" is prepared -- a run directory and comet.params, nothing"
+                    + " refused")
+    void windowsPreparesWhatTheCodePageHolds() throws IOException, RunBlockedException {
         ProjectLayout accented = project(fake.root().resolve("prot\u00e9omique run"));
+        List<Path> spectra =
+                List.of(spectrum(0, fake.root().resolve("donn\u00e9es"), "k562_3.mzML"));
+        SearchRequest request =
+                new SearchRequest(model(), spectra, fake.selection(), IndexMode.NONE);
+        CometWorkflow workflow = workflow(true);
+        assertEquals(List.of(), workflow.check(accented, request).problems());
+        try (ProjectLock lock = ProjectLock.acquire(accented, Clock.systemUTC())) {
+            RunStore store = new RunStore(accented, Clock.systemUTC(), () -> new RunId("lifted"));
+            PreparedRun prepared =
+                    workflow.prepare(store, lock, request, RealProject.application());
+            assertTrue(Files.isRegularFile(prepared.layout().cometParamsFile()));
+            assertEquals(
+                    "Cp1252",
+                    prepared.settings().get(CometWorkflow.PEPXML_REPAIR_CODE_PAGE_SETTING));
+        }
+    }
+
+    @Test
+    @DisplayName(
+            "on Windows Run readiness and prepare both refuse a project folder, and a plain"
+                    + " project's spectrum folder, holding a letter the code page cannot represent:"
+                    + " no run directory, no comet.params, no Comet output")
+    void windowsRefusalCreatesNoRun() throws IOException {
+        ProjectLayout accented = project(fake.root().resolve("prot\u00e9omique \u0142"));
         refusedBeforeARun(
                 true,
                 accented,
@@ -224,11 +273,11 @@ class PathCharacterRefusalsTest {
                 List.of(
                         "The project's runs folder "
                                 + accented.runsDirectory().toAbsolutePath()
-                                + " holds '\u00e9' (U+00E9)"
-                                + NOT_PLAIN
+                                + " holds '\u0142' (U+0142)"
+                                + IN_1252
                                 + RUNS_TAIL));
         ProjectLayout plain = project(fake.root().resolve("plain-project"));
-        Path folder = fake.root().resolve("donn\u00e9es");
+        Path folder = fake.root().resolve("donn\u0142es");
         List<Path> spectra = List.of(spectrum(0, folder, "k562_3.mzML"));
         refusedBeforeARun(
                 true,
@@ -237,8 +286,8 @@ class PathCharacterRefusalsTest {
                 List.of(
                         "The folder "
                                 + folder.toAbsolutePath()
-                                + " of spectrum file 1 holds '\u00e9' (U+00E9)"
-                                + NOT_PLAIN
+                                + " of spectrum file 1 holds '\u0142' (U+0142)"
+                                + IN_1252
                                 + FOLDER_TAIL));
         assertEquals(
                 List.of(),

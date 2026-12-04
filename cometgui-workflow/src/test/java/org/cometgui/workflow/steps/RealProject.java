@@ -44,6 +44,7 @@ import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.provenance.hashing.CachingHashService;
 import org.cometgui.provenance.hashing.StreamingHashService;
 import org.cometgui.provenance.manifest.ApplicationRecord;
+import org.cometgui.tools.comet.CometPepXmlRepair;
 import org.cometgui.tools.percolator.PoutCommandLineRepair;
 import org.cometgui.tools.process.ProcessService;
 import org.cometgui.tools.process.RunMessageSink;
@@ -103,7 +104,8 @@ final class RealProject implements AutoCloseable {
             LineSink sink,
             Clock engineClock,
             Rosetta2Requirement rosetta2,
-            PoutCommandLineRepair repair) {
+            PoutCommandLineRepair repair,
+            CometPepXmlRepair pepXmlRepair) {
         this.project = project;
         this.lock = lock;
         this.store = store;
@@ -111,16 +113,24 @@ final class RealProject implements AutoCloseable {
         this.runner = runner;
         this.sink = sink;
         this.workflow =
-                repair != null
+                pepXmlRepair != null
                         ? new CometWorkflow(
                                 hashes,
                                 RealComet.BUILD,
                                 PreRunChecks.onWindows(),
                                 CometWorkflow.rosetta2NotChecked(),
-                                repair)
-                        : rosetta2 == null
-                                ? new CometWorkflow(hashes, RealComet.BUILD)
-                                : new CometWorkflow(hashes, RealComet.BUILD, rosetta2);
+                                repair != null ? repair : PoutCommandLineRepair.forThisJvm(),
+                                pepXmlRepair)
+                        : repair != null
+                                ? new CometWorkflow(
+                                        hashes,
+                                        RealComet.BUILD,
+                                        PreRunChecks.onWindows(),
+                                        CometWorkflow.rosetta2NotChecked(),
+                                        repair)
+                                : rosetta2 == null
+                                        ? new CometWorkflow(hashes, RealComet.BUILD)
+                                        : new CometWorkflow(hashes, RealComet.BUILD, rosetta2);
         this.engine =
                 new WorkflowEngine(
                         new EngineServices(
@@ -166,7 +176,8 @@ final class RealProject implements AutoCloseable {
      * @throws IOException if it cannot be created
      */
     static RealProject create(Path root, Rosetta2Requirement rosetta2) throws IOException {
-        return create(root, Clock.systemUTC(), java.util.Objects.requireNonNull(rosetta2), null);
+        return create(
+                root, Clock.systemUTC(), java.util.Objects.requireNonNull(rosetta2), null, null);
     }
 
     /**
@@ -178,19 +189,38 @@ final class RealProject implements AutoCloseable {
      * @return the project
      */
     static RealProject create(Path root, PoutCommandLineRepair repair) throws IOException {
-        return create(root, Clock.systemUTC(), null, java.util.Objects.requireNonNull(repair));
+        return create(
+                root, Clock.systemUTC(), null, java.util.Objects.requireNonNull(repair), null);
+    }
+
+    /**
+     * Creates a project whose workflow applies this pepXML repair: a Windows host in a given code
+     * page, on this POSIX host (Phase 16 unit 10h). Everything else is this host's.
+     *
+     * @param root the project directory, which must not hold a project yet
+     * @param pepXmlRepair the rule run-comet applies
+     * @return the project
+     */
+    static RealProject create(Path root, CometPepXmlRepair pepXmlRepair) throws IOException {
+        return create(
+                root,
+                Clock.systemUTC(),
+                null,
+                null,
+                java.util.Objects.requireNonNull(pepXmlRepair));
     }
 
     private static RealProject create(Path root, Clock engineClock, Rosetta2Requirement rosetta2)
             throws IOException {
-        return create(root, engineClock, rosetta2, null);
+        return create(root, engineClock, rosetta2, null, null);
     }
 
     private static RealProject create(
             Path root,
             Clock engineClock,
             Rosetta2Requirement rosetta2,
-            PoutCommandLineRepair repair)
+            PoutCommandLineRepair repair,
+            CometPepXmlRepair pepXmlRepair)
             throws IOException {
         Clock clock = Clock.systemUTC();
         ProjectLayout project = new ProjectLayout(root);
@@ -214,7 +244,8 @@ final class RealProject implements AutoCloseable {
                 new LineSink(),
                 engineClock,
                 rosetta2,
-                repair);
+                repair,
+                pepXmlRepair);
     }
 
     /**
@@ -251,6 +282,7 @@ final class RealProject implements AutoCloseable {
                 new CountingRunner(new ProcessService(clock)),
                 new LineSink(),
                 clock,
+                null,
                 null,
                 null);
     }

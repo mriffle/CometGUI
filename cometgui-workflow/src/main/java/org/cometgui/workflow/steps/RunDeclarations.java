@@ -19,10 +19,13 @@ package org.cometgui.workflow.steps;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import org.cometgui.domain.run.OutputBase;
 import org.cometgui.domain.run.RunLayout;
 import org.cometgui.domain.run.SpectrumInput;
 import org.cometgui.params.comet.model.DecoySource;
+import org.cometgui.tools.comet.CometPepXmlRepair;
 import org.cometgui.workflow.engine.DeclaredFile;
 import org.cometgui.workflow.engine.StepDeclaration;
 
@@ -38,7 +41,9 @@ import org.cometgui.workflow.engine.StepDeclaration;
  *
  * <p>The {@code role} of each provenance file record: {@value #SPECTRUM}, {@value #FASTA}, {@value
  * #INDEX} (an index Comet searches, cached or chosen), {@value #PARAMS}, {@value #PEP_XML}, {@value
- * #DECOY_PEP_XML}, {@value #PIN} and {@value #MERGED_PIN}.
+ * #DECOY_PEP_XML}, {@value #PIN} and {@value #MERGED_PIN}; on Windows, when {@code run-comet}
+ * repaired a pepXML's path attributes (Phase 16 unit 10h), {@value #PEP_XML_ORIGINAL} and {@value
+ * #DECOY_PEP_XML_ORIGINAL} for Comet's own files, kept beside the copies the other roles name.
  */
 final class RunDeclarations {
 
@@ -59,6 +64,22 @@ final class RunDeclarations {
 
     /** One input's separate decoy pepXML ({@code decoy_search = 2}). */
     static final String DECOY_PEP_XML = "decoy-pepxml";
+
+    /** Comet's own pepXML of one input, kept when {@code run-comet} repaired it (Windows). */
+    static final String PEP_XML_ORIGINAL = "pepxml-original";
+
+    /** Comet's own separate decoy pepXML of one input, kept when it was repaired (Windows). */
+    static final String DECOY_PEP_XML_ORIGINAL = "decoy-pepxml-original";
+
+    /**
+     * What Comet's original pepXML is renamed to, after the base: {@code
+     * <base>.pep.comet-original.xml}. It does not end in {@code .pep.xml}, so no reader and no
+     * listing of pepXML files can take it for one, and no other input's output can carry its name.
+     */
+    static final String PEP_XML_ORIGINAL_SUFFIX = ".pep.comet-original.xml";
+
+    /** What Comet's original separate decoy pepXML is renamed to, after the base. */
+    static final String DECOY_PEP_XML_ORIGINAL_SUFFIX = ".decoy.pep.comet-original.xml";
 
     /** One input's PIN. */
     static final String PIN = "pin";
@@ -82,6 +103,16 @@ final class RunDeclarations {
     /** The separate decoy pepXML of one input. */
     static Path decoyPepXml(RunLayout layout, String base) {
         return layout.cometOutputDirectory().resolve(base + DECOY_PEP_XML_SUFFIX);
+    }
+
+    /** Where Comet's original pepXML of one input is kept when {@code run-comet} repaired it. */
+    static Path pepXmlOriginal(RunLayout layout, String base) {
+        return layout.cometOutputDirectory().resolve(base + PEP_XML_ORIGINAL_SUFFIX);
+    }
+
+    /** Where Comet's original separate decoy pepXML of one input is kept when it was repaired. */
+    static Path decoyPepXmlOriginal(RunLayout layout, String base) {
+        return layout.cometOutputDirectory().resolve(base + DECOY_PEP_XML_ORIGINAL_SUFFIX);
     }
 
     /** Whether Comet writes a separate decoy pepXML per input. */
@@ -127,6 +158,8 @@ final class RunDeclarations {
     /**
      * {@code run-comet}: reads every spectrum file, what Comet searches and the archived
      * parameters; writes each input's pepXML and PIN (and decoy pepXML); one invocation per input.
+     * On Windows only, each pepXML's original is also declared, as an optional output: it is
+     * written exactly when the step repaired that pepXML (Phase 16 unit 10h).
      */
     static StepDeclaration runComet(CometRun run) {
         List<DeclaredFile> files = new ArrayList<>();
@@ -140,9 +173,81 @@ final class RunDeclarations {
         List<String> invocations = new ArrayList<>();
         for (OutputBase output : run.outputs()) {
             files.addAll(outputsOf(run, output.base(), true));
+            if (run.pepXmlRepair().active()) {
+                files.add(
+                        DeclaredFile.optionalOutput(
+                                PEP_XML_ORIGINAL, pepXmlOriginal(run.layout(), output.base())));
+                if (separateDecoys(run)) {
+                    files.add(
+                            DeclaredFile.optionalOutput(
+                                    DECOY_PEP_XML_ORIGINAL,
+                                    decoyPepXmlOriginal(run.layout(), output.base())));
+                }
+            }
             invocations.add(output.stageId());
         }
         return new StepDeclaration(files, invocations);
+    }
+
+    /**
+     * The pepXML repair's settings: on Windows, the rule in a sentence, the code page read at run
+     * time, the attributes and where an original is kept; otherwise none, so that nothing a run
+     * records off Windows changes. They are fixed when the run is prepared, like every {@code
+     * comet.*} key; whether a repair was then made is what {@code files[]} says -- a {@value
+     * #PEP_XML_ORIGINAL} output exists exactly when it was, with both files' digests.
+     *
+     * @param run the run
+     * @return the settings, possibly empty
+     */
+    static Map<String, String> pepXmlRepairSettings(CometRun run) {
+        if (!run.pepXmlRepair().active()) {
+            return Map.of();
+        }
+        String codePage = run.pepXmlRepair().codePage();
+        List<String> attributes = new ArrayList<>();
+        for (CometPepXmlRepair.Attribute attribute : CometPepXmlRepair.ATTRIBUTES) {
+            attributes.add(attribute.toString());
+        }
+        Path directory = run.layout().cometOutputDirectory();
+        String named = directory + directory.getFileSystem().getSeparator() + "<base>";
+        String original = named + PEP_XML_ORIGINAL_SUFFIX;
+        String copy = named + RunLayout.PEP_XML_SUFFIX;
+        Map<String, String> settings = new TreeMap<>();
+        settings.put(CometWorkflow.PEPXML_REPAIR_CODE_PAGE_SETTING, codePage);
+        settings.put(CometWorkflow.PEPXML_REPAIR_ATTRIBUTES_SETTING, String.join(" ", attributes));
+        settings.put(CometWorkflow.PEPXML_REPAIR_ORIGINAL_SETTING, original);
+        settings.put(
+                CometWorkflow.PEPXML_REPAIR_SETTING,
+                "on Windows, Comet writes the paths in "
+                        + String.join(", ", attributes)
+                        + " of its pepXML in this system's code page ("
+                        + codePage
+                        + ") although the file says it is UTF-8; when it does, run-comet keeps"
+                        + " Comet's file byte for byte as "
+                        + original
+                        + " ("
+                        + PEP_XML_ORIGINAL
+                        + "; a separate decoy pepXML as <base>"
+                        + DECOY_PEP_XML_ORIGINAL_SUFFIX
+                        + ", "
+                        + DECOY_PEP_XML_ORIGINAL
+                        + ") and writes "
+                        + copy
+                        + " ("
+                        + PEP_XML
+                        + ") with those attributes alone decoded from "
+                        + codePage
+                        + " and written as UTF-8, every other byte unchanged; every reader of the"
+                        + " pepXML -- validate-comet-outputs, the results, the PDV mzTab and the"
+                        + " Limelight converter -- reads "
+                        + copy
+                        + ". files[] records a "
+                        + PEP_XML_ORIGINAL
+                        + " output, with its digests beside the copy's, exactly when the repair was"
+                        + " made; without one, "
+                        + copy
+                        + " is Comet's own file, unchanged");
+        return settings;
     }
 
     /** {@code validate-comet-outputs}: reads every output Comet wrote. */
