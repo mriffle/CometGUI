@@ -1449,7 +1449,7 @@ note = "The documentation gate. It runs R-DOC-05's exact command line over docs/
 [[ac."AC-DOC-01".evidence]]
 kind = "planned"
 phase = "16"
-note = "The Read the Docs half is unproved and cannot be proved yet: Read the Docs builds from a git remote and D-008 withholds one. .readthedocs.yaml records this openly."
+note = "The Read the Docs half is unproved: the repository has its remote (D-008), but no Read the Docs project is connected to it, and connecting one is the owner's step. The build .readthedocs.yaml describes passes locally from a fresh clone in a Python 3.11 virtualenv holding exactly docs/requirements.txt (docs/developer/releasing.rst, The documentation build Read the Docs runs); the hosted build stays unverified until it is seen."
 
 [[ac."AC-DOC-02".evidence]]
 kind = "check"
