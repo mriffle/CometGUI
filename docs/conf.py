@@ -16,7 +16,7 @@
 
 project = "CometGUI"
 author = "The CometGUI project"
-copyright = "2026, The CometGUI project"
+copyright = "2026, Michael Riffle and the University of Washington"
 
 # The version is read from the one place it is written, the parent POM's
 # <version> (pom.xml at the repository root), and never repeated here

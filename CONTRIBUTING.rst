@@ -409,10 +409,9 @@ reach ordinary contributions:
   file -- never deleting, suppressing or excluding the existing check to make
   a derived file pass. `Files derived from CasanovoGUI`_ below is how that
   lands on disk, and what you do when you add one.
-* **The copyright holder line reads "The CometGUI authors."** No legal entity
-  has been named. That is adjacent to ``D-001``/``D-008`` and is the owner's
-  to settle before redistribution; do not substitute a name on your own
-  authority.
+* **The copyright holder line reads**
+  ``Copyright (C) 2026 Michael Riffle and the University of Washington``.
+  The owner decided it on 2026-11-27 (``D-009``); do not alter the wording.
 * **Third-party attribution goes in ``docs/citations.rst``** -- Comet
   (Apache-2.0 with an embedded MIT section), Percolator, the Limelight
   converter, PDV (treated as GPL-3.0 by owner direction) and the bundled
@@ -479,9 +478,9 @@ are excluded from the execution that inserts it, so a derived file's header is
 copied in by hand -- exactly as a new ``package-info.java``'s is, and for a
 related reason: the tool that would write it does not look at that file. Copy
 ``config/license/java-header-derived.txt`` in verbatim and unaltered. The line
-``Copyright (C) 2026 The CometGUI authors.`` stays on a derived file as on
-every other file (``D-009``); upstream is attributed alongside it, not instead
-of it.
+``Copyright (C) 2026 Michael Riffle and the University of Washington`` stays
+on a derived file as on every other file (``D-009``); upstream is attributed
+alongside it, not instead of it.
 
 **To check a derived file, one line**::
 

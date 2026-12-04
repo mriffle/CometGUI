@@ -8,9 +8,9 @@
 
 --name CometGUI
 --main-class org.cometgui.app.bootstrap.CometGuiLauncher
---vendor "The CometGUI authors"
+--vendor "Michael Riffle and the University of Washington"
 --description "Comet to Percolator proteomics search workflow with provenance"
---copyright "Copyright (C) 2026 The CometGUI authors. GPL-3.0-only."
+--copyright "Copyright (C) 2026 Michael Riffle and the University of Washington. GPL-3.0-only."
 
 # THE RUNTIME KEEPS bin/java.  Without --jlink-options jpackage runs jlink with
 # --strip-native-commands, and the bundled runtime has no java launcher at all

@@ -1181,7 +1181,8 @@ notice**: the phase orchestrator cloned it read-only and
 source file begins with its ``package`` statement. The derived header therefore
 attributes to *the CasanovoGUI authors* collectively and names the upstream path
 and commit per file, which is the strongest honest form available. No notice was
-dropped in copying. The line ``Copyright (C) 2026 The CometGUI authors.``
+dropped in copying. The line
+``Copyright (C) 2026 Michael Riffle and the University of Washington``
 (``D-009``) stays on a derived file as on every other file; upstream is
 attributed alongside it, not instead of it.
 
