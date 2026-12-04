@@ -30,6 +30,7 @@ import org.cometgui.domain.params.PreRunFacts;
 import org.cometgui.domain.project.ProjectLayout;
 import org.cometgui.domain.run.IndexMode;
 import org.cometgui.domain.run.OutputBaseNames;
+import org.cometgui.domain.tools.PercolatorXmlFolder;
 import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.params.comet.model.CometParameters;
 import org.cometgui.params.comet.model.ParameterEntry;
@@ -439,6 +440,23 @@ final class PreRunChecks {
                                 "the Percolator stage cannot start: "
                                         + Rosetta2Requirement.explanation(
                                                 "Percolator " + selection.version().text(), unmet));
+    }
+
+    /**
+     * Tier 1's ruling of 2026-12-04 (10f's item 2) before the Percolator stage: a Percolator whose
+     * path holds {@code &} or {@code <} runs, but its probe could not observe {@code XML_OUTPUT},
+     * so the run goes ahead without Limelight export -- and says why, in {@link
+     * PercolatorXmlFolder}'s words, the same the Tool Manager, the Percolator section and Run
+     * readiness show. Never a refusal.
+     *
+     * @param selection the Percolator about to run
+     * @return the sentences, or empty when its path holds neither character
+     */
+    static Optional<String> limelightFolderNotice(PercolatorSelection selection) {
+        return PercolatorXmlFolder.limelightUnavailable(
+                "Percolator " + selection.version().text(),
+                selection.executable(),
+                selection.offer().origin());
     }
 
     private void checkComet(CometParameters model, CometSelection comet, List<String> problems) {

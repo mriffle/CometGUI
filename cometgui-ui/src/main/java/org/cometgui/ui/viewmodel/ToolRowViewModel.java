@@ -29,6 +29,7 @@ import org.cometgui.domain.tools.InstallHandle;
 import org.cometgui.domain.tools.InstallPhase;
 import org.cometgui.domain.tools.InstallProgress;
 import org.cometgui.domain.tools.LoaderDiagnostic;
+import org.cometgui.domain.tools.PercolatorXmlFolder;
 import org.cometgui.domain.tools.ToolAdvisory;
 import org.cometgui.domain.tools.ToolInstallState;
 import org.cometgui.domain.tools.ToolOffer;
@@ -204,19 +205,27 @@ public final class ToolRowViewModel {
      * watched a binary perform and one inferred from its bytes, and a user choosing a tool for a
      * run needs to know which they are being offered.
      *
+     * <p>An installed Percolator whose path holds {@code &} or {@code <} adds, on a line of its
+     * own, why Limelight export is unavailable with it ({@link PercolatorXmlFolder}; tier 1's
+     * ruling of 2026-12-04): its probe could not observe {@code XML_OUTPUT}, and the row says why.
+     *
      * @return for example {@code "Capabilities: XML_OUTPUT (observed-by-execution),
      *     XML_DECOY_OUTPUT (observed-by-execution)"}, or {@link #NO_CAPABILITIES}
      */
     public String capabilitiesText() {
         List<DeclaredCapability> declared = offer.get().capabilities();
+        String folder =
+                PercolatorXmlFolder.limelightUnavailable(offer.get())
+                        .map(why -> "\n" + why)
+                        .orElse("");
         if (declared.isEmpty()) {
-            return NO_CAPABILITIES;
+            return NO_CAPABILITIES + folder;
         }
         List<String> claims = new ArrayList<>(declared.size());
         for (DeclaredCapability capability : declared) {
             claims.add(capability.capability().id() + " (" + capability.evidence().id() + ")");
         }
-        return "Capabilities: " + String.join(", ", claims);
+        return "Capabilities: " + String.join(", ", claims) + folder;
     }
 
     /**

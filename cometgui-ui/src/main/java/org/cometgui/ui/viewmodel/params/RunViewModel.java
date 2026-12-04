@@ -28,6 +28,7 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.value.ObservableValue;
+import org.cometgui.domain.tools.PercolatorXmlFolder;
 import org.cometgui.params.comet.model.CometParameters;
 import org.cometgui.params.comet.presets.PresetApplication;
 import org.cometgui.params.comet.validation.Finding;
@@ -399,11 +400,28 @@ public final class RunViewModel {
                             + " parameter or an input file to search again.");
         }
         readiness.showEngineReasons(reasons);
+        String shown;
         if (outlook.isPresent()) {
-            preview.set(describe(outlook.get()));
+            shown = describe(outlook.get());
         } else {
-            preview.set(reasons.isEmpty() ? PREVIEW_FIRST_RUN : PREVIEW_BLOCKED);
+            shown = reasons.isEmpty() ? PREVIEW_FIRST_RUN : PREVIEW_BLOCKED;
         }
+        preview.set(shown + limelightNotice(half));
+    }
+
+    /**
+     * Tier 1's ruling of 2026-12-04 (10f's item 2), at Run readiness: a run whose Percolator's path
+     * holds {@code &} or {@code <} goes ahead, but without Limelight export, and says why beside
+     * the preview -- not as a reason, because it blocks nothing.
+     *
+     * @param half the Percolator half
+     * @return a blank line and {@link PercolatorXmlFolder}'s sentences, or nothing
+     */
+    static String limelightNotice(PercolatorRequest half) {
+        return half.build()
+                .flatMap(PercolatorXmlFolder::limelightUnavailable)
+                .map(why -> "\n\n" + why)
+                .orElse("");
     }
 
     /**

@@ -546,4 +546,34 @@ class ToolRowViewModelTest {
                 Optional.empty(),
                 state == ToolInstallState.FAILED ? Optional.of(REASON) : Optional.empty());
     }
+
+    @Test
+    @DisplayName(
+            "an installed Percolator in a folder holding '&' or '<' says, under its capabilities,"
+                    + " why Limelight export is unavailable; '>' and a plain folder do not (unit"
+                    + " 10g)")
+    void limelightFolderNotice() {
+        for (String folder : java.util.List.of("/home/R&D/bin", "/home/a<b/bin")) {
+            java.nio.file.Path executable = java.nio.file.Path.of(folder, "percolator");
+            ToolRowViewModel row =
+                    new ToolRowViewModel("local", ToolOffers.localPercolator(executable));
+            String words =
+                    org.cometgui.domain.tools.PercolatorXmlFolder.limelightUnavailable(
+                                    "Percolator 3.05",
+                                    executable,
+                                    org.cometgui.domain.tools.ToolOrigin.LOCAL)
+                            .orElseThrow();
+            assertEquals(
+                    "Capabilities: PSM_TSV_OUTPUT (unverified)\n" + words, row.capabilitiesText());
+        }
+        for (String folder : java.util.List.of("/home/a>b/bin", "/home/user/bin")) {
+            assertEquals(
+                    "Capabilities: PSM_TSV_OUTPUT (unverified)",
+                    new ToolRowViewModel(
+                                    "local",
+                                    ToolOffers.localPercolator(
+                                            java.nio.file.Path.of(folder, "percolator")))
+                            .capabilitiesText());
+        }
+    }
 }

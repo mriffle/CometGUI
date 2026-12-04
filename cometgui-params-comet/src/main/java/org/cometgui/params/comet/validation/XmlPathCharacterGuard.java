@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.cometgui.domain.tools.PercolatorXmlFolder;
 import org.cometgui.domain.tools.ToolVersion;
 import org.cometgui.params.comet.model.CometParameters;
 import org.cometgui.params.comet.model.ParameterEntry;
@@ -86,7 +87,7 @@ public final class XmlPathCharacterGuard {
     static final String IN_ATTRIBUTE = "&<\"";
 
     /** What breaks a path written unescaped as an element's text. */
-    static final String IN_TEXT = "&<";
+    static final String IN_TEXT = PercolatorXmlFolder.BREAKING;
 
     /** The first Comet release measured to escape the paths in its pepXML's header. */
     static final ToolVersion ESCAPES_HEADER_PATHS = ToolVersion.parse("2026.03.0");

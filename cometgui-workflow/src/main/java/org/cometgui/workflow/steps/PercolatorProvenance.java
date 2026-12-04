@@ -184,7 +184,7 @@ public final class PercolatorProvenance {
         for (int index = 0; index < left.size(); index++) {
             String prefix = NOT_EMITTED_PREFIX + number(index) + ".";
             settings.put(prefix + "option", left.get(index).option().spelling());
-            settings.put(prefix + "reason", left.get(index).reason());
+            settings.put(prefix + "reason", reason(choice, left.get(index)));
         }
         settings.put(POUT_XML, poutXml(choice, command));
         weightsWarning(command).ifPresent(warning -> settings.put(WEIGHTS_WARNING, warning));
@@ -279,10 +279,25 @@ public final class PercolatorProvenance {
                     + stages(choice);
         }
         return command.omission(PercolatorOption.XML_OUTPUT)
-                .map(left -> "not requested: " + left.reason())
+                .map(left -> "not requested: " + reason(choice, left))
                 .orElse(
                         "not requested: no enabled downstream stage needs pout XML, so none is"
                                 + " written and none is expected");
+    }
+
+    /**
+     * Why an option was left out, as the command builder said it -- and, for the pout XML of a
+     * Percolator whose path holds {@code &} or {@code <}, why that build lacks it ({@link
+     * PreRunChecks#limelightFolderNotice}), so the record the Limelight section reads carries the
+     * reason rather than the bare missing capability.
+     */
+    static String reason(PercolatorChoice choice, NotEmitted left) {
+        if (left.option() != PercolatorOption.XML_OUTPUT) {
+            return left.reason();
+        }
+        return PreRunChecks.limelightFolderNotice(choice.selection())
+                .map(why -> left.reason() + "; " + why)
+                .orElse(left.reason());
     }
 
     private static String capabilities(PercolatorSelection selection) {

@@ -19,7 +19,9 @@ package org.cometgui.params.percolator.resolution;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.cometgui.domain.tools.DeclaredCapability;
+import org.cometgui.domain.tools.PercolatorXmlFolder;
 import org.cometgui.domain.tools.Rosetta2Requirement;
 import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.domain.tools.ToolInstallState;
@@ -59,6 +61,14 @@ final class ResolutionMessages {
                         .append(label(selected))
                         .append(" is the newest Percolator that can be used on this computer.");
         for (StageAvailability stage : enabledButUnavailable) {
+            Optional<String> folder = folderReason(stage.stage(), selected);
+            if (folder.isPresent()) {
+                text.append(' ')
+                        .append(stage.stage().label())
+                        .append(" is switched on but unavailable. ")
+                        .append(folder.get());
+                continue;
+            }
             text.append(' ')
                     .append(stage.stage().label())
                     .append(
@@ -118,6 +128,7 @@ final class ResolutionMessages {
                         .append(stage.why())
                         .append('.');
         for (ToolOffer candidate : candidates) {
+            folderReason(stage, candidate).ifPresent(folder -> text.append(' ').append(folder));
             for (DeclaredCapability claim : claimsOf(candidate, stage)) {
                 text.append(" Percolator ")
                         .append(label(candidate))
@@ -156,6 +167,19 @@ final class ResolutionMessages {
             }
         }
         return claims;
+    }
+
+    /*
+     * Tier 1's ruling of 2026-12-04 (10f's item 2): a Percolator whose path holds a character
+     * that breaks its XML never has XML_OUTPUT observed, and saying only that it lacks it would
+     * leave the user without the reason -- so a stage that needs pout XML says the folder and the
+     * character, in PercolatorXmlFolder's words.
+     */
+    static Optional<String> folderReason(DownstreamStage stage, ToolOffer offer) {
+        if (!stage.requiredCapabilities().contains(ToolCapability.XML_OUTPUT)) {
+            return Optional.empty();
+        }
+        return PercolatorXmlFolder.limelightUnavailable(offer);
     }
 
     /*
