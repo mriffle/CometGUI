@@ -385,6 +385,18 @@ against unit 13's placements (the row; ``CONTRIBUTING.rst``'s two items;
 hosted build unverified). A documentation unit: no production code. No
 runner run.
 
+**Unit 13 accepted** (2026-12-04 ~21:50, by me; *Unit 13* under
+*Sign-offs*): ``e2b1248`` .. ``19c1621``. Its findings placed (16b item 8,
+16c item 4b); two for tier 1 (``release.yml`` keeps no artefact; no
+dependency scan in the release workflow).
+
+**P16-43 -- unit 14a** (recorded before dispatch): one fresh agent from
+``scratch/p16/orch/briefs/u14a.txt`` as drafted (P16-40): ``D-009``'s
+exact line on every source file, every check holding it changed to the
+new wording only and shown red on the old, historical records left. Its
+one wide run is the whole reactor ``verify`` (every Java file's header
+changes). No runner run.
+
 **The twenty-second orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``3ffa29b`` (the brief, *Tier 1's notes -- 2026-12-04, for the
 twenty-second orchestrator: 11 and 10g accepted; units 12 to 16*, label
@@ -3942,13 +3954,13 @@ Work units
        and the release checklist; the generated parameter reference built in
        CI; the Read the Docs configuration built as it says; the link check.
      - ``R-DOC-04``, ``R-DOC-05``; ``AC-DOC-01``; gate 1
-     - not started (paused after unit 2)
+     - **accepted 2026-12-04** at ``19c1621`` (P16-42, twenty-third orchestrator; the link check is 16a's)
    * - 14
      - **The licence audit**, every bundled and transitive component, managed
        tool and data file with source, licence and attribution; the source
        offer GPL-3.0 requires; the sign-off line empty.
      - ``AC-REL-03``; gate 4, 5; ``R-SEC-01``
-     - not started (paused after unit 2)
+     - split (P16-40): **14a** (``D-009``'s line) dispatched 2026-12-04 (P16-43); 14b (the audit) next
    * - 15
      - **The six UX activities prepared**: protocol, task script, checklist,
        recording template and triage route for each; an agent's own heuristic
@@ -7592,6 +7604,52 @@ says so. Carried: 16d A1 (read-only originals on a Windows retry), 16d A2
 ``known_limitations.rst``/``platform_support.rst`` (16d), and the macOS
 ``#launch`` click **passed** in run 16 (red at the "two installs" wait
 instead) -- evidence for 16d's diagnosis.
+
+Unit 13 -- the developer tree and the release documents (accepted 2026-12-04, twenty-third orchestrator)
+---------------------------------------------------------------------------------------------------------
+
+One fresh agent from ``scratch/p16/orch/briefs/u13.txt`` (P16-42). One
+round. Report ``_build/p16u13/REPORT.txt`` ("STATE DONE", written 21:39:46,
+after its last exit file 21:38:59). Commits ``e2b1248`` (release notes:
+"First release (1.0.0)", version from ``pom.xml``, date left to the
+maintainer), ``79f4954`` (``developer/security.rst``), ``a9e6e79``
+(``developer/releasing.rst``: the workflow step by step and its expected
+end, artefacts/checksums/SBOM, signing/notarisation/publishing not done
+and what each needs, the gates before publishing, the owner's items, a
+14-step checklist; "No release of CometGUI has been made"), ``cc33d75``
+(``.readthedocs.yaml`` comments only), ``a4aefdc`` (``CONTRIBUTING.rst``:
+what a unit runs; the full build and gates once per phase exit gate and
+per release; ``docs-build.sh`` the check for any page), ``4e89bd6``
+(where CI builds and checks the generated parameter reference),
+``4414f75``, ``583ff2c`` (dated notes), ``19c1621`` (the AC-DOC-01
+planned note's words; kind and phase unchanged).
+
+*My checks* (logs ``_build/p16-orch/u13s/``): the agent's exit lines
+first (``gates.exit`` "rc=0", "PASS docs", "PASS traceability"); diff
+read (11 files, +742/-76; no Java, POM or script; ``.readthedocs.yaml``
+and the map changed in comment/note words only, checked line by line; no
+external link added or removed; release notes' tool table checked against
+``manifests/tools.json`` -- 3.09 on Windows and Apple-silicon macOS only,
+as ``platform_support.rst`` says; ``releasing.rst`` claims no release and
+no person's item done). **My injection** (record first):
+``release_notes.rst``'s ``:doc:`known_limitations``` pointed at a missing
+page -- ``docs-build.sh`` exit 1, "release_notes.rst:100: WARNING: unknown
+document: 'known_limitations_injected'"; restored, ``sha256sum -c`` OK,
+record deleted. ``docs-build.sh`` (mine) exit 0; ``--only
+docs,traceability`` "2 control(s) passed, 0 failed, in 112 seconds". No
+Java: no verify, no PIT.
+
+**Unit 13 accepted** (2026-12-04 ~21:50, by me). The Read the Docs build as
+configured passed locally from a fresh clone (Python 3.11 venv with exactly
+``docs/requirements.txt``); the hosted build is unverified (the owner's
+step). **Placed:** ``dev-verify.sh --help``'s full-build words and
+``check-docs.sh``'s "accepts any path" comment -> 16b item 8;
+``testing.rst``'s stale header note -> 16c item 4b. **For tier 1 and the
+exit gate:** ``release.yml`` keeps no artefact (only the checkout action is
+allowed there), so the packages, ``SHA256SUMS`` and SBOM vanish with the
+runner -- gate item 4's "published checksums" needs an owner decision on
+publishing; the release workflow does not run the dependency scan
+(AC-REL-01), only the pull-request gate job does.
 
 The outage (2026-11-13)
 -----------------------

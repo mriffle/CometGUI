@@ -27,14 +27,14 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
    **True now -- 2026-12-04, the twenty-third orchestrator.** The owner
    answered the twenty-second orchestrator's question: repair Comet's
    pepXML on Windows (brief, ``p16b-owner-1204d``). **Accepted:** units 1
-   to 10b, 10d to 10h, 11 and 12 (**10h** accepted at ``402d568``,
+   to 10b, 10d to 10h, 11 (**10h** accepted at ``402d568``,
    release run 16, 47416184340; an accented spectrum file name stays
-   refused on Windows -- for tier 1); 10c PARTIAL, accepted as such. **In
-   progress, NOT accepted:** unit 13 (P16-42, brief
-   ``scratch/p16/orch/briefs/u13.txt``); a successor establishes what
-   exists (commits, ``_build/p16u13/``, any injection record) before
-   anything else. **Then:** 14a, 14b, 15, 16a to 16d (16d amended), then
-   the exit-gate preparation.
+   refused on Windows -- for tier 1), 12 and **13** (``19c1621``); 10c
+   PARTIAL, accepted as such. **In progress, NOT accepted:** unit 14a
+   (P16-43, brief ``scratch/p16/orch/briefs/u14a.txt``); a successor
+   establishes what exists (commits, ``_build/p16u14a/``, any injection
+   record) before anything else. **Then:** 14b, 15, 16a to 16d (16b, 16c,
+   16d amended), then the exit-gate preparation.
 
    **Earlier -- 2026-12-04 ~15:55, the twenty-second orchestrator,
    STOPPED for tier 1.** **Accepted:** units 1 to 10b, 10d to 10g, 11 and
