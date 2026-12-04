@@ -72,7 +72,8 @@ import org.cometgui.params.comet.schema.ValidatorId;
  * there: Comet's refusal stops it first for a search, and a rerun's PSMs come from a search whose
  * pepXML was read. With Percolator in a folder holding {@code &} or {@code <} the product's own
  * capability probe does not observe {@code XML_OUTPUT}, so for the managed tools folder that check
- * is not where a user meets it.
+ * is not where a user meets it: {@link PercolatorXmlFolder} says it instead, at tool readiness and
+ * before the stage, and holds the one copy of {@link #IN_TEXT}'s characters.
  *
  * <h2>Where</h2>
  *

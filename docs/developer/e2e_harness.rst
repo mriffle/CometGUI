@@ -1282,9 +1282,25 @@ mode's index path is echoed too. Comet 2026.03.0 escapes the three header
 paths (``CometWritePepXML.cpp`` lines 126-133); 2026.02.2 does not. With
 Percolator in a folder holding ``&`` or ``<`` the product's own capability
 probe did not observe ``XML_OUTPUT`` (its own probe document is broken the
-same way), so the product never asks that build for XML and the user meets
+same way), so the product never asks that build for XML and the user met
 "cannot write XML" rather than a refusal; ``>``, ``"`` and ``'`` there were
-observed. ``"``, ``<`` and ``>`` cannot be in a Windows file name; ``&`` and
+observed. Since unit 10g (tier 1's ruling of 2026-12-04, item 2) that is said,
+never silently, wherever it matters (``PercolatorXmlFolder``,
+``org.cometgui.domain.tools``, a mutation target, which also holds the one copy
+of ``&`` and ``<`` that ``XmlPathCharacterGuard`` refuses in Percolator's
+text): for an installed Percolator whose executable's folder -- the managed
+tools folder, or a registered binary's own folder, which registration probes by
+the same route -- or file name holds ``&`` or ``<``, the Tool Manager row (under
+its capabilities), the Percolator section's Limelight status and, with
+Limelight switched on, its selection reason (instead of the generic "no
+Percolator here has been observed to have XML_OUTPUT"), and the Run section
+(after the preview; it blocks nothing) say that Limelight export is unavailable
+with that build, naming the folder and each character with its U+ code, and
+what to do; before the stage, ``resolve-percolator`` -- which a new search and a
+compatible-version rerun both run -- records the same words as a warning of the
+run (event log and console), and the record of the pout XML (``not requested:
+...``), which the Limelight section reads, ends with them. The search runs as
+before; nothing is refused, repaired or moved, and the probe is unchanged. ``"``, ``<`` and ``>`` cannot be in a Windows file name; ``&`` and
 ``'`` can. Comet also echoes every other parameter's value unescaped; which
 non-path values break the pepXML, and their refusal, are
 :ref:`dev-e2e-xml-value-characters` (unit 10g).
