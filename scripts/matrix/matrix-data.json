@@ -79,7 +79,7 @@
     "THERMO_RAW_WINDOWS": {
       "rowPrefix": "feature:thermo-raw",
       "verdict": "UNVERIFIED",
-      "reason": "AC-TST-11: the Windows Thermo RAW smoke test is required 'when that feature ships'. It needs a Windows runner (nightly.yml's windows job; scripts/ci/nightly-windows-raw.sh is still a stub) and a Thermo RAW fixture, which D-006's OPEN CI half would have to supply. Comet reads RAW only on Windows, with CometWrapper.dll and the ThermoFisher.* companions beside it; there is no Windows machine here"
+      "reason": "AC-TST-11: not exercised by the version matrix, which runs on Linux; Comet reads Thermo RAW only on Windows, with CometWrapper.dll and the ThermoFisher.* companions beside it. The feature is exercised on nightly.yml's Windows job by scripts/ci/nightly-windows-raw.sh (Phase 16 unit 11): every Comet offered on windows-x86-64 installed with its companions by the product's Tool Manager and the product's whole workflow run on D-019's ph050213_18.raw, fetched by SHA-256 from PRIDE, held to the reviewed golden for that Comet and Percolator 3.07.1 on windows-x86-64 (R-TEST-07)"
     }
   },
   "local": [

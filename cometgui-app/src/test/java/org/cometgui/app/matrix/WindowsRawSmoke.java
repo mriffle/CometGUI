@@ -182,48 +182,77 @@ class WindowsRawSmoke {
         List<ToolOffer> percolators = List.of(percolator);
 
         ApplicationServices services = VersionMatrixPairs.services(clock, processes);
+        Tools tools = new Tools(clock, services, manager, percolators);
         Path report = MatrixSupport.report();
-        Path project = report.resolve("project");
-        assertFalse(Files.exists(project), project + " exists: the smoke test starts afresh");
         List<String> failed = new ArrayList<>();
-        try (ProjectSession session = new ProjectSession(project, clock, services.runIds())) {
-            SessionEngine engine =
-                    RunWiring.port(
-                            services,
-                            new BoundedMessageLog(),
-                            Optional.of(manager),
-                            INSTALLED,
-                            session,
-                            BUILD);
-            for (ToolOffer comet : comets) {
-                String c = comet.version().text();
-                String id = "raw:comet-" + c + ":percolator-" + PERCOLATOR + ":" + host;
-                Row first = Row.start(id);
-                Row repeat = Row.start(id + ":repeat");
-                Map<String, Object> firstMetrics =
-                        run(first, true, engine, project, fixture, comet, percolators, edits);
-                Map<String, Object> repeatMetrics =
-                        run(repeat, false, engine, project, fixture, comet, percolators, edits);
-                repeat.check(
-                        "the second run gave every golden value of the first (same inputs,"
-                                + " parameters, threads and seed)",
-                        () -> {
-                            assertFalse(firstMetrics.isEmpty(), "the first run recorded nothing");
-                            assertEquals(firstMetrics, repeatMetrics);
-                        });
-                for (Row row : List.of(first, repeat)) {
-                    try {
-                        row.finish();
-                    } catch (AssertionError red) {
-                        failed.add(red.getMessage());
-                    }
+        for (ToolOffer comet : comets) {
+            String c = comet.version().text();
+            String id = "raw:comet-" + c + ":percolator-" + PERCOLATOR + ":" + host;
+            Row first = Row.start(id);
+            Row repeat = Row.start(id + ":repeat");
+            Path home = report.resolve("runs").resolve("comet-" + c);
+            Map<String, Object> firstMetrics =
+                    run(first, true, home.resolve("first"), tools, fixture, comet, edits);
+            Map<String, Object> repeatMetrics =
+                    run(repeat, false, home.resolve("repeat"), tools, fixture, comet, edits);
+            repeat.check(
+                    "the second run gave every golden value of the first (same inputs,"
+                            + " parameters, threads and seed)",
+                    () -> {
+                        assertFalse(firstMetrics.isEmpty(), "the first run recorded nothing");
+                        assertEquals(firstMetrics, repeatMetrics);
+                    });
+            for (Row row : List.of(first, repeat)) {
+                try {
+                    row.finish();
+                } catch (AssertionError red) {
+                    failed.add(red.getMessage());
                 }
             }
         }
         assertEquals(List.of(), failed, "runs that failed");
     }
 
-    /** One run of one Comet, recorded in {@code row}; returns its golden values. */
+    /** What every run is made with. */
+    private record Tools(
+            Clock clock,
+            ApplicationServices services,
+            ToolManager manager,
+            List<ToolOffer> percolators) {}
+
+    /**
+     * One run of one Comet in its own fresh project, which stays on disk -- a new run in a new run
+     * directory, never the session's retry of its last one ({@link DeterminismPairs}) -- recorded
+     * in {@code row}; returns its golden values.
+     */
+    private static Map<String, Object> run(
+            Row row,
+            boolean golden,
+            Path home,
+            Tools tools,
+            Fixture fixture,
+            ToolOffer comet,
+            Map<String, String> edits)
+            throws IOException {
+        Path project = home.resolve("project");
+        assertFalse(
+                Files.exists(project), project + " exists: every run starts in a fresh project");
+        Files.createDirectories(home);
+        try (ProjectSession session =
+                new ProjectSession(project, tools.clock(), tools.services().runIds())) {
+            SessionEngine engine =
+                    RunWiring.port(
+                            tools.services(),
+                            new BoundedMessageLog(),
+                            Optional.of(tools.manager()),
+                            INSTALLED,
+                            session,
+                            BUILD);
+            return run(row, golden, engine, project, fixture, comet, tools.percolators(), edits);
+        }
+    }
+
+    /** One run of one Comet through the session's run port. */
     private static Map<String, Object> run(
             Row row,
             boolean golden,
@@ -246,13 +275,15 @@ class WindowsRawSmoke {
         row.observe("rawSha256", MatrixSupport.sha256(fixture.spectra().get(0)));
         row.observe("cometEdits", new LinkedHashMap<>(edits));
         row.observe("cometCapabilities", MatrixSupport.capabilityIds(comet));
+        Optional<Path> ran =
+                VersionMatrixPairs.pair(
+                        row, engine, project, fixture, comet, percolator, percolators, edits);
+        // After the run: a check records its own verdict, but Row.check answers whether the row
+        // has passed so far, and pair() stops at its first answer of false.
         row.check(
                 "the product's probe advertises THERMO_RAW_WINDOWS for this Comet, and its three"
                         + " Thermo companions stand beside comet.exe",
                 () -> thermoRawWindows(row, comet));
-        Optional<Path> ran =
-                VersionMatrixPairs.pair(
-                        row, engine, project, fixture, comet, percolator, percolators, edits);
         if (ran.isEmpty()) {
             return Map.of();
         }

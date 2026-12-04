@@ -56,11 +56,13 @@
 #       run in an empty environment must exit 70; every stub owned or
 #       installed by PHASE-15 must say it waits for D-006 or a runner
 #       (stub-lib.sh --waits-for).  No hand list: a step added, removed or
-#       made a stub moves the census.  Ka: --waits-for removed from
-#       nightly-windows-raw.sh, the one PHASE-15 stub left since Phase 16 unit
-#       7b made nightly-large-dataset.sh real -- red naming it.  Kb:
-#       nightly-determinism.sh made a PHASE-15 stub with no --waits-for -- red
-#       naming it.
+#       made a stub moves the census.  Since Phase 16 unit 11 made
+#       nightly-windows-raw.sh real (the Windows Thermo RAW smoke test) no
+#       PHASE-15 stub is left, so the clean census requires it REAL and the
+#       rule is shown biting on planted stubs.  Ka: nightly-windows-raw.sh
+#       put back as a PHASE-15 stub that waits for nothing -- red naming it.
+#       Kb: nightly-determinism.sh made a PHASE-15 stub with no --waits-for --
+#       red naming it.
 #   1a  item 1, clean: scripts/matrix/run-matrix.sh --part tools --offline --
 #       every offered Linux build installed from upstream into an empty cache
 #       and exercised; GREEN.  Its compiled classes are the bytecode baseline.
@@ -726,8 +728,8 @@ for script in sorted(scripts):
                         "waits on one of those (stub-lib.sh --waits-for)")
 print(f"census: {len(scripts)} step script(s) in {len(workflows)} workflow(s): {len(real)} real, "
       f"{len(stubs)} stub(s), {len(ours)} of them PHASE-15's")
-if not real or not ours:
-    print("census: HARNESS FAILURE -- the census found no real step or no PHASE-15 stub; it read nothing it "
+if not real or not stubs:
+    print("census: HARNESS FAILURE -- the census found no real step or no stub; it read nothing it "
           "could grade")
     sys.exit(4)
 for problem in problems:
@@ -747,12 +749,13 @@ control_K() {
     census "${log}"
     grade_green "K  the census of every workflow's steps" "${RUN_RC}" "${log}" \
         "census: OK -- every stub exits 70 and every PHASE-15 stub waits for D-006 or a runner" \
-        "STUB   ${WINDOWS_RAW}" "REAL   ${LARGE_DATASET}" "REAL   ${NIGHTLY_DETERMINISM}" || true
+        "REAL   ${WINDOWS_RAW}" "REAL   ${LARGE_DATASET}" "REAL   ${NIGHTLY_DETERMINISM}" || true
     sed -n 's/^census: \([0-9].*\)$/         \1/p' "${log}"
 
-    inject "Ka --waits-for removed from a PHASE-15 stub" tree "${WINDOWS_RAW}" \
-        "    --waits-for \"the smoke test through the product on a Windows runner (Phase 16 unit 11): the product probing Comet's THERMO_RAW_WINDOWS -- Comet reads Thermo RAW only on Windows, with CometWrapper.dll and the ThermoFisher.* companions beside it -- and searching D-019's ph050213_18.raw against a reviewed golden taken from a runner; only unit 1's bare-tools trial has run there, and there is no Windows machine in this environment\" \\
-" ""
+    inject "Ka the Windows RAW smoke test put back as a PHASE-15 stub that waits for nothing" tree "${WINDOWS_RAW}" \
+        "[ \"\$#\" -eq 0 ] || { printf 'nightly-windows-raw.sh: takes no arguments\\n' >&2; exit 2; }" \
+        "[ \"\$#\" -eq 0 ] || { printf 'nightly-windows-raw.sh: takes no arguments\\n' >&2; exit 2; }
+exec bash \"\${SCRIPT_DIR}/stub-lib.sh\" --script nightly-windows-raw.sh --phase PHASE-15 --owns \"the Windows Thermo RAW search test\" --spec \"specification.rst, Nightly pipeline\""
     log="${LOGS}/Ka-census.log"
     census "${log}"
     grade_red "Ka a PHASE-15 stub that waits for nothing" "${RUN_RC}" 1 "${log}" \

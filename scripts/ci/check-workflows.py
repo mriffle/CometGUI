@@ -1550,10 +1550,11 @@ def self_test(root: Path) -> int:
          restore, EXIT_PROBLEMS)
 
     # The specimen must BE a stub, or this case proves nothing: nightly-determinism.sh
-    # was the specimen until Phase 15 unit 7 made it real.  nightly-windows-raw.sh
-    # stays a stub while no Windows runner and no Thermo RAW fixture exist (AC-TST-11),
-    # and the precondition below turns this self-test red, saying so, the day it does not.
-    specimen = "nightly-windows-raw.sh"
+    # was the specimen until Phase 15 unit 7 made it real, and nightly-windows-raw.sh
+    # until Phase 16 unit 11 made it real (the Windows Thermo RAW smoke test).
+    # nightly-gui-tests.sh stays a stub while no runner provides a display, and the
+    # precondition below turns this self-test red, saying so, the day it does not.
+    specimen = "nightly-gui-tests.sh"
     specimen_is_stub = "stub-lib.sh" in (tree / "scripts" / "ci" / specimen).read_text(encoding="utf-8")
     print(f"  {'ok  ' if specimen_is_stub else 'FAIL'} {'the stub specimen is a stub':<38} "
           f"scripts/ci/{specimen} {'references' if specimen_is_stub else 'NO LONGER references'} stub-lib.sh")

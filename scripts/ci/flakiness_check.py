@@ -105,8 +105,10 @@ OPT_INS = {
                "three release-e2e-*.sh steps run release-e2e.sh, which sets it; PHASE-16 unit 10a)",
     },
     "cometgui.matrix": {
-        "runners": ["scripts/matrix/matrix.py", "scripts/matrix/determinism.py"],
-        "why": "the version matrix and determinism suites (gate items 1 and 3)",
+        "runners": ["scripts/matrix/matrix.py", "scripts/matrix/determinism.py",
+                    "scripts/ci/nightly-windows-raw.sh"],
+        "why": "the version matrix and determinism suites (gate items 1 and 3), and the Windows "
+               "Thermo RAW smoke test on the nightly Windows job (AC-TST-11, Phase 16 unit 11)",
     },
     "cometgui.perf": {
         "runners": ["scripts/perf/performance.py"],

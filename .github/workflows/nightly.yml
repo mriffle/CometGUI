@@ -7,7 +7,7 @@
 # verification that every managed tool URL and checksum in the manifest is
 # still reachable and unchanged (R-TEST-08).
 #
-# WHAT IS STILL A STUB EXITS 70, NOT 0 (THREE JOBS SINCE PHASE 16 UNIT 7B).
+# WHAT IS STILL A STUB EXITS 70, NOT 0 (TWO JOBS SINCE PHASE 16 UNIT 11).
 # PHASE-01's job is to install the pipeline before the work it drives exists;
 # the phase document permits nightly steps to be stubs "that fail loudly rather
 # than silently passing".  scripts/ci/stub-lib.sh is what makes that literal:
@@ -35,9 +35,9 @@
 # committed, never uploaded -- and the fixture-acceptance job runs the trimmed
 # FASTA's acceptance check with its self-test.  Performance stays red on every
 # runner with no recorded profile, which is every GitHub-hosted runner until a
-# dedicated one exists.  What is still a stub: the GUI suites (a display, a
-# Percolator 3.09 binary and the packaged archive), the Windows RAW test
-# (Phase 16 unit 11) and the Limelight sandbox (D-007).
+# dedicated one exists.  The Windows RAW test is real since Phase 16 unit 11.
+# What is still a stub: the GUI suites (a display, a Percolator 3.09 binary
+# and the packaged archive) and the Limelight sandbox (D-007).
 #
 # scripts/ci/run-pipeline-locally.sh runs every step below on this machine and
 # requires each stub to fail and each real step to pass.
@@ -299,22 +299,27 @@ jobs:
           COMETGUI_LIMELIGHT_SANDBOX_PROJECT: ${{ vars.COMETGUI_LIMELIGHT_SANDBOX_PROJECT }}
 
   windows:
-    # UNVERIFIABLE IN THIS ENVIRONMENT.  There is no non-Linux machine here and
-    # This job has never run on a runner.  When
-    # it first does, note that .gitattributes now pins *.sh to LF: without it
-    # this step would have died on `set -Eeuo pipefail\r` before reaching the
-    # stub.  It is named rather
-    # than omitted because the specification requires the Windows Thermo RAW
-    # search test in the nightly pipeline, and a later phase should switch it on
-    # rather than discover it was never written.  PHASE-15 owns the RAW test;
-    # its smoke test through the product is Phase 16 unit 11's (D-019 chose
-    # the RAW file).
+    # The Windows Thermo RAW smoke test through the product (AC-TST-11; Phase
+    # 16 unit 11).  Comet reads Thermo RAW only on Windows, so this job is the
+    # only place the check can be made: the product's Tool Manager installs
+    # every Comet it offers on Windows with its Thermo companions, and its
+    # whole workflow searches D-019's ph050213_18.raw -- fetched from PRIDE by
+    # its SHA-256, never committed -- against the committed WH8102 proteome,
+    # held to a reviewed golden taken from a runner (R-TEST-07).  On any other
+    # host the script refuses rather than exit 0.  .gitattributes pins *.sh
+    # to LF, without which `set -Eeuo pipefail\r` would kill the step.
     name: Nightly (Windows RAW search)
     runs-on: windows-latest
     timeout-minutes: 180
     steps:
       - name: Check out the repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Project-local JDK and Maven (no setup-java)
+        run: bash scripts/ci/toolchain.sh
+
+      - name: Project virtualenv (Python for the fetch and the grade)
+        run: bash scripts/ci/python-env.sh
 
       - name: Windows Thermo RAW search test
         run: bash scripts/ci/nightly-windows-raw.sh
