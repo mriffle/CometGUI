@@ -1571,3 +1571,64 @@ red recurs; if it does, diagnose it in unit 16 or bring it to tier 1.
 is now observed on Windows), and units 12 to 16. Unit 12 also owes: the
 10e repair explained to users and in the provenance documentation, both
 new refusals, and the "&" finding.
+
+.. _p16b-answers-1204b:
+
+Tier 1's rulings -- 2026-12-04, for the twenty-first orchestrator: 10f's six items; the link check's 429s
+=========================================================================================================
+
+The twentieth orchestrator accepted unit 10f (``45b3d6b``; release run 15,
+47269064170) and committed unit 11 with its runner evidence (Windows RAW
+runs 47290809388 measuring, 47292791191 green, 47292794543 planted red),
+but did not sign unit 11 off. Tier 1 re-read those runs from GitHub and
+pushed ``main`` at ``f4ff26c``. None of the following is the owner's.
+
+**10f's items:**
+
+#. **The spectrum file's own name refused on Windows too: confirmed.**
+   Comet writes it into the same pepXML attribute the same way, so the
+   owner's answer of 2026-12-04 covers it.
+#. **A home folder holding "&" or "<": never silent.** Today Percolator's
+   XML is simply never detected, with no message. That is a silent
+   failure, and not acceptable. At tool readiness and before the
+   Percolator stage, when the managed tools folder's path holds a
+   character measured to break Percolator's XML, CometGUI says plainly that
+   Limelight export is unavailable because of that folder's name, naming
+   the folder and the character. No repair is attempted in this release.
+   Unit 12 documents it as a known limitation. Do it as unit 10g.
+#. **Non-path parameter values: refuse them too, as unit 10g.** My ruling
+   of 2026-12-04 was about paths; the same reasoning holds for any value
+   Comet writes into its pepXML unescaped. Measure on this host which
+   parameter values reach the pepXML and which characters break it there,
+   then refuse exactly those, in exactly those values, plainly, at
+   parameter validation. Tests red without it; targeted PIT. No runner run
+   is needed (Comet's behaviour is the same on every platform); say so in
+   the sign-off.
+#. **Windows Tier B's project folder.** The product now refuses
+   "protéomique run" as a project folder, by the owner's decision. The
+   scenario's **project** folder moves to a plain-letter path, so the
+   scenario tests what the product supports; the accented **home** stays,
+   because the managed tools there exercise 10e's repair. The refusal
+   itself is tested by check 5d. Unit 16; it rides on the exit-gate
+   release run, not a run of its own.
+#. **The macOS ``#launch`` click red recurred:** unit 16 diagnoses it from
+   the run's own evidence. Do not add a retry or a wait to hide it. If the
+   cause is the product, it is a defect; if it is the hosted runner, bring
+   it to tier 1 with the evidence.
+#. The correction of the RAW counts is noted.
+
+**The documentation link check's 429s from github.com pages (unit 16).**
+The ``pipeline`` gate was red on it in the twentieth orchestrator's run.
+At the exit gate it must be green honestly. Conditions: no link skipped,
+no list shortened, a 429 never counted as a pass, and the 600 s limit not
+raised without tier 1's ruling. Honouring ``Retry-After`` within the
+limit, asking each distinct URL once, and similar measures are allowed. If
+it cannot be met inside the limit, bring tier 1 the measurements and
+options.
+
+**Order of work:** unit 11's local sign-off first (as the twentieth
+orchestrator lists: the diff, ``--only hardening`` alone, ``--only
+workflows,flakiness,traceability,docs``, ``cometgui-app`` verify, an
+injection of your own; then the AC-TST-11 map edit). Then unit 10g. Then
+units 12 to 16; the draft brief for unit 12 is at
+``_build/p16-orch/briefs/u12.draft.txt``.

@@ -4,7 +4,9 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-12-04
-:Updated by: Main orchestrator, session 13 (2026-12-04: unit 10e
+:Updated by: Main orchestrator, session 13 (2026-12-04, last: unit 10f
+   accepted; unit 11's runner evidence in; tier 1 ruled on 10f's items; a
+   twenty-first orchestrator dispatched. Earlier: unit 10e
    accepted; the owner chose a clear refusal for accented run and spectra
    folders on Windows; tier 1 ruled the same for '&' in paths; a twentieth
    orchestrator dispatched. 2026-12-03, last: unit 10d
@@ -102,9 +104,11 @@ Project Status
    decision, which the owner made on 2026-12-03. A nineteenth accepted
    unit 10e (the repair of Percolator's XML on Windows), measured the same
    fault in Comet's file, and stopped for a product decision, which the
-   owner made on 2026-12-04. **A twentieth phase orchestrator is
-   running**; its first job is unit 10f (two clear refusals), then unit
-   11.
+   owner made on 2026-12-04. A twentieth accepted unit 10f (the two
+   refusals), brought unit 11 (the Windows RAW search) to green on a runner
+   without signing it off, and stopped for context. **A twenty-first phase
+   orchestrator is running**; its first jobs are unit 11's sign-off and
+   unit 10g, then units 12 to 16.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5219,6 +5223,30 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-04
+     - 16
+     - **Unit 10f accepted by tier 2.** On Windows, CometGUI refuses a run
+       whose project folder, spectra folder or spectrum file name has a
+       non-English letter, before Comet starts, suggesting a folder such
+       as ``C:\CometData``. On every platform it refuses "&", "<" and, in
+       attributes, '"' in exactly the paths a tool writes unescaped into
+       XML -- measured first; "&gt;" and "'" break nothing and are allowed.
+       Release run 15 (47269064170) showed every case refused before Comet
+       on Windows.
+
+       **Unit 11 (the Windows Thermo RAW search through the product) is
+       green on a runner, not yet signed off:** run 47292791191 matched
+       both reviewed goldens (Comet 2026.02.2: 901 PSMs, 755 peptides;
+       2026.03.0: 936 and 807), and a planted defect (47292794543) was red
+       on 32 mismatches.
+
+       Tier 1 ruled on 10f's items (see :ref:`p16b-answers-1204b`): a home
+       folder with "&" must give a plain message, never a silent loss of
+       Limelight; Comet parameter values that would break its XML are
+       refused too (unit 10g); the macOS click failure, now seen twice, is
+       diagnosed in unit 16 without a retry to hide it. Tier 1 re-read the
+       runs and pushed ``main`` at ``f4ff26c``. A twenty-first orchestrator
+       dispatched.
    * - 2026-12-04
      - 16
      - **Unit 10e accepted by tier 2.** On Windows, CometGUI keeps
