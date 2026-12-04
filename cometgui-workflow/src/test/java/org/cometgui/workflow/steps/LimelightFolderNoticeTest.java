@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -44,6 +45,7 @@ import org.cometgui.params.percolator.resolution.DownstreamStage;
 import org.cometgui.provenance.events.ProvenanceEvent;
 import org.cometgui.provenance.events.ProvenanceEventType;
 import org.cometgui.tools.percolator.SyntheticPin;
+import org.cometgui.workflow.engine.DeclaredFile;
 import org.cometgui.workflow.engine.ReuseRefusedException;
 import org.cometgui.workflow.engine.RunRequest;
 import org.cometgui.workflow.engine.RunResult;
@@ -85,13 +87,13 @@ class LimelightFolderNoticeTest {
 
         @Override
         public StepDeclaration declaration() {
-            return StepDeclaration.NOTHING;
+            return new StepDeclaration(
+                    List.of(DeclaredFile.output(RunDeclarations.MERGED_PIN, merged)), List.of());
         }
 
         @Override
         public void execute(StepContext context) throws IOException {
-            Files.createDirectories(merged.getParent());
-            Files.writeString(merged, text);
+            Files.writeString(merged, text, StandardCharsets.US_ASCII);
         }
     }
 
