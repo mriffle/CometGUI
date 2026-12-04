@@ -413,6 +413,35 @@ sign-off checks (module verify, targeted PIT, my own injections,
 ``--only`` batch) run while the runner runs; nothing of mine writes
 under ``scratch/`` after the push worktree is made and removed.
 
+**Release run 14 pushed** (2026-12-04 00:59 UTC): ``phase16/release-14``
+tip ``e4a0ca1`` (``b86bd52`` plus the trigger commit, whose whole diff is
+the five-line ``push`` trigger naming this branch, as run 13's);
+worktree removed after the push. GitHub had an Actions incident open from
+01:00 ("delays starting about 2% of Actions runs"); the run was created
+at 01:13: https://github.com/mriffle/CometGUI/actions/runs/47241354719.
+
+**My injections for 10e** (``_build/p16-orch/u10es/``; each recorded in
+``INJECTION-IN-PROGRESS.txt`` before, old anchor count 0 after, run with
+``-Dmaven.test.failure.ignore``, restored, ``sha256sum -c`` OK, record
+deleted): (1) ``PoutCommandLineRepair``: ``if (outside != -1)`` made
+``== -2`` (the strict check outside the element gone):
+``PoutCommandLineRepairTest`` 35 run, 4 failed (``anInvalidByteOutsideIsRefused``,
+``anInvalidByteBeforeIsRefused``, ``aCutSequenceIsRefused``,
+``anEmptyElement``); (2) its constructor's ``this.windows = windows``
+made ``= true`` (the rule active off Windows): rule test 35 run 3 failed
+("expected: <NotNeeded[why=not Windows, ...]> but was: <Repaired[...]>"),
+``PercolatorCapabilityProbeTest`` 77 run 2 failed; (3c)
+``PercolatorSteps.repairXml`` writing Percolator's original bytes at
+``pout.xml`` instead of the copy: ``PercolatorXmlRepairStageTest`` 4 run,
+1 failed ("Invalid byte 2 of 3-byte UTF-8 sequence.} ==> expected:
+<SUCCEEDED> but was: <FAILED>"); (4b) the recorded
+``pout.repair.original-sha256`` taken of the copy instead of the
+original: 4 run, 1 failed on that detail; (5) ``WindowsCodePage.ofThisJvm``
+returning a hard-coded ``"windows-1252"``: ``WindowsCodePageTest`` 9 run,
+1 failed ("expected: <UTF-8> but was: <windows-1252>"). Attempts 3, 3b
+and 4 stopped at Spotless/Checkstyle (an unused import), not at a test;
+redone as 3c and 4b with Spotless skipped and the import kept in use.
+
 **The eighteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``97d99b4`` (the brief, *Tier 1's rulings -- 2026-12-03, for the
 eighteenth orchestrator: 10c PARTIAL accepted; two product findings
