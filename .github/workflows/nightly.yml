@@ -48,6 +48,9 @@ on:
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - phase16/windows-raw-2
 
 permissions:
   contents: read
