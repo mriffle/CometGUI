@@ -4,24 +4,174 @@
 Platform support
 ================
 
-.. note::
+This page answers three questions for each kind of computer: **which
+Percolator versions CometGUI installs for you there, which of them write the
+Percolator XML file that Limelight conversion needs, and so whether
+Limelight conversion works there out of the box.** It then says what has
+actually been run on each platform, and what has not.
 
-   **Partly written.** The per-platform artefact table below is **Phase 05**'s
-   (``phases/PHASE-05-tool-registry.rst``), which names this page in its
-   deliverables and supplies the table the rest of the page is built on. The
-   plain-language statement ``R-DOC-06`` requires -- which Percolator versions
-   are available as managed installs on each platform, which support XML, and
-   therefore where the Limelight path works out of the box -- is **Phase 16 --
-   Documentation and Release Qualification**'s
-   (``phases/PHASE-16-release.rst``), and is not written yet.
+In short:
 
-   ``R-DOC-06`` obligation, recorded here so it is not lost: this page shall
-   state plainly, per platform, which Percolator versions are available as
-   managed installs, which of them support XML, and therefore where the
-   Limelight path works out of the box -- rather than leaving a user to discover
-   it at conversion time. Phase 00's evidence for the artefact matrix is at
-   :doc:`feasibility/percolator-artefacts` and
-   :doc:`feasibility/noxml-capability`.
+* **Linux (x86-64), Windows (x64) and Macs with Apple silicon**: yes,
+  Limelight conversion works out of the box. CometGUI installs Percolator
+  3.07.1, which writes the XML. On an Apple-silicon Mac this needs Apple's
+  Rosetta 2 (`Rosetta 2 on Apple silicon`_).
+* **Intel Macs**: Percolator 3.07.1 is installed and writes XML, but the
+  Comet developers publish no Comet for an Intel Mac, so you must register a
+  Comet you built yourself before you can search at all.
+* **Percolator 3.09 and 4.x never write the XML**, on any platform, so a run
+  rescored by them cannot be converted for Limelight.
+
+Some folder and file names stop a tool from writing a readable file; on
+Windows this includes **letters outside plain English** in the folders you
+use. Those limits are listed on :doc:`known_limitations`; what to do when
+something goes wrong is on :doc:`troubleshooting`.
+
+.. |rarr| unicode:: U+2192
+
+.. contents:: Contents
+   :depth: 2
+   :local:
+
+.. _platform-support-percolator-limelight:
+
+Percolator and Limelight on each platform
+=========================================
+
+*Managed* means CometGUI downloads and installs it for you from the Tool
+Manager (:doc:`tool_manager`). *Writes XML* means the build can write the
+Percolator XML file the Limelight converter reads; CometGUI does not take that
+on trust -- it runs each build once when it is installed and uses only what it
+saw the build do (:doc:`percolator`).
+
+.. list-table:: Percolator versions, XML and Limelight, per platform
+   :header-rows: 1
+   :widths: 16 24 24 36
+
+   * - Platform
+     - Managed Percolator versions
+     - Write XML
+     - Limelight conversion out of the box?
+   * - Linux x86-64
+     - 3.07.1 (needs a Linux with glibc 2.34 or newer) and 3.06.5 (runs on
+       older Linux). No 3.09 (``D-003``): register one you installed
+       yourself if you want it.
+     - 3.07.1 and 3.06.5 do. A 3.09 you register does not.
+     - **Yes.** Switching Limelight conversion on selects 3.07.1.
+   * - Windows x64
+     - 3.07.1, 3.06.5 and 3.09. Each needs Microsoft's Visual C++
+       runtime.
+     - 3.07.1 and 3.06.5 do; 3.09 does not.
+     - **Yes**, with 3.07.1 -- but see
+       :ref:`known-limitations-windows-results-folder`: on a Windows account
+       whose name holds a letter outside plain English, CometGUI refuses
+       every search in this release.
+   * - macOS, Apple silicon
+     - 3.07.1 and 3.06.5 (Intel builds, run under Rosetta 2), and 3.09 (an
+       Apple-silicon build; needs macOS 15).
+     - 3.07.1 and 3.06.5 do; 3.09 does not.
+     - **Yes**, with 3.07.1, once Rosetta 2 is installed.
+   * - macOS, Intel
+     - 3.07.1 and 3.06.5 (need macOS 12.7). 3.09 is Apple-silicon only.
+     - 3.07.1 and 3.06.5 do.
+     - Percolator is ready, but **there is no managed Comet** for an Intel
+       Mac (``D-011``): register a Comet you built yourself first.
+   * - Linux ARM, Windows on ARM
+     - None: no Percolator is published for them, and CometGUI does not
+       support them in this release.
+     - --
+     - No.
+
+Percolator 4.00 and 4.00.01 are published upstream but **not offered in this
+release** (the owner's decision of 2026-11-27): they write no XML either, and
+they train differently, so their results differ from 3.09's.
+
+Before Limelight conversion is switched on, CometGUI's default Percolator is
+the newest one that can run on your computer -- 3.09 on Windows and on an
+Apple-silicon Mac with macOS 15 or later, 3.07.1 elsewhere. Switching Limelight conversion on in the Percolator section
+moves the default to 3.07.1 and says so (:doc:`percolator`).
+
+What has been seen on each platform
+-----------------------------------
+
+The table above is what CometGUI is built to do. What has actually been run
+is narrower, and is stated here plainly. Every run named below was made by
+the project's automated checks on a GitHub-hosted machine -- a fresh computer
+with the hosting service's own software, **not a scientist's computer**. No
+install on a real user's Mac or Windows computer has been recorded yet.
+
+* **Linux x86-64**: the whole workflow -- install the tools, search, rescore,
+  results, PDV and Limelight conversion -- has been run end to end through
+  the application's window, by the automated checks and on a developer's
+  machine.
+* **Windows x64**: the package installs, starts, stops and uninstalls (release
+  run 6). Percolator 3.07.1 was installed and seen to write its XML from a
+  home folder whose name holds an accented letter, through the repair
+  described on :ref:`percolator-windows-xml-repair` (release run 14). The
+  refusals on :doc:`known_limitations` were seen to happen before Comet
+  started (release runs 8 and 15). The nightly Thermo RAW check installs
+  both Comet releases with their Thermo libraries and Percolator 3.07.1
+  through CometGUI's own Tool Manager and runs CometGUI's Comet |rarr|
+  Percolator workflow on a Thermo RAW file (nightly runs 47290809388 and
+  47292791191). That check drives the workflow directly, not through the
+  window: the whole workflow through the window has **not** yet been run on
+  Windows, and no Limelight conversion has been made there.
+* **macOS, Apple silicon**: the package installs, starts, stops and
+  uninstalls (release run 6). CometGUI's Rosetta 2 check answered *present*,
+  and Percolator 3.07.1 was installed, run under Rosetta 2 and seen to write
+  its XML (release run 13). The whole workflow through the window has **not**
+  yet been run on a Mac, and no Limelight conversion has been made there.
+  What CometGUI says when Rosetta 2 is missing cannot be shown on a hosted
+  machine, where it is always installed; it is shown by the application's
+  own tests.
+* **macOS, Intel**: nothing has been run.
+
+.. _platform-support-rosetta:
+
+Rosetta 2 on Apple silicon
+--------------------------
+
+Percolator 3.07.1 and 3.06.5 are published for Intel Macs only. A Mac with
+Apple silicon runs them through Apple's translation layer, **Rosetta 2**, which
+macOS does not always have installed (``D-004``).
+
+**CometGUI checks for Rosetta 2** whenever it would need it: before it
+installs such a Percolator, on its row in the Tool Manager, in the Percolator
+section, in the Run section before the run, and immediately before the
+Percolator stage starts. Without Rosetta 2 the Percolator stage does not start,
+and CometGUI says::
+
+    Percolator 3.07.1 is built for Intel (x86-64) Macs, so on this Mac with
+    Apple silicon it runs only under Apple's Rosetta 2, and Rosetta 2 is not
+    installed. To install Rosetta 2, open Terminal and run:
+    softwareupdate --install-rosetta (it may ask you to agree to Apple's
+    licence and for your password).
+
+If the check cannot tell either way, the message says that CometGUI could not
+confirm that Rosetta 2 is installed, and gives the same command.
+
+**What to do:** open Terminal, run ``softwareupdate --install-rosetta``, and
+go back to CometGUI. It does not remember the earlier answer, so its next
+check -- for example the Run section's, before a run -- finds Rosetta 2. The
+Tool Manager's rows are read when the section is built, so if a row still
+shows the old state, restart CometGUI. On a Mac without Rosetta 2 but with
+macOS 15 or later, Percolator 3.09 (an Apple-silicon build) still runs, so
+searches without Limelight conversion work.
+
+.. _platform-support-packages:
+
+The CometGUI packages
+---------------------
+
+* **Linux x86-64**: an archive, ``CometGUI-<version>-linux-x86_64.tar.gz``,
+  with its own SHA-256 file.
+* **Windows x64**: an installer, ``CometGUI-<version>.msi``.
+* **macOS**: a disk image, ``CometGUI-<version>.dmg``, built on an
+  Apple-silicon machine.
+
+The Windows and macOS packages are **not signed**, and the macOS one is not
+notarised by Apple, so each system warns you the first time you open it:
+:ref:`known-limitations-unsigned`. How to install: :doc:`installation`.
 
 .. _platform-support-artefact-table:
 
@@ -44,14 +194,15 @@ markers found inside the artefact, and ``unverified`` where it comes from
 upstream's release notes alone. ``R-TOOL-07``'s probe runs the installed binary
 on the host and its answer is the one the application acts on.
 
-**Only ``linux-x86-64`` carries capabilities this project watched a binary
-perform**, with one exception. No macOS binary has ever been executed anywhere
-in this project, on any machine, so every macOS row is an inference. One
-Windows row is not: Percolator 3.07.1's portable ``noxml`` binary was executed
-once on a GitHub ``windows-latest`` runner, which is why that row's
-``XML_OUTPUT`` reads ``observed-by-execution`` and names the run. One run on
-one hosted image is not a clean end-user machine, and the row says what it saw
-rather than what it implies.
+**The evidence column is the tool list's, written before the hosted-machine
+runs of December 2026.** In it, only ``linux-x86-64`` carries capabilities
+this project watched a binary perform, with one Windows exception: Percolator
+3.07.1's portable ``noxml`` binary was executed once on a GitHub
+``windows-latest`` runner, which is why that row's ``XML_OUTPUT`` reads
+``observed-by-execution`` and names the run. The macOS and Windows runs
+described in `What has been seen on each platform`_ came later and are not
+written into this column. Either way, what CometGUI acts on is its own check
+of the build installed on your computer, not this column.
 
 **There is no Comet for an Intel Mac.** The table has no ``macos-x86-64``
 Comet row, for any release, because the Comet developers have never published
@@ -110,7 +261,9 @@ combination is one of four things:
        the PDV and Limelight checks
    * - macOS Apple silicon
      - unverified
-     - unverified (runs under Rosetta 2, ``D-004``)
+     - unverified (runs under Rosetta 2, ``D-004``; since this matrix,
+       3.07.1 was installed and run under Rosetta 2 on a hosted machine:
+       `What has been seen on each platform`_)
      - unverified
      - unverified
    * - macOS Intel
@@ -120,8 +273,11 @@ combination is one of four things:
      - **unavailable** -- 3.09 for macOS is Apple silicon only
      - unverified
    * - Windows x64
-     - unverified; reading Thermo RAW files is unverified too
-     - unverified
+     - unverified; reading Thermo RAW files is unverified too (since this
+       matrix, Comet has read a Thermo RAW file on a hosted Windows machine
+       in the nightly Thermo RAW check)
+     - unverified (since this matrix, 3.07.1 was installed and run on a
+       hosted machine: `What has been seen on each platform`_)
      - unverified
      - unverified
    * - Linux ARM (aarch64)
