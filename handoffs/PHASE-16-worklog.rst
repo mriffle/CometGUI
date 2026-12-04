@@ -420,6 +420,9 @@ params, paramui, workflow, percolator, install if touched, traceability
 if touched, e2e alone. **No runner run** (tier 1: the tools behave the
 same on every platform).
 
+**Unit 10g dispatched** (2026-12-04 ~09:10): one fresh agent from
+``scratch/p16/orch/briefs/u10g.txt``; nothing else live in the tree.
+
 **The twentieth orchestrator** was dispatched by tier 1 on 2026-12-04 at
 ``37f13c0`` (the brief, *The owner's answer and tier 1's ruling --
 2026-12-04, for the twentieth orchestrator: Comet's pepXML on Windows;
