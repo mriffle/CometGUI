@@ -24,7 +24,15 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-04 ~08:40, the twentieth orchestrator, STOPPED
+   **True now -- 2026-12-04 ~09:05, the twenty-first orchestrator.**
+   **Accepted:** units 1 to 10b, 10d to 10f, and **11** (my sign-off;
+   AC-TST-11 tested, ``25dcc1f``); 10c PARTIAL, accepted as such. **Next:**
+   unit 10g (``p16b-answers-1204b`` items 2 and 3; P16-38, brief
+   ``scratch/p16/orch/briefs/u10g.txt``), then 12 to 16. If a session ends
+   with 10g dispatched and not signed off, it is not accepted: read the
+   work log's *Current state* (twenty-first block) first.
+
+   **Earlier -- 2026-12-04 ~08:40, the twentieth orchestrator, STOPPED
    for context.** **Accepted:** units 1 to 10b, 10d, 10e and **10f** at
    ``45b3d6b`` (release run 15, 47269064170); 10c PARTIAL, accepted as
    such. **Unit 11 in progress, NOT accepted:** rounds 1-2 committed

@@ -370,6 +370,29 @@ on for unit 11.
   "PASS traceability: 8 injected defects caught"; the generated report's
   tally 53 automated, 11 partial, 8 planned, 8 human sign-off.
 
+* ``-pl cometgui-app -am verify`` (at ``53f9a42``; test code changed):
+  BUILD SUCCESS, 49:07 min; domain 1290, provenance 709 (2 skipped),
+  process 316, results 1312, tools 1237 (1 skipped), install 1130 (2
+  skipped), params-comet 2144, params-percolator 72, workflow 1108, ui
+  849, app 617 (91 skipped -- the opt-in classes); 0 failures, 0 errors.
+* ``--only hardening --jobs 1``, alone (at ``becffde``): "PASS hardening:
+  37 controls in 605s"; "PASS Kc the Windows RAW grade's self-test: green
+  with its own words"; "PASS Kd a grade that never compares with the
+  golden: rejected (exit 7) with its own words"; census "43 step
+  script(s) in 5 workflow(s): 39 real, 4 stub(s), 0 of them PHASE-15's".
+  Tree clean; no injection record; ``/tmp/cometgui-*-probe-*`` 0; no
+  Maven process.
+* **No production Java changed** in unit 11, so no PIT.
+
+**Unit 11 accepted** (2026-12-04 ~09:05, by me): commits ``2280ea9``,
+``383c88d``, ``79426c1``, ``fa23d55``, ``e5c4e39`` (the agent's), and
+``53f9a42``, ``25dcc1f`` (mine). AC-TST-11 is tested: the Windows Thermo
+RAW smoke test through the product, green on nightly run 47292791191 and
+red on a planted defect (47292794543); gate item 9 met on a hosted
+Windows runner, which is not a clean user machine (the job's own header
+says what it does not show). Unit 11 owes nothing to later units but
+the user words (unit 12 may cite it; nothing new for users).
+
 **P16-38 -- unit 10g** (recorded before dispatch). One fresh agent from
 ``scratch/p16/orch/briefs/u10g.txt`` (copy in ``_build/p16-orch/briefs/``)
 with ``unit-standing.txt``; ``p16b-answers-1204b`` verbatim at its end
