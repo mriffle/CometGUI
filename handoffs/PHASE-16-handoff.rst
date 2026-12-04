@@ -24,7 +24,7 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-04 ~06:30, the twentieth orchestrator.**
+   **True now -- 2026-12-04 ~06:20, the twentieth orchestrator.**
    **Accepted:** units 1 to 10b, 10d, 10e and **10f** at ``45b3d6b``
    (the owner's answer and tier 1's ruling ``p16b-owner-1204``: on Windows
    an accented project or spectra folder, or spectrum name, refused before

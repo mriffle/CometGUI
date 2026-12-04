@@ -563,7 +563,7 @@ scenario is not changed and ``#install`` stops first (10c's remainder);
 (5) the macOS ``#launch`` click red recurred in run 15 -- unit 16; (6) the
 link check's 429 from github.com web pages -- unit 16.
 
-**Unit 11 dispatched** (2026-12-04 ~06:35): one fresh agent from
+**Unit 11 dispatched** (2026-12-04 ~06:20): one fresh agent from
 ``scratch/p16/orch/briefs/u11.txt`` (P16-32; copy in
 ``_build/p16-orch/briefs/``), brought up to date by me first: Percolator
 3.07.1's XML is now observed on Windows (unit 10e, run 14), and the 10b
