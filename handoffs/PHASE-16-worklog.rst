@@ -333,6 +333,36 @@ unit, purpose stated before the push. Units 16d's Part C (move Tier B's
 project folder) is withdrawn by ``p16b-owner-1204d``; 16d's brief is
 amended before its dispatch.
 
+**Unit 10h round 1 done** (report ``_build/p16u10h/REPORT.txt``, "STATE
+PAUSED FOR A RUNNER RUN", written 20:11:40 after its last exit file
+20:10:13): commits ``b67abaa`` .. ``402d568``. The stop rule of decision
+(a) fired for spectrum file **names** (an accented name reaches the PIN's
+``SpecId``, Percolator's tables and ``psm_id``): that refusal is kept on
+Windows, not lifted -- for tier 1. Runs folder and spectra folders lifted
+for letters the code page holds.
+
+**Release run 16, purpose stated before the push** (the ONE run
+``p16b-owner-1204d`` allows for 10h): ``phase16/release-16`` = the tree at
+``402d568`` plus this work-log commit (nothing else but ``handoffs/``)
+plus the one-line P16-1 trigger. Purpose: (a) **10h, graded** -- Windows
+check 10: a real search through the product's ``CometWorkflow`` with the
+pinned Windows Comet 2026.03.0 completes (every stage, including
+``validate-comet-outputs``) from a runs folder under an accented home
+(``...\protéomique run\home\AppData\Roaming\CometGUI\projects\default``)
+and from an accented home with an accented spectra folder, ``run-comet``
+REPAIRED with the code page read at run time, both files present with
+the digests ``files[]`` records, the copy holding "é" as UTF-8; the ASCII
+control completes with no original; (b) **10h, graded** -- check 5d
+rewritten: "é" project and spectra folders PREPARED, "ł" in each refused
+before Comet (on code page 1252), an "é" spectrum name refused; (c)
+**recorded** -- Windows Tier B, its project still under "protéomique
+run", now past Run readiness and still expected to stop at the "two
+installs" wait (named remainder P16-35); macOS ``#launch`` (unit 16d's
+diagnosis evidence). Expected otherwise: Linux and macOS outcomes as in
+run 15, check 10 "not run on" each with its reason. If (a) or (b) is red
+for a product reason, a fresh round fixes it locally; no run 17 without
+tier 1.
+
 **The twenty-second orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``3ffa29b`` (the brief, *Tier 1's notes -- 2026-12-04, for the
 twenty-second orchestrator: 11 and 10g accepted; units 12 to 16*, label
