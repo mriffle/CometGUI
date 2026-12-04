@@ -24,13 +24,16 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-04, the twenty-second orchestrator.**
-   **Accepted:** units 1 to 10b, 10d to 10g, and 11; 10c PARTIAL, accepted
-   as such. **In progress:** unit 12 (P16-39, brief
-   ``scratch/p16/orch/briefs/u12.txt``), then 13 to 16. If a session ends
-   with unit 12 dispatched and not signed off, it is not accepted: read the
-   work log's *Current state* (twenty-second block) and
-   ``_build/p16u12/`` first.
+   **True now -- 2026-12-04 ~15:55, the twenty-second orchestrator,
+   STOPPED for tier 1.** **Accepted:** units 1 to 10b, 10d to 10g, 11 and
+   **12** (``63cc4a2`` .. ``c04f19e``); 10c PARTIAL, accepted as such.
+   **Waiting on tier 1:** the project folder cannot be chosen, so on
+   Windows an account name with a non-English letter makes 10f's refusal
+   stop every search (work log, *Blockers escalated*, options A/B/C, my
+   recommendation B). **Next, after the answer:** whatever unit it makes;
+   then 13, 14a, 14b, 15, 16a to 16d from the drafted briefs in
+   ``scratch/p16/orch/briefs/`` (P16-40). Nothing running, no injection in
+   place, tree clean.
 
    **Earlier -- 2026-12-04 ~14:55, the twenty-first orchestrator,
    STOPPED for context.** **Accepted:** units 1 to 10b, 10d to 10g, and

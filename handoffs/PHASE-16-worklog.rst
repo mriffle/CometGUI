@@ -333,6 +333,55 @@ rule that a report written before its gates finish is not a report, in
 its head. A documentation unit: no production behaviour changes; javadoc
 only where item F names it. **No runner run.**
 
+**Unit 12 accepted** (2026-12-04 ~15:45, by me; *Unit 12* under
+*Sign-offs*): sixteen documentation commits ``63cc4a2`` .. ``c04f19e``;
+my diff reading, an injection red and restored, ``docs-build.sh`` and
+``--only docs,traceability`` green. Its five remainders placed (16d:
+``PreRunChecks``' messages; 16c: ``D-016``'s paragraph,
+``CometSearchCommands``' javadoc; 14b: ``citations.rst``; 16b: the
+manifest's stale evidence words).
+
+**P16-40 -- units 13 to 16 drafted** (recorded before any dispatch).
+Briefs in ``scratch/p16/orch/briefs/`` (copies in
+``_build/p16-orch/briefs/``), each naming the brief's sections by full
+path and title, each with the rule that a report written before its gates
+finish is not a report: **13** (``u13.txt``: ``releasing.rst`` and the
+release checklist, ``release_notes.rst``, ``developer/security.rst``, the
+developer tree's walk, the generated reference in CI, the Read the Docs
+build reproduced locally and the hosted build unverified,
+``.readthedocs.yaml``'s stale "no remote" words, ``CONTRIBUTING.rst``'s
+two items); **14 split** into **14a** (``u14a.txt``: ``D-009``'s line on
+every source file, the checks holding it red on the old line, historical
+records left) and **14b** (``u14b.txt``: the licence audit, the MSI's WiX
+MS-RL question from release run 15's Windows log -- no MSI artefact is
+kept by the release workflow (checked: run 47269064170 has 0 artifacts),
+the GPL-3.0 source offer, the sign-off empty, ``citations.rst``); **15**
+(``u15.txt``: the six activities prepared, an agent review labelled as
+such, 4c's focus ring and the disabled-while-focused controls listed for
+the person); **16 split** into **16a** (``u16a.txt``: the link check,
+``p16b-answers-1204b`` copied in, measure first), **16b** (``u16b.txt``:
+control 4a, the performance self-test and caption, the stub census, the
+check-workflows self-test, ``NoFixedSleepInStepsTest``,
+``dev-verify.sh``'s mapping, the not-adopted words, the manifest's
+evidence words), **16c** (``u16c.txt``: traceability's planned entries
+and ``StepErrorTest``, the lean control, ``verifyReusable``'s fast test,
+``testing.rst``'s placed words, ``PerformanceFixture``'s and
+``CometSearchCommands``' comments) and **16d** (``u16d.txt``: 10e's three
+remainders, ``PreRunChecks``' messages, the macOS ``#launch`` red
+diagnosed from ``_build/p16-orch/rel13``..``rel15`` logs, Windows Tier
+B's project folder). Order: 13, 14a, 14b, 15, 16a, 16b, 16c, 16d, then
+the exit-gate preparation.
+
+**STOPPED for tier 1** (2026-12-04 ~15:55, the twenty-second
+orchestrator). The unit 12 agent found that the project folder cannot be
+chosen, so on Windows an account name with a non-English letter makes
+10f's refusal stop every search (*Blockers escalated*, the twenty-second
+orchestrator: options A/B/C, my recommendation B). Tier 1's dispatch: "If
+something needs tier 1 or the owner, stop." Nothing running; no
+injection in place; tree clean; nothing pushed by me. **Next, after the
+answer:** whatever unit it makes, and units 13 to 16 from the drafted
+briefs (13, 14a, 14b and 15 do not depend on the answer).
+
 
 **The twenty-first orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``ee51a5c`` (the brief, *Tier 1's rulings -- 2026-12-04, for the
@@ -3783,7 +3832,7 @@ Work units
        Comet repeats, why, and where the run records it; no figure from 5a's
        cut is cited as how well CometGUI identifies.
      - ``R-DOC-06``; gate 1
-     - not started (paused after unit 2)
+     - accepted 2026-12-04 (twenty-second orchestrator); see *Unit 12*
    * - 13
      - **The developer tree and the release documents.** ``releasing.rst``
        and the release checklist; the generated parameter reference built in
@@ -7221,6 +7270,89 @@ no product place for a refused document's reason (P16-36 f's "where the
 probe already records diagnostics" had no referent) -- the reason shows
 in a real run's failure and in check 7.
 
+Unit 12 -- the user documentation tree (accepted 2026-12-04, twenty-second orchestrator; a product finding escalated)
+---------------------------------------------------------------------------------------------------------------------
+
+One fresh agent from ``scratch/p16/orch/briefs/u12.txt`` (P16-39), with
+one clarification sent by me before it reached item G: the user stubs
+(``installation``, ``troubleshooting``, ``getting_started``, ``faq``,
+``workflow``, ``reference/command_examples``) are its; ``release_notes``
+and ``developer/security`` are unit 13's. One round. Report
+``_build/p16u12/REPORT.txt`` (STATE DONE, written 15:40:29 after its last
+exit file 15:39:53).
+
+**The agent's commits** (``63cc4a2`` .. ``c04f19e``, sixteen, one page or
+pair each): ``known_limitations.rst`` (new, in the toctree),
+``platform_support.rst`` (twice), ``troubleshooting.rst``,
+``percolator.rst``, ``provenance.rst``, ``limelight.rst``,
+``tool_manager.rst``, ``developer/limelight_integration.rst`` and
+``developer/version_capabilities.rst`` (Rosetta 2 words),
+``getting_started.rst``, ``workflow.rst``, ``installation.rst``,
+``reference/command_examples.rst``, ``faq.rst``, ``index.rst``,
+``comet_parameters.rst``. Documentation only: 16 files, +1649/-125, no
+Java, test, golden, map or gate file.
+
+**My checks** (logs ``_build/p16-orch/u12s/``):
+
+* Exit files first: ``gates.exit`` 0 ("2 control(s) passed, 0 failed, in
+  113 seconds"), ``linkcheck.exit`` 0 ("PASSED -- 264 external link(s)
+  resolved, none broken", about 22 minutes, github.com's 429s waited out
+  by Sphinx). Tree clean; no injection record.
+* **Diff read** (stat in full; read by me: ``platform_support.rst``'s
+  *What has been seen on each platform* -- every claim names its run and
+  says hosted, not a user's machine; Windows and macOS "whole workflow
+  through the window not yet run" (10c PARTIAL); non-English names
+  tested on Linux only -- and ``known_limitations.rst``'s Windows entries
+  and the 10g notice, quoted word for word against
+  ``PercolatorXmlFolder``'s managed-build message). **No external link
+  removed** (no ``-`` line holding ``http``) and none added. The fall from
+  339 links (unit 10f's pipeline run) to 264 is not this unit's: it
+  removed none -- for unit 16a to explain with its measurements.
+* **My injection** (recorded in ``INJECTION-IN-PROGRESS.txt`` first):
+  ``known_limitations.rst``'s ``:ref:`percolator-windows-xml-repair```
+  renamed to an undefined label (anchor 1 before, the injected text 1
+  after) -- ``docs-build.sh`` exit 1, "known_limitations.rst:145: WARNING:
+  undefined label: 'percolator-windows-xml-repair-injected'"; restored by
+  ``git checkout``, ``sha256sum -c`` OK, record deleted.
+* ``docs-build.sh`` (mine): exit 0. ``--only docs,traceability`` (mine,
+  at ``c04f19e``): "2 control(s) passed, 0 failed, in 112 seconds".
+  ``/tmp/cometgui-*-probe-*`` 0; no Maven process.
+* No production Java changed: no module verify, no PIT.
+
+**Unit 12 accepted** (2026-12-04 ~15:45, by me): commits ``63cc4a2``,
+``5d38a6e``, ``3444133``, ``79483bf``, ``f691868``, ``56eeeed``,
+``e838bec``, ``3d18365``, ``9cce231``, ``35d8a04``, ``ee805e8``,
+``6c46af6``, ``03aa37a``, ``6e47115``, ``07ed61d``, ``c04f19e``. Gate item
+1's user half written; the link check is unit 16a's.
+
+**Not done by the unit, placed by me** (each now in the draft brief named):
+
+* ``PreRunChecks``' "Comet runs in the run directory" is not a javadoc but
+  two user-visible messages (``PreRunChecks.java`` 562-563 and 617-618,
+  asserted by ``PreRunChecksTest`` 238/244 and
+  ``PathParameterChecksTest`` 168) -- a production text change: **unit
+  16d**.
+* ``D-016``'s deferral paragraph in ``testing.rst``: **unit 16c** (12 did
+  not touch the mutation section).
+* ``citations.rst`` still partial (Comet, Percolator, the Java runtime;
+  no committed record of their citations): **unit 14b**, with the
+  licence audit's sources.
+* ``manifests/tools.json``'s evidence notes for Percolator 3.07.1/3.06.5
+  on macOS and Windows ("never run anywhere") overtaken by release runs
+  13 and 14; they feed the generated platform table: **unit 16b** (data
+  words only, through the manifest control).
+* ``CometSearchCommands``' class javadoc "Windows and macOS have not been
+  run": **unit 16c**.
+
+**Escalated to tier 1** (*Blockers escalated*, the twenty-second
+orchestrator): the agent's product finding -- the project (runs) folder
+is always ``<application data>/projects/default`` and the user cannot
+choose another (checked by me: ``ProjectSession.defaultDirectory``,
+``RunWiring.Setup.forThisApplication``; the class javadoc: "offers no way
+to choose one"), so on Windows an account name with a non-English letter
+makes 10f's guard refuse **every** search, with a message asking the user
+to move the project, which the product cannot do.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -7891,6 +8023,74 @@ Blockers escalated
 ==================
 
 What was escalated to the main orchestrator, when, and the outcome.
+
+**Escalated by the twenty-second orchestrator, 2026-12-04 ~15:50: on
+Windows, an account name with a non-English letter stops every search,
+because the project folder cannot be chosen -- a choice of product
+behaviour (owner or tier 1).**
+
+*Plainly:* CometGUI keeps its one project inside the user's application
+data folder -- on Windows ``C:\Users\<account>\AppData\Roaming\CometGUI\projects\default``
+-- and has no setting to put it anywhere else. Unit 10f, by the owner's
+answer of 2026-12-04 ("refuse clearly ... The user can avoid it"),
+refuses a search on Windows when the project's runs folder has a
+non-English letter in its path. So a scientist whose Windows account is
+named, say, "José" cannot run any search at all in this release, and the
+message tells them to move the project, which CometGUI gives no way to
+do. The owner's premise -- that the user can avoid it by choosing another
+folder -- holds for the spectrum files and the FASTA, but not for the
+project folder. (The same holds on every platform for a home folder whose
+name holds "&" or "<": every search with Comet 2026.02.2, and every
+Limelight run with 2026.03.0, is refused -- much rarer.)
+
+*Evidence, checked by me:* ``ProjectSession`` (cometgui-app) -- "offers no
+way to choose one: by default it is ``projects/default`` under the
+application data directory"; ``RunWiring.Setup.forThisApplication`` passes
+``ProjectSession.defaultDirectory(applicationData)``;
+``PlatformFileSystemAccess``: Windows ``%APPDATA%\CometGUI`` (``APPDATA``
+honoured only when absolute), else ``HOME\AppData\Roaming\CometGUI``.
+The unit 12 agent found it while documenting; ``known_limitations.rst``
+(``known-limitations-windows-results-folder``) now says it plainly. The
+fifteenth orchestrator's note that "the project and spectra folders are
+the user's choice" was wrong about the project folder. Release run 15's
+check 5d tested the refusal with the project folder set by the test
+harness, not by a user.
+
+*Options:*
+
+* **A. Keep refusing, for this release, and say it properly.** Fix the
+  refusal's words for the runs folder so they no longer ask the user to
+  move the project, and tell them what does work (a Windows account whose
+  name has only plain English letters). Smallest change; leaves those
+  Windows users unable to search.
+* **B. Repair Comet's results file on Windows, as 10e does for
+  Percolator's.** Comet writes the folder's path into its pepXML in the
+  Windows code page while the file says UTF-8; CometGUI would rewrite
+  only those path attributes in a copy (``summary_xml``, the two
+  ``base_name`` attributes, measured in release run 14), keep Comet's
+  original beside it, and record it in provenance; the refusal of the
+  runs folder would then be lifted (spectra and FASTA refusals kept, or
+  lifted too if the same repair covers them -- to be measured). A unit of
+  product work, its tests, and one release run on Windows.
+* **C. Let the user choose where the project lives** (a project-folder
+  setting). New feature; the brief's *Not yours* excludes new features
+  beyond the residue list, so only the owner can add it.
+* (Possible without code, untested: CometGUI honours an absolute
+  ``APPDATA``, so starting it from a command prompt with ``APPDATA`` set
+  to a plain folder would move its data. Not offered to users unless
+  shown on a runner.)
+
+*My recommendation:* **B**, with A's corrected words for any refusal
+that remains -- the machinery and the owner's precedent (10e) exist, and
+it makes the product usable for those scientists; A if the owner wants
+nothing more in this release. Not a guess at the answer: I have
+proceeded on neither.
+
+*State when I stopped:* unit 12 accepted; units 13 to 16 drafted (briefs
+in ``scratch/p16/orch/briefs/u13.txt``, ``u14a.txt``, ``u14b.txt``,
+``u15.txt``, ``u16a.txt`` .. ``u16d.txt``), none dispatched. Units 13,
+14a, 14b and 15 do not depend on the answer; 16d's Part C (Windows Tier
+B's project folder) and the known-limitations entry do.
 
 **Escalated by the nineteenth orchestrator, 2026-12-04 ~02:50: Comet's
 pepXML from an accented folder on Windows (``p16b-owner-1203``,
