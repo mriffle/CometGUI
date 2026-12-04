@@ -18,8 +18,8 @@ instead, is on :doc:`known_limitations`; what each platform supports is on
 
 .. note::
 
-   The user guide describes the application as built for this release. The
-   :doc:`release_notes` page is still a placeholder.
+   The user guide describes the application as built for this release; what
+   the release contains is summarised on :doc:`release_notes`.
 
 User guide
 ==========
