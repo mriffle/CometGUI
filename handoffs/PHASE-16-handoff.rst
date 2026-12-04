@@ -24,16 +24,20 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-04 ~06:20, the twentieth orchestrator.**
-   **Accepted:** units 1 to 10b, 10d, 10e and **10f** at ``45b3d6b``
-   (the owner's answer and tier 1's ruling ``p16b-owner-1204``: on Windows
-   an accented project or spectra folder, or spectrum name, refused before
-   the run; on every platform the measured XML-breaking characters ``& <
-   "`` refused in the paths a tool writes; release run 15, 47269064170);
-   10c PARTIAL, accepted as such. **Next:** unit 11 (P16-32, brief
-   ``scratch/p16/orch/briefs/u11.txt``, brought up to date), then 12 to
-   16. No release run remains for 10f. The macOS ``#launch`` click red
-   recurred in run 15: unit 16.
+   **True now -- 2026-12-04 ~08:40, the twentieth orchestrator, STOPPED
+   for context.** **Accepted:** units 1 to 10b, 10d, 10e and **10f** at
+   ``45b3d6b`` (release run 15, 47269064170); 10c PARTIAL, accepted as
+   such. **Unit 11 in progress, NOT accepted:** rounds 1-2 committed
+   (``2280ea9``..``e5c4e39``), runner evidence complete -- the Windows
+   RAW smoke test GREEN against reviewed goldens on run 47292791191 and
+   RED on a planted defect (47292794543). **First thing a successor
+   does:** unit 11's local sign-off and the AC-TST-11 map edit, as the
+   work log's *Current state* (twentieth block, "STOPPED for context")
+   says; then unit 12 (draft brief ``_build/p16-orch/briefs/u12.draft.txt``)
+   and 13 to 16. Nothing running, no injection in place, tree clean.
+
+   **Earlier -- 2026-12-04 ~06:20, the twentieth orchestrator.** 10f
+   accepted; unit 11 dispatched.
 
    **Earlier -- 2026-12-04 ~02:45, the nineteenth orchestrator,
    STOPPED for tier 1.** **Accepted:** units 1 to 10b, 10d, and **10e**

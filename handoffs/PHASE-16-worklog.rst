@@ -654,6 +654,48 @@ is a finding (cross-runner instability), never a reason to retake. (b)
 end RED with a golden mismatch for each Comet. Other nightly jobs not
 read for this unit.
 
+**The two nightly runs read** (logs ``_build/p16-orch/wraw2/`` and
+``_build/p16-orch/wrawred1/``): (a) ``phase16/windows-raw-2`` (tip
+``75aefa2``), run 47292791191, Windows job ``144904980441`` **success**:
+RAW by pin; "equal to its reviewed golden" for both Comets;
+"windows-raw-smoke: GREEN -- 2 Comet release(s), 0 problem(s)";
+"nightly-windows-raw.sh: GREEN -- every offered Windows Comet read the
+RAW file through the product, equal to its reviewed golden". (b)
+``phase16/windows-raw-red-1`` (tip ``21afd73`` = trigger ``e439e80`` plus
+the planted ``theoretical_fragment_ions = 0``), run 47292794543, Windows
+job ``144904990358`` **failure** as designed: four rows still "passed",
+then 16 golden reds per Comet (e.g. 2026.02.2 "psms.tsv.passingDefaultCutoff
+expected 901, observed 855", "peptides ... expected 755, observed 716");
+"windows-raw-smoke: RED -- 2 Comet release(s), 32 problem(s)". A
+correction from round 2's agent: 906 / 787 is ``D-019``'s Linux search of
+a converted mzML; unit 1's bare tools on the RAW file on Windows gave 873
+/ 761 (2026.02.2) and 894 / 767 (2026.03.0).
+
+**STOPPED for context** (2026-12-04 ~08:40, the twentieth orchestrator,
+past 300k tokens). **Unit 11 is NOT yet accepted**: its runner evidence
+is complete (measuring, green and planted-defect runs above), but my own
+local sign-off is not done. **A successor's first job:** sign off unit 11
+from ``2280ea9``..``e5c4e39``: read the diff (``WindowsRawSmoke``,
+``MatrixSupport``, ``VersionMatrixPairs`` -- the matrix's behaviour
+unchanged with ``Map.of()`` --, ``windows_raw_smoke.py``,
+``nightly-windows-raw.sh``, ``nightly.yml``, the hardening census K/Ka
+change, ``check-workflows.py``, ``flakiness_check.py``, the goldens and
+REVIEW.json records, the words); run ``--only hardening`` alone and
+``--only workflows,flakiness,traceability,docs``; ``-pl cometgui-app -am
+verify`` (test code changed); a local injection of your own (e.g. the
+grade's golden comparison); then apply round 2's
+``_build/p16u11/r2/ac-tst-11-tested.edit.txt`` (AC-TST-11 tested, with
+run 47292791191's IDs) with ``--only traceability`` and docs-build, by a
+fresh agent or as your own small edit. Then unit 12 from the draft
+``_build/p16-orch/briefs/u12.draft.txt`` (copy it to
+``scratch/p16/orch/briefs/u12.txt``, check it against the placements
+above, and add any 11 finding), then 13 to 16. Unit 16 also owes, from
+me: the macOS ``#launch`` click red (recurred in run 15), and the link
+check's GitHub web-page 429 (``pipeline`` red in my 10f batch). Nothing
+running; no injection in place; tree clean. Pushed by me:
+``phase16/release-15``, ``phase16/windows-raw-1``, ``phase16/windows-raw-2``,
+``phase16/windows-raw-red-1``.
+
 **The nineteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``42a52d0`` (the brief, *The owner's answer -- 2026-12-03, for the
 nineteenth orchestrator: Percolator's XML on Windows (unit 10e)*, label
@@ -3413,7 +3455,7 @@ Work units
        golden taken from a runner and the organism's FASTA committed; or the
        job taken out of the nightly and ``AC-TST-11`` recorded not met.
      - Gate 9; ``AC-TST-11``
-     - not started (paused after unit 2)
+     - rounds 1-2 done (``2280ea9``..``e5c4e39``); runner runs 47290809388, 47292791191 (green), 47292794543 (planted red); **local sign-off pending**
    * - 12
      - **The user documentation tree**, complete, with platform support and
        troubleshooting stating per platform which Percolator versions are
@@ -7464,6 +7506,19 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        ``144826876779``: check 9 2 of 2; smoke PASSED; Tier B red at
        ``#launch`` again ("a click on #nav-tool-manager did not select
        it") -- recurs, unit 16. Logs ``_build/p16-orch/rel15/``
+   * - ``phase16/windows-raw-1``, ``-2``, ``-red-1`` (nightly)
+     - ``586843e`` (unit 11 round 1) and ``434e514`` (round 2, the
+       goldens) plus a three-line ``push`` trigger in ``nightly.yml``;
+       ``-red-1`` adds the planted ``theoretical_fragment_ions = 0``;
+       pushed by the twentieth orchestrator 2026-12-04; purposes stated
+       before each push. Only the Windows job read
+     - https://github.com/mriffle/CometGUI/actions/runs/47290809388
+       (measuring: RED for want of goldens only; repeats equal),
+       https://github.com/mriffle/CometGUI/actions/runs/47292791191
+       (**GREEN**: both Comets equal to their reviewed goldens),
+       https://github.com/mriffle/CometGUI/actions/runs/47292794543
+       (planted defect: RED, 32 golden mismatches). Logs
+       ``_build/p16-orch/wraw1/``, ``wraw2/``, ``wrawred1/``
 
 Rejections and rework
 =====================
