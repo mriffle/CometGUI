@@ -5874,13 +5874,14 @@ is named, the row says so.
 
    * - Thermo RAW
      - built (Phase 16 unit 11); goldens taken from a runner (round 2);
-       **not yet seen green on a runner**
+       seen green on one hosted Windows runner, once (2026-12-04)
      - Comet reads RAW only on Windows. ``nightly-windows-raw.sh`` runs the
        smoke test through the product on the nightly's Windows job
        (:ref:`dev-test-fixtures-raw`). Its measuring run (``47290809388``)
        passed every check and was red only for want of goldens; the two
-       reviewed goldens were taken from it (``R-TEST-07``), and a second run
-       green against them is outstanding. The version matrix,
+       reviewed goldens were taken from it (``R-TEST-07``); run
+       ``47292791191`` was green against them, and run ``47292794543``, with
+       ``theoretical_fragment_ions = 0`` planted, red. The version matrix,
        which runs on Linux, still records the feature ``UNVERIFIED`` and says
        where it is exercised (``AC-TST-11``).
 

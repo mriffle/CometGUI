@@ -1405,7 +1405,10 @@ tools on the same RAW file gave 873 / 761 and 894 / 767 (and ``D-019``'s 906
 / 787 is a converted mzML on Linux), with another base parameter file, all
 cores, Percolator's own defaults on Comet's own PIN and q < 0.01; each
 review record sets out the differences. A second runner run equal to them is
-what makes ``AC-TST-11`` tested.
+what makes ``AC-TST-11`` tested: nightly run ``47292791191`` (2026-12-04,
+branch ``phase16/windows-raw-2``) was, both Comets equal to their goldens,
+and run ``47292794543``, with ``theoretical_fragment_ions = 0`` planted, red
+against them on 16 values per Comet.
 
 **What it proves, and what it does not.** That on a GitHub ``windows-latest``
 runner the product installs the Windows Comets with their companions,

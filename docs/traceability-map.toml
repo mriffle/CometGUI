@@ -1421,12 +1421,7 @@ kind = "check"
 command = "bash scripts/ci/nightly-windows-raw.sh"
 file = "scripts/ci/nightly-windows-raw.sh"
 contains = "the Windows Thermo RAW smoke test through the"
-note = "Phase 16 unit 11: nightly.yml's Windows job. Fetches ph050213_18.raw from PRIDE by size and SHA-256 (never committed), runs WindowsRawSmoke once, and grades it with scripts/ci/windows_raw_smoke.py: green only when every offered Windows Comet ran twice with every check passed, at least one spectrum searched, and the first run equal to its reviewed golden for windows-x86-64 (R-TEST-07). Refuses with exit 3 on any other host. windows_raw_smoke.py --self-test proves each red offline."
-
-[[ac."AC-TST-11".evidence]]
-kind = "planned"
-phase = "15"
-note = "Built; measured on a runner, not yet seen green there. Comet reads Thermo RAW only on Windows and this project has no Windows machine: the check above runs only on nightly.yml's Windows job. Phase 16 unit 1's bare-tools trial read the file on a Windows runner (run 43150059739). The measuring run through the product (run 47290809388, 2026-12-04) passed every check of all four runs, each repeat equal to its first run, and was red only for want of goldens; the two windows-x86-64 goldens were taken from it with their review records (R-TEST-07, unit 11 round 2). A second runner run green against them is outstanding. The version matrix, which runs on Linux, records the feature UNVERIFIED and names this check."
+note = "Phase 16 unit 11: nightly.yml's Windows job. Fetches ph050213_18.raw from PRIDE by size and SHA-256 (never committed), runs WindowsRawSmoke once, and grades it with scripts/ci/windows_raw_smoke.py: green only when every offered Windows Comet ran twice with every check passed, at least one spectrum searched, and the first run equal to its reviewed golden for windows-x86-64 (R-TEST-07). Refuses with exit 3 on any other host. windows_raw_smoke.py --self-test proves each red offline. Seen green on a runner: nightly run 47292791191 (job 144904980441, branch phase16/windows-raw-2 at 75aefa2, 2026-12-04) ended \"windows-raw-smoke: GREEN -- 2 Comet release(s), 0 problem(s)\", both Comets equal to their reviewed windows-x86-64 goldens (taken from run 47290809388, unit 11 round 2), and the planted-defect run 47292794543 (theoretical_fragment_ions = 0) red against them (32 problems). The version matrix, which runs on Linux, records the feature UNVERIFIED and names this check."
 
 [[ac."AC-TST-12".evidence]]
 kind = "check"
