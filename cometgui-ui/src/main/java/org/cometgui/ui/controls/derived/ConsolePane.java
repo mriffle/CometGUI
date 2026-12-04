@@ -1,6 +1,6 @@
 /*
  * CometGUI -- Comet to Percolator proteomics search workflow with provenance.
- * Copyright (C) 2026 The CometGUI authors.
+ * Copyright (C) 2026 Michael Riffle and the University of Washington
  *
  * DERIVED FILE. This file is derived from Noble-Lab/CasanovoGUI and has been
  * modified for CometGUI. Upstream project:

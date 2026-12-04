@@ -1,6 +1,6 @@
 /*
  * CometGUI -- Phase 12, work unit 1: THE SPIKE.  Throwaway; NOT product code.
- * Copyright (C) 2026 The CometGUI authors.  GPL-3.0-or-later.
+ * Copyright (C) 2026 Michael Riffle and the University of Washington.  GPL-3.0-or-later.
  *
  * Asks JAXB -- with the importer JAR's OWN request/response classes on the
  * class path -- for the XML schema of the submit-import wire format, so the

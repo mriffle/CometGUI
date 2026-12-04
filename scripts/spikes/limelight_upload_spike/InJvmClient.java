@@ -1,6 +1,6 @@
 /*
  * CometGUI -- Phase 12, work unit 1: THE SPIKE.  Throwaway; NOT product code.
- * Copyright (C) 2026 The CometGUI authors.  GPL-3.0-or-later.
+ * Copyright (C) 2026 Michael Riffle and the University of Washington.  GPL-3.0-or-later.
  *
  * A minimal in-JVM client of the Limelight submit-import protocol, written
  * against the wire format limelightSubmitImport.jar v8.3.1 speaks (no JAXB, no
