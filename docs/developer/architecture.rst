@@ -757,6 +757,12 @@ stated at the call site. When Phase 03's process service needs to write to that
 same log, whoever wires it up decides where the log lives; this class
 deliberately does not decide it in advance.
 
+*As of Phase 16:* ``ApplicationServices.forThisHost()`` passes Phase 03's
+``ProcessService`` as the process runner and still passes ``null`` for the
+hash service and the downloader, so ``processRunner()`` is present and
+``hashService()`` and ``downloader()`` are empty at this composition root.
+The mechanism above is unchanged.
+
 The host baseline (``R-PLAT-01``) as built
 ==========================================
 
@@ -1380,7 +1386,10 @@ library proper.
 What Phase 02 deliberately did not build
 ========================================
 
-Stated plainly, so a later phase does not assume it exists.
+Stated plainly, so a later phase does not assume it exists. This is Phase
+02's record, kept as written: every phase the table names has since run, what
+each built is described on the developer pages listed in :doc:`index`, and
+each of those pages says what has not run off Linux.
 
 .. list-table::
    :header-rows: 1
