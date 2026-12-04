@@ -289,8 +289,49 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-04, twenty-second orchestrator)
-==============================================================================================
+Current state -- a checkpoint kept true (last written 2026-12-04, twenty-third orchestrator)
+=============================================================================================
+
+**The twenty-third orchestrator** was dispatched by tier 1 on 2026-12-04
+at ``919d5a3`` (the brief, *The owner's answer -- 2026-12-04, for the
+twenty-third orchestrator: repair Comet's pepXML on Windows (unit 10h)*,
+label ``p16b-owner-1204d``, which replaces item 4 of
+``p16b-answers-1204b``: Windows Tier B's project folder stays under
+"protéomique run"). What I found, checked myself: ``git status`` clean on
+``main`` at ``919d5a3``; no Maven, Java, ``build.sh`` or verify process;
+no ``INJECTION-IN-PROGRESS.txt`` under ``_build/p16-orch/``;
+``/tmp/cometgui-*-probe-*`` 0; ``unit-standing.txt`` holds the brief's
+*Build economy* section verbatim (compared by program).
+
+**P16-41 -- unit 10h** (recorded before dispatch). One fresh agent from
+``scratch/p16/orch/briefs/u10h.txt`` (copy in ``_build/p16-orch/briefs/``)
+with ``p16b-owner-1204d``'s nine conditions copied in verbatim (checked by
+program). My design decisions: (a) measure first, on this host with
+byte-named folders and files reproducing Windows' code-page bytes with the
+real pinned Comets, which pepXML attributes carry the runs folder, a
+spectra folder or a spectrum name, and every other file the product or
+converter reads that carries them (``.pin`` SpecId, Percolator's
+``psm_id`` and tab outputs, mzTab, Limelight XML) -- a path kind whose
+chain reaches another such file keeps its refusal and comes to me, the
+repair never extends beyond Comet's pepXML; (b) one rule class beside
+``CometPepXmlValidator`` (PIT-gated), 10e's verdicts and order, the
+validator unchanged; (c) in the Comet stage before
+``validate-comet-outputs``, Comet's original renamed byte for byte, the
+copy under Comet's name so every reader (validator, results reader,
+mzTab/PDV, converter and 4d's derived copy, derived reruns, reuse) reads
+it, the original an optional output, provenance as 10e's; (d) off
+Windows nothing moves; (e) 10f's Windows refusal lifted for code-page
+letters, a letter outside the code page shown refused by unit 9's guard
+per path kind (else 10f's guard kept for exactly those letters); (f)
+every refusal a runs folder holding "&" or "<" can trigger reworded so it
+never asks to move the project; (g) check 5d rewritten to the new truth;
+(h) a graded Windows check running a real search through
+``CometWorkflow`` with the pinned Windows Comet from a runs folder under
+an accented home and an accented spectra folder, passing only if the run
+completes with the repair recorded. **One release run (16)** for the
+unit, purpose stated before the push. Units 16d's Part C (move Tier B's
+project folder) is withdrawn by ``p16b-owner-1204d``; 16d's brief is
+amended before its dispatch.
 
 **The twenty-second orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``3ffa29b`` (the brief, *Tier 1's notes -- 2026-12-04, for the
@@ -3818,6 +3859,17 @@ Work units
        release run 15.
      - ``R-CMT-08``; gate 3; ``AC-TST-07``
      - **accepted 2026-12-04** at ``45b3d6b`` (round 1, P16-37; ``a9208e7`` mine, control P's second self-test line; release run 15, 47269064170, showed 5d and 9 green)
+   * - 10h
+     - **Comet's pepXML repaired on Windows** (``p16b-owner-1204d``, the
+       owner's answer of 2026-12-04): only the measured path-bearing
+       attributes, only when needed and safe, the code page read at run
+       time from the shared source, Comet's original kept, provenance and
+       every reader on the copy; 10f's Windows refusal lifted for
+       code-page letters; the unavoidable "&" home message reworded;
+       proofs as 10e's; one Windows release run (16) in which a search
+       from an accented home and spectra folder completes.
+     - ``R-CMT-08``; gate 3; ``AC-TST-07``
+     - dispatched 2026-12-04 (P16-41)
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
