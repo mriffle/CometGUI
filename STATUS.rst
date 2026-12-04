@@ -3,8 +3,11 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-12-03
-:Updated by: Main orchestrator, session 13 (2026-12-03, last: unit 10d
+:Updated: 2026-12-04
+:Updated by: Main orchestrator, session 13 (2026-12-04: unit 10e
+   accepted; the owner chose a clear refusal for accented run and spectra
+   folders on Windows; tier 1 ruled the same for '&' in paths; a twentieth
+   orchestrator dispatched. 2026-12-03, last: unit 10d
    accepted; the owner chose to repair Percolator's command-line line on
    Windows; a nineteenth orchestrator dispatched. Earlier: unit 10c
    closed PARTIAL; two product findings became units 10d and 10e; an
@@ -96,9 +99,12 @@ Project Status
    progress. A seventeenth closed unit 10c as PARTIAL at tier 1's limit
    and stopped for context. An eighteenth accepted unit 10d (``D-004``'s
    Rosetta 2 check), found unit 10e's cause, and stopped for a product
-   decision, which the owner made on 2026-12-03. **A nineteenth phase
-   orchestrator is running**; its first job is unit 10e round 2 (the
-   repair of Percolator's XML on Windows), then unit 11.
+   decision, which the owner made on 2026-12-03. A nineteenth accepted
+   unit 10e (the repair of Percolator's XML on Windows), measured the same
+   fault in Comet's file, and stopped for a product decision, which the
+   owner made on 2026-12-04. **A twentieth phase orchestrator is
+   running**; its first job is unit 10f (two clear refusals), then unit
+   11.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5213,6 +5219,26 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-04
+     - 16
+     - **Unit 10e accepted by tier 2.** On Windows, CometGUI keeps
+       Percolator's XML file unchanged as ``pout.percolator-original.xml``
+       and writes ``pout.xml`` with only the command-line entry re-encoded
+       from the code page read at run time; the converter reads the copy,
+       and provenance records both files, the element and the code page.
+       Release run 14 (47241354719): every accented document repaired, and
+       the Windows scenario now gets past the Percolator check from
+       "protéomique run". Tier 1 re-read the run and pushed ``main`` at
+       ``75d041f``.
+
+       **Comet has the same fault on Windows**: it writes the run and
+       spectra folders' paths into its pepXML in the old encoding, and the
+       run stops right after Comet. **The owner's answer: refuse clearly**,
+       before the run, naming the folder and suggesting a plain one such as
+       ``C:\CometData``. **Tier 1's ruling:** a folder name with "&" breaks
+       Percolator's XML on every platform; after measuring which characters
+       break which file, CometGUI refuses exactly those, plainly. See
+       :ref:`p16b-owner-1204`. A twentieth orchestrator dispatched.
    * - 2026-12-03
      - 16
      - **Unit 10d accepted by tier 2: ``D-004``'s Rosetta 2 check is in

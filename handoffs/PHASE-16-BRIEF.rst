@@ -1507,3 +1507,67 @@ kept unchanged beside the repaired copy and both are recorded. Conditions:
    agent's (no upstream issue is filed).
 
 Then unit 11 (P16-32) and units 12 to 16.
+
+.. _p16b-owner-1204:
+
+The owner's answer and tier 1's ruling -- 2026-12-04, for the twentieth orchestrator: Comet's pepXML on Windows; '&' in paths (unit 10f)
+========================================================================================================================================
+
+The nineteenth orchestrator accepted unit 10e (``16a9acb``: Percolator's
+``<command_line>`` repaired on Windows, the original kept) and measured
+condition 8 of :ref:`p16b-owner-1203`: release run 14 (47241354719, which
+tier 1 re-read from GitHub) shows Comet 2026.03.0 on Windows writing the
+run folder's path (``summary_xml``, ``search_summary/@base_name``) and, from
+an accented spectra folder, ``msms_run_summary/@base_name`` in the code page
+under ``encoding="UTF-8"``. CometGUI's ``CometPepXmlValidator`` then refuses
+the file and the run stops at ``validate-comet-outputs``. Tier 1 pushed
+``main`` at ``75d041f``.
+
+**The owner's answer (2026-12-04): refuse clearly, for this release.** The
+user can avoid it, as with the FASTA folder (:ref:`p16b-owner-1202b`).
+Unit 10f. Conditions:
+
+#. **On Windows only**, before the run starts (and where the product
+   already checks a run's readiness), CometGUI refuses a non-ASCII
+   character in the run (project) folder's path and in each spectra file's
+   folder path -- every path Comet writes into its pepXML.
+#. **The message is plain and actionable**, in the shape of unit 10b's:
+   it names the folder and the letters, and tells the user to choose a
+   folder whose full path has only plain (English) letters, giving an
+   example such as ``C:\CometData``.
+#. **Nothing else changes:** Comet's output, ``resolve_fullpaths``, the
+   goldens and pinned digests, and Linux and macOS stay as they are. The
+   validator is not loosened.
+#. **Proved:** tests red without the refusal; ASCII passes; "é" refused for
+   the run folder and for a spectra folder; never applied off Windows;
+   targeted PIT.
+#. **Documented** in unit 12 beside the FASTA-folder refusal, with the
+   workaround, and listed as a known limitation; a repair (like 10e's) or
+   relative paths are noted for a later release.
+
+**Tier 1's ruling: '&' (and '<') in paths, on every platform.** Percolator
+writes paths into its XML without escaping, so a folder name holding "&"
+makes its XML unreadable on every platform (the nineteenth orchestrator's
+finding, pre-existing). The user can avoid it, so the owner's rule of
+2026-12-02 and 2026-12-04 applies: refuse clearly. Conditions:
+
+#. **Measure first**, on this host: which characters break which tool's
+   XML that the product or converter reads -- Percolator's XML, and
+   Comet's pepXML (does Comet escape "&" and "<"?).
+#. Then, **on every platform**, before a stage whose XML the product or the
+   converter will read, refuse exactly the characters measured to break it,
+   in exactly the paths that tool writes, with a plain message naming the
+   folder and the character. Refuse nothing that was not measured to
+   break.
+#. Proved by tests red without the refusal; targeted PIT. Documented in
+   unit 12.
+
+**Runner runs for 10f: at most one release run (15)**, purpose stated
+before the push. It shows the Windows refusal of an accented run folder
+before Comet starts, and records whether run 14's macOS ``#launch`` click
+red recurs; if it does, diagnose it in unit 16 or bring it to tier 1.
+
+**Then unit 11** (P16-32; update its brief first: Percolator 3.07.1's XML
+is now observed on Windows), and units 12 to 16. Unit 12 also owes: the
+10e repair explained to users and in the provenance documentation, both
+new refusals, and the "&" finding.
