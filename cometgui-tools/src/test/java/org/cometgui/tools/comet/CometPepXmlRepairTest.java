@@ -229,7 +229,7 @@ class CometPepXmlRepairTest {
 
     @Test
     @DisplayName("the fixtures are the bytes their SHA256SUMS records, E9 where run 14 printed it")
-    void theFixturesAreRun14s() throws Exception {
+    void theFixturesAreRun14s() throws IOException, CometOutputException, NoSuchAlgorithmException {
         String sums =
                 new String(fixture("SHA256SUMS"), StandardCharsets.US_ASCII).replace("\r", "");
         byte[] runFolder = fixture(RUN_FOLDER);
@@ -246,7 +246,8 @@ class CometPepXmlRepairTest {
 
     @Test
     @DisplayName("run 14's run-folder document: the two attributes repaired, nothing else changed")
-    void run14sRunFolderIsRepaired(@TempDir Path dir) throws Exception {
+    void run14sRunFolderIsRepaired(@TempDir Path dir)
+            throws IOException, CometOutputException, NoSuchAlgorithmException {
         byte[] original = fixture(RUN_FOLDER);
         Repaired repaired = repaired(WINDOWS_1252.judge(FILE, original));
         byte[] copy = repaired.copy();
@@ -283,7 +284,8 @@ class CometPepXmlRepairTest {
 
     @Test
     @DisplayName("Tier B's shape: the spectra folder's attribute too, and the validator reads it")
-    void run14sTierBShapeIsRepaired(@TempDir Path dir) throws Exception {
+    void run14sTierBShapeIsRepaired(@TempDir Path dir)
+            throws IOException, CometOutputException, NoSuchAlgorithmException {
         byte[] original = fixture(TIERB_SHAPE);
         Repaired repaired = repaired(WINDOWS_1252.judge(FILE, original));
         assertArrayEquals(expectedCopy(original), repaired.copy());
@@ -304,7 +306,8 @@ class CometPepXmlRepairTest {
 
     @Test
     @DisplayName("as Comet wrote it, the validator refuses run 14's document: the repair is needed")
-    void theValidatorRefusesTheOriginal(@TempDir Path dir) throws Exception {
+    void theValidatorRefusesTheOriginal(@TempDir Path dir)
+            throws IOException, CometOutputException, NoSuchAlgorithmException {
         Path written = Files.write(dir.resolve("k562_3.pep.xml"), fixture(TIERB_SHAPE));
         CometOutputException refused =
                 assertThrows(
@@ -319,7 +322,8 @@ class CometPepXmlRepairTest {
 
     @Test
     @DisplayName("judge(Path) reads the file on Windows")
-    void aFileIsRead(@TempDir Path dir) throws Exception {
+    void aFileIsRead(@TempDir Path dir)
+            throws IOException, CometOutputException, NoSuchAlgorithmException {
         Path written = Files.write(dir.resolve("k562_3.pep.xml"), fixture(RUN_FOLDER));
         assertArrayEquals(
                 expectedCopy(fixture(RUN_FOLDER)), repaired(WINDOWS_1252.judge(written)).copy());
@@ -327,7 +331,8 @@ class CometPepXmlRepairTest {
 
     @Test
     @DisplayName("ASCII and already-valid UTF-8 are not needed, and nothing is produced")
-    void asciiAndUtf8AreNotNeeded() throws Exception {
+    void asciiAndUtf8AreNotNeeded()
+            throws IOException, CometOutputException, NoSuchAlgorithmException {
         byte[] ascii = replaced(fixture(TIERB_SHAPE), new byte[] {(byte) 0xE9}, latin1("e"));
         byte[] utf8 =
                 replaced(
@@ -341,7 +346,8 @@ class CometPepXmlRepairTest {
 
     @Test
     @DisplayName("a document that does not declare UTF-8 as Comet does is left to the validator")
-    void notDeclaredIsLeftAlone() throws Exception {
+    void notDeclaredIsLeftAlone()
+            throws IOException, CometOutputException, NoSuchAlgorithmException {
         byte[] other =
                 replacedOnce(
                         fixture(RUN_FOLDER),
@@ -360,7 +366,8 @@ class CometPepXmlRepairTest {
             value = HostOperatingSystem.class,
             names = {"LINUX", "MACOS"})
     @DisplayName("never off Windows: nothing inspected, the file not even read")
-    void neverOffWindows(HostOperatingSystem os, @TempDir Path dir) throws Exception {
+    void neverOffWindows(HostOperatingSystem os, @TempDir Path dir)
+            throws IOException, CometOutputException, NoSuchAlgorithmException {
         CometPepXmlRepair rule = CometPepXmlRepair.on(os, "Cp1252");
         assertFalse(rule.active());
         assertSame(NotNeeded.OFF_WINDOWS, rule.judge(FILE, fixture(TIERB_SHAPE)));
@@ -372,7 +379,8 @@ class CometPepXmlRepairTest {
 
     @Test
     @DisplayName("an invalid byte outside the attributes is refused, naming the file and the byte")
-    void anInvalidByteOutsideIsRefused() throws Exception {
+    void anInvalidByteOutsideIsRefused()
+            throws IOException, CometOutputException, NoSuchAlgorithmException {
         byte[] original = fixture(RUN_FOLDER);
         byte[] inDate = original.clone();
         int date = indexOf(original, latin1("date=\"2"), 0) + 7;
@@ -646,7 +654,7 @@ class CometPepXmlRepairTest {
 
     @Test
     @DisplayName("the verdicts copy what they are given and refuse nulls")
-    void recordsAndNulls() throws Exception {
+    void recordsAndNulls() throws IOException, CometOutputException, NoSuchAlgorithmException {
         byte[] bytes = {1, 2};
         Repaired repaired = new Repaired(bytes, "Cp1252", "windows-1252", List.of());
         bytes[0] = 9;

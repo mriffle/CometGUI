@@ -40,6 +40,7 @@ import org.cometgui.params.comet.model.DecoySource;
 import org.cometgui.provenance.manifest.FileDirection;
 import org.cometgui.provenance.manifest.FileRecord;
 import org.cometgui.provenance.manifest.ProvenanceManifest;
+import org.cometgui.tools.comet.CometOutputException;
 import org.cometgui.tools.comet.CometPepXmlRepair;
 import org.cometgui.tools.comet.CometPepXmlValidator;
 import org.cometgui.tools.comet.PepXmlQuery;
@@ -181,7 +182,12 @@ class CometPepXmlRepairStageTest {
                     + " original kept as k562_3.pep.comet-original.xml, the repaired copy at"
                     + " k562_3.pep.xml, both read-only and recorded with their digests, the"
                     + " attributes and the code page in the record")
-    void repairedAndRecorded(@TempDir Path directory) throws Exception {
+    void repairedAndRecorded(@TempDir Path directory)
+            throws IOException,
+                    InterruptedException,
+                    RunBlockedException,
+                    ReuseRefusedException,
+                    CometOutputException {
         Ran ran =
                 run(directory, ACCENTED, WINDOWS_1252, "", DecoySource.COMET_INTERNAL_CONCATENATED);
         assertEquals(
@@ -278,7 +284,12 @@ class CometPepXmlRepairStageTest {
             "every reader of the pepXML reads the copy: the validator, the results reader, the"
                     + " PDV mzTab route and the Limelight converter's names; the original's name is"
                     + " one no reader derives")
-    void everyReaderReadsTheCopy(@TempDir Path directory) throws Exception {
+    void everyReaderReadsTheCopy(@TempDir Path directory)
+            throws IOException,
+                    InterruptedException,
+                    RunBlockedException,
+                    ReuseRefusedException,
+                    CometOutputException {
         Ran ran =
                 run(directory, ACCENTED, WINDOWS_1252, "", DecoySource.COMET_INTERNAL_CONCATENATED);
         assertEquals(AttemptOutcome.SUCCEEDED, ran.result().outcome());
@@ -331,7 +342,12 @@ class CometPepXmlRepairStageTest {
     @DisplayName(
             "separate decoys (decoy_search = 2): both pepXML files repaired, both originals kept"
                     + " and recorded")
-    void separateDecoys(@TempDir Path directory) throws Exception {
+    void separateDecoys(@TempDir Path directory)
+            throws IOException,
+                    InterruptedException,
+                    RunBlockedException,
+                    ReuseRefusedException,
+                    CometOutputException {
         Ran ran = run(directory, ACCENTED, WINDOWS_1252, "", DecoySource.COMET_INTERNAL_SEPARATE);
         assertEquals(
                 AttemptOutcome.SUCCEEDED,
@@ -373,7 +389,12 @@ class CometPepXmlRepairStageTest {
     @DisplayName(
             "a plain project on Windows: not needed -- no original written, nothing recorded for"
                     + " it, Comet's file as written")
-    void plainIsNotNeeded(@TempDir Path directory) throws Exception {
+    void plainIsNotNeeded(@TempDir Path directory)
+            throws IOException,
+                    InterruptedException,
+                    RunBlockedException,
+                    ReuseRefusedException,
+                    CometOutputException {
         Ran ran =
                 run(directory, "plain", WINDOWS_1252, "", DecoySource.COMET_INTERNAL_CONCATENATED);
         assertEquals(AttemptOutcome.SUCCEEDED, ran.result().outcome());
@@ -409,7 +430,12 @@ class CometPepXmlRepairStageTest {
     @DisplayName(
             "an invalid byte outside the path attributes: run-comet fails plainly, naming the file;"
                     + " no original, no copy")
-    void anInvalidByteOutsideFailsPlainly(@TempDir Path directory) throws Exception {
+    void anInvalidByteOutsideFailsPlainly(@TempDir Path directory)
+            throws IOException,
+                    InterruptedException,
+                    RunBlockedException,
+                    ReuseRefusedException,
+                    CometOutputException {
         Ran ran =
                 run(
                         directory,
@@ -445,7 +471,12 @@ class CometPepXmlRepairStageTest {
     @DisplayName(
             "never off Windows: no optional declaration, no setting, no detail, and the same"
                     + " bytes fail validate-comet-outputs as before")
-    void neverOffWindows(@TempDir Path directory) throws Exception {
+    void neverOffWindows(@TempDir Path directory)
+            throws IOException,
+                    InterruptedException,
+                    RunBlockedException,
+                    ReuseRefusedException,
+                    CometOutputException {
         Ran ran =
                 run(
                         directory,
