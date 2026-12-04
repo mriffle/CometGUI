@@ -1003,6 +1003,38 @@ class PercolatorRerunTest {
     }
 
     @Test
+    @DisplayName(
+            "a rerun whose Percolator will write XML is refused, as a search's is, when its path"
+                    + " holds '&' or '<'; without XML it is not (Phase 16 unit 10f)")
+    void xmlBreakingPercolatorPathRefused(@TempDir Path directory)
+            throws IOException,
+                    InterruptedException,
+                    RunBlockedException,
+                    ReuseRefusedException,
+                    RerunRefusedException {
+        Fixture fixture = fixture(directory);
+        try (RealProject project = fixture.project()) {
+            Path odd =
+                    FakePercolator.write(
+                            fixture.search().root().resolve("b&<in/percolator-3.07.1"),
+                            FakePercolator.Behaviour.normal());
+            ToolOffer offer =
+                    FakePercolator.offer(
+                            odd, "3.07.1", ToolOrigin.MANAGED, FakePercolator.EVERY, List.of());
+            assertEquals(
+                    "Percolator cannot be rerun for run run-0001:\n- The Percolator executable "
+                            + odd.toAbsolutePath()
+                            + " holds '&' (U+0026) and '<' (U+003C), characters XML gives a"
+                            + " meaning of their own. Percolator writes it into its XML output"
+                            + " without the escaping XML needs, so that output, which the"
+                            + " Limelight conversion reads, could not be read. Choose a"
+                            + " Percolator whose path does not hold them.",
+                    fixture.refusal(fixture.choice(offer, LIMELIGHT)));
+            fixture.preview(fixture.choice(offer, NONE));
+        }
+    }
+
+    @Test
     @DisplayName("a directory that is not a run of the project, or holds no run.json, is refused")
     void notARunOfTheProject(@TempDir Path directory)
             throws IOException,

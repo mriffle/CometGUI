@@ -36,13 +36,16 @@ import org.cometgui.params.comet.model.ParameterEntry;
 import org.cometgui.params.comet.model.ParameterValue;
 import org.cometgui.params.comet.schema.ValidatorId;
 import org.cometgui.params.comet.validation.CometParamsPathGuard;
+import org.cometgui.params.comet.validation.CometPepXmlPathGuard;
 import org.cometgui.params.comet.validation.CometValidator;
 import org.cometgui.params.comet.validation.ValidationReport;
+import org.cometgui.params.comet.validation.XmlPathCharacterGuard;
 import org.cometgui.params.comet.writer.CanonicalParamsWriter;
 import org.cometgui.provenance.hashing.CachingHashService;
 import org.cometgui.tools.comet.CometIndexCommand;
 import org.cometgui.tools.comet.CometIndexHeaderReader;
 import org.cometgui.tools.comet.FastaDecoyScanner;
+import org.cometgui.tools.percolator.PercolatorCommand;
 import org.cometgui.tools.percolator.PercolatorCommands;
 import org.cometgui.tools.percolator.PercolatorRefusedException;
 
@@ -252,6 +255,17 @@ final class PreRunChecks {
         }
         checkPathParameters(model, problems);
         problems.addAll(CometParamsPathGuard.refusals(model, windows));
+        problems.addAll(
+                CometPepXmlPathGuard.refusals(
+                        project.runsDirectory().toAbsolutePath().toString(),
+                        spectra.stream().map(file -> file.toAbsolutePath().toString()).toList(),
+                        windows));
+        problems.addAll(
+                XmlPathCharacterGuard.cometRefusals(
+                        model,
+                        entry.map(IndexCacheEntry::indexFile),
+                        project.runsDirectory(),
+                        spectra));
         if (!Files.isDirectory(project.runsDirectory())
                 || !Files.isWritable(project.runsDirectory())) {
             problems.add(
@@ -368,8 +382,15 @@ final class PreRunChecks {
         // The builder's own refusal, over stand-in paths: the run's are not known until it exists.
         Path runs = project.runsDirectory().toAbsolutePath();
         try {
-            PercolatorCommands.build(
-                    PercolatorRun.request(executable, runs.resolve("merged.pin"), runs, choice));
+            PercolatorCommand command =
+                    PercolatorCommands.build(
+                            PercolatorRun.request(
+                                    executable, runs.resolve("merged.pin"), runs, choice));
+            if (command.writesXml()) {
+                problems.addAll(
+                        XmlPathCharacterGuard.percolatorRefusals(
+                                project.runsDirectory(), executable));
+            }
         } catch (PercolatorRefusedException refused) {
             problems.add(refused.getMessage());
         }
