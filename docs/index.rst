@@ -43,6 +43,7 @@ User guide
    tool_manager
    platform_support
    troubleshooting
+   known_limitations
    faq
    citations
    release_notes
