@@ -1257,6 +1257,19 @@ and so unverified there:
   ``PercolatorSteps.makeReadOnly`` sets where there are no POSIX permissions
   has never been set (:doc:`version_capabilities`).
 
+*Since then (Phase 16):* the engine has run on a hosted Windows runner. The
+nightly Windows RAW job (``scripts/ci/nightly-windows-raw.sh``, Phase 16 unit
+11; run 47292791191) runs the product's run port, command builders and engine
+as the version matrix does: Comet 2026.02.2 and 2026.03.0, each installed by
+the product with its Thermo companions, search the ``.raw`` file itself and
+Percolator 3.07.1 rescores it, twice per Comet in fresh projects, each run
+equal to its reviewed golden (:ref:`dev-test-fixtures-raw`). The release
+workflow's Windows platform checks also start searches through the engine
+from an accented home (:ref:`dev-e2e-release-steps`). So the Comet search,
+``.raw`` input and Percolator have now run on Windows, on a hosted runner; the
+other items above are unchanged, and macOS has run only what
+:ref:`dev-e2e-tierb-platforms` records.
+
 Known limits, recorded rather than hidden:
 
 * A Phase 08 run cannot be retried across an application restart, and
