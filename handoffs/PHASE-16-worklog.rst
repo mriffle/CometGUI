@@ -611,6 +611,27 @@ outcomes and are not read for this unit. Any other red is a finding; if
 the product cannot read the RAW file where unit 1's bare tools did, the
 unit's stop rule applies.
 
+**The measuring nightly run read** (``phase16/windows-raw-1``, tip
+``fafd8f4`` = ``586843e`` plus the three-line trigger; run 47290809388;
+Windows job ``144898485715``, 07:38-07:41 UTC; log
+``_build/p16-orch/wraw1/``): exactly as designed. RAW fetched by pin
+(9,961,477 bytes, ``b5ebbb2e...01c6c``); fixture digest ``08b968fb...3d4b``;
+Maven "Tests run: 1, Failures: 0" (72 s; Maven 137 s); four rows
+"passed", each with ``THERMO_RAW_WINDOWS`` observed and the three
+companions; 3,531 spectrum queries each; **Comet 2026.02.2: 901 PSMs and
+755 peptides at the default cutoff; 2026.03.0: 936 and 807**; every repeat
+equal to its first run on every value (counts and identifier digests);
+"windows-raw-smoke: RED -- 2 Comet release(s), 2 problem(s)", both "no
+reviewed golden"; two candidate goldens printed. (Unit 1's bare tools,
+other settings: 906 / 787.) The other nightly jobs were not read for
+this unit. **Next: unit 11 round 2** (one fresh agent): commit the two
+goldens from these candidates with their review records (R-TEST-07),
+nothing else changed unless a defect is found; then my green run
+(``phase16/windows-raw-2``) and the planted-defect run
+(``phase16/windows-raw-red-1``, P16-16: one commit setting
+``theoretical_fragment_ions = 0`` in ``ion-trap-search.params``), then my
+sign-off.
+
 **The nineteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``42a52d0`` (the brief, *The owner's answer -- 2026-12-03, for the
 nineteenth orchestrator: Percolator's XML on Windows (unit 10e)*, label
