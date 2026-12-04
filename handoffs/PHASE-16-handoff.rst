@@ -24,7 +24,19 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-04 ~02:45, the nineteenth orchestrator,
+   **True now -- 2026-12-04, the twentieth orchestrator.** The owner
+   answered 10e's condition 8: **refuse clearly, for this release**;
+   tier 1 ruled the same for '&' in paths (the brief, ``p16b-owner-1204``).
+   **Accepted:** units 1 to 10b, 10d, 10e; 10c PARTIAL, accepted as such.
+   **In progress:** unit 10f round 1 (P16-37, brief
+   ``scratch/p16/orch/briefs/u10f.txt``): on Windows an accented project
+   or spectra folder refused before the run; on every platform the
+   measured XML-breaking characters refused in the paths a tool writes.
+   Then release run 15 (the only one for 10f), 10f's sign-off, unit 11
+   (P16-32) and 12 to 16. A successor first establishes what 10f left
+   (its commits, ``_build/p16u10f/``, any ``INJECTION-IN-PROGRESS.txt``).
+
+   **Earlier -- 2026-12-04 ~02:45, the nineteenth orchestrator,
    STOPPED for tier 1.** **Accepted:** units 1 to 10b, 10d, and **10e**
    at ``16a9acb`` (the owner's option B: Percolator's ``<command_line>``
    repaired on Windows; release run 14, 47241354719, showed the probe

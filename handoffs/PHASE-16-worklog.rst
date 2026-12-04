@@ -289,8 +289,87 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-03, nineteenth orchestrator)
-==========================================================================================
+Current state -- a checkpoint kept true (last written 2026-12-04, twentieth orchestrator)
+=========================================================================================
+
+**The twentieth orchestrator** was dispatched by tier 1 on 2026-12-04 at
+``37f13c0`` (the brief, *The owner's answer and tier 1's ruling --
+2026-12-04, for the twentieth orchestrator: Comet's pepXML on Windows;
+'&' in paths (unit 10f)*, label ``p16b-owner-1204``). What I found,
+checked myself: ``git status`` clean on ``main`` at ``37f13c0``; no
+Maven, Java, ``build.sh`` or verify process; no
+``INJECTION-IN-PROGRESS.txt`` under ``_build/p16-orch/``;
+``unit-standing.txt`` holds the brief's *Build economy* section verbatim
+(compared by program).
+
+**The owner's answer and tier 1's ruling for me** (``p16b-owner-1204``):
+**refuse clearly, for this release.** Part A: on Windows only, before the
+run starts and at readiness, a non-ASCII character in the run (project)
+folder's path and in each spectra file's folder path -- every path Comet
+writes into its pepXML -- is refused with a plain message in 10b's shape
+naming the folder and the letters, with an example such as
+``C:\CometData``; nothing else changes (Comet's output,
+``resolve_fullpaths``, goldens, digests, Linux and macOS); the validator
+not loosened; tests red without it, ASCII passes, "é" refused for both,
+never off Windows; targeted PIT; unit 12 documents it as a known
+limitation, a repair or relative paths noted for a later release. Part B
+(tier 1): on every platform, **measure first** which characters break
+which tool's XML that the product or converter reads (Percolator's XML;
+Comet's pepXML), then refuse exactly those characters in exactly the
+paths that tool writes, before that stage, plainly; nothing unmeasured
+refused; tests red without it; targeted PIT; unit 12 documents it. **At
+most one release run (15)** for 10f, purpose stated before the push: the
+Windows refusal of an accented run folder before Comet starts, and
+whether run 14's macOS ``#launch`` click red recurs. Then unit 11
+(P16-32; its brief updated first) and 12 to 16.
+
+**P16-37 -- unit 10f** (recorded before dispatch). One fresh agent from
+``scratch/p16/orch/briefs/u10f.txt`` (copy in ``_build/p16-orch/briefs/``)
+with ``unit-standing.txt``; ``p16b-owner-1204`` verbatim at its end
+(checked by program); the rule that a report written before its gates
+finish is not a report, in its head. My design decisions in it: (a) both
+parts' decision logic in PIT-gated pure class(es) (beside
+``CometParamsPathGuard`` or in ``org.cometgui.tools.*``), called from
+``PreRunChecks.check`` (readiness, preparation, ``validate-configuration``)
+and from any route to the Percolator stage that bypasses it; no second
+copy of a rule; (b) Part A judges the absolute path of the project's runs
+directory as Comet sees it, and each spectrum file's folder; **the
+spectrum file's own name** is judged too only if Comet's source shows the
+``-N`` base or the name reaching the pepXML by the same narrow route
+(condition 1's "every path Comet writes into its pepXML"), and then run
+15 measures a spectrum named with "é" in an ASCII folder -- either way
+named for tier 1; (c) Part A's line is ASCII, as 10b's (run 14's ``E9``
+is a code-page byte); (d) the message in 10b's shape, one per offending
+folder, plain words first; (e) Part B measured on this host before any
+code, with the real binaries: the characters ``& < > " '`` in a folder
+name used as the runs folder, a spectrum folder and the FASTA folder for
+Comet (both offered releases), and as the run folder and Percolator's own
+executable folder for Percolator 3.07.1 (the release that writes XML on
+Linux); each document tried by the product's readers and the converter's;
+one committed table decides what is refused; a surprise in the table
+(a platform-specific break, a path the user cannot choose) is a stop; (f)
+Part B refuses on every platform exactly the measured characters in
+exactly the measured paths, Percolator's only when the run will have
+Percolator write XML; a refusal in the managed tools folder is named for
+tier 1 and unit 12; (g) nothing else changes, nothing loosened, and an
+existing test, golden or scenario holding a character Part B would
+refuse is a stop for that item. **Tier B on Windows** keeps its project
+and spectra under "protéomique run" (FreshHome): its ``#run`` would now
+be refused; it is not changed (``p16b-answers-1203``: no scenario changed
+to avoid the encoding fault; 10c is closed and ``#install`` stops
+earlier, a named remainder); the agent states from the code what it
+would meet, for tier 1. **Run 15's checks:** check 5c extended (or 5d)
+to drive the product's ``CometWorkflow.check``/``prepare`` on Windows
+with an ASCII control, an "é" project folder, an "é" spectrum folder
+(and an "é" spectrum name if (b) decides so), each refused with 0 run
+directories, 0 ``comet.params``, 0 Comet outputs; a graded Part B case on
+every platform if Part B refuses anything; check 8 kept. The agent's
+round ends PAUSED FOR A RUNNER RUN; I push run 15 with its purpose stated
+here first. Gates named in the brief; ``e2e`` alone, detached; I run
+``pipeline`` and ``hardening`` at sign-off.
+
+**Unit 10f round 1 dispatched** (2026-12-04): one fresh agent; nothing
+else live in the tree.
 
 **The nineteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``42a52d0`` (the brief, *The owner's answer -- 2026-12-03, for the
@@ -3035,6 +3114,17 @@ Work units
        a binary without XML output brought to tier 1.
      - ``R-TOOL-08``; gate 3; ``AC-TST-07``
      - **accepted 2026-12-04** at ``16a9acb`` (round 1 diagnosis ``42260ef``; owner's option B, round 2 ``ac59790``..``16a9acb``, P16-36; release run 14 showed the repair on Windows); condition 8 measured and **escalated** (Comet's pepXML)
+   * - 10f
+     - **Comet's pepXML on Windows; '&' in paths** (``p16b-owner-1204``):
+       Part A -- on Windows, a non-ASCII character in the project's runs
+       folder or a spectrum file's folder refused before the run starts
+       and at readiness, plainly, nothing else changed; Part B -- on every
+       platform, the characters measured to break a tool's XML that the
+       product or converter reads, refused in exactly the paths that tool
+       writes, before that stage; tests red without each; targeted PIT;
+       release run 15.
+     - ``R-CMT-08``; gate 3; ``AC-TST-07``
+     - round 1 dispatched 2026-12-04 (P16-37)
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
