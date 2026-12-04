@@ -22,7 +22,10 @@ seen exactly where it is going and pressed **Send to Limelight**.
    **Everything on this page has been run on Linux (x86-64) only.** The
    converter, the compatible rerun and the upload have not been run by
    CometGUI on Windows or macOS, and nothing below should be read as a promise
-   for those platforms until they have. **No test has ever contacted a real
+   for those platforms until they have. (Percolator 3.07.1, which writes the
+   file the converter reads, has since been installed and seen to write it on
+   hosted Windows and Apple-silicon machines; see
+   :ref:`platform-support-percolator-limelight`.) **No test has ever contacted a real
    Limelight server**: every upload CometGUI has made was to a local stand-in
    that checks what it receives as Limelight's own code would (see `What has
    not been verified`_). How it is built is in
@@ -47,6 +50,17 @@ conversion** on in the Percolator section before the run (see
 :doc:`percolator`). Percolator writes XML only when it is asked to, so a run
 made with 3.07.1 but with Limelight conversion switched **off** has no XML
 either.
+
+Whether a Percolator that writes XML is available on your computer depends on
+the platform; the per-platform answer is on
+:ref:`platform-support-percolator-limelight`. Two causes on your own computer
+can also make it unavailable, and CometGUI names each: on a Mac with Apple
+silicon, Rosetta 2 not being installed (:ref:`platform-support-rosetta`); and,
+on any platform, a Percolator kept in a folder whose name holds ``&`` or ``<``
+-- for the builds CometGUI installs, a home folder whose name holds one
+(:ref:`known-limitations-percolator-folder`). On Windows, CometGUI may repair
+one line of Percolator's XML file before the converter reads it
+(:ref:`percolator-windows-xml-repair`).
 
 **What decides is the run, not today's settings.** CometGUI reads what the
 run's own Percolator recorded and whether its XML file is still there and
@@ -341,12 +355,55 @@ What is sent, and to whom
 * The converter makes no network connections; none were observed when it was
   run (:doc:`developer/limelight_upload_spike`).
 
+.. _limelight-what-the-file-shows:
+
+What the uploaded file shows about your computer
+------------------------------------------------
+
+**The Limelight XML file shows where your FASTA file was on your computer**
+-- its full path, such as ``/home/jsmith/data/human.fasta`` or
+``C:\Users\jsmith\Documents\human.fasta``, which often includes your
+account name. It is there twice:
+
+* in **the conversion's arguments**, which the file records word for word
+  (the converter is told where the FASTA is); and
+* in **the Comet parameters the file carries**: the converter embeds the run's
+  whole ``comet.params``, whose ``database_name`` is the FASTA's full path.
+
+A Limelight server keeps both and shows them: the arguments in the search's
+details, and the parameter file for download. So **anyone who can see the
+project on the server can see that path.** If that matters to you, keep the
+FASTA in a folder whose path says nothing you would not share before you run
+the search. (This was decided for this release on 2026-11-27: CometGUI does
+not change either.)
+
+What else the file carries, besides your results:
+
+* **Your whole Comet parameter file**, every setting as the run used it --
+  including the full path of any other file a Comet parameter names (for
+  example ``peff_obo``).
+* **The conversion's arguments**: the run's own files are named relative to
+  the run's folder (for example ``parameters/comet.params`` and
+  ``outputs/percolator/pout.xml``), so the run's folder -- and so your account
+  name -- does not appear there; only the FASTA's path is given in full.
+* The date and time of the conversion, and the q-value cutoff.
+
 When something goes wrong
 =========================
 
 **The conversion controls are greyed out.** Read *Can this run be converted?*:
 the run's Percolator wrote no XML, or the run is still executing, or no run is
 chosen in Results.
+
+**"Limelight export is unavailable with Percolator 3.07.1: the folder ...
+holds '&' ..."** The folder where CometGUI keeps the tools it installs follows
+from your home folder's name, and that name holds ``&`` or ``<``, which
+Percolator copies into its XML file in a way that makes it unreadable.
+Searches still run. What to do: :ref:`known-limitations-percolator-folder`.
+
+**"... it runs only under Apple's Rosetta 2, and Rosetta 2 is not
+installed."** On a Mac with Apple silicon, open Terminal and run
+``softwareupdate --install-rosetta`` (:ref:`platform-support-rosetta`).
 
 **"The conversion cannot start: ..."** Each line names a prerequisite and the
 file. A file that "changed since the run recorded it" -- the FASTA, a pepXML,
