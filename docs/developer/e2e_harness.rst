@@ -1288,19 +1288,36 @@ observed. Since unit 10g (tier 1's ruling of 2026-12-04, item 2) that is said,
 never silently, wherever it matters (``PercolatorXmlFolder``,
 ``org.cometgui.domain.tools``, a mutation target, which also holds the one copy
 of ``&`` and ``<`` that ``XmlPathCharacterGuard`` refuses in Percolator's
-text): for an installed Percolator whose executable's folder -- the managed
-tools folder, or a registered binary's own folder, which registration probes by
-the same route -- or file name holds ``&`` or ``<``, the Tool Manager row (under
-its capabilities), the Percolator section's Limelight status and, with
-Limelight switched on, its selection reason (instead of the generic "no
-Percolator here has been observed to have XML_OUTPUT"), and the Run section
-(after the preview; it blocks nothing) say that Limelight export is unavailable
-with that build, naming the folder and each character with its U+ code, and
-what to do; before the stage, ``resolve-percolator`` -- which a new search and a
-compatible-version rerun both run -- records the same words as a warning of the
-run (event log and console), and the record of the pout XML (``not requested:
+text). Its one rule, ``limelightUnavailable(ToolOffer)``, which every place
+below calls, says it only for an installed Percolator whose probe did not
+observe ``XML_OUTPUT`` and whose executable's folder -- the managed tools
+folder, or a registered binary's own folder, which registration probes by the
+same route -- or file name holds ``&`` or ``<``, and then (unit 10g round 2):
+
+* a **managed** build only when the manifest claims ``XML_OUTPUT`` for it on
+  this platform and the probe did not confirm it (the offer's unconfirmed
+  claims, ``R-TOOL-07``). Those words name the folder as the reason. A managed
+  build whose manifest claims no XML (3.09, 4.x) writes none in any folder, so
+  nothing is said for it, and the product's own words for a build without XML
+  stand;
+* a **registered** build, which nothing declares the capabilities of, is told
+  only what is known: it was not seen writing its XML results file, and its
+  folder (or file name) holds the character, which makes that file unreadable
+  for any Percolator that does write it -- not that the folder is the reason.
+
+Where it is said: the Tool Manager row (under its capabilities), the
+Percolator section's Limelight status and, with Limelight switched on, its
+selection reason (instead of the generic "no Percolator here has been observed
+to have XML_OUTPUT"), and the Run section (after the preview; it blocks
+nothing), naming the folder and each character with its U+ code, and what to
+do; before the stage, ``resolve-percolator`` -- which a new search and a
+compatible-version rerun both run, each tested (``LimelightFolderNoticeTest``,
+``PercolatorRerunTest``) -- records the same words as a warning of the run
+(event log and console), and the record of the pout XML (``not requested:
 ...``), which the Limelight section reads, ends with them. The search runs as
-before; nothing is refused, repaired or moved, and the probe is unchanged. ``"``, ``<`` and ``>`` cannot be in a Windows file name; ``&`` and
+before; nothing is refused, repaired or moved, and the probe is unchanged.
+
+``"``, ``<`` and ``>`` cannot be in a Windows file name; ``&`` and
 ``'`` can. Comet also echoes every other parameter's value unescaped; which
 non-path values break the pepXML, and their refusal, are
 :ref:`dev-e2e-xml-value-characters` (unit 10g).
