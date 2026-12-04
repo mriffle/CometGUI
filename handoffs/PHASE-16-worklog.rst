@@ -632,6 +632,28 @@ nothing else changed unless a defect is found; then my green run
 ``theoretical_fragment_ions = 0`` in ``ion-trap-search.params``), then my
 sign-off.
 
+**Unit 11 round 2 read** (2026-12-04 ~08:30; ``_build/p16u11/r2/REPORT.txt``,
+STATE PAUSED FOR A RUNNER RUN; exit files checked: ``docs-build.exit`` 0,
+``gates.exit`` 0 -- "3 control(s) passed, 0 failed" (docs,
+traceability, proteome)). Commits ``fa23d55`` (the two goldens, extracted
+by program from the measuring run's candidates, with REVIEW.json
+records) and ``e5c4e39`` (words, the map note, ``.gitattributes``).
+Local proofs: the grade GREEN on the saved runner rows with the goldens;
+RED with the tracked golden's PSM count 901 -> 902 (recorded, restored)
+and with an observed count 807 -> 806; ``--self-test`` 24 cases.
+
+**Two nightly runs, purposes stated before the push:** (a)
+``phase16/windows-raw-2`` = the tree at this commit plus the three-line
+P16-1 trigger: the Windows job must end "windows-raw-smoke: GREEN -- 2
+Comet release(s), 0 problem(s)" with no candidate block -- the green
+proof against the reviewed goldens on a fresh runner; a golden red there
+is a finding (cross-runner instability), never a reason to retake. (b)
+``phase16/windows-raw-red-1`` = the same plus one planted-defect commit
+(P16-16; ``_build/p16u11/r2/planted-defect-theoretical-fragment-ions-0.patch``:
+``theoretical_fragment_ions = 0`` in ``ion-trap-search.params``): must
+end RED with a golden mismatch for each Comet. Other nightly jobs not
+read for this unit.
+
 **The nineteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``42a52d0`` (the brief, *The owner's answer -- 2026-12-03, for the
 nineteenth orchestrator: Percolator's XML on Windows (unit 10e)*, label
