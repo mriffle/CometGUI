@@ -4,7 +4,10 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-12-04
-:Updated by: Main orchestrator, session 13 (2026-12-04, last: units 11
+:Updated by: Main orchestrator, session 13 (2026-12-04, last: unit 12
+   accepted; the owner chose to repair Comet's pepXML on Windows, after
+   tier 1 corrected what it had told the owner; a twenty-third
+   orchestrator dispatched. Earlier: units 11
    and 10g accepted; a twenty-second orchestrator dispatched for units 12
    to 16. Earlier: unit 10f
    accepted; unit 11's runner evidence in; tier 1 ruled on 10f's items; a
@@ -109,8 +112,11 @@ Project Status
    owner made on 2026-12-04. A twentieth accepted unit 10f (the two
    refusals), brought unit 11 (the Windows RAW search) to green on a runner
    without signing it off, and stopped for context. A twenty-first
-   accepted units 11 and 10g and stopped for context. **A twenty-second
-   phase orchestrator is running**, on units 12 to 16.
+   accepted units 11 and 10g and stopped for context. A twenty-second
+   accepted unit 12 (the user documentation) and stopped on a product
+   problem, which the owner decided on 2026-12-04. **A twenty-third phase
+   orchestrator is running**; its first job is unit 10h (repairing Comet's
+   pepXML on Windows), then units 13 to 16.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5225,6 +5231,26 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-04
+     - 16
+     - **Unit 12 accepted by tier 2: the user documentation.** A new
+       known-limitations page; the troubleshooting, installation, getting
+       started, FAQ, workflow and command-example pages written from
+       stubs; platform support, Percolator, provenance, Limelight, Tool
+       Manager and Comet parameters brought up to date. Its link check
+       resolved every link.
+
+       **A correction.** When the owner chose to refuse accented project
+       folders on Windows (unit 10f), tier 1 had said the user could
+       choose a plain folder. For the project folder that was wrong:
+       CometGUI keeps it inside the Windows account's own folder with no
+       way to choose another, so a user whose account name has an accent
+       could run no search at all. Tier 1 told the owner. **The owner's
+       answer: repair Comet's results file on Windows, as Percolator's
+       is**, keeping Comet's original beside the copy; the refusal for
+       project and spectra folders is lifted for letters the code page
+       holds. See :ref:`p16b-owner-1204d`. Tier 1 pushed ``main`` at
+       ``7d2e73f``. A twenty-third orchestrator dispatched.
    * - 2026-12-04
      - 16
      - **Units 11 and 10g accepted by tier 2.** Unit 11: a real Thermo RAW

@@ -1659,3 +1659,66 @@ new Kc and Kd (a tightening; hardening now has 37 controls).
 and every item carried to them in this brief's earlier sections. Unit 12's
 brief is ``scratch/p16/orch/briefs/u12.txt``; check it against the
 placements before dispatching.
+
+.. _p16b-owner-1204d:
+
+The owner's answer -- 2026-12-04, for the twenty-third orchestrator: repair Comet's pepXML on Windows (unit 10h)
+================================================================================================================
+
+The twenty-second orchestrator accepted unit 12 (the user documentation,
+``63cc4a2``..``c04f19e``) and found that CometGUI keeps its one project in
+``%APPDATA%\CometGUI\projects\default`` with no way to choose another
+(``ProjectSession``). So unit 10f's refusal of a non-English runs folder
+stops **every** search for a Windows user whose account name has such a
+letter. Tier 1 had told the owner the user could avoid it; for the project
+folder that was wrong, and tier 1 told the owner so. Tier 1 pushed ``main``
+at ``7d2e73f``.
+
+**The owner's answer (2026-12-04): repair Comet's file, as unit 10e does
+for Percolator's.** Unit 10h. Conditions, mirroring :ref:`p16b-owner-1203`:
+
+#. **Windows only, and only the path-bearing attributes** Comet writes in
+   the code page (measured so far: ``summary_xml``,
+   ``search_summary/@base_name``, ``msms_run_summary/@base_name``; measure
+   for others and include exactly those). Every other byte of the copy is
+   identical to Comet's original.
+#. **Only when needed:** bytes already valid UTF-8 are left alone, and no
+   copy is written. Never off Windows.
+#. **Only when safe:** the document outside those attributes must already
+   decode as strict UTF-8, or no repair and a plain failure naming the
+   file. The copy must then parse strictly and pass
+   ``CometPepXmlValidator`` **unloosened**.
+#. **The code page read at run time,** through the one source 10e and the
+   Windows guard share; never a hard-coded Windows-1252.
+#. **Provenance and containment:** both files in the run directory
+   (``R-CMT-08``); Comet's original kept byte for byte under a name that
+   says so; provenance records the file, the attributes, the code page and
+   both digests; every reader of the pepXML (the validator, the results
+   reader, the Limelight converter, PDV) reads the copy, and provenance
+   says so.
+#. **Lift 10f's Windows refusal** for the project (runs) folder, spectra
+   folders and spectrum names, for letters the code page holds. Letters
+   outside it stay refused by unit 9's guard. Unit 10b's refusal (Comet's
+   file paths, the FASTA among them) stays: Comet itself cannot open those.
+   The '&'/'<'/'"' refusals stay.
+#. **Tier 1's ruling for what still refuses unavoidably:** a home folder
+   holding "&" or "<" (rare) still makes the project folder refused. That
+   message must not ask the user to move the project. It says plainly what
+   works, and ``known_limitations.rst`` lists it.
+#. **Proved:** a fixture from the measured real bytes (release run 14,
+   ``E9`` in the three attributes); a test red without the repair; ASCII
+   byte-identical with no copy; invalid bytes elsewhere refused; at least
+   two code pages; never off Windows; the readers shown reading the copy;
+   targeted PIT. **One Windows release run:** a search from a project
+   under an accented home and from an accented spectra folder passes
+   ``validate-comet-outputs`` and completes.
+#. **Documentation:** ``known_limitations.rst`` and the user pages drop the
+   account-name limitation and explain the repair plainly, beside 10e's.
+
+**This replaces item 4 of** :ref:`p16b-answers-1204b`: Windows Tier B's
+project folder stays under "protéomique run", because the product now
+supports it; it tests 10h's repair.
+
+**Order of work:** unit 10h first, then 13, 14a, 14b, 15 and 16a to 16d
+(P16-40), then the exit-gate preparation as the twenty-second
+orchestrator's dispatch describes.
