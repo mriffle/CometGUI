@@ -126,6 +126,14 @@ install on a real user's Mac or Windows computer has been recorded yet.
   own tests.
 * **macOS, Intel**: nothing has been run.
 
+**Folder and file names with non-English letters** (``protéomique``,
+``Müller``) have been tested through the whole workflow -- project, spectrum
+files, FASTA and tools all under such names -- **on Linux only** (the
+failure-path scenario "paths containing Unicode", run with the real Comet and
+Percolator). On Windows such names are refused before Comet starts
+(:doc:`known_limitations`), and that refusal is what the Windows checks show.
+On macOS they have not been tested.
+
 .. _platform-support-rosetta:
 
 Rosetta 2 on Apple silicon
