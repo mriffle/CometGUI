@@ -272,8 +272,8 @@ final class SearchSteps {
 
         /*
          * THE OWNER'S ANSWER OF 2026-12-04 (Phase 16 unit 10h), on Windows only: Comet writes the
-         * run folder's and the spectrum file's paths into three attributes of its pepXML in the code
-         * page under encoding="UTF-8", so from an accented folder the document as written is
+         * run folder's and the spectrum file's paths into three attributes of its pepXML in the
+         * code page under encoding="UTF-8", so from an accented folder the document as written is
          * unreadable.  CometPepXmlRepair decides; this writes.  Repaired: Comet's file is renamed,
          * byte for byte, to <base>.pep.comet-original.xml -- an optional output, hashed and
          * recorded by the engine with its role -- and the copy takes Comet's name, so every reader

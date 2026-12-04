@@ -185,7 +185,8 @@ class XmlPathCharacterGuardTest {
                                 + ONE
                                 + " Comet"
                                 + INTO_PEPXML
-                                + " The index is kept in the project's folder and named after the FASTA. CometGUI cannot"
+                                + " The index is kept in the project's folder and named after the"
+                                + " FASTA. CometGUI cannot"
                                 + " move the project, so if its folder holds it, a search"
                                 + " without an index mode, which gives Comet the FASTA itself,"
                                 + " still works; if the FASTA's name holds it, rename the FASTA"
@@ -253,7 +254,8 @@ class XmlPathCharacterGuardTest {
                                 + SEVERAL
                                 + " Comet 2026.02.2"
                                 + INTO_PEPXML
-                                + " CometGUI keeps its project in this folder and cannot move it; Comet"
+                                + " CometGUI keeps its project in this folder and cannot move it;"
+                                + " Comet"
                                 + " 2026.03.0 and later escape this folder's path, so choose one of"
                                 + " them for this search.",
                         "The folder "
@@ -301,9 +303,11 @@ class XmlPathCharacterGuardTest {
                                 + " holds '&' (U+0026) and '<' (U+003C)"
                                 + SEVERAL
                                 + PERCOLATOR
-                                + " CometGUI keeps its project in this folder and cannot move it, so a"
+                                + " CometGUI keeps its project in this folder and cannot move it,"
+                                + " so a"
                                 + " Limelight export cannot be made from it; the search and"
-                                + " Percolator's results can, with the Limelight export turned off.",
+                                + " Percolator's results can, with the Limelight export turned"
+                                + " off.",
                         "The Percolator executable "
                                 + exe
                                 + " holds '<' (U+003C)"

@@ -119,9 +119,12 @@ class CometPepXmlRepairStageTest {
         lines.add("printf '\" raw_data=\"%s\">\\n <search_summary base_name=\"' \"$extension\"");
         lines.add("cp1252 \"$named\"");
         lines.add(
-                "printf '\" search_engine=\"Comet\" search_engine_version=\"2026.03 rev. 0 (fa08489)\">\\n </search_summary>\\n"
+                "printf '\" search_engine=\"Comet\" search_engine_version=\"2026.03 rev. 0"
+                        + " (fa08489)\">\\n </search_summary>\\n"
                         + extra
-                        + " <spectrum_query spectrum=\"%s.00001.00001.2\" start_scan=\"1\" end_scan=\"1\" precursor_neutral_mass=\"1000.5\" assumed_charge=\"2\" index=\"1\"/>\\n"
+                        + " <spectrum_query spectrum=\"%s.00001.00001.2\" start_scan=\"1\""
+                        + " end_scan=\"1\" precursor_neutral_mass=\"1000.5\" assumed_charge=\"2\""
+                        + " index=\"1\"/>\\n"
                         + " </msms_run_summary>\\n</msms_pipeline_analysis>\\n' \"$base\"");
         lines.add("} > \"$base.pep.xml\"");
         lines.add(

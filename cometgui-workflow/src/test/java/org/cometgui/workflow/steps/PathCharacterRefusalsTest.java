@@ -371,7 +371,8 @@ class PathCharacterRefusalsTest {
                                     + ", holds '&' (U+0026)"
                                     + XML_ONE
                                     + INTO_PEPXML
-                                    + " The index is kept in the project's folder and named after the FASTA. CometGUI cannot"
+                                    + " The index is kept in the project's folder and named after"
+                                    + " the FASTA. CometGUI cannot"
                                     + " move the project, so if its folder holds it, a search"
                                     + " without an index mode, which gives Comet the FASTA itself,"
                                     + " still works; if the FASTA's name holds it, rename the FASTA"
@@ -416,9 +417,11 @@ class PathCharacterRefusalsTest {
                                 + " holds '&' (U+0026)"
                                 + XML_ONE
                                 + PERCOLATOR
-                                + " CometGUI keeps its project in this folder and cannot move it, so a"
+                                + " CometGUI keeps its project in this folder and cannot move it,"
+                                + " so a"
                                 + " Limelight export cannot be made from it; the search and"
-                                + " Percolator's results can, with the Limelight export turned off.",
+                                + " Percolator's results can, with the Limelight export turned"
+                                + " off.",
                         "The Percolator executable "
                                 + exe.toAbsolutePath()
                                 + " holds '<' (U+003C)"
