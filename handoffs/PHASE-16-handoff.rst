@@ -24,7 +24,20 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-03, the nineteenth orchestrator.** The owner
+   **True now -- 2026-12-04 ~02:45, the nineteenth orchestrator,
+   STOPPED for tier 1.** **Accepted:** units 1 to 10b, 10d, and **10e**
+   at ``16a9acb`` (the owner's option B: Percolator's ``<command_line>``
+   repaired on Windows; release run 14, 47241354719, showed the probe
+   observing 3.07.1's XML from "protéomique run" and Tier B past step
+   15); 10c PARTIAL, accepted as such. **Waiting on tier 1:** 10e's
+   condition 8 -- on Windows, Comet writes an accented run or spectra
+   folder into its pepXML in the code page and the product refuses the
+   file, so such a search fails (work log, *Blockers escalated*, options
+   A/B/C, my recommendation A). **Next, after the answer:** whatever unit
+   it makes, then unit 11 (P16-32) and 12 to 16. No release run remains
+   for 10d/10e. Nothing running, no injection in place, tree clean.
+
+   **Earlier -- 2026-12-03, the nineteenth orchestrator.** The owner
    answered 10e: **option B, repair Percolator's ``<command_line>`` element
    on Windows** (the brief, ``p16b-owner-1203``). **Accepted:** units 1 to
    10b and 10d; 10c PARTIAL, accepted as such. **In progress:** unit 10e

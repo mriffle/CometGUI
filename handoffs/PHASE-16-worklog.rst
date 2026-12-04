@@ -442,6 +442,93 @@ returning a hard-coded ``"windows-1252"``: ``WindowsCodePageTest`` 9 run,
 and 4 stopped at Spotless/Checkstyle (an unused import), not at a test;
 redone as 3c and 4b with Spotless skipped and the import kept in use.
 
+**Release run 14 read** (47241354719, all three jobs completed by 01:32
+UTC; logs ``_build/p16-orch/rel14/``, read from each job's own log):
+
+* **Windows** (job ``144733291470``). Check 7 (DIAGNOSTIC): "the repair
+  rule on each document; ascii run 2: NOT NEEDED; ascii run 3: NOT
+  NEEDED; exe-e-acute run 2: REPAIRED; exe-e-acute run 3: REPAIRED;
+  workspace-e-acute run 2: REPAIRED; workspace-e-acute run 3: REPAIRED";
+  the product's probe from all three placements: "XML_OUTPUT observed,
+  XML_DECOY_OUTPUT observed" (run 13: NOT observed from both accented
+  placements). **Tier B (graded), from "protéomique run":** "installed
+  percolator 3.07.1 (windows-x86-64, run NATIVE ...; the row's
+  capabilities: XML_OUTPUT (observed-by-execution), XML_DECOY_OUTPUT
+  (observed-by-execution), ..." -- **past step 15** (run 13 red there);
+  ``#install`` then red at "waited PT10M for the Run section to learn of
+  both installs (defect E3) ... Percolator 3.09, the default Percolator
+  for the enabled downstream stages, is not installed" -- the "two
+  installs are enough" harness expectation, the named remainder P16-35
+  records for macOS and Windows; so ``#run`` and later did not run.
+  **Check 8 (DIAGNOSTIC), condition 8 measured:** Comet 2026.03.0 run as
+  the product runs it; ASCII run folder: strict UTF-8, the product's
+  ``CometPepXmlValidator`` ACCEPTED 728 queries; run folder "prot\xE9omique
+  run": two bytes ``E9`` at ``msms_pipeline_analysis/@summary_xml``
+  (offset 387) and ``search_summary/@base_name`` (offset 889), "NOT
+  strict UTF-8", "REFUSED by CometPepXmlValidator ... Invalid byte 2 of
+  3-byte UTF-8 sequence", the JDK parser REFUSED; Tier B's shape (spectra
+  also under the accented home): a third at ``msms_run_summary/@base_name``,
+  REFUSED. "release-platform-checks.sh: PASSED on windows" (checks 7 and
+  8 grade nothing).
+* **Linux** (job ``144733290816``): platform checks PASSED; Tier B
+  "GRADED GREEN: 26 test method(s) ran and passed"; Limelight and no-XML
+  steps passed; ended at step 16 (sign and notarise) exit 70, as run 13.
+  The repair is inactive off Windows.
+* **macOS** (job ``144733291829``): platform checks and smoke PASSED; Tier
+  B red **at ``#launch``**: "a click on #nav-tool-manager did not select
+  it" (run 13 passed ``#launch`` and reached the "two installs" wait).
+  Nothing in 10e touches the interface; GitHub had an Actions incident
+  open throughout ("degraded performance"). Not re-run (run 14 was the
+  last allowed); recorded as a finding: an intermittent click on the
+  macOS runner, for unit 16 or tier 1.
+
+**Unit 10e signed off by me** (2026-12-04): conditions 1 to 7 met --
+the repair (Windows only, only the element, only when needed, only when
+safe, the code page read at run time from the guard's own source, the
+original kept and both digests recorded, the converter on the copy, the
+probe on the same rule) proved by the agent's reds and my five
+injections, PIT 154/154 and 29/29 (my runs; per class: repair 67,
+probe 47, ``PoutDocument`` 40; guard 25, ``WindowsCodePage`` 4), my
+module verify (``-pl cometgui-process,cometgui-tools,cometgui-workflow
+-am verify``: BUILD SUCCESS, 19:19 min), my ``--only`` batch (below), and
+run 14 on Windows. Condition 9 is unit 12's. **Condition 8 is measured
+and is a stop** (*Blockers escalated*, the nineteenth orchestrator's
+entry): an accented run folder or spectra folder makes Comet's pepXML
+unreadable to the product on Windows, so the search fails at
+``validate-comet-outputs``. As the brief instructs, nothing was repaired
+in Comet's file.
+
+**My ``--only`` batch for 10e** (at ``28f75dd``, the product as at
+``16a9acb``; ``_build/p16-orch/u10es/gates.log``; after my module verify
+and PIT finished, nothing else running): ``--only
+percolator,workflow,provenance,install,hardening,workflows,e2e,pipeline,traceability,docs,limelight,provenanceui
+--jobs 4``: "12 control(s) passed, 0 failed, in 3143 seconds (52m23s)"
+(workflows 54, docs, traceability 8, pipeline 38, hardening 35,
+provenance 24, install 95, workflow 110, percolator 109, limelight 130,
+provenanceui 96, e2e 53); exit file "0 / 2026-12-04T02:26:27Z". Tree
+clean; no injection record; ``/tmp/cometgui-*-probe-*`` 0.
+
+**STOPPED for tier 1** (2026-12-04 ~02:45, the nineteenth orchestrator):
+condition 8 of ``p16b-owner-1203`` -- Comet's pepXML from an accented
+run or spectra folder on Windows is refused by the product, so the
+search fails (*Blockers escalated*, the nineteenth orchestrator's entry;
+options A/B/C, my recommendation A). The brief: "If it does, stop and
+bring it to tier 1 with the evidence." **What a successor (or I,
+resumed) does next:** with tier 1's answer, whatever unit it makes;
+then unit 11 (P16-32, ``scratch/p16/orch/briefs/u11.txt`` -- bring its
+"What release run 12 showed" paragraph up to date: 3.07.1's XML is now
+observed on Windows), then 12 to 16 with their placements and these
+additions: unit 12 explains the Percolator XML repair (user and
+provenance pages: Windows only; ``pout.percolator-original.xml`` is
+Percolator's file, ``pout.xml`` CometGUI's copy with one element
+re-encoded; where provenance records it), that a folder name holding
+"&" makes Percolator's XML unreadable on every platform (Percolator
+escapes nothing; on Windows the repair refuses plainly), and whatever
+tier 1 rules on the pepXML; unit 16 (or tier 1) takes the macOS
+``#launch`` click red of run 14 if it recurs. No release run remains for
+10d/10e. Nothing running; no injection in place; tree clean.
+Pushed by me: ``phase16/release-14``.
+
 **The eighteenth orchestrator** was dispatched by tier 1 on 2026-12-03 at
 ``97d99b4`` (the brief, *Tier 1's rulings -- 2026-12-03, for the
 eighteenth orchestrator: 10c PARTIAL accepted; two product findings
@@ -2947,7 +3034,7 @@ Work units
        evidence first; a probe fault fixed with a test red on the old code;
        a binary without XML output brought to tier 1.
      - ``R-TOOL-08``; gate 3; ``AC-TST-07``
-     - round 1 (diagnosis) ``42260ef``; cause confirmed by release run 13; **waits on tier 1** (escalated 2026-12-03)
+     - **accepted 2026-12-04** at ``16a9acb`` (round 1 diagnosis ``42260ef``; owner's option B, round 2 ``ac59790``..``16a9acb``, P16-36; release run 14 showed the repair on Windows); condition 8 measured and **escalated** (Comet's pepXML)
    * - 11
      - **The Windows RAW smoke test through the product**, with a reviewed
        golden taken from a runner and the organism's FASTA committed; or the
@@ -6344,6 +6431,62 @@ anyway). **For unit 12:** ``docs/platform_support.rst`` (~113),
 ``docs/troubleshooting.rst`` (a Rosetta 2 entry),
 ``docs/developer/version_capabilities.rst`` (~551).
 
+Unit 10e -- Percolator's ``<command_line>`` repaired on Windows (accepted 2026-12-04, nineteenth orchestrator; release run 14; condition 8 escalated)
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+
+*Round 1* (``42260ef``, the eighteenth orchestrator): a labelled
+diagnostic; release run 13 confirmed the cause (*Current state*, the
+eighteenth block). *The owner's answer* (``p16b-owner-1203``): option B,
+on nine conditions. *Round 2* (P16-36; ``ac59790``, ``c732597``,
+``ab42460``, ``865667b``, ``16a9acb``; report
+``_build/p16u10e/r2/REPORT.txt``).
+
+*What I ran and saw myself* (logs ``_build/p16-orch/u10es/``): the
+agent's exit files before its report (reactor verify 0, 50:03 min; 17
+controls PASS in 4359 s; PIT 0); the diff of the stage, the engine
+(``DeclaredFile.optionalOutput``, ``RunExecution``, ``ReuseValidator``)
+and the rule read; five production injections, each red and restored
+(*Current state*, "My injections for 10e"); module verify ``-pl
+cometgui-process,cometgui-tools,cometgui-workflow -am verify`` BUILD
+SUCCESS 19:19 min; targeted PIT tools 154 generated 154 killed (151
+killed, 3 timed out; repair 67, probe 47, ``PoutDocument`` 40), process
+29/29 (guard 25, ``WindowsCodePage`` 4); ``docs-build.sh`` PASSED; the
+twelve-control ``--only`` batch green (*Current state*); release run 14
+read from each job's own log.
+
+*Per condition:* (1) Windows only, only the element -- rule tests on run
+13's bytes compare prefix and suffix byte for byte; my injection 2 (rule
+active off Windows) red. (2) Only when needed -- ASCII and UTF-8
+documents NOT NEEDED with no copy written (asserted absent). (3) Only
+when safe -- strict UTF-8 outside the element; my injection 1 red on
+four tests; after the repair the product's strict reader and the
+converter input's checks (Percolator output, no DOCTYPE). (4) The code
+page read at run time from ``WindowsCodePage`` (``sun.jnu.encoding``),
+now the guard's source too; my injection 5 (hard-coded 1252) red; 1250,
+1251 and 1252 asserted on the decoded letter. (5) Both files in the run
+directory; ``pout.percolator-original.xml`` byte for byte, ``pout.xml``
+the copy every reader uses; provenance settings, ``files[]`` and stage
+details with both digests; my injections 3c (converter fed the original)
+and 4b (wrong digest recorded) red. (6) The probe on the same rule; the
+agent's red on the old probe; run 14: observed from both accented
+placements. (7) Run 14 on Windows: check 7 REPAIRED for all four accented
+documents, Tier B's ``#install`` past step 15 with 3.07.1's
+``XML_OUTPUT`` observed by execution from "protéomique run"; targeted
+PIT 100%. (8) **Measured, and a stop**: Comet's pepXML from an accented
+run folder carries code-page bytes and the product's validator refuses
+it -- escalated, nothing repaired. (9) The user and provenance words are
+unit 12's.
+
+*Named remainders, not passes:* Windows Tier B now red at the "two
+installs" wait (P16-35's named remainder, now met on Windows too), so
+``#run`` and later steps did not run there; macOS red at ``#launch`` in
+run 14 (a click not taken; run 13 passed it) -- unrelated to this unit,
+not re-run; a retry deleting a read-only original on Windows unverified;
+derived reruns share the code without a test of their own; the probe has
+no product place for a refused document's reason (P16-36 f's "where the
+probe already records diagnostics" had no referent) -- the reason shows
+in a real run's failure and in check 7.
+
 The outage (2026-11-13)
 -----------------------
 
@@ -6911,6 +7054,27 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        3.07.1 under Rosetta 2 installed and probed, XML observed; red at
        the "two installs" wait (named remainder); 21 skipped. Logs
        ``_build/p16-orch/rel13/``
+   * - ``phase16/release-14``
+     - ``b86bd52`` (unit 10e round 2 ``ac59790``..``16a9acb``; nothing else
+       but ``handoffs/``) plus trigger, tip ``e4a0ca1``, pushed by the
+       nineteenth orchestrator 2026-12-04 00:59 UTC (run created 01:13,
+       during a GitHub Actions incident); the last run
+       ``p16b-owner-1203`` allows for 10d and 10e. Purpose stated before
+       the push
+     - https://github.com/mriffle/CometGUI/actions/runs/47241354719 --
+       **Windows** ``144733291470``: check 7 REPAIRED (code page
+       ``Cp1252``) for the four accented documents, the probe observing
+       both XML capabilities from every placement; Tier B ``#install``
+       past step 15 (3.07.1 ``XML_OUTPUT`` observed by execution from
+       "protéomique run"), red at the "two installs" wait (named
+       remainder); check 8: Comet 2026.03.0's pepXML from an accented
+       run folder holds ``E9`` in ``summary_xml`` and
+       ``search_summary/@base_name`` (and ``msms_run_summary/@base_name``
+       with accented spectra) and ``CometPepXmlValidator`` REFUSES it --
+       escalated. **Linux** ``144733290816``: Tier B 26 graded green; at
+       its expected end (step 16 exit 70). **macOS** ``144733291829``:
+       Tier B red at ``#launch`` ("a click on #nav-tool-manager did not
+       select it"; run 13 passed it). Logs ``_build/p16-orch/rel14/``
 
 Rejections and rework
 =====================
@@ -6964,6 +7128,70 @@ Blockers escalated
 ==================
 
 What was escalated to the main orchestrator, when, and the outcome.
+
+**Escalated by the nineteenth orchestrator, 2026-12-04 ~02:50: Comet's
+pepXML from an accented folder on Windows (``p16b-owner-1203``,
+condition 8: "If it does, stop and bring it to tier 1 with the
+evidence") -- a choice of product behaviour.**
+
+*Plainly:* on Windows, if the folder where a CometGUI project keeps its
+runs has an accented letter anywhere in its path -- "é", "ü", "ø" --
+every search fails. Comet copies that folder's path into its result file
+(the pepXML) in the old Windows code page while declaring the file UTF-8,
+the same fault Percolator has, and CometGUI (rightly) refuses to read a
+file that is not what it says it is. The search stops at
+``validate-comet-outputs``, right after Comet, with an error; nothing
+wrong is ever shown. The same happens when the spectra's folder is
+accented. Unlike Percolator's case, the user **can** avoid it: the
+project and spectra folders are the user's choice (the tools' folder in
+``%APPDATA%`` is not involved -- Comet does not write its own path).
+Who meets it: a Windows user whose account name is accented and who
+keeps data in their profile (Desktop, Documents, Downloads), or anyone
+with an accented folder name. On Linux and macOS the file is correct.
+
+*Evidence:* release run 14 (47241354719), Windows job ``144733291470``,
+check 8 (DIAGNOSTIC; log ``_build/p16-orch/rel14/``): Comet 2026.03.0,
+run as the product runs it. ASCII run folder: strict UTF-8, the
+product's ``CometPepXmlValidator`` accepted 728 queries. Run folder
+"prot\xE9omique run": byte ``E9`` at ``msms_pipeline_analysis/@summary_xml``
+and ``search_summary/@base_name``; "NOT strict UTF-8"; "REFUSED by
+CometPepXmlValidator ... Invalid byte 2 of 3-byte UTF-8 sequence"; the
+JDK parser refused it too. Spectra also under the accented folder: a
+third at ``msms_run_summary/@base_name``, refused. Source: Comet
+v2026.03.0 ``CometWritePepXML.cpp`` 81-127, 148, 150, 190, 198 (paths
+from ``_fullpath``, the narrow C runtime); ``resolve_fullpaths``
+defaults on (``Params.h`` 379) and the product never sets it. Unit 10b
+already refuses accented letters in Comet's five file parameters; the
+run folder and the spectra folder are not among them. The Limelight
+converter also reads this pepXML.
+
+*Options:*
+
+* **A -- refuse early and plainly (as the owner chose for Comet's file
+  parameters on 2026-12-02).** On Windows, before a run starts, CometGUI
+  checks the run folder and each spectrum file's folder and, if any
+  holds a letter outside plain ASCII, says plainly that Comet on Windows
+  cannot write its results for such a folder and names the folder, with
+  the workaround (keep the project and spectra in a folder such as
+  ``C:\CometData``). Small; changes no output; the known limitation is
+  documented by unit 12.
+* **B -- repair Comet's file too**, as Percolator's: re-encode the three
+  path attributes from the code page, keep Comet's original beside the
+  copy, record both; every reader of the pepXML (the product, the
+  converter) on the copy. More code than Percolator's case (three
+  attributes, the search's own validation step, reruns and the reuse
+  rules) and a runner run, and none is left for 10d/10e.
+* **C -- ask Comet for relative paths** (``resolve_fullpaths = 0``) so
+  the run folder is not written; the spectrum's path would still be
+  written as given. Changes Comet's output on every platform, so the
+  goldens and pinned digests move; the converter's handling of relative
+  names would need proof.
+
+*My recommendation:* **A for this release**, consistent with the owner's
+2026-12-02 answer for Comet's paths, because the user can always choose
+a plain folder; B or C considered for a later release. This is the
+owner's or tier 1's to choose, not mine. Until answered I have stopped:
+unit 11 does not depend on it and is ready (P16-32).
 
 **Escalated by the eighteenth orchestrator, 2026-12-03 ~17:40: unit 10e's
 cause, confirmed on a Windows runner -- a choice of product behaviour
