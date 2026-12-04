@@ -400,4 +400,57 @@ class PathCharacterRefusalsTest {
                             .problems());
         }
     }
+
+    @Test
+    @DisplayName(
+            "a decoy prefix holding '&' is the validator's error in Run readiness and prepare, on"
+                    + " every platform, before a run directory exists; '>' is not (unit 10g)")
+    void parameterValueRefusedBeforeARun() throws IOException {
+        ProjectLayout project = project(fake.root().resolve("value-project"));
+        List<Path> spectra = List.of(spectrum(0, fake.root().resolve("value-data"), "k562_3.mzML"));
+        CometParameters model = model().withText("decoy_prefix", "DE&COY_", ValueOrigin.USER);
+        SearchRequest request = new SearchRequest(model, spectra, fake.selection(), IndexMode.NONE);
+        String expected =
+                "decoy_prefix = DE&COY_ holds '&' (U+0026)"
+                        + XML_ONE
+                        + INTO_PEPXML
+                        + " Remove it from the value, or use another character.";
+        for (boolean windows : List.of(false, true)) {
+            CometWorkflow workflow = new CometWorkflow(hashes, RealComet.BUILD, windows);
+            PreRunReport readiness = workflow.check(project, request);
+            assertTrue(readiness.blocked(), readiness::message);
+            assertEquals(List.of(), readiness.problems());
+            assertEquals(
+                    List.of(expected),
+                    readiness.validation().errors().stream()
+                            .map(org.cometgui.params.comet.validation.Finding::message)
+                            .toList());
+            try (ProjectLock lock = ProjectLock.acquire(project, Clock.systemUTC())) {
+                RunStore store =
+                        new RunStore(project, Clock.systemUTC(), () -> new RunId("refused"));
+                RunBlockedException blocked =
+                        assertThrows(
+                                RunBlockedException.class,
+                                () ->
+                                        workflow.prepare(
+                                                store, lock, request, RealProject.application()));
+                assertEquals(
+                        List.of(expected),
+                        blocked.report().validation().errors().stream()
+                                .map(org.cometgui.params.comet.validation.Finding::message)
+                                .toList());
+            }
+            try (Stream<Path> runs = Files.list(project.runsDirectory())) {
+                assertEquals(List.of(), runs.toList(), "no run directory");
+            }
+        }
+        CometParameters harmless = model().withText("decoy_prefix", "DE>COY_", ValueOrigin.USER);
+        assertFalse(
+                new CometWorkflow(hashes, RealComet.BUILD, false)
+                        .check(
+                                project,
+                                new SearchRequest(
+                                        harmless, spectra, fake.selection(), IndexMode.NONE))
+                        .blocked());
+    }
 }

@@ -94,7 +94,7 @@ public final class XmlPathCharacterGuard {
     /** The parameter naming the database. */
     static final String DATABASE = "database_name";
 
-    private static final String INTO_PEPXML =
+    static final String INTO_PEPXML =
             " writes it into its results file (the pepXML) without the escaping XML needs, so the"
                     + " results could not be read and the search would fail after Comet.";
 
@@ -268,7 +268,7 @@ public final class XmlPathCharacterGuard {
     }
 
     /** " holds '&' (U+0026), a character XML gives a meaning of its own." */
-    private static String held(Set<String> characters) {
+    static String held(Set<String> characters) {
         return " holds "
                 + CometParamsPathGuard.listed(characters)
                 + (characters.size() == 1

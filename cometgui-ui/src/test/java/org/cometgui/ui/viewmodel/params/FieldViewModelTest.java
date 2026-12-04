@@ -295,4 +295,37 @@ class FieldViewModelTest {
         assertThrows(IllegalStateException.class, () -> threads.setOn(true));
         assertEquals("0", threads.text());
     }
+
+    @Test
+    @DisplayName(
+            "the editor shows '&' in decoy_prefix as the field's error and Run is blocked by it;"
+                    + " '>' is accepted (unit 10g)")
+    void xmlBreakingValueShownAtTheField() {
+        ParameterSession session = startingIn(C03);
+        FieldViewModel prefix = session.field("decoy_prefix");
+        prefix.setText("DE&COY_");
+        String expected =
+                "decoy_prefix = DE&COY_ holds '&' (U+0026), a character XML gives a meaning of its"
+                        + " own. Comet writes it into its results file (the pepXML) without the"
+                        + " escaping XML needs, so the results could not be read and the search"
+                        + " would fail after Comet. Remove it from the value, or use another"
+                        + " character.";
+        assertEquals(
+                java.util.List.of(expected),
+                prefix.findings().stream()
+                        .map(org.cometgui.params.comet.validation.Finding::message)
+                        .toList());
+        RunReadinessViewModel readiness = new RunReadinessViewModel(session);
+        assertTrue(readiness.parametersBlockRun());
+        assertTrue(
+                readiness
+                        .blockingReasons()
+                        .contains(
+                                "Error -- Decoy protein prefix (decoy_prefix), Database and PEFF: "
+                                        + expected),
+                readiness::reasonsText);
+        prefix.setText("DE>COY_");
+        assertEquals(java.util.List.of(), prefix.findings());
+        assertFalse(new RunReadinessViewModel(session).parametersBlockRun());
+    }
 }

@@ -109,7 +109,11 @@ import org.cometgui.tools.percolator.PercolatorRefusedException;
  *       which the compatible-version rerun shares.
  *   <li>The project's {@code runs/} directory exists and is writable.
  *   <li>The validator judges the model with every fact gathered: the decoy blocks and the index
- *       compatibility rules are its own, so there is no second rule here.
+ *       compatibility rules are its own, so there is no second rule here. Among its errors, on
+ *       every platform: {@code &}, {@code <} and {@code "} in {@code decoy_prefix}, {@code
+ *       pinfile_protein_delimiter} and the selected enzyme rows' text, which Comet copies into its
+ *       pepXML unescaped ({@code XmlValueCharacterRule}; tier 1's ruling of 2026-12-04, measured by
+ *       Phase 16 unit 10g).
  * </ol>
  */
 final class PreRunChecks {

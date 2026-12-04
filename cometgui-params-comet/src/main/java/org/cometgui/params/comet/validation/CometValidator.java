@@ -136,6 +136,7 @@ public final class CometValidator {
             }
         }
         TextTokenRule.check(model, findings);
+        XmlValueCharacterRule.check(model, findings);
         EnzymeRules.checkTable(model, findings);
         VariableModRules.checkLimits(model, findings);
         AScoreProRule.check(model, findings);

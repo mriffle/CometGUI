@@ -2395,6 +2395,21 @@ rule with none encodes this project's choice or the specification's.
      - Comet reads these with ``sscanf("%255s")``: only the first word, at
        most 255 bytes. The ``decoy_prefix`` page: "without spaces".
      - [C301]_, [C347]_, [DP]_
+   * - ``text.breaks_pepxml``
+     - E
+     - ``decoy_prefix``, ``pinfile_protein_delimiter``
+     - No ``&``, ``<`` or ``"``: Comet writes the value into the pepXML's
+       ``<parameter value>`` unescaped, and the file cannot be read. Measured
+       on both releases (:ref:`dev-e2e-xml-value-characters`).
+     - --
+   * - ``enzyme_table.row_breaks_pepxml``
+     - E
+     - the enzyme row ``search_enzyme_number`` selects (name) and the row
+       ``sample_enzyme_number`` selects (name, cut and no-cut residues)
+     - No ``&``, ``<`` or ``"``: Comet writes them into ``sample_enzyme``,
+       ``specificity`` and ``enzymatic_search_constraint`` unescaped. Measured
+       on both releases (:ref:`dev-e2e-xml-value-characters`).
+     - --
    * - ``ordered_range.reversed``
      - E
      - ``peptide_length_range``, ``digest_mass_range``, ``clear_mz_range``,

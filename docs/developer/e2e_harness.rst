@@ -1285,9 +1285,9 @@ probe did not observe ``XML_OUTPUT`` (its own probe document is broken the
 same way), so the product never asks that build for XML and the user meets
 "cannot write XML" rather than a refusal; ``>``, ``"`` and ``'`` there were
 observed. ``"``, ``<`` and ``>`` cannot be in a Windows file name; ``&`` and
-``'`` can. Comet also echoes every other parameter's value unescaped, so a
-non-path value holding ``&``, ``<`` or ``"`` (a ``decoy_prefix``, say) would
-break the pepXML the same way; the ruling covers paths, so it is not refused.
+``'`` can. Comet also echoes every other parameter's value unescaped; which
+non-path values break the pepXML, and their refusal, are
+:ref:`dev-e2e-xml-value-characters` (unit 10g).
 
 *What is refused* (``XmlPathCharacterGuard``,
 ``org.cometgui.params.comet.validation``, a mutation target), on every
@@ -1402,8 +1402,21 @@ PIN's protein column (1524 and 166 rows in the measurement), where ``&`` and
 ``<`` break it too; the pepXML breaks first, so the search would stop at
 ``validate-comet-outputs`` before Percolator.
 
-*What is refused*: nothing yet. This record is committed before any refusal
-is written (unit 10g's order of work).
+*What is refused* (``XmlValueCharacterRule``,
+``org.cometgui.params.comet.validation``, a mutation target), on every
+platform, as an error of ``CometValidator`` -- so the parameter editor shows it
+at the field and blocks Run, and the pre-run check (Run readiness, ``prepare``
+and every attempt's ``validate-configuration``) refuses the run before a run
+directory exists: ``&``, ``<`` and ``"`` (``XmlPathCharacterGuard.IN_ATTRIBUTE``,
+the one copy) in ``decoy_prefix`` and ``pinfile_protein_delimiter``
+(``text.breaks_pepxml``); in the name of the enzyme row ``sample_enzyme_number``
+or ``search_enzyme_number`` selects, and in the cut and no-cut residues of the
+row ``sample_enzyme_number`` selects (``enzyme_table.row_breaks_pepxml``,
+attached to the numbers that select the row). Each message names the value,
+each character with its U+ code, and says to remove it or use another
+character. ``>`` and ``'``, a row only ``search_enzyme2_number`` selects and a
+row nothing selects are never refused. The ``path`` parameters stay
+``XmlPathCharacterGuard``'s.
 
 .. _dev-e2e-pepxml-paths-windows:
 

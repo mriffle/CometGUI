@@ -63,6 +63,12 @@ public enum Rule {
     /** A text Comet reads as one token is longer than Comet reads. */
     TEXT_TOO_LONG("text.too_long", Severity.ERROR, null),
 
+    /**
+     * {@code decoy_prefix} or {@code pinfile_protein_delimiter} holds a character measured to break
+     * the pepXML Comet writes it into unescaped ({@link XmlValueCharacterRule}).
+     */
+    TEXT_BREAKS_PEPXML("text.breaks_pepxml", Severity.ERROR, null),
+
     /** The generic ordering rule: the first of two values is greater than the second. */
     RANGE_REVERSED("ordered_range.reversed", Severity.ERROR, ValidatorId.ORDERED_RANGE),
 
@@ -91,6 +97,12 @@ public enum Rule {
 
     /** A referenced enzyme row has a field longer than Comet reads, so Comet misreads it. */
     ENZYME_ROW_UNREADABLE("enzyme_table.row_unreadable", Severity.ERROR, null),
+
+    /**
+     * The enzyme row the sample or search enzyme number selects holds, where Comet writes it into
+     * the pepXML unescaped, a character measured to break it ({@link XmlValueCharacterRule}).
+     */
+    ENZYME_ROW_BREAKS_PEPXML("enzyme_table.row_breaks_pepxml", Severity.ERROR, null),
 
     /** An enzyme row nothing references has a field longer than Comet reads. */
     ENZYME_ROW_UNREADABLE_UNUSED("enzyme_table.unused_row_unreadable", Severity.WARNING, null),
