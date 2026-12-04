@@ -1191,6 +1191,102 @@ UTF-8, which a conforming parser must refuse if it is not. The product's
 readers are not changed and the repair is not extended to pepXML; what check 8
 shows goes to tier 1.
 
+.. _dev-e2e-xml-path-characters:
+
+Which characters in a path break the XML Comet and Percolator write (Phase 16 unit 10f)
+---------------------------------------------------------------------------------------
+
+Tier 1 ruled on 2026-12-04 that a character in a path that breaks the XML a
+tool writes, which the product or the Limelight converter then reads, is
+refused before that stage, on every platform -- but only the characters
+measured to break it, in the paths measured to carry it. This is the
+measurement, made on the Linux development host on 2026-12-04 before any
+refusal was written (transcripts ``_build/p16u10f/measure.txt`` and
+``measure-extra.txt``, not committed).
+
+*How.* Each of ``&``, ``<``, ``>``, ``"`` and ``'`` was put in a folder name
+(``f&older``, ...) and that folder used, one at a time, as the project's
+runs folder's parent, a spectrum file's folder, the FASTA's folder (by
+``comet.params`` and, on 2026.03.0, by ``-D`` as the index modes give it), the
+folder of a ``peff_obo`` file, and the folder of Percolator's executable; the
+character was also put in a spectrum file's own name (``k562&3.mzML``).
+Comet 2026.03.0 and 2026.02.2 (the pinned Linux binaries, SHA-256
+``ad93b4cf...`` and ``af515b6e...``) searched fixture spectrum file
+``20100614_Velos1_TaGe_SA_K562_3.mzML`` against the committed FASTA exactly as
+the product starts a search (``CanonicalParamsWriter``, ``RunLayout``,
+``CometSearchCommands``, ``ProcessService``); ``PinMerger`` merged the PIN, and
+Percolator 3.07.1 -- the only offered release that writes XML on Linux --
+ran on it as the product builds the command (``PercolatorCommands`` with the
+capabilities the product's own probe observed, XML asked for). Each pepXML
+was read by ``CometPepXmlValidator`` (``validate-comet-outputs``, every
+search), ``PepXmlSearchHitReader`` (PDV's mzTab export and the results) and
+the JDK's StAX parser; each Percolator XML by ``PoutDocument``,
+``PercolatorXmlPsms`` (the conversion's reader) and StAX; and the pinned
+converter v2.8.1 itself was run on every case (``java -jar`` with ``-c -p -d
+-f -o -q 0.01``). In every case all the readers agreed, and the converter
+wrote its Limelight XML (exit 0) exactly when both documents were read.
+The ASCII control was read by all of them (728 ``spectrum_query``).
+
+.. list-table:: A character in the path: does the document stay readable?
+   :header-rows: 1
+   :widths: 30 26 22 22
+
+   * - Path
+     - Where the tool writes it
+     - ``&``, ``<``
+     - ``"``
+   * - Project runs folder, Comet 2026.03.0
+     - ``summary_xml``, ``search_summary/@base_name`` (escaped)
+     - read
+     - read
+   * - Project runs folder, Comet 2026.02.2
+     - the same, **not escaped**
+     - **refused**
+     - **refused**
+   * - Spectrum folder, Comet 2026.03.0
+     - ``msms_run_summary/@base_name`` (escaped)
+     - read
+     - read
+   * - Spectrum folder, Comet 2026.02.2
+     - the same, **not escaped**
+     - **refused**
+     - **refused**
+   * - Spectrum file name, both releases
+     - ``spectrum_query/@spectrum`` (the ``-N`` name), **not escaped**
+     - **refused**
+     - **refused**
+   * - FASTA (``comet.params`` or ``-D``), ``peff_obo``, both releases
+     - ``<parameter value>``, **not escaped**
+     - **refused**
+     - **refused**
+   * - Run folder, Percolator 3.07.1
+     - ``<command_line>`` text, **not escaped**
+     - **refused**
+     - read
+   * - Percolator's own folder, 3.07.1
+     - ``<command_line>`` text, **not escaped**
+     - **refused**
+     - read
+   * - Spectrum file name, Percolator 3.07.1
+     - ``psm_id`` attributes (from the PIN's ``SpecId``), **not escaped**
+     - **refused**
+     - **refused**
+
+``>`` and ``'`` were read in every path by every reader, on both Comet
+releases and Percolator: neither is refused anywhere. Comet echoes every
+parameter's value with one unescaped ``fprintf`` (``CometWritePepXML.cpp``
+line 303, v2026.03.0), so the measured ``database_name`` and ``peff_obo``
+stand for every parameter the release metadata gives the validator ``path``;
+``-D`` sets ``database_name`` (``Comet.cpp`` line 129), which is why an index
+mode's index path is echoed too. Comet 2026.03.0 escapes the three header
+paths (``CometWritePepXML.cpp`` lines 126-133); 2026.02.2 does not. With
+Percolator in a folder holding ``&`` or ``<`` the product's own capability
+probe did not observe ``XML_OUTPUT`` (its own probe document is broken the
+same way), so the product never asks that build for XML and the user meets
+"cannot write XML" rather than a refusal; ``>``, ``"`` and ``'`` there were
+observed. ``"``, ``<`` and ``>`` cannot be in a Windows file name; ``&`` and
+``'`` can.
+
 .. _dev-e2e-failure-paths:
 
 The failure-path map
