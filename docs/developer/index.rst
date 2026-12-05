@@ -40,6 +40,7 @@ pages describe the implementation that satisfies them.
    traceability
    releasing
    licence_audit
+   ux_validation/index
 
 .. _dev-feasibility-appendix:
 
