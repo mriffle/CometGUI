@@ -267,10 +267,10 @@ gate_spec() {
             ;;
         workflows)
             GATE_ITEMS="6"
-            GATE_DEFECT="fifty-four damaged copies of .github/ -- a renamed step script, a dropped required step, continue-on-error, a trailing || true, a git push added to release.yml, an unknown workflow naming a missing script, an action outside a workflow allowlist, an action pinned to a tag, and the if: always() dropped from the transcript upload; and, for the Windows and the macOS Gatekeeper workflows, the transcript upload deleted, its if: always() dropped, the job moved to ubuntu-latest and the verification step pointed elsewhere; and, for the pull-request job's Debian 12 container, the image by a tag alone, the container removed, the default shell that runs every step as the unprivileged build user removed, shell: bash put on a build step, the root packages step removed and the checkout that makes .git removed; and, for the PIT mutation gate's own job of parallel pieces, a piece removed, a module named in two pieces, a target package's sources put in another piece's module, a piece naming a non-target module, the PIT job removed, its container removed, its build user removed, the container digest written twice instead of by alias, and a piece removed while empty package directories stand for its packages elsewhere; and, for Maven's download retry on HTTP 429 and 503 in .mvn/maven.config, the setting removed, widened to 500, unbounded, its count raised to 20, its interval shrunk to 1 s, Maven switched to the wagon transport and a script overriding it; and, for the release job's order, publish moved before signing and the package moved before the platform checks; and the Debian 12 image's digest written a second time, in release.yml; and, for macOS's bash 3.2 in the scripts the release job runs, release run 10's here-document with an apostrophe and round 2's case statement put back inside \$( ), a comment with a quote inside \$( ), declare -A in a release script, a new script it starts using mapfile, and an exemption excusing nothing; each case required to be red with its own words (since Phase 16 unit 16b), and, as controls on the grader, a case with its defect not injected and a red with another case's words, each reported as a HARNESS FAILURE"
+            GATE_DEFECT="fifty-four damaged copies of .github/ -- a renamed step script, a dropped required step, continue-on-error, a trailing || true, a git push added to release.yml, an unknown workflow naming a missing script, an action outside a workflow allowlist, an action pinned to a tag, and the if: always() dropped from the transcript upload; and, for the Windows and the macOS Gatekeeper workflows, the transcript upload deleted, its if: always() dropped, the job moved to ubuntu-latest and the verification step pointed elsewhere; and, for the pull-request job's Debian 12 container, the image by a tag alone, the container removed, the default shell that runs every step as the unprivileged build user removed, shell: bash put on a build step, the root packages step removed and the checkout that makes .git removed; and, for the PIT mutation gate's own job of parallel pieces, a piece removed, a module named in two pieces, a target package's sources put in another piece's module, a piece naming a non-target module, the PIT job removed, its container removed, its build user removed, the container digest written twice instead of by alias, and a piece removed while empty package directories stand for its packages elsewhere; and, for Maven's download retry on HTTP 429 and 503 in .mvn/maven.config, the setting removed, widened to 500, unbounded, its count raised to 20, its interval shrunk to 1 s, Maven switched to the wagon transport and a script overriding it; and, for the release job's order, publish moved before signing and the package moved before the platform checks; and the Debian 12 image's digest written a second time, in release.yml; and, for macOS's bash 3.2 in the scripts the release job runs, release run 10's here-document with an apostrophe and round 2's case statement put back inside \$( ), a comment with a quote inside \$( ), declare -A in a release script, a new script it starts using mapfile, and an exemption excusing nothing; each case required to be red with its own words (since Phase 16 unit 16b), and, as controls on the grader, a case with its defect not injected and a red with another case's words, each reported as a HARNESS FAILURE; and, since Phase 16 unit 16b, scripts/dev-verify.sh's map from a changed script to the controls that grade it (scripts/dev-verify-gates.py --self-test): every scripts/verify-*-gates.sh on disk to its own control and no other, from this script's registry, a gate script no control runs red, and the old rule (every shell script to the shell control) refused"
             GATE_SCRIPT="scripts/ci/check-workflows.sh"
             GATE_ARGS=(--self-test)
-            GATE_PROOF=("self-test OK" "the undamaged one accepted")
+            GATE_PROOF=("self-test OK" "the undamaged one accepted" "dev-verify-gates: self-test OK")
             GATE_FLOOR=54
             GATE_UNIT="damaged copies rejected"
             ;;
@@ -734,6 +734,8 @@ Usage:
   bash scripts/${SCRIPT_NAME} --list          what the controls are, what each
                                               injects, and the command that
                                               proves it
+  bash scripts/${SCRIPT_NAME} --harnesses     NAME<TAB>HARNESS per control, for
+                                              scripts/dev-verify-gates.py
   bash scripts/${SCRIPT_NAME} --help
 
 WHAT IT DOES.  It runs each gate's own harness -- scripts/verify-*.sh and the
@@ -793,6 +795,18 @@ banner() {
     printf '\n-------------------------------------------------------------------------------\n'
     printf ' %s\n' "$*"
     printf -- '-------------------------------------------------------------------------------\n'
+}
+
+# list_harnesses -- one line per control, NAME<TAB>HARNESS (the script the
+# control runs), in ALL_GATES order: what scripts/dev-verify-gates.py maps a
+# changed script to, read from this registry so the two cannot drift (Phase 16
+# unit 16b).
+list_harnesses() {
+    local name
+    for name in "${ALL_GATES[@]}"; do
+        gate_spec "${name}"
+        printf '%s\t%s\n' "${name}" "${GATE_SCRIPT}"
+    done
 }
 
 list_gates() {
@@ -1198,6 +1212,7 @@ main() {
         case "$1" in
             -h|--help) usage; exit 0 ;;
             --list)    list_gates; exit 0 ;;
+            --harnesses) list_harnesses; exit 0 ;;
             --only)
                 [ "$#" -ge 2 ] || die "--only needs a gate name (try --list)"
                 only="${only}${only:+,}$2"

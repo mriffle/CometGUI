@@ -60,7 +60,13 @@ Commands
      - **The inner loop, never a gate.** Maps the change to the modules it can
        break and runs only their tests (``--dry-run`` shows the selection,
        ``--verify`` adds SpotBugs and JaCoCo, ``--mutation`` adds PIT over the
-       changed classes and prints the per-package grading of that run).
+       changed classes and prints the per-package grading of that run). It
+       names the ``--only`` controls whose harnesses read each changed file
+       outside the modules, from ``verify-all-gates.sh``'s own registry
+       (``scripts/dev-verify-gates.py``; a gate harness to its own control --
+       until Phase 16 unit 16b every changed shell script was sent to the
+       ``shell`` control); the ``workflows`` control's self-test checks that
+       map over every ``scripts/verify-*-gates.sh``.
 
    * - ``bash scripts/build.sh --only gates``
      - Just the JaCoCo, ArchUnit and PIT stage, against the classes an earlier
@@ -3704,7 +3710,10 @@ pass is worse than no aggregator at all.
        inside ``$( )`` that macOS's bash 3.2 reads differently or a bash-4
        construct such as ``declare -A``. Each case red with its own words
        (since Phase 16 unit 16b): a copy red for another reason is a
-       harness failure, shown by two controls on the grader.
+       harness failure, shown by two controls on the grader. Then
+       ``dev-verify.sh``'s map from a changed script to its controls: every
+       gate script to its own control, the old rule (every shell script to
+       ``shell``) refused.
      - e.g. ``names scripts/ci/traceability.sh, which does not exist``.
 
    * - CI stubs

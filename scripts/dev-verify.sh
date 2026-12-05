@@ -14,8 +14,13 @@
 # check stops being reached, and a check that is never reached is as inert as
 # one that can never go red.  So:
 #
-#   * a unit is signed off, and a phase gate is graded, by `scripts/build.sh`
-#     and `scripts/verify-all-gates.sh` IN FULL.  Never by this script.
+#   * a unit is signed off by its module(s)' `verify`, the
+#     `scripts/verify-all-gates.sh --only NAME` controls whose harnesses read
+#     what it changed (this script names them; scripts/dev-verify-gates.py),
+#     and `scripts/ci/docs-build.sh` if documentation changed -- never by this
+#     script.  `scripts/build.sh` and the whole of `verify-all-gates.sh` run
+#     in full once per phase, at its exit gate, and once at a release, by the
+#     main orchestrator or the maintainer (CONTRIBUTING.rst).
 #   * every run ends with what it did NOT run, named.
 #   * selecting nothing is a FAILURE here, not a pass.  A selective runner that
 #     runs zero tests and exits 0 is this project's signature defect with a new
@@ -72,8 +77,12 @@ ${SCRIPT_NAME} -- run only what the current change can break.
   --force           run even while another Maven build is in progress
   -h, --help        this message
 
-NOT a gate.  Unit sign-off and the phase gate run scripts/build.sh and
-scripts/verify-all-gates.sh in full.
+NOT a gate.  A unit is signed off by its module(s)' verify, the
+verify-all-gates.sh --only controls whose harnesses read what it changed (this
+script names them) and scripts/ci/docs-build.sh if documentation changed.
+scripts/build.sh and the whole of scripts/verify-all-gates.sh run in full once
+per phase, at its exit gate, and once at a release, by the main orchestrator
+or the maintainer (CONTRIBUTING.rst) -- not for every change.
 USAGE
 }
 
@@ -163,6 +172,8 @@ fi
 command -v mvn >/dev/null 2>&1 || die "no mvn on PATH after sourcing tools/env.sh"
 
 mkdir -p -- "${WORKDIR}"
+GATE_COUNT="$(bash "${ROOT}/scripts/verify-all-gates.sh" --harnesses | grep -c .)" \
+    || die "scripts/verify-all-gates.sh --harnesses listed no control"
 
 # --------------------------------------------------------- what changed, then
 banner "What changed"
@@ -190,7 +201,7 @@ printf '     %s\n' "${CHANGED[@]:0:40}"
 [ "${#CHANGED[@]}" -gt 40 ] && printf '     ... and %s more\n' "$(( ${#CHANGED[@]} - 40 ))"
 
 # --------------------------------------------------------------- classify them
-declare -a JAVA_MODULES=() DOC_FILES=() CI_SCRIPTS=() SHELL_SCRIPTS=() OTHER=()
+declare -a JAVA_MODULES=() DOC_FILES=() CI_SCRIPTS=() SHELL_SCRIPTS=() OTHER=() GATED=()
 POM_ROOT_CHANGED=0
 
 for f in "${CHANGED[@]:-}"; do
@@ -211,6 +222,14 @@ for f in "${CHANGED[@]:-}"; do
             SHELL_SCRIPTS+=("${f}") ;;
         *)
             OTHER+=("${f}") ;;
+    esac
+    # Every file outside a module and the documentation is mapped to the
+    # controls whose harnesses read it, from verify-all-gates.sh's own
+    # registry (scripts/dev-verify-gates.py; Phase 16 unit 16b).  Until then
+    # every changed scripts/*.sh was sent to the PHASE-02 shell control.
+    case "${f}" in
+        pom.xml|cometgui-*/*|*.rst|docs/*|phases/*|handoffs/*) ;;
+        *) GATED+=("${f}") ;;
     esac
 done
 
@@ -236,8 +255,25 @@ if [ "${#CI_SCRIPTS[@]}" -gt 0 ]; then
     NOT_RUN+=("the CI scripts' own self-tests -- this script does not guess their flags")
 fi
 if [ "${#SHELL_SCRIPTS[@]}" -gt 0 ]; then
-    note "${#SHELL_SCRIPTS[@]} shell script(s) changed -> scripts/verify-shell-gates.sh"
-    NOT_RUN+=("scripts/verify-shell-gates.sh")
+    note "${#SHELL_SCRIPTS[@]} shell script(s) changed; the controls that grade them are below."
+fi
+if [ "${#GATED[@]}" -gt 0 ]; then
+    GATE_MAP="$(python3 "${ROOT}/scripts/dev-verify-gates.py" "${GATED[@]}")" \
+        || die "scripts/dev-verify-gates.py could not map the changed files; refusing to guess."
+    declare -A WANT_CONTROL=()
+    note "The verify-all-gates.sh controls whose harnesses read the changed files"
+    note "(from its registry: scripts/dev-verify-gates.py):"
+    while IFS=$'\t' read -r gfile gcontrols gwhy; do
+        [ "${gcontrols}" != "-" ] || gcontrols=""
+        printf '     %-52s -> %s  (%s)\n' "${gfile}" "${gcontrols:-no control}" "${gwhy}"
+        IFS=',' read -r -a gnames <<< "${gcontrols}"
+        for g in "${gnames[@]}"; do [ -n "${g}" ] && WANT_CONTROL["${g}"]=1; done
+    done <<< "${GATE_MAP}"
+    if [ "${#WANT_CONTROL[@]}" -gt 0 ]; then
+        GATE_ONLY="$(printf '%s\n' "${!WANT_CONTROL[@]}" | sort | paste -sd, -)"
+        NOT_RUN+=("bash scripts/verify-all-gates.sh --only ${GATE_ONLY}")
+    fi
+    NOT_RUN+=("any control that reaches a changed file only through another script -- not seen")
 fi
 if [ "${#OTHER[@]}" -gt 0 ]; then
     note "${#OTHER[@]} file(s) this script does not classify; it makes no claim about them:"
@@ -288,10 +324,9 @@ else
         [ "${RUN_MUTATION}" -eq 1 ] && note "WOULD RUN: PIT over the changed classes of the mutation-gated subset"
         NOT_RUN+=("everything -- this was a --dry-run")
         banner "What this run did NOT do"
-        NOT_RUN+=("Spotless, Checkstyle and SpotBugs")
-        NOT_RUN+=("ArchUnit layering rules and the per-class census")
-        NOT_RUN+=("JaCoCo's population audit")
-        NOT_RUN+=("scripts/verify-all-gates.sh -- all 10 controls")
+        NOT_RUN+=("Spotless, Checkstyle, SpotBugs, ArchUnit and JaCoCo")
+        NOT_RUN+=("the evidence census and JaCoCo's population audit (scripts/build.sh)")
+        NOT_RUN+=("the rest of scripts/verify-all-gates.sh -- ${GATE_COUNT} controls in all")
         printf '   %s\n' "${NOT_RUN[@]}"
         printf '\n   %s is not a gate and this was not a sign-off.\n\n' "${SCRIPT_NAME}"
         exit 0
@@ -490,18 +525,33 @@ fi
 
 # ------------------------------------------------------------------- the truth
 banner "What this run did NOT do"
-NOT_RUN+=("Spotless, Checkstyle and SpotBugs")
-NOT_RUN+=("ArchUnit layering rules and the per-class census")
-NOT_RUN+=("JaCoCo's population audit -- the shape re-running a gate cannot catch")
+# What Maven checked depends on the goal: Spotless and Checkstyle are bound to
+# validate and SpotBugs and JaCoCo's coverage checks to verify (pom.xml), so
+# --verify runs all four over the selected modules and the default goal only
+# the first two.  Until Phase 16 unit 16b this said none of them had run,
+# whatever the goal.
+if [ "${#JAVA_MODULES[@]}" -eq 0 ]; then
+    NOT_RUN+=("Spotless, Checkstyle, SpotBugs, ArchUnit and JaCoCo -- no Maven run")
+else
+    NOT_RUN+=("Spotless, Checkstyle, SpotBugs and JaCoCo's checks in every module outside the closure")
+    [ "${MVN_GOAL}" = "verify" ] \
+        || NOT_RUN+=("SpotBugs and JaCoCo's coverage checks (bound to verify; --verify runs them)")
+    case ",${REACTOR:-}," in
+        *,cometgui-archtests,*) ;;
+        *) NOT_RUN+=("ArchUnit's layering rules (cometgui-archtests is not in the closure)") ;;
+    esac
+fi
+NOT_RUN+=("the evidence census and JaCoCo's population audit -- scripts/build.sh's, the shape re-running a gate cannot catch")
 NOT_RUN+=("the real-tool integration tests, the SBOM and the dependency scan")
-NOT_RUN+=("scripts/verify-all-gates.sh -- all 10 controls")
+NOT_RUN+=("the rest of scripts/verify-all-gates.sh -- ${GATE_COUNT} controls in all")
 printf '   %s\n' "${NOT_RUN[@]}"
 
 printf '\n'
 printf '   %s is not a gate and this was not a sign-off.\n' "${SCRIPT_NAME}"
-printf '   A unit is signed off, and a phase gate is graded, by:\n'
-printf '       bash scripts/build.sh && bash scripts/verify-all-gates.sh\n'
-printf '   run in full, on a quiet tree.\n\n'
+printf '   A unit is signed off by its module(s)'"'"' verify, the --only controls\n'
+printf '   named above and scripts/ci/docs-build.sh if documentation changed;\n'
+printf '   scripts/build.sh and the whole of scripts/verify-all-gates.sh run once\n'
+printf '   per phase, at its exit gate, and at a release (CONTRIBUTING.rst).\n\n'
 
 if [ "${PIT_RED:-0}" -ne 0 ]; then
     printf '   PIT went red above (see its log). Exit 5.\n\n'
