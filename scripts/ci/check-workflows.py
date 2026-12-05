@@ -147,10 +147,10 @@ it is written down because a future check that did compare one would be wrong.
 WHAT THIS DOES NOT VERIFY.  It is not a GitHub Actions schema validator: it
 does not know whether ``runs-on: ubuntu-latest`` is a real runner label, that
 ``timeout-minutes`` accepts an integer, or that an expression like
-``${{ matrix.os }}`` resolves.  It has never seen GitHub execute these files:
-a remote exists (D-008, decided 2026-08-30) but nothing has been pushed to it,
-and GitHub has executed nothing at all in this repository -- the Actions API
-reported 0 workflow runs on 2026-08-30.  It checks the correspondence
+``${{ matrix.os }}`` resolves.  Nor does it run them: GitHub has run them
+(the release, nightly and pull-request runs read are listed in
+handoffs/PHASE-16-worklog.rst, *Runner runs relied on*), and those runs, not
+this script, show what the runners do.  It checks the correspondence
 between the workflows, the scripts and the specification -- which is the part
 that rots -- and says nothing about the rest.
 
