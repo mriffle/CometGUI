@@ -649,12 +649,12 @@
         {
           "capability": "XML_OUTPUT",
           "evidence": "inferred-from-artefact-bytes",
-          "note": "no Percolator binary for macos-x86-64 has ever been run anywhere in this project. Phase 05 unit 2 read the extracted member (sha256 a071eaba5609...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
+          "note": "Recorded as an inference from bytes: Phase 05 unit 2 read the extracted member (sha256 a071eaba5609...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. This binary has since been run: in release run 13 (GitHub Actions run 47158208267, macOS job 144438012553, 2026-12-03, an Apple-silicon runner) the product installed it and its probe, running it under Rosetta 2, observed XML_OUTPUT and XML_DECOY_OUTPUT. The evidence recorded here stays that inference, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "XML_DECOY_OUTPUT",
           "evidence": "inferred-from-artefact-bytes",
-          "note": "no Percolator binary for macos-x86-64 has ever been run anywhere in this project. Phase 05 unit 2 read the extracted member (sha256 a071eaba5609...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
+          "note": "Recorded as an inference from bytes: Phase 05 unit 2 read the extracted member (sha256 a071eaba5609...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. This binary has since been run: in release run 13 (GitHub Actions run 47158208267, macOS job 144438012553, 2026-12-03, an Apple-silicon runner) the product installed it and its probe, running it under Rosetta 2, observed XML_OUTPUT and XML_DECOY_OUTPUT. The evidence recorded here stays that inference, and the host probe decides on the machine (R-TOOL-07)."
         }
       ],
       "advisories": [
@@ -739,7 +739,7 @@
         {
           "capability": "XML_DECOY_OUTPUT",
           "evidence": "inferred-from-artefact-bytes",
-          "note": "no Percolator binary for windows-x86-64 has ever been run anywhere in this project. Phase 05 unit 2 read the extracted member (sha256 b9d9bbe82bc4...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
+          "note": "Recorded as an inference from bytes: Phase 05 unit 2 read the extracted member (sha256 b9d9bbe82bc4...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. This binary has since been run: on 2026-09-02 (run 33644055780) it wrote Percolator XML (this artefact's XML_OUTPUT row); in release run 13 (47158208267, 2026-12-03) the product's probe observed XML_OUTPUT and XML_DECOY_OUTPUT from an all-ASCII placement and rejected the documents written from accented placements (a byte E9 inside command_line); in release run 14 (47241354719, Windows job 144733291470, 2026-12-04), after Phase 16 unit 10e's repair, the probe observed both from all three placements and the product's install recorded both as observed by execution. The evidence recorded here stays that inference, and the host probe decides on the machine (R-TOOL-07)."
         }
       ],
       "advisories": [
@@ -905,12 +905,12 @@
         {
           "capability": "XML_OUTPUT",
           "evidence": "inferred-from-artefact-bytes",
-          "note": "no Percolator binary for macos-x86-64 has ever been run anywhere in this project. Phase 05 unit 2 read the extracted member (sha256 f6c627105bc2...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
+          "note": "No Percolator 3.06.5 binary for macos-x86-64 has been run in this project; the one Percolator binary for macos-x86-64 run here is 3.07.1's (release run 13, 47158208267, 2026-12-03: XML_OUTPUT and XML_DECOY_OUTPUT observed under Rosetta 2). Phase 05 unit 2 read this release's extracted member (sha256 f6c627105bc2...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "XML_DECOY_OUTPUT",
           "evidence": "inferred-from-artefact-bytes",
-          "note": "no Percolator binary for macos-x86-64 has ever been run anywhere in this project. Phase 05 unit 2 read the extracted member (sha256 f6c627105bc2...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
+          "note": "No Percolator 3.06.5 binary for macos-x86-64 has been run in this project; the one Percolator binary for macos-x86-64 run here is 3.07.1's (release run 13, 47158208267, 2026-12-03: XML_OUTPUT and XML_DECOY_OUTPUT observed under Rosetta 2). Phase 05 unit 2 read this release's extracted member (sha256 f6c627105bc2...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
         }
       ],
       "advisories": [
@@ -990,12 +990,12 @@
         {
           "capability": "XML_OUTPUT",
           "evidence": "inferred-from-artefact-bytes",
-          "note": "no Percolator binary for windows-x86-64 has ever been run anywhere in this project. Phase 05 unit 2 read the extracted member (sha256 7839dee577fc...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
+          "note": "No Percolator 3.06.5 binary for windows-x86-64 has been run in this project; the one Percolator binary for windows-x86-64 run here is 3.07.1's (run 33644055780 on 2026-09-02, and release runs 13 and 14, 47158208267 and 47241354719: XML_OUTPUT and XML_DECOY_OUTPUT observed). Phase 05 unit 2 read this release's extracted member (sha256 7839dee577fc...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "XML_DECOY_OUTPUT",
           "evidence": "inferred-from-artefact-bytes",
-          "note": "no Percolator binary for windows-x86-64 has ever been run anywhere in this project. Phase 05 unit 2 read the extracted member (sha256 7839dee577fc...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
+          "note": "No Percolator 3.06.5 binary for windows-x86-64 has been run in this project; the one Percolator binary for windows-x86-64 run here is 3.07.1's (run 33644055780 on 2026-09-02, and release runs 13 and 14, 47158208267 and 47241354719: XML_OUTPUT and XML_DECOY_OUTPUT observed). Phase 05 unit 2 read this release's extracted member (sha256 7839dee577fc...) and found the pout-XML writer literals xmloutput, decoy-xml-output, percolator_out, per-colator.com/percolator_out and pout.xml present in its bytes. That is an inference from bytes and the host probe decides on the machine (R-TOOL-07)."
         }
       ],
       "advisories": [
