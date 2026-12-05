@@ -1101,6 +1101,66 @@ documents, 92 pages (Phase 01: 49 and 31).
 Documents are **discovered, never listed**, so a document added later is
 covered without editing the script.
 
+.. _dev-test-linkcheck:
+
+Documentation link check -- nightly
+-----------------------------------
+
+:Checks: every link in ``docs/``, with Sphinx's ``linkcheck`` builder
+   (``R-DOC-05``'s scheduled link checking). It runs in the nightly "real
+   checks" job and as a step of the ``pipeline`` control.
+:Threshold: zero links broken or timed out, and a non-zero number resolved.
+   Redirects are listed, not failed. A link still answered "429 Too Many
+   Requests" when Sphinx's wait runs out is broken, never a pass.
+:Configured in: ``docs/conf.py`` (*Link check*: GitHub source-view anchors not
+   checked, 4 workers, ``linkcheck_rate_limit_timeout = 600.0``).
+:Runs with: ``bash scripts/ci/nightly-linkcheck.sh``; it needs the network.
+
+**How Sphinx 9.0.4 checks** (read in ``sphinx/builders/linkcheck.py``). It
+keeps one entry per distinct link *as written*, anchor included, and checks
+each entry with its own request: a ``HEAD``, then a ``GET`` if that fails. A
+link with an anchor Sphinx does not check is requested without it, so links to
+one GitHub page under different ``#L<n>`` anchors send the very same request,
+once each. A 429 is never a result: the link is queued again behind a wait
+for that host. With a ``Retry-After`` header the wait is the header's, with no
+cap. Without one -- and GitHub's web pages send none, nor any rate-limit
+header (measured below) -- the wait starts at 60 s and doubles with every 429
+from that host, all workers sharing it, until it would exceed
+``linkcheck_rate_limit_timeout``: one wait is capped at 600 s, and the next
+429 after it reports the link broken. A successful answer from the host clears
+the wait. So 600 s bounds one wait, not the run: a host answering 429 for ever
+is given 60 + 120 + 240 + 480 + 600 = 1500 s. Four requests already in flight
+when the first 429 comes back each double the wait, which is how a few 429s
+in a burst reach the cap within one round.
+
+**Measured before any change** (2026-12-05, 02:26--02:49 UTC, this host,
+``HEAD`` ``37e9a524``, every request logged by a measurement-only hook):
+**red**, 1411 s, two links "broken" by 429s past the limit
+(``CometSearchManager.cpp`` at ``v2026.02.2`` and ``CometPeptideIndex.cpp``
+at ``v2026.03.0``). Sphinx's report held **368 rows**: 236 working, 30
+redirected, 2 broken, and **100 unchecked** -- in-page ``#`` links, which
+Sphinx lists but never fetches. The script's "external link(s) resolved"
+tally counts working, redirected, broken and timed out: **268**. Those 268
+links were 155 on ``github.com`` (web pages), 107 on ``uwpr.github.io``, 6 on
+other hosts and **none on api.github.com**; once the unchecked anchors are
+removed they are 167 distinct URLs, ``github.com`` 54 of them. The run sent
+337 requests, 194 of them to ``github.com``: 153 answered 200 and **41
+answered 429, none with a Retry-After or rate-limit header**. One page
+(``CometSearchManager.cpp`` at ``v2026.02.2``) was requested 42 times. A
+credential would not change this: GitHub's API takes one, its web pages do not
+offer an authenticated rate limit, and the documentation links no API URL.
+
+**The two counts in the record.** Unit 10f's pipeline run (2026-12-04,
+``_build/p16-orch/u10fs/``) printed "339 link(s) checked: broken=1,
+redirected=30, unchecked=75, working=233" -- the report's rows; unit 12's
+sign-off printed "PASSED -- 264 external link(s) resolved" -- the tally.
+They are the same links: 233 + 30 + 1 = 264, plus 75 in-page anchors. The
+pipeline sandbox's run at 18:43 that day, after unit 12's pages, held 361 rows:
+the same 264 external links and 97 in-page ones. Since then unit 14b added
+four external links (``citations.rst``'s and ``licence_audit.rst``'s GitHub
+project pages) and in-page links reached 100: 368 rows, 268 external. No link
+left the check.
+
 Traceability -- ``R-DOC-03``
 ----------------------------
 
