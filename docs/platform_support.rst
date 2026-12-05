@@ -111,7 +111,8 @@ install on a real user's Mac or Windows computer has been recorded yet.
   described on :ref:`percolator-windows-xml-repair` (release run 14); the
   release checks also run a real search to completion from a project under
   such a home folder and from an accented spectra folder, Comet's results file
-  repaired as described on :ref:`comet-windows-pepxml-repair`. The
+  repaired as described on :ref:`comet-windows-pepxml-repair` (release run
+  16). The
   refusals on :doc:`known_limitations` were seen to happen before Comet
   started (release runs 8 and 15). The nightly Thermo RAW check installs
   both Comet releases with their Thermo libraries and Percolator 3.07.1

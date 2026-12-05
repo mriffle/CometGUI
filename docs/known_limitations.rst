@@ -119,8 +119,8 @@ repaired copy. Nothing else in the file changes, the scores least of all, and
 the run's provenance record says what was repaired (:ref:`what it records <provenance-comet-pepxml-repair>`).
 So a Windows account whose name has an accented letter, and a spectra folder
 such as ``C:\Données``, work. The release checks run a real search this way
-on a hosted Windows runner. On Linux and macOS nothing is repaired: there Comet writes
-UTF-8.
+on a hosted Windows runner (release run 16). On Linux and macOS nothing is
+repaired: there Comet writes UTF-8.
 
 .. _known-limitations-windows-spectrum-names:
 
