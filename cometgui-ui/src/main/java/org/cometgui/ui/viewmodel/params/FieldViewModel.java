@@ -58,6 +58,18 @@ import org.cometgui.ui.viewmodel.NonNullProperty;
  *
  * <p>State is published in words as well as in kind ({@link #stateText()}, {@link #originText()},
  * {@link #lockReason()}): exit gate item 7 requires validation state to be conveyed in text.
+ *
+ * <h2>The file a path names</h2>
+ *
+ * <p>The validator judges a path's form only; whether the file exists is the file system's to say.
+ * For the database, {@link SpectrumInputsViewModel} says it ({@link #showFile}): whether the field
+ * holds Comet's placeholder ({@link #holdsPlaceholder()} -- {@code comet -q} writes {@code
+ * database_name = /some/path/db.fasta}, which names no file, and a new configuration starts with
+ * it), and the problem when no readable file is named ({@link #fileProblem()}). The problem is
+ * shown as an error of the field, and the field never says {@code No problems.} beside a database
+ * that is not chosen or not found (agent review AR-06, the owner's answer of 2026-12-05). The
+ * model, the validator and the written {@code comet.params} are untouched: the placeholder is still
+ * the value written, and the workflow's pre-run check still refuses it before any tool starts.
  */
 public final class FieldViewModel {
 
@@ -83,6 +95,13 @@ public final class FieldViewModel {
 
     private final NonNullProperty<Optional<String>> lockReason;
 
+    private final ReadOnlyBooleanWrapper placeholder;
+
+    private final NonNullProperty<Optional<String>> fileProblem;
+
+    /** What the file system's reader last said is wrong with the file named, if anything. */
+    private Optional<String> reportedFileProblem = Optional.empty();
+
     /** The model's text while no refusal is pending; what {@link #text} shows otherwise. */
     private String modelText;
 
@@ -95,6 +114,8 @@ public final class FieldViewModel {
         this.origin = new NonNullProperty<>(this, "origin", ValueOrigin.COMET_DEFAULT);
         this.findings = new NonNullProperty<>(this, "findings", List.of());
         this.refusal = new NonNullProperty<>(this, "refusal", Optional.empty());
+        this.placeholder = new ReadOnlyBooleanWrapper(this, "placeholder", false);
+        this.fileProblem = new NonNullProperty<>(this, "fileProblem", Optional.empty());
         this.state = new NonNullProperty<>(this, "state", FieldState.VALID);
         this.stateText = new NonNullProperty<>(this, "stateText", stateTextFor(List.of()));
         this.locked = new ReadOnlyBooleanWrapper(this, "locked", false);
@@ -267,6 +288,11 @@ public final class FieldViewModel {
      *     2026.03.0's own default differs)} or {@code Required by CometGUI workflow}
      */
     public String originText() {
+        if (placeholder.get()) {
+            return "nothing chosen yet (Comet "
+                    + release.text()
+                    + "'s own value is a placeholder that names no file)";
+        }
         return switch (origin.get()) {
             case COMET_DEFAULT -> "Comet " + release.text() + " default";
             case COMETGUI_DEFAULT ->
@@ -390,6 +416,47 @@ public final class FieldViewModel {
     }
 
     /**
+     * Whether the field holds Comet's placeholder rather than a file anyone chose: a control shows
+     * it as not chosen, never as a value. Only the database's field is told this ({@link
+     * #showFile}); every other field answers {@code false}.
+     *
+     * @return the read-only property
+     */
+    public ReadOnlyBooleanProperty placeholderProperty() {
+        return placeholder.getReadOnlyProperty();
+    }
+
+    /**
+     * Whether the field holds Comet's placeholder rather than a file anyone chose.
+     *
+     * @return {@code true} if a control is to show the field as not chosen
+     */
+    public boolean holdsPlaceholder() {
+        return placeholder.get();
+    }
+
+    /**
+     * What is wrong with the file the field names, shown as an error of the field: none chosen, or
+     * not found, or not readable. Empty when the file system's reader has said nothing, when the
+     * file is readable, and while the report already holds an error at this field (an empty path,
+     * for example), which says the same thing first.
+     *
+     * @return the read-only property
+     */
+    public ReadOnlyObjectProperty<Optional<String>> fileProblemProperty() {
+        return fileProblem.getReadOnlyProperty();
+    }
+
+    /**
+     * What is wrong with the file the field names.
+     *
+     * @return the problem in words, or empty
+     */
+    public Optional<String> fileProblem() {
+        return fileProblem.get();
+    }
+
+    /**
      * Sets the value from text, as the scientist typed or chose it. See {@link
      * ParameterSession#edit(String, String)}.
      *
@@ -482,6 +549,19 @@ public final class FieldViewModel {
         refresh();
     }
 
+    /**
+     * Shows what the file system says about the file the field names. Called by {@link
+     * SpectrumInputsViewModel} for the database, after every change of the configuration.
+     *
+     * @param holdsPlaceholder whether the field holds Comet's placeholder, which names no file
+     * @param problem what is wrong with the file named, or empty when it is readable
+     */
+    void showFile(boolean holdsPlaceholder, Optional<String> problem) {
+        placeholder.set(holdsPlaceholder);
+        reportedFileProblem = Objects.requireNonNull(problem, "problem");
+        refresh();
+    }
+
     /** Drops a pending refusal, so the field shows the configuration's value again. */
     void clearRefusal() {
         refusal.set(Optional.empty());
@@ -493,8 +573,10 @@ public final class FieldViewModel {
             text.set(modelText);
         }
         List<Finding> current = findings.get();
+        boolean reportsAnError = current.stream().anyMatch(Finding::isError);
+        fileProblem.set(reportsAnError ? Optional.empty() : reportedFileProblem);
         FieldState next = FieldState.VALID;
-        if (refusal.get().isPresent() || current.stream().anyMatch(Finding::isError)) {
+        if (refusal.get().isPresent() || reportsAnError || fileProblem.get().isPresent()) {
             next = FieldState.ERROR;
         } else if (!current.isEmpty()) {
             next = FieldState.WARNING;
@@ -518,6 +600,9 @@ public final class FieldViewModel {
             FieldState kind = finding.isError() ? FieldState.ERROR : FieldState.WARNING;
             lines.add(kind.words() + ": " + finding.message());
         }
+        fileProblem
+                .get()
+                .ifPresent(problem -> lines.add(FieldState.ERROR.words() + ": " + problem));
         if (lines.isEmpty()) {
             return FieldState.VALID.words() + ".";
         }

@@ -16,10 +16,12 @@
 
 package org.cometgui.ui.viewmodel.params;
 
+import static org.cometgui.ui.viewmodel.params.Sessions.C02;
 import static org.cometgui.ui.viewmodel.params.Sessions.C03;
 import static org.cometgui.ui.viewmodel.params.Sessions.startingIn;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
@@ -166,8 +168,11 @@ class SpectrumInputsTest {
         chooser.spectra.add(List.of(later));
         inputs.chooseSpectra();
         assertEquals(FileStatus.MISSING, inputs.spectra().get(0).status());
+        Path fasta = DATA.resolve("later.fasta");
+        session.field("database_name").setText(fasta.toString());
+        assertEquals(FileStatus.MISSING, inputs.database().status());
         files.kinds.put(later, "readable");
-        files.kinds.put(Path.of(session.model().text("database_name")), "readable");
+        files.kinds.put(fasta, "readable");
 
         inputs.refresh();
 
@@ -178,7 +183,7 @@ class SpectrumInputsTest {
     @Test
     @DisplayName("a chosen database is database_name, set through the model, origin USER")
     void chooseDatabase() {
-        assertEquals("Not found: /some/path/db.fasta", inputs.database().text());
+        assertEquals("No file chosen", inputs.database().text());
         Path fasta = DATA.resolve("human.fasta");
         files.kinds.put(fasta, "readable");
         chooser.databases.add(Optional.of(fasta));
@@ -218,7 +223,7 @@ class SpectrumInputsTest {
         session.field("database_name").setText("data/yeast.fasta");
         assertEquals("Found and readable: data/yeast.fasta", inputs.database().text());
         session.field("database_name").reset();
-        assertEquals("Not found: /some/path/db.fasta", inputs.database().text());
+        assertEquals("No file chosen", inputs.database().text());
     }
 
     @Test
@@ -235,5 +240,145 @@ class SpectrumInputsTest {
         assertEquals(EditOutcome.applied(), session.field("database_name").setText(""));
         assertEquals(FileStatus.NONE, inputs.database().status());
         assertEquals("No file chosen", inputs.database().text());
+    }
+
+    /*
+     * Comet's placeholder database (agent review AR-06). comet -q writes database_name =
+     * /some/path/db.fasta, which names no file, and a new configuration starts with it: shown as
+     * none chosen, the field in error, the summary counting it -- while the model, and so the
+     * written comet.params, still hold the placeholder, and neither Run readiness's parameters
+     * half nor saving reads it (the workflow's pre-run check refuses the run).
+     */
+
+    @Test
+    @DisplayName(
+            "a fresh configuration's placeholder database is no file chosen, an error at the field,"
+                    + " counted by the summary, and still the model's value")
+    void thePlaceholderIsNoDatabaseChosen() {
+        FieldViewModel field = session.field("database_name");
+        ValidationSummaryViewModel summary = new ValidationSummaryViewModel(session);
+        RunReadinessViewModel readiness = new RunReadinessViewModel(session);
+
+        assertEquals("/some/path/db.fasta", session.model().text("database_name"));
+        assertEquals(ValueOrigin.COMET_DEFAULT, session.model().origin("database_name"));
+        assertEquals(new InputFile(Path.of(""), FileStatus.NONE), inputs.database());
+        assertEquals("No file chosen", inputs.database().text());
+        assertTrue(field.holdsPlaceholder());
+        assertEquals(
+                "nothing chosen yet (Comet 2026.03.0's own value is a placeholder that names no"
+                        + " file)",
+                field.originText());
+        assertEquals(Optional.of(SpectrumInputsViewModel.NOT_CHOSEN), field.fileProblem());
+        assertEquals(
+                "No database chosen. Choose the FASTA file to search; a search cannot start"
+                        + " without one.",
+                SpectrumInputsViewModel.NOT_CHOSEN);
+        assertEquals(FieldState.ERROR, field.state());
+        assertEquals("Error: " + SpectrumInputsViewModel.NOT_CHOSEN, field.stateText());
+        assertEquals(List.of(field), session.fileProblems());
+        assertEquals("1 error and 0 warnings.", summary.headline());
+        assertEquals(1, summary.errorCount());
+        assertEquals(0, summary.warningCount());
+        SummaryEntry entry = summary.entries().get(summary.entries().size() - 1);
+        assertEquals(SummaryEntry.Kind.FILE, entry.kind());
+        assertEquals(Optional.of("database_name"), entry.focusTarget());
+        assertEquals(
+                "Error -- Sequence database (FASTA) (database_name), Database and PEFF: "
+                        + SpectrumInputsViewModel.NOT_CHOSEN,
+                entry.text());
+        assertEquals(
+                List.of(),
+                SummaryEntry.listOf(session.report(), session),
+                "Run readiness and saving read listOf, which holds no file problem");
+        assertFalse(readiness.parametersBlockRun());
+        assertEquals("Error", SummaryEntry.Kind.FILE.words());
+        assertTrue(SummaryEntry.Kind.FILE.blocksRun(), "the pre-run check refuses the run for it");
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> SummaryEntry.fileProblem(session.field("decoy_prefix")),
+                "a field with no file problem has no such entry");
+    }
+
+    @Test
+    @DisplayName("a database named but not found is an error at the field, with its path")
+    void aMissingDatabaseIsAnError() {
+        FieldViewModel field = session.field("database_name");
+        ValidationSummaryViewModel summary = new ValidationSummaryViewModel(session);
+
+        field.setText("data/gone.fasta");
+
+        String problem =
+                "Not found: data/gone.fasta. A search cannot start until the database is a file"
+                        + " that exists and can be read.";
+        assertFalse(field.holdsPlaceholder());
+        assertEquals("Set by you", field.originText());
+        assertEquals(Optional.of(problem), field.fileProblem());
+        assertEquals("Error: " + problem, field.stateText());
+        assertEquals("1 error and 0 warnings.", summary.headline());
+
+        files.kinds.put(DATA.resolve("folder.fasta"), "directory");
+        field.setText("data/folder.fasta");
+        assertEquals(
+                "Error: A folder, not a file: data/folder.fasta. A search cannot start until the"
+                        + " database is a file that exists and can be read.",
+                field.stateText());
+    }
+
+    @Test
+    @DisplayName(
+            "a readable database clears it all: no problems at the field, none in the summary, and"
+                    + " the placeholder back by a reset is none chosen again")
+    void aReadableDatabaseHasNoProblems() {
+        FieldViewModel field = session.field("database_name");
+        ValidationSummaryViewModel summary = new ValidationSummaryViewModel(session);
+        Path fasta = DATA.resolve("human.fasta");
+        files.kinds.put(fasta, "readable");
+        chooser.databases.add(Optional.of(fasta));
+
+        inputs.chooseDatabase();
+
+        assertEquals(Optional.empty(), field.fileProblem());
+        assertEquals(FieldState.VALID, field.state());
+        assertEquals("No problems.", field.stateText());
+        assertEquals(List.of(), session.fileProblems());
+        assertEquals("No errors or warnings.", summary.headline());
+
+        field.reset();
+        assertTrue(field.holdsPlaceholder());
+        assertEquals("Error: " + SpectrumInputsViewModel.NOT_CHOSEN, field.stateText());
+        assertEquals("1 error and 0 warnings.", summary.headline());
+    }
+
+    @Test
+    @DisplayName(
+            "an empty database_name is the validator's error alone: the field and the summary say"
+                    + " it once, not twice")
+    void anEmptyDatabaseIsSaidOnce() {
+        FieldViewModel field = session.field("database_name");
+        ValidationSummaryViewModel summary = new ValidationSummaryViewModel(session);
+
+        field.setText("");
+
+        assertEquals(Optional.empty(), field.fileProblem());
+        assertEquals("Error: database_name is empty; it needs a path to a file", field.stateText());
+        assertEquals("1 error and 0 warnings.", summary.headline());
+        assertEquals(List.of(), session.fileProblems());
+    }
+
+    @Test
+    @DisplayName("after a release change the new release's database field is told too")
+    void aReleaseChangeKeepsThePlaceholderNotChosen() {
+        ValidationSummaryViewModel summary = new ValidationSummaryViewModel(session);
+
+        assertTrue(session.selectRelease(C02).accepted());
+
+        FieldViewModel field = session.field("database_name");
+        assertEquals(C02, field.release());
+        assertTrue(field.holdsPlaceholder());
+        assertEquals("Error: " + SpectrumInputsViewModel.NOT_CHOSEN, field.stateText());
+        assertEquals(List.of(field), session.fileProblems());
+        assertTrue(
+                summary.entries().stream().anyMatch(e -> e.kind() == SummaryEntry.Kind.FILE),
+                () -> "the summary lists the database: " + summary.entries());
     }
 }

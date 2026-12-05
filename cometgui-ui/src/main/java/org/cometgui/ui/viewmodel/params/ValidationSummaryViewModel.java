@@ -16,6 +16,7 @@
 
 package org.cometgui.ui.viewmodel.params;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import javafx.beans.property.ReadOnlyIntegerProperty;
@@ -29,9 +30,15 @@ import org.cometgui.ui.viewmodel.NonNullProperty;
  * order, with counts ("Errors shall be ... summarised at the top of the editor, and reachable by
  * keyboard").
  *
- * <p>It follows the session's report and its pending refusals and nothing else: first every field
+ * <p>It follows the session's report, its pending refusals and its file problems: first every field
  * holding an edit the model refused (kind "Not applied", in field order), then every finding of the
- * report, none added, dropped or re-ordered.
+ * report, none added, dropped or re-ordered, then every field naming a file that is not chosen, not
+ * found or cannot be read ({@link ParameterSession#fileProblems()}), each counted as an error. The
+ * last are the database's, said by {@link SpectrumInputsViewModel}: a fresh configuration holds
+ * Comet's placeholder path, and "No errors or warnings." above a database that is not chosen would
+ * invite a user to believe it set (agent review AR-06). Run readiness and saving read {@link
+ * SummaryEntry#listOf}, which holds no file problem: a missing database blocks a run through the
+ * workflow's pre-run check, and does not stop a parameter file being saved.
  */
 public final class ValidationSummaryViewModel {
 
@@ -62,6 +69,8 @@ public final class ValidationSummaryViewModel {
         show(session.report());
         session.reportProperty().addListener((observable, before, after) -> show(after));
         session.pendingRefusalsProperty()
+                .addListener((observable, before, after) -> show(session.report()));
+        session.fileProblemsProperty()
                 .addListener((observable, before, after) -> show(session.report()));
     }
 
@@ -102,7 +111,7 @@ public final class ValidationSummaryViewModel {
     }
 
     /**
-     * How many errors the report holds.
+     * How many errors the report holds, with every file problem counted as one.
      *
      * @return the read-only property
      */
@@ -111,7 +120,7 @@ public final class ValidationSummaryViewModel {
     }
 
     /**
-     * How many errors the report holds.
+     * How many errors the report holds, with every file problem counted as one.
      *
      * @return the count
      */
@@ -177,9 +186,14 @@ public final class ValidationSummaryViewModel {
 
     private void show(ValidationReport report) {
         int notApplied = session.pendingRefusals().size();
-        int errors = report.errors().size();
+        List<FieldViewModel> files = session.fileProblems();
+        int errors = report.errors().size() + files.size();
         int warnings = report.warnings().size();
-        entries.set(SummaryEntry.listOf(report, session));
+        List<SummaryEntry> shown = new ArrayList<>(SummaryEntry.listOf(report, session));
+        for (FieldViewModel field : files) {
+            shown.add(SummaryEntry.fileProblem(field));
+        }
+        entries.set(List.copyOf(shown));
         notAppliedCount.set(notApplied);
         errorCount.set(errors);
         warningCount.set(warnings);

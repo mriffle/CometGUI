@@ -66,7 +66,8 @@ Every setting, wherever it is shown, says the same four things in text:
   a path box with **Choose...** for a file;
 * **where the value came from** -- ``Value from: Comet 2026.03.0 default``,
   ``Set by you``, ``Set by a preset``, ``Imported from a parameter file`` or
-  ``Required by CometGUI workflow``;
+  ``Required by CometGUI workflow`` -- or, for a database not chosen yet,
+  ``nothing chosen yet`` (see *Inputs* under `Essentials`_);
 * its **state** -- ``No problems.``, or lines beginning ``Error:`` or
   ``Warning:``.
 
@@ -143,6 +144,15 @@ setting. Each group has a heading and one sentence saying what it is for:
     database (``database_name``). Each file shows whether it was found and can
     be read. Spectrum files are inputs to a run, not parameters: they are
     never written into ``comet.params``.
+
+    A new configuration has **no database chosen**. Comet's own default,
+    ``/some/path/db.fasta``, is a placeholder that names no file, so the
+    *Sequence database (FASTA)* box is empty and reads ``No file chosen``,
+    ``Database file: No file chosen`` is shown below it, and the setting is in
+    error -- ``Error: No database chosen. Choose the FASTA file to search; a
+    search cannot start without one.`` -- until you press **Choose...** and
+    pick your FASTA. A database that is named but not found, or cannot be
+    read, is an error in the same way, with its path.
 
 **Search preset**
     A starting point for your instrument: low-, high- or mixed-resolution.
@@ -348,7 +358,16 @@ migration entry that needs your decision each block a run, and the Run section
 lists every one of them under ``The parameters block a run:``. A *Warning*
 does not block a run. (For example, a precursor window that does not include
 zero is a warning, not an error: it is unusual but can be deliberate.) A
-configuration that would block a run also cannot be saved.
+configuration whose parameters would block a run also cannot be saved.
+
+**The database file is the exception.** A database that is not chosen, not
+found or not readable is counted in the summary as an *Error* and listed there
+like any other, but it is the Run section's pre-run check, not the parameters,
+that refuses the run for it: Run stays disabled, and the reason is listed under
+``The workflow engine cannot start this search:`` -- for a new configuration,
+``the database /some/path/db.fasta (database_name) does not exist or cannot be
+read``. It does not stop you saving a parameter file, which may be meant for
+another computer.
 
 **Characters a tool cannot write.** On every platform, ``&``, ``<`` and ``"``
 are errors in ``decoy_prefix``, in ``pinfile_protein_delimiter`` and in the

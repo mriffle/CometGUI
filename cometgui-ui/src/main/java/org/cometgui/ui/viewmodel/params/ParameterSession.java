@@ -118,6 +118,8 @@ public final class ParameterSession {
 
     private final NonNullProperty<List<FieldViewModel>> pendingRefusals;
 
+    private final NonNullProperty<List<FieldViewModel>> fileProblems;
+
     private Map<String, FieldViewModel> byName = Map.of();
 
     private List<FieldViewModel> fieldList = List.of();
@@ -187,6 +189,7 @@ public final class ParameterSession {
         this.report = new NonNullProperty<>(this, "report", validate(start, Optional.empty()));
         this.fields = new NonNullProperty<>(this, "fields", List.of());
         this.pendingRefusals = new NonNullProperty<>(this, "pendingRefusals", List.of());
+        this.fileProblems = new NonNullProperty<>(this, "fileProblems", List.of());
         this.state = new State(start, report.get(), Optional.empty(), List.of());
         buildFields(start);
         showFields(start, report.get());
@@ -340,6 +343,28 @@ public final class ParameterSession {
      */
     public List<FieldViewModel> pendingRefusals() {
         return pendingRefusals.get();
+    }
+
+    /**
+     * The fields naming a file that is not chosen, not found or cannot be read ({@link
+     * FieldViewModel#fileProblem()}), in field order. Only a view-model that reads the file system
+     * says so -- today the database's, {@link SpectrumInputsViewModel} -- so a session with none
+     * has no such field. The validation summary counts each as an error; the workflow's pre-run
+     * check, not the parameters, refuses the run for it.
+     *
+     * @return the read-only property
+     */
+    public ReadOnlyObjectProperty<List<FieldViewModel>> fileProblemsProperty() {
+        return fileProblems.getReadOnlyProperty();
+    }
+
+    /**
+     * The fields naming a file that is not chosen, not found or cannot be read, in field order.
+     *
+     * @return the fields, immutable
+     */
+    public List<FieldViewModel> fileProblems() {
+        return fileProblems.get();
     }
 
     /**
@@ -891,6 +916,7 @@ public final class ParameterSession {
         if (newRelease) {
             fields.set(fieldList);
             collectRefusals();
+            collectFileProblems();
         }
         release.set(next.version());
         review.set(nextReview);
@@ -911,6 +937,8 @@ public final class ParameterSession {
         fieldList = List.copyOf(built.values());
         for (FieldViewModel field : fieldList) {
             field.refusalProperty().addListener((observable, before, after) -> collectRefusals());
+            field.fileProblemProperty()
+                    .addListener((observable, before, after) -> collectFileProblems());
         }
     }
 
@@ -923,6 +951,11 @@ public final class ParameterSession {
     private void collectRefusals() {
         pendingRefusals.set(
                 fieldList.stream().filter(field -> field.refusal().isPresent()).toList());
+    }
+
+    private void collectFileProblems() {
+        fileProblems.set(
+                fieldList.stream().filter(field -> field.fileProblem().isPresent()).toList());
     }
 
     private static ValidationReport validate(

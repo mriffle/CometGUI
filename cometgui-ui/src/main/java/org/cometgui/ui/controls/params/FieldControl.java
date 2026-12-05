@@ -40,6 +40,7 @@ import org.cometgui.ui.controls.UiIds.Surface;
 import org.cometgui.ui.viewmodel.params.ChoiceOption;
 import org.cometgui.ui.viewmodel.params.EnzymeOption;
 import org.cometgui.ui.viewmodel.params.FieldViewModel;
+import org.cometgui.ui.viewmodel.params.FileStatus;
 import org.cometgui.ui.viewmodel.params.ParameterEditorViewModel;
 import org.cometgui.ui.viewmodel.params.ParameterSession;
 import org.cometgui.ui.viewmodel.params.RangeViewModel;
@@ -59,7 +60,9 @@ import org.cometgui.ui.viewmodel.params.RangeViewModel;
  *   <li>an enzyme number: a combo box of the configuration's enzyme table rows;
  *   <li>a range: two text fields under one label, committed together;
  *   <li>a file path: a text field and a chooser button, the full path in the tooltip and the
- *       accessible help, never truncated;
+ *       accessible help, never truncated; a field holding Comet's placeholder ({@link
+ *       FieldViewModel#holdsPlaceholder()}) is shown empty, "No file chosen", never with the
+ *       placeholder's path as if it were a value;
  *   <li>everything else: a text field.
  * </ul>
  *
@@ -191,6 +194,7 @@ public final class FieldControl extends VBox {
         subscriptions.onChange(field.stateTextProperty(), this::refresh);
         subscriptions.onChange(field.textProperty(), this::refresh);
         subscriptions.onChange(field.lockedProperty(), this::refresh);
+        subscriptions.onChange(field.placeholderProperty(), this::refresh);
         refresh();
     }
 
@@ -317,6 +321,11 @@ public final class FieldControl extends VBox {
 
     /** Hands the typed text to the field's view-model, which hands it to the model. */
     private void commit() {
+        if (!dirty && field.holdsPlaceholder()) {
+            // The box shows the placeholder as nothing chosen; Enter on it, untouched, chooses
+            // nothing -- it must not write the empty text it shows over the placeholder.
+            return;
+        }
         dirty = false;
         TextField first = (TextField) input;
         if (second != null) {
@@ -398,6 +407,13 @@ public final class FieldControl extends VBox {
                     second.setText(range.secondText());
                 }
             }
+            case FILE_PATH -> {
+                TextField path = (TextField) input;
+                if (!dirty) {
+                    path.setText(field.holdsPlaceholder() ? "" : field.text());
+                }
+                path.setPromptText(field.holdsPlaceholder() ? FileStatus.NONE.words() : "");
+            }
             default -> {
                 if (!dirty) {
                     ((TextField) input).setText(field.text());
@@ -436,7 +452,9 @@ public final class FieldControl extends VBox {
         if (field.kind() == ValueKind.FILE_PATH) {
             lines.add(
                     "Path: "
-                            + (field.text().isEmpty() ? "none" : field.text())
+                            + (field.text().isEmpty() || field.holdsPlaceholder()
+                                    ? "none"
+                                    : field.text())
                             + "; Choose... opens a file chooser.");
         }
         lines.add("Comet " + field.release().text() + " default: " + field.defaultText() + ".");

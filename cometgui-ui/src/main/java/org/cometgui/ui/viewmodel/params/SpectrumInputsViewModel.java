@@ -40,11 +40,30 @@ import org.cometgui.ui.viewmodel.NonNullProperty;
  * read through the domain {@link FileSystemAccess} port and shown in words. Whether a file is a
  * supported spectrum format, and whether the database holds decoys, are checked before a run (Phase
  * 08), not here.
+ *
+ * <p><strong>Comet's placeholder is no database.</strong> {@code comet -q} writes {@code
+ * database_name = /some/path/db.fasta}, a placeholder that names no file (the metadata: "Comet has
+ * no default"), and a new configuration starts with it. While {@code database_name} holds exactly
+ * the release's placeholder, the database is shown as {@link FileStatus#NONE} -- "No file chosen"
+ * -- not as a path that was not found; and the database's field is told so, and told what is wrong
+ * whenever no readable file is named, so that it shows an error rather than "No problems." and the
+ * validation summary counts it (agent review AR-06). Only what is shown changes: the model still
+ * holds the placeholder, {@code comet.params} is written with it, and the workflow's pre-run check
+ * refuses it before any tool starts.
  */
 public final class SpectrumInputsViewModel {
 
     /** The parameter a chosen database is written to. */
     public static final String DATABASE_PARAMETER = "database_name";
+
+    /** What the database's field says while none is chosen. */
+    public static final String NOT_CHOSEN =
+            "No database chosen. Choose the FASTA file to search; a search cannot start without"
+                    + " one.";
+
+    /** What follows the file's status when a database is named but cannot be read. */
+    public static final String NOT_READABLE =
+            ". A search cannot start until the database is a file that exists and can be read.";
 
     private final ParameterSession session;
 
@@ -70,6 +89,7 @@ public final class SpectrumInputsViewModel {
         this.files = Objects.requireNonNull(files, "files");
         this.spectra = new NonNullProperty<>(this, "spectra", List.of());
         this.database = new NonNullProperty<>(this, "database", databaseFile());
+        tellTheField(database.get());
         session.modelProperty().addListener((observable, before, after) -> refreshDatabase());
     }
 
@@ -176,12 +196,32 @@ public final class SpectrumInputsViewModel {
     }
 
     private void refreshDatabase() {
-        database.set(databaseFile());
+        InputFile file = databaseFile();
+        database.set(file);
+        tellTheField(file);
+    }
+
+    /** Tells the database's field whether it holds the placeholder, and what is wrong, if any. */
+    private void tellTheField(InputFile file) {
+        Optional<String> problem =
+                switch (file.status()) {
+                    case READABLE -> Optional.empty();
+                    case NONE -> Optional.of(NOT_CHOSEN);
+                    default -> Optional.of(file.text() + NOT_READABLE);
+                };
+        session.field(DATABASE_PARAMETER).showFile(holdsPlaceholder(), problem);
+    }
+
+    /** Whether {@code database_name} holds exactly the release's placeholder. */
+    private boolean holdsPlaceholder() {
+        return session.model()
+                .text(DATABASE_PARAMETER)
+                .equals(session.field(DATABASE_PARAMETER).defaultText());
     }
 
     private InputFile databaseFile() {
         String text = session.model().text(DATABASE_PARAMETER);
-        if (text.isEmpty()) {
+        if (text.isEmpty() || holdsPlaceholder()) {
             return new InputFile(Path.of(""), FileStatus.NONE);
         }
         Path path;

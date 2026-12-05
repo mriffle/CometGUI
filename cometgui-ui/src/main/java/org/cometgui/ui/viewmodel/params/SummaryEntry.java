@@ -25,14 +25,15 @@ import org.cometgui.params.comet.validation.Finding;
 import org.cometgui.params.comet.validation.ValidationReport;
 
 /**
- * One line of the validation summary: either a finding of the session's report, or a field holding
- * an edit the model refused, which is therefore shown but not applied.
+ * One line of the validation summary: a finding of the session's report, a field holding an edit
+ * the model refused, which is therefore shown but not applied, or a field naming a file that is not
+ * chosen, not found or cannot be read.
  *
  * <p>An entry says its kind in words, the message, and the parameter and category it is attached
  * to; an entry with a field knows the field to move focus to (exit gate item 6: reachable by
  * keyboard).
  *
- * @param kind error, warning, or an edit that was not applied
+ * @param kind error, warning, an edit that was not applied, or a file problem
  * @param finding the report's finding, present exactly for an error or a warning
  * @param parameter the parameter shown at, or empty for a finding about the file as a whole
  * @param parameterDisplayName the display name of that parameter, where the release models it
@@ -57,7 +58,15 @@ public record SummaryEntry(
         ERROR("Error", true),
 
         /** A warning of the report. */
-        WARNING("Warning", false);
+        WARNING("Warning", false),
+
+        /**
+         * A field naming a file that is not chosen, not found or cannot be read ({@link
+         * FieldViewModel#fileProblem()}): an error, which the workflow's pre-run check -- not the
+         * parameters -- refuses the run for, so it is never one of {@link #listOf}'s entries, which
+         * Run readiness and saving read.
+         */
+        FILE("Error", true);
 
         private final String words;
 
@@ -102,7 +111,7 @@ public record SummaryEntry(
         Objects.requireNonNull(message, "message");
         Kind expected =
                 finding.map(f -> f.isError() ? Kind.ERROR : Kind.WARNING).orElse(Kind.NOT_APPLIED);
-        if (kind != expected) {
+        if (kind != expected && !(kind == Kind.FILE && finding.isEmpty())) {
             throw new IllegalArgumentException(
                     "a summary entry of kind " + kind + " must be of kind " + expected);
         }
@@ -149,8 +158,31 @@ public record SummaryEntry(
     }
 
     /**
+     * The entry for a field naming a file that is not chosen, not found or cannot be read.
+     *
+     * @param field the field
+     * @return the entry
+     * @throws IllegalArgumentException if the field has no file problem
+     */
+    public static SummaryEntry fileProblem(FieldViewModel field) {
+        String problem =
+                field.fileProblem()
+                        .orElseThrow(
+                                () ->
+                                        new IllegalArgumentException(
+                                                field.name() + " has no file problem"));
+        return new SummaryEntry(
+                Kind.FILE,
+                Optional.empty(),
+                Optional.of(field.name()),
+                Optional.of(field.displayName()),
+                Optional.of(field.category()),
+                problem);
+    }
+
+    /**
      * Every field of the session holding a refused edit, in field order, then every finding of a
-     * report, in the report's order.
+     * report, in the report's order. A file problem is not among them: see {@link Kind#FILE}.
      *
      * @param report the report
      * @param session the session whose fields are shown
@@ -175,7 +207,7 @@ public record SummaryEntry(
     /**
      * The kind in words.
      *
-     * @return {@code Not applied}, {@code Error} or {@code Warning}
+     * @return {@code Not applied}, {@code Error} (a file problem included) or {@code Warning}
      */
     public String severityText() {
         return kind.words();
