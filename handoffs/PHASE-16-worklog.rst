@@ -289,8 +289,56 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-04, twenty-third orchestrator)
+Current state -- a checkpoint kept true (last written 2026-12-05, twenty-fourth orchestrator)
 =============================================================================================
+
+**The twenty-fourth orchestrator** was dispatched by tier 1 on 2026-12-05
+at ``29326dbb`` (the brief, *The owner's answer and tier 1's rulings --
+2026-12-05, for the twenty-fourth orchestrator*, label
+``p16b-owner-1205``). What I found, checked myself: ``git status`` clean
+on ``main`` at ``29326dbb``; no Maven, Java, ``build.sh`` or verify
+process; no ``INJECTION-IN-PROGRESS.txt`` under ``_build/p16-orch/``;
+``/tmp/cometgui-*-probe-*`` 0; ``unit-standing.txt`` holds the brief's
+*Build economy* section verbatim (compared by program) and the session's
+two trailer lines.
+
+**The owner's answer on accented spectrum file names** (refused on
+Windows; nothing built): already true in the tree, checked by me --
+``CometPepXmlPathGuard.java`` about lines 226-236 names the file and says
+"Rename the file using only plain English letters ...", and
+``docs/known_limitations.rst`` about lines 132-145 lists it with "Rename
+the spectrum file". 16d's brief gains item A6: confirm a test asserts the
+message's file name and "Rename" (add the assertion if none), and that no
+user page says the names were lifted.
+
+**P16-44 -- placements of** ``p16b-owner-1205`` (recorded before any
+dispatch). (1) ``docs/conf.py``'s ``author`` goes to unit 14b as its item
+6d (the ruling's words copied in; every reader of the string kept
+consistent; recorded in the audit), and 14b's MSI item gains 6e: today no
+MSI is kept; say whether a kept MSI from the exit-gate release run would
+settle the WiX question and with which tool -- the owner's choice stays
+the owner's. (2) **The release workflow's ruling is a unit of its own,
+16e**, dispatched after 16d and before the exit-gate release run, because
+it changes ``release.yml`` and ``check-workflows.py`` (whose self-test 16b
+also changes) and its only proof is that run. Brief
+``scratch/p16/orch/briefs/u16e.txt``, the ruling copied in verbatim:
+one upload step per runner with ``windows-percolator.yml``'s pinned
+``actions/upload-artifact`` commit, keeping exactly the packages,
+``SHA256SUMS`` and SBOM, ``if-no-files-found: error``, the job's
+conclusion unchanged by it; ``dependency-scan.sh`` as its own step after
+the SBOM; ``check-workflows.py`` allowing the action in ``release.yml``
+under the same pinned-commit rule, its self-test case "upload-artifact
+used in release.yml" replaced, never just deleted, by cases that keep the
+allowlist biting (another workflow, another ref, a credential or write
+permission); ``releasing.rst`` telling the owner in plain words how to
+download, verify and publish; the release section of ``testing.rst``;
+``AC-REL-01``'s map entry naming the release step without claiming the
+run before it exists. No runner run of its own: the exit-gate release run
+proves it (artefacts listed, a downloaded ``SHA256SUMS`` verifying the
+downloaded packages). (3) 16a's brief gains item 1b: explain the fall from
+339 links (unit 10f's pipeline run) to 264 (unit 12's sign-off) from
+measurements; links truly missing from the check are a stop. **Order:**
+14b, 15, 16a, 16b, 16c, 16d, 16e, then the exit-gate preparation.
 
 **The twenty-third orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``919d5a3`` (the brief, *The owner's answer -- 2026-12-04, for the
