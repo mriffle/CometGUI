@@ -38,6 +38,11 @@
 # It then runs scripts/cometparams_selftest.py (PHASE-06 unit 7, R-DOC-04):
 # damaged copies of the Comet parameter metadata must each be refused with
 # their own diagnostic, by the generator and through the builder-inited hook.
+# And then the documentation's link check's own self-test (Phase 16 unit 16b):
+# scripts/ci/nightly-linkcheck.sh --self-test, five cases against a loopback
+# server, no network, each bounded in wall-clock time; its PASSED line is
+# required.  The nightly runs the link check itself, over the network; this is
+# where the check is shown able to go red, beside the build it checks.
 #
 # Exit status:
 #   0  every build passed and produced the HTML it should have
@@ -45,8 +50,9 @@
 #   2  harness misuse or a broken environment (no virtualenv, no documents, ...)
 #   3  sphinx-build exited 0 but produced no or empty HTML
 #   4  --self-test only: the injected broken cross-reference did NOT fail the
-#      build, or a damaged Comet parameter input was not refused as required,
-#      i.e. the gate is not falsifiable and cannot be trusted
+#      build, a damaged Comet parameter input was not refused as required, or
+#      the link check's self-test failed, i.e. the gate is not falsifiable and
+#      cannot be trusted
 #
 # Needs no network access once .venv exists.
 
@@ -258,6 +264,26 @@ if [ "${SELF_TEST}" -eq 1 ]; then
         || die "self-test: the parameter reference self-test exited 0 without its OK line; see ${PARAMS_LOG}" 3
     printf '\ndocs-build.sh: parameter reference self-test OK -- %s\n' \
         "$(sed -n 's/^cometparams-selftest: OK -- //p' -- "${PARAMS_LOG}")"
+
+    # Phase 16 unit 16b: the link check's self-test, which no control ran
+    # before.  Its exit status is not trusted on its own: the PASSED line is.
+    printf '\n=== Self-test: the documentation link check (scripts/ci/nightly-linkcheck.sh --self-test) ===\n'
+    LINKCHECK_LOG="${GATE_ROOT}/linkcheck-selftest.log"
+    run_linkcheck_selftest() {
+        bash "${PROJECT_ROOT}/scripts/ci/nightly-linkcheck.sh" --self-test 2>&1 | tee -- "${LINKCHECK_LOG}"
+        return "${PIPESTATUS[0]}"
+    }
+    linkcheck_status=0
+    run_linkcheck_selftest || linkcheck_status=$?
+    if [ "${linkcheck_status}" -ne 0 ]; then
+        printf '\ndocs-build.sh: SELF-TEST FAILED -- the link check'"'"'s self-test failed (exit %s); see %s\n' \
+            "${linkcheck_status}" "${LINKCHECK_LOG}" >&2
+        exit 4
+    fi
+    grep -q '^nightly-linkcheck.sh: self-test PASSED -- 5 case(s), each within its ' -- "${LINKCHECK_LOG}" \
+        || die "self-test: the link check's self-test exited 0 without its PASSED line; see ${LINKCHECK_LOG}" 3
+    printf '\ndocs-build.sh: link check self-test OK -- %s\n' \
+        "$(sed -n 's/^nightly-linkcheck.sh: self-test PASSED -- //p' -- "${LINKCHECK_LOG}")"
 fi
 
 # ---------------------------------------------------------------------------

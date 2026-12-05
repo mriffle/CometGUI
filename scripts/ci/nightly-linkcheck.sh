@@ -37,6 +37,13 @@
 # and grading over small projects under _build/linkcheck-selftest/ against a
 # loopback server and proves the check red on a dead link and on a 429 that
 # never clears, green on a 429 that clears, and each target asked once.
+# Each case is bounded in wall-clock time (CASE_BOUND, 60 s; green, every case
+# takes under 5 s here): a case over its bound is a FAIL naming the case, its
+# Sphinx killed, and the loopback server killed when the self-test ends.
+# Without the bound a defect that busy-loops -- linkcheck_once sharing a 429
+# answer, which re-queues the link with no new wait -- kept the "clears" case
+# running for over 33 minutes, a self-test that cannot go red in time (Phase
+# 16 unit 16a's sign-off; bounded since unit 16b).
 #
 # Exit status:
 #   0  every link resolved, and there were links to resolve (--self-test: every
@@ -45,6 +52,8 @@
 #   2  harness misuse or a broken environment
 #   3  the builder exited 0 but checked nothing, wrote no report, or ran
 #      without linkcheck_once seeing every link that needed the network
+#   5  (inside --self-test only, for one case) sphinx-build ran past the
+#      case's bound and was killed; the self-test then exits 1 naming the case
 
 set -Eeuo pipefail
 
@@ -54,6 +63,10 @@ VENV="${PROJECT_ROOT}/.venv"
 SPHINX_BUILD="${VENV}/bin/sphinx-build"
 OUT="${PROJECT_ROOT}/_build/linkcheck"
 SELFTEST_DIR="${PROJECT_ROOT}/_build/linkcheck-selftest"
+# The self-test's wall-clock bound per case, in seconds (see --self-test above).
+readonly CASE_BOUND=60
+# Set only while a self-test case runs: the bound linkcheck() puts on Sphinx.
+LINKCHECK_BOUND=""
 
 die() { printf 'nightly-linkcheck.sh: %s\n' "$1" >&2; exit "${2:-2}"; }
 usage() { sed -n '3,46p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
@@ -82,7 +95,19 @@ linkcheck() {
     mkdir -p -- "${out}"
     printf 'nightly-linkcheck.sh: + %s -n -W -b linkcheck %s %s\n\n' "${SPHINX_BUILD}" \
         "${src#"${PROJECT_ROOT}/"}" "${out#"${PROJECT_ROOT}/"}"
-    "${SPHINX_BUILD}" -n -W -b linkcheck "${src}" "${out}" >"${out}/build.log" 2>&1 || status=$?
+    if [ -n "${LINKCHECK_BOUND}" ]; then
+        # TERM at the bound, KILL 5 s later: a Sphinx that will not stop is not
+        # left running behind the self-test.
+        timeout --kill-after=5 "${LINKCHECK_BOUND}" \
+            "${SPHINX_BUILD}" -n -W -b linkcheck "${src}" "${out}" >"${out}/build.log" 2>&1 || status=$?
+        if [ "${status}" -eq 124 ] || [ "${status}" -eq 137 ]; then
+            printf 'nightly-linkcheck.sh: sphinx-build ran past its bound of %s s and was killed (exit %s)\n' \
+                "${LINKCHECK_BOUND}" "${status}" >&2
+            return 5
+        fi
+    else
+        "${SPHINX_BUILD}" -n -W -b linkcheck "${src}" "${out}" >"${out}/build.log" 2>&1 || status=$?
+    fi
 
     if [ ! -f "${out}/output.json" ]; then
         tail -30 -- "${out}/build.log" >&2
@@ -234,7 +259,7 @@ os.replace(port_file + ".tmp", port_file)
 server.serve_forever()
 PY
 SERVER_PID=$!
-trap 'kill "${SERVER_PID}" 2>/dev/null || true' EXIT
+trap 'kill "${SERVER_PID}" 2>/dev/null || true; wait "${SERVER_PID}" 2>/dev/null || true' EXIT
 for _ in $(seq 1 100); do [ -s "${PORT_FILE}" ] && break; "${PYTHON}" -c 'import time; time.sleep(0.1)'; done
 [ -s "${PORT_FILE}" ] || die "self-test: the loopback server did not start; see ${SELFTEST_DIR}/server.log"
 BASE="http://127.0.0.1:$(cat -- "${PORT_FILE}")"
@@ -278,11 +303,24 @@ case_result() {
 # rows OUT STATUS -- the number of report rows with STATUS.
 rows() { "${PYTHON}" -I -c 'import json,sys; print(sum(1 for l in open(sys.argv[1]) if l.strip() and json.loads(l)["status"] == sys.argv[2]))' "$1/output.json" "$2" 2>/dev/null || printf 'none'; }
 
+# run_case NAME -- check the project NAME under the case bound; sets RC (its
+# exit status, 5 past the bound) and ELAPSED (milliseconds).
 run_case() {
-    local name="$1" rc=0
-    linkcheck "${SELFTEST_DIR}/${name}/src" "${SELFTEST_DIR}/${name}/out" \
-        >"${SELFTEST_DIR}/${name}/check.log" 2>&1 || rc=$?
-    printf '%s' "${rc}"
+    local name="$1" started
+    started="$(date +%s%N)"
+    RC=0
+    LINKCHECK_BOUND="${CASE_BOUND}" linkcheck "${SELFTEST_DIR}/${name}/src" "${SELFTEST_DIR}/${name}/out" \
+        >"${SELFTEST_DIR}/${name}/check.log" 2>&1 || RC=$?
+    ELAPSED=$(( ($(date +%s%N) - started) / 1000000 ))
+    printf 'nightly-linkcheck.sh: self-test %-12s took %d.%03d s (bound %d s)\n' "${name}" \
+        $((ELAPSED / 1000)) $((ELAPSED % 1000)) "${CASE_BOUND}"
+}
+
+# over_bound NAME -- true, with the case recorded as a FAIL naming it, when
+# the case's Sphinx ran past the bound and was killed.
+over_bound() {
+    [ "${RC}" = 5 ] || return 1
+    case_result "$1" fail "ran past its bound of ${CASE_BOUND} s (green: under 5 s) and its Sphinx was killed; see ${SELFTEST_DIR}/$1/check.log"
 }
 
 # 1. Each target asked once: three anchors of one source view share one request;
@@ -290,10 +328,11 @@ run_case() {
 project once-each "${BASE}/blob/page.html#L1" "${BASE}/blob/page.html#L2-L3" \
     "${BASE}/blob/page.html#L9" "${BASE}/blob/other.html" \
     "${BASE}/anchored.html#one" "${BASE}/anchored.html#two"
-rc="$(run_case once-each)"
+run_case once-each; rc="${RC}"
 working="$(rows "${SELFTEST_DIR}/once-each/out" working)"
 page="$(requests /blob/page.html)"; anchored="$(requests /anchored.html)"
-if [ "${rc}" = 0 ] && [ "${working}" = 6 ] && [ "${page}" = 1 ] && [ "${anchored}" = 2 ] \
+if over_bound once-each; then :
+elif [ "${rc}" = 0 ] && [ "${working}" = 6 ] && [ "${page}" = 1 ] && [ "${anchored}" = 2 ] \
     && grep -q 'PASSED -- 6 external link(s) resolved' "${SELFTEST_DIR}/once-each/check.log" \
     && grep -q '\[linkcheck-once\] 6 link(s) answered over the network: 4 by their own request, 2 by an earlier identical request; 4 distinct target(s)' \
         "${SELFTEST_DIR}/once-each/check.log"; then
@@ -305,9 +344,10 @@ fi
 # 2. A planted dead link: red, named, and every other link still reported.
 project dead-link "${BASE}/blob/page.html#L1" "${BASE}/blob/page.html#L2" \
     "${BASE}/blob/missing.html#L4" "${BASE}/blob/missing.html#L5"
-rc="$(run_case dead-link)"
+run_case dead-link; rc="${RC}"
 broken="$(rows "${SELFTEST_DIR}/dead-link/out" broken)"; working="$(rows "${SELFTEST_DIR}/dead-link/out" working)"
-if [ "${rc}" = 1 ] && [ "${broken}" = 2 ] && [ "${working}" = 2 ] \
+if over_bound dead-link; then :
+elif [ "${rc}" = 1 ] && [ "${broken}" = 2 ] && [ "${working}" = 2 ] \
     && grep -q 'BROKEN    .*/blob/missing.html#L4 .*404' "${SELFTEST_DIR}/dead-link/check.log" \
     && grep -q 'BROKEN    .*/blob/missing.html#L5 .*404' "${SELFTEST_DIR}/dead-link/check.log" \
     && grep -q 'FAILED -- 2 broken link(s)' "${SELFTEST_DIR}/dead-link/check.log"; then
@@ -319,9 +359,10 @@ fi
 # 3. A 429 that never clears is never a pass: Sphinx gives up past its limit
 #    (1 s here, below its first 60 s wait) and every link to the page is red.
 project never-clears "${BASE}/blob/limited.html#L1" "${BASE}/blob/limited.html#L2" "${BASE}/blob/other.html"
-rc="$(run_case never-clears)"
+run_case never-clears; rc="${RC}"
 broken="$(rows "${SELFTEST_DIR}/never-clears/out" broken)"
-if [ "${rc}" = 1 ] && [ "${broken}" = 2 ] \
+if over_bound never-clears; then :
+elif [ "${rc}" = 1 ] && [ "${broken}" = 2 ] \
     && grep -q 'BROKEN    .*/blob/limited.html#L1 .*429' "${SELFTEST_DIR}/never-clears/check.log" \
     && grep -q 'BROKEN    .*/blob/limited.html#L2 .*429' "${SELFTEST_DIR}/never-clears/check.log" \
     && ! grep -q 'PASSED' "${SELFTEST_DIR}/never-clears/check.log"; then
@@ -334,9 +375,10 @@ fi
 #    wait with it, and the page is asked twice (the 429, then the answer).
 project clears "${BASE}/blob/once.html#L1" "${BASE}/blob/once.html#L2" "${BASE}/blob/once.html#L3"
 sed -i 's/^linkcheck_rate_limit_timeout = .*/linkcheck_rate_limit_timeout = 600.0/' "${SELFTEST_DIR}/clears/src/conf.py"
-rc="$(run_case clears)"
+run_case clears; rc="${RC}"
 working="$(rows "${SELFTEST_DIR}/clears/out" working)"; once="$(requests /blob/once.html)"
-if [ "${rc}" = 0 ] && [ "${working}" = 3 ] && [ "${once}" = 2 ] \
+if over_bound clears; then :
+elif [ "${rc}" = 0 ] && [ "${working}" = 3 ] && [ "${once}" = 2 ] \
     && grep -q ' /blob/once.html 429$' "${REQUESTS}"; then
     case_result clears ok "exit 0, 3 rows working; /blob/once.html asked ${once} times (one 429 with Retry-After: 1, then 200)"
 else
@@ -347,8 +389,9 @@ fi
 #    configuration that stops loading it cannot pass unnoticed.
 project no-once "${BASE}/blob/other.html"
 sed -i 's/^extensions = .*/extensions = []/' "${SELFTEST_DIR}/no-once/src/conf.py"
-rc="$(run_case no-once)"
-if [ "${rc}" = 3 ] && grep -q 'holds 0 "\[linkcheck-once\]" line(s)' "${SELFTEST_DIR}/no-once/check.log"; then
+run_case no-once; rc="${RC}"
+if over_bound no-once; then :
+elif [ "${rc}" = 3 ] && grep -q 'holds 0 "\[linkcheck-once\]" line(s)' "${SELFTEST_DIR}/no-once/check.log"; then
     case_result no-once ok "exit 3: a run without linkcheck_once is refused"
 else
     case_result no-once fail "exit ${rc} (want 3); see ${SELFTEST_DIR}/no-once/check.log"
@@ -358,5 +401,5 @@ if [ "${FAILED}" -ne 0 ]; then
     printf '\nnightly-linkcheck.sh: self-test FAILED -- %d case(s) did not behave.\n' "${FAILED}" >&2
     exit 1
 fi
-printf '\nnightly-linkcheck.sh: self-test PASSED -- 5 case(s); the server was asked %s time(s) in all.\n' \
-    "$(wc -l <"${REQUESTS}" | tr -d ' ')"
+printf '\nnightly-linkcheck.sh: self-test PASSED -- 5 case(s), each within its %d s bound; the server was asked %s time(s) in all.\n' \
+    "${CASE_BOUND}" "$(wc -l <"${REQUESTS}" | tr -d ' ')"

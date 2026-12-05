@@ -1216,8 +1216,20 @@ named, with the other links reported; a 429 that never clears red, never a
 pass; a 429 with ``Retry-After: 1`` waited out, green, the page asked twice;
 and a project without the extension refused (exit 3). Red when the extension
 does not wrap Sphinx's check (the page asked 3 times; exit 3 in four cases)
-and when it reports a 429 as working (the page asked once, not twice). It is
-not part of a ``verify-all-gates.sh`` control.
+and when it reports a 429 as working (the page asked once, not twice).
+
+Since Phase 16 unit 16b each case is bounded at 60 s of wall clock (every case
+takes under 2 s green): a case past its bound is a FAIL naming the case, its
+Sphinx is killed (``timeout``, then ``KILL`` 5 s later) and the loopback
+server is killed as the self-test ends. Unbounded, the extension *sharing* a
+429 answer -- it re-queues the link with no new wait -- kept the ``clears``
+case busy for over 33 minutes. And the self-test is now run by the ``docs``
+control: ``scripts/ci/docs-build.sh --self-test`` runs it after its own
+checks and requires its ``PASSED`` line. That is the cheaper honest home: it
+needs no network and adds a few seconds beside the build of the same pages,
+where the ``pipeline`` control runs the real check over the network (minutes,
+red whenever an upstream page is) and ``run-pipeline-locally.sh`` reads
+the nightly's steps rather than self-tests.
 
 Traceability -- ``R-DOC-03``
 ----------------------------
@@ -3672,7 +3684,8 @@ pass is worse than no aggregator at all.
 
    * - Sphinx
      - A ``:ref:`` to a label that does not exist, appended to a copy of
-       ``docs/index.rst``.
+       ``docs/index.rst``; and (since Phase 16 unit 16b) the link check's
+       own self-test, each case bounded at 60 s (:ref:`dev-test-linkcheck`).
      - ``WARNING: undefined label: 'docs-build-self-test-label-that-does-not-exist'``
        and ``warnings treated as errors``.
 

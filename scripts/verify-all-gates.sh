@@ -276,11 +276,12 @@ gate_spec() {
             ;;
         docs)
             GATE_ITEMS="2"
-            GATE_DEFECT="a broken :ref: cross-reference appended to a copy of docs/index.rst"
+            GATE_DEFECT="a broken :ref: cross-reference appended to a copy of docs/index.rst; and, since Phase 16 unit 16b, the documentation link check's own self-test (scripts/ci/nightly-linkcheck.sh --self-test, no network): a dead link and a 429 that never clears each red, a 429 that clears green, each target asked once, a run without linkcheck_once refused, each case bounded at 60 s of wall clock and a case past it a FAIL naming it"
             GATE_SCRIPT="scripts/ci/docs-build.sh"
             GATE_ARGS=(--self-test)
             GATE_PROOF=(
                 "self-test OK -- fails on the broken cross-reference, passes without it."
+                "docs-build.sh: link check self-test OK -- 5 case(s), each within its 60 s bound"
                 "docs-build.sh: PASSED."
             )
             GATE_FLOOR=1
