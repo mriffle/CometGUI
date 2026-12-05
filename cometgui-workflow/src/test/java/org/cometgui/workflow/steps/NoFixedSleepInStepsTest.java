@@ -120,7 +120,12 @@ class NoFixedSleepInStepsTest {
                         "this test reads the sources of the classes it was compiled with, and finds"
                                 + " them from target/test-classes; it was loaded from "
                                 + location);
-        return location.getParent().getParent();
+        Path target = location.getParent();
+        Path module = target == null ? null : target.getParent();
+        if (module == null) {
+            throw new AssertionError("no module directory above " + location);
+        }
+        return module;
     }
 
     /** Every regular file under {@code root}, at any depth, whose name ends in {@code suffix}. */
@@ -128,7 +133,7 @@ class NoFixedSleepInStepsTest {
         assertTrue(Files.isDirectory(root), () -> root + " is not a directory");
         try (Stream<Path> files = Files.walk(root)) {
             return files.filter(Files::isRegularFile)
-                    .filter(file -> file.getFileName().toString().endsWith(suffix))
+                    .filter(file -> file.toString().endsWith(suffix))
                     .sorted()
                     .toList();
         }
