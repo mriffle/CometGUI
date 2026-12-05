@@ -409,6 +409,24 @@ that file the swap is a no-op, so round 2 commits it first. **16b round
 Maven test runs), which round 2 accounted for. 16a's guard file has done
 its work (round 1 confirmed its launch stopped at ``mkdir``).
 
+**STOPPED for context** (2026-12-05 ~10:10, the twenty-fourth
+orchestrator), at a unit boundary, as tier 1's dispatch requires.
+Nothing running; no injection in place; no unit agent live (both hung
+agents stopped at ~05:50); tree clean after this commit; nothing pushed.
+**Next, for a successor:** unit 16d from
+``scratch/p16/orch/briefs/u16d.txt`` (A6, A7 added by me), then unit 16e
+from ``scratch/p16/orch/briefs/u16e.txt`` (P16-44; 2b added), then the
+exit-gate preparation (one final release run -- which must show 16e's
+artefacts kept, a downloaded ``SHA256SUMS`` verifying the downloaded
+packages, the dependency scan and the MSI listing -- and one final
+pull-request pipeline run, each at the final commit with its purpose
+stated; the nine items graded; the owner-only list). **Every brief now
+warns agents off ``rm`` on variable, glob or ``$(...)`` paths** (the
+likely trigger of today's two hangs). **For tier 1:** *Blockers
+escalated*, the twenty-fourth entry (six items; the traceability map's
+missing "unmet" kind first). The guard file ``_build/p16u16a/m1`` may
+be deleted.
+
 **The twenty-third orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``919d5a3`` (the brief, *The owner's answer -- 2026-12-04, for the
 twenty-third orchestrator: repair Comet's pepXML on Windows (unit 10h)*,
@@ -4108,7 +4126,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; 16c..16e not started
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; 16d, 16e not started
 
 Sign-offs
 =========
@@ -8115,6 +8133,72 @@ the network link check); it runs again at 16e's sign-off, which changes
 
 **Unit 16b accepted** (2026-12-05 ~07:20, by me).
 
+Unit 16c -- traceability, testing.rst, and one fast test (accepted 2026-12-05, twenty-fourth orchestrator)
+----------------------------------------------------------------------------------------------------------
+
+One fresh agent from ``scratch/p16/orch/briefs/u16c.txt`` (items 1c and 7
+added by me). Commits ``5617e713`` (3, ``CachedIndexReuseTest``: a cached
+index with the wrong checksum, and one with the wrong size, each refused;
+no real binary; ~2 s), ``98e7f688`` (5), ``73904749`` (6), ``ea621a31`` and
+``1eda2c46`` (7, 14 Windows and macOS Comet notes in
+``manifests/tools.json`` true to the runs, words only;
+``ShippedManifestTest``'s javadoc, and its macOS test's display name and
+failure message -- words, the assertion unchanged), ``ec279a5e`` (1 and
+1c, the map), ``21c7b2f0`` (2, a new lean control ``checksums`` 16:4,
+``release-checksums.sh --self-test``, about 1 s; 26 controls now),
+``1a94fc3b`` (4 and 4b, ``testing.rst``; control P's doubled space).
+
+**Traceability** (``traceability.sh``): before "53 automated, 11
+partial, 8 planned, 8 human sign-off"; after "61 automated, 9 partial, 2
+planned, 8 human sign-off". Re-homed: ``AC-TST-02`` (control 9, ``D-017``);
+``AC-INS-03``..``06``, ``-08``, ``-10`` to Phase 05's own named test
+methods and install controls 7 and 16 (chosen by name, method and Phase
+05's gate table; the agent did not re-read every test body);
+``AC-INS-01`` to the Windows and macOS release smoke checks, the note
+saying a hosted runner is not a clean user machine -- **a judgement for
+tier 1**, who may prefer it unmet. ``StepErrorTest``'s three methods under
+``AC-PRV-06``. ``AC-REL-03``'s human entry points at the audit page,
+"PREPARED, not signed". **Stopped by its own rule:** the map has no
+"unmet" kind, so eight criteria with unmet halves keep "planned" entries
+against finished phases, each note stating the unmet half --
+``AC-TST-01`` and ``-03`` (``D-016`` option C), ``AC-TST-05`` (the
+item-by-item audit; no weights chart), ``AC-TST-10`` (the nightly half,
+for tier 1), ``AC-RES-10`` (no dedicated runner), ``AC-INS-02`` (E1, Run
+does not install tools), ``AC-INS-07`` (R-TOOL-09's rerun half cited by
+no test), ``AC-INS-09`` (Gatekeeper). **For tier 1:** add an "unmet"
+kind to ``scripts/traceability``, or rule otherwise; gate item 2 cannot
+be graded met while these stand.
+
+**My checks** (logs ``_build/p16-orch/s16c/``):
+
+* Exit lines first (quoted in ``_build/p16u16c/REPORT.txt``, logs read):
+  docs-build PASSED; five controls and ``install,params`` green;
+  ``--only e2e`` alone 53 of 53; the three-module reactor verify BUILD
+  SUCCESS. Tree clean; no injection record.
+* Diff read: the map's re-homed entries (``AC-INS-03``'s three test
+  methods and notes read), the new control's registration, the e2e
+  harness's one-line change.
+* **My injection** (recorded first): ``AC-INS-03``'s method renamed in
+  the map (1 match before) -- ``traceability.sh`` exit 1,
+  "[TEST-MISSING] AC-INS-03: names the test method ...Injected";
+  restored, ``sha256sum -c`` OK, record deleted; green after, the same
+  tally.
+* ``mvn -o -B -pl cometgui-workflow -am verify``: BUILD SUCCESS,
+  ``CachedIndexReuseTest`` 3 run 0 failed, "BugInstance size is 0".
+* ``--only docs,traceability,checksums,workflows,manifest,install,params``:
+  "7 control(s) passed, 0 failed, in 539 seconds"; ``--only e2e`` alone:
+  "1 control(s) passed, 0 failed, in 1772 seconds"; ``--only hardening``
+  alone: "PASS  hardening: 39 controls in 604s".
+* Litter: two ``/tmp/cometgui-manifest-*`` directories from 02:29 (not
+  probes; before this unit) removed by literal path; ``/tmp/cometgui-*``
+  0 now.
+
+**Placed:** 24 test classes' stale skip reasons and
+``PercolatorCommands.java``'s "Windows and macOS have not been run" --
+16d item A7 (words only).
+
+**Unit 16c accepted** (2026-12-05 ~10:05, by me).
+
 The outage (2026-11-13)
 -----------------------
 
@@ -8804,6 +8888,45 @@ Blockers escalated
 ==================
 
 What was escalated to the main orchestrator, when, and the outcome.
+
+**Escalated by the twenty-fourth orchestrator, 2026-12-05 ~10:10, at its
+stop for context. None blocks units 16d, 16e or the exit-gate
+preparation; each bears on a grade at the exit gate.**
+
+#. **The traceability map has no "unmet" kind** (unit 16c). Eight
+   criteria with unmet halves keep "planned" entries against finished
+   phases, each note stating what is unmet: ``AC-TST-01``, ``-03``,
+   ``-05``, ``-10``, ``AC-RES-10``, ``AC-INS-02``, ``-07``, ``-09``.
+   Options: (A) add an "unmet" evidence kind to ``scripts/traceability``
+   (the report counts it apart from tested and human sign-off, so gate
+   item 2 reads plainly as not met for those eight); (B) leave them
+   "planned" and grade gate item 2 PARTIAL with the eight named.
+   **Recommendation: A**, as a small unit before the exit-gate release
+   run, so the report says "unmet" rather than "planned" for finished
+   phases. No agent invented a kind.
+#. **AC-INS-01 re-homed to hosted-runner smoke checks** (unit 16c) -- a
+   judgement: tier 1 may prefer it recorded unmet (a hosted runner is not
+   a clean user machine; the notes say so).
+#. **The packages carry no licence notices** (unit 14b): no
+   ``LICENSE``, no AtlantaFX MIT notice, no notice for Comet's ``-q``
+   text; nothing in ``packaging/`` provides for one. GPL-3.0 section 4
+   asks for the licence to go with the program. Owner's decision (the
+   audit's *What the owner must do*, item 3); a fix would be a packaging
+   change with a release run to prove it.
+#. **The agent review's seven UX defects** (unit 15, AR-01 .. AR-07),
+   beyond the residue list; their triage is the owner's (gate item 6).
+   AR-04 (a false sentence shown to users) and AR-06 ("No problems."
+   beside "Not found") are the two I would ask about first.
+#. **Sphinx honours Retry-After with no cap** (unit 16a): a host always
+   sending one would hold the link check to the job's timeout. Not
+   today's failure.
+#. **Two unit agents hung** on a command that never started (16a round
+   1, 16b round 1) and woke ~05:50, when both stopped on my queued
+   messages; 16b round 1's command then ran once (a no-op swap of a
+   committed file, two Maven test runs), which round 2 accounted for.
+   Both commands held ``rm`` on a variable, glob or ``$(...)`` path; every
+   brief since warns against it. ``TaskStop`` could not stop them (owned
+   by the agents themselves).
 
 **Escalated by the twenty-second orchestrator, 2026-12-04 ~15:50: on
 Windows, an account name with a non-English letter stops every search,
