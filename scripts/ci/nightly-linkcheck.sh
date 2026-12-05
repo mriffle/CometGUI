@@ -44,7 +44,7 @@
 #   1  at least one broken link (--self-test: a case did not behave)
 #   2  harness misuse or a broken environment
 #   3  the builder exited 0 but checked nothing, wrote no report, or ran
-#      without linkcheck_once
+#      without linkcheck_once seeing every link that needed the network
 
 set -Eeuo pipefail
 
@@ -91,7 +91,7 @@ linkcheck() {
     fi
 
     "${PYTHON}" - "${out}/output.json" "${status}" "${out}/build.log" <<'PY' || grade=$?
-import collections, json, sys
+import collections, json, re, sys
 
 report, build_status, build_log = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 rows = []
@@ -129,6 +129,23 @@ if len(once) != 1:
     print(f"\nnightly-linkcheck.sh: the build log holds {len(once)} \"[linkcheck-once]\" "
           "line(s), not one: scripts/linkcheck_once.py did not run, so the links were not "
           "checked the way this check is documented to check them.", file=sys.stderr)
+    sys.exit(3)
+# Every link that needed the network went through linkcheck_once: the rows Sphinx
+# did not pass to its worker are the in-page/unchecked ones and those ignored by
+# pattern (no message) or by document exclusion.
+needed = sum(
+    1 for row in rows
+    if str(row.get("uri", "")).startswith(("http:", "https:"))
+    and row.get("status") != "unchecked"
+    and not (row.get("status") == "ignored"
+             and (not row.get("info") or "linkcheck_exclude_documents" in str(row.get("info"))))
+)
+answered = re.search(r"\] (\d+) link\(s\) answered over the network", once[0])
+if answered is None or int(answered.group(1)) != needed:
+    print(f"\nnightly-linkcheck.sh: linkcheck_once answered "
+          f"{answered.group(1) if answered else 'an unreadable number of'} link(s), but the "
+          f"report holds {needed} that needed the network: it did not see every request.",
+          file=sys.stderr)
     sys.exit(3)
 if broken:
     print(f"\nnightly-linkcheck.sh: FAILED -- {len(broken)} broken link(s).", file=sys.stderr)
