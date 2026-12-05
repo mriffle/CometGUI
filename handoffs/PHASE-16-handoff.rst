@@ -26,11 +26,11 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
    **True now -- 2026-12-05 ~23:10, the twenty-fifth orchestrator,
    running.** **Accepted:** as below, plus **16d** (``0543c67e``),
-   **16e** (``1c1cd153``) and **16f** (``a9c7309a``). **In progress:**
-   unit 16g (the Retry-After bound; the traceability ``unmet`` kind),
-   dispatched from ``scratch/p16/orch/briefs/u16g.txt``; if this session ends with it
+   **16e** (``1c1cd153``), **16f** (``a9c7309a``) and **16g**
+   (``7e0fcba3``). **In progress:** unit 16h (UX fixes AR-04, AR-06),
+   dispatched from ``scratch/p16/orch/briefs/u16h.txt``; if this session ends with it
    unsigned, it is not accepted. **Then** (P16-47 in the work log):
-   16h..16j the six UX fixes, then the
+   16i, 16j, the other UX fixes, then the
    exit-gate preparation. The briefs are ``scratch/p16/orch/briefs/u16f.txt`` ..
    ``u16j.txt``.
 

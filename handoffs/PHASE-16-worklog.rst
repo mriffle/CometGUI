@@ -356,8 +356,12 @@ twenty-fifth entry.
 placed in 16f, 16g, 16h (briefs amended before dispatch).
 
 **Unit 16f accepted** (2026-12-05 ~23:10, by me; *Unit 16f* under
-*Sign-offs*): ``b22c5dd9`` .. ``a9c7309a``. **Next: 16g** from
-``scratch/p16/orch/briefs/u16g.txt``.
+*Sign-offs*): ``b22c5dd9`` .. ``a9c7309a``.
+
+**Unit 16g accepted** (2026-12-05 ~23:40, by me; *Unit 16g* under
+*Sign-offs*): ``8ee1b98d`` .. ``7e0fcba3``. Two of its findings are in
+*Blockers escalated*. **Next: 16h** from
+``scratch/p16/orch/briefs/u16h.txt``.
 
 Briefs for 16f onward are drafted under ``_build/p16-orch/briefs/`` while
 another unit's gates read ``scratch/`` and copied into
@@ -4200,7 +4204,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
@@ -8447,6 +8451,45 @@ PASSED (219 files, 1708 JAR entries). No Java changed. Tree clean.
 **Named remainders.** Windows and macOS halves never run: the exit-gate
 release run proves them (a red there stops the MSI listing after it).
 
+Unit 16g -- the Retry-After bound; the traceability unmet kind (accepted 2026-12-05, twenty-fifth orchestrator)
+---------------------------------------------------------------------------------------------------------------
+
+Dispatched ~23:00 from ``scratch/p16/orch/briefs/u16g.txt`` (P16-47);
+one agent, no hang. Commits ``8ee1b98d`` (Part A), ``87a35e39`` (Part B;
+its message says 15 new unit tests, the true number is 14, 48 to 62),
+``7e0fcba3`` (Part C, ``check-workflows.py``'s docstring only).
+
+**What it did.** A: confirmed in the installed Sphinx 9.0.4 that
+``limit_rate`` honours a Retry-After (seconds or HTTP-date) with no cap;
+``linkcheck_once.py`` now wraps ``limit_rate`` and reports a 429 whose
+asked wait exceeds ``linkcheck_rate_limit_timeout`` (600 s, unchanged)
+BROKEN at once, its row naming the header and the wait; two self-test
+cases (an hour as seconds, as a date), 7 cases in about 4 s. B: kind
+``unmet`` (requires ``phase`` and ``note``; refused against an unknown
+phase, a phase whose ``:Proves:`` does not claim it, or one the board
+does not record PASSED or PARTIAL; outranks every other kind; its own
+summary row); the eight moved; the tally now 61 automated, 3 partial, 0
+planned against finished phases, 8 human sign-off, 8 unmet; eleven
+``planned`` entries remain, all phase 16 (AC-TST-07, AC-DOC-01, -02,
+AC-REL-02, -03, AC-UX-01..06). Self-test 8 to 14 cases.
+
+**Exit lines, checked by me before reading the report**
+(``_build/p16u16g/``): ``--only workflows,docs,traceability`` "3
+control(s) passed, 0 failed, in 130 seconds" after the last commit;
+``nightly-linkcheck.sh --self-test`` 7 cases PASSED; the live link check
+once (the wrapper sits on every live 429): exit 0, 268 links, 9 429s, 0
+refused.
+
+**My own checks.** Diff read (the ``limit_rate`` wrapper; the unmet
+rules). **My injection** (``_build/p16-orch/u16g/``): ``checks.py`` line
+302, the unmet entry's phase-has-run test made ``if False`` --
+``traceability.sh --self-test`` exit 4, unit test
+``test_unmet_against_a_phase_that_has_not_run_fails`` FAIL; restored,
+``sha256sum -c`` OK. (A first attempt aimed at the wrong line changed
+nothing -- the file's digest was unchanged -- and its green was not
+counted.) ``--only traceability,docs,workflows``: "3 control(s) passed,
+0 failed, in 129 seconds". Tree clean.
+
 Runner runs relied on
 =====================
 
@@ -9149,6 +9192,15 @@ none blocks a unit).**
    Unit 16f puts ``LICENSE`` and the notices into every package before
    the exit-gate release run. If tier 1 wants a shorter
    ``retention-days`` or the upload only on that run, it is one line.
+#. **A ``planned`` entry against a PARTIAL phase is still accepted**
+   (unit 16g): the map's check fires only on PASSED, which is how the
+   eight sat as planned. Tightening it to "PASSED or PARTIAL" (the test
+   ``unmet`` now uses) would turn the eleven phase-16 ``planned`` entries
+   red the moment ``STATUS.rst`` records phase 16 as PARTIAL or PASSED --
+   right, but it changes the exit gate's own steps, so it is tier 1's.
+#. **A 503 is never red in the link check** (unit 16g): Sphinx reports it
+   "ignored" whatever its Retry-After, and the wrapper grades only broken
+   and timed-out rows. A policy question, not changed.
 #. **The DOS branch of** ``PercolatorSteps.clearReadOnly`` **has never
    run** (unit 16d), like ``makeReadOnly``'s; every test of the retry
    fix runs on Linux with a stand-in for Windows' refusal. A Windows
