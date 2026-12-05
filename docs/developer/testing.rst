@@ -1161,6 +1161,58 @@ four external links (``citations.rst``'s and ``licence_audit.rst``'s GitHub
 project pages) and in-page links reached 100: 368 rows, 268 external. No link
 left the check.
 
+**Each distinct request sent once** (PHASE-16 unit 16a).
+``scripts/linkcheck_once.py``, a Sphinx extension that ``docs/conf.py`` loads
+and that acts only under the ``linkcheck`` builder, wraps the worker's check
+of one link: links that would send the same request -- the same URL once the
+unchecked anchor is removed, the same authentication and headers -- are asked
+once, and the answer is reported for each of them, each in its own row. An
+answer is shared only when it is final (working, redirected, broken, timed
+out, or Sphinx's own "ignored" for a 503); a 429 is never shared, and links
+waiting on the page that drew it are queued again behind the same wait.
+Where an anchor *is* checked, the anchor is part of the request, so each such
+link is still fetched. Nothing is skipped, ignored or shortened, and the 600 s
+limit is unchanged. The script requires the extension's ``[linkcheck-once]``
+line in the build log and that it answered exactly as many links as the
+report holds links needing the network; otherwise it refuses the run (exit
+3). It sends no credential: the documentation links no ``api.github.com``
+URL, and GitHub's web pages offer none to send.
+
+After the change, on this host (the check as committed in ``b6eb9ef4``):
+2026-12-05 02:50 UTC,
+**green in 253 s**; again at 02:55 UTC, **green in 194 s**. Both held the
+same 368 rows as the red run before -- the same URIs, 268 resolved and 100
+unchecked -- answered by 167 distinct requests (101 links answered by an
+earlier identical one). ``github.com`` received 58 and 59 requests, against
+194, and answered 429 four and five times, against 41; no page was asked more
+than 3 times. Every page that drew a 429 answered 200 within 116 to 236 s of
+its first 429. The 429s have not gone, so a nightly can still meet one; what
+has gone is the burst of identical requests that pushed the wait to its cap.
+
+**Still red where it must be.** A copy of the tree at ``80d70b3a`` (never
+committed) with one Comet source link pointed at a file that does not exist,
+``Comet-planted-missing.cpp#L1054-L1055``: **red** at 02:58 UTC in 76 s,
+"368 link(s) in the report: broken=1, redirected=30, unchecked=100,
+working=237", that one link BROKEN with GitHub's 404, "FAILED -- 1 broken
+link(s)". A loopback page answering 429 for ever, with no ``Retry-After``,
+under ``docs/conf.py``'s own settings (4 workers, 600 s) and the extension:
+**red** after 1501 s (02:42--03:07 UTC). The page was asked six times, 60,
+120, 240, 480 and 600 s apart, and its three links were each reported broken,
+"429 Client Error: Too Many Requests"; the other link on the page stayed
+working. That is the whole of Sphinx's patience with one host, and the reason
+a red link check can take 25 minutes to say so.
+
+``bash scripts/ci/nightly-linkcheck.sh --self-test`` needs no network: it runs
+the same build and grading over five one-page projects against a loopback
+server, in about 4 s. Each target asked once (three anchors of one source view,
+one request; two checked anchors of another page, two); a planted 404 red,
+named, with the other links reported; a 429 that never clears red, never a
+pass; a 429 with ``Retry-After: 1`` waited out, green, the page asked twice;
+and a project without the extension refused (exit 3). Red when the extension
+does not wrap Sphinx's check (the page asked 3 times; exit 3 in four cases)
+and when it reports a 429 as working (the page asked once, not twice). It is
+not part of a ``verify-all-gates.sh`` control.
+
 Traceability -- ``R-DOC-03``
 ----------------------------
 
@@ -1256,7 +1308,10 @@ no-test-bridge step builds the archive it inspects (54 s). A digest of every
 file under the working tree's ``cometgui-*/target`` (10 008 files) was
 byte-for-byte the same before and after, and a listing of every other
 working-tree file (path, size, time) differed only in a file edited by hand
-during the run.
+during the run. The link check's own time grew to 1832 s in unit 10a's
+``--only pipeline`` run (accepted 2026-12-02) and was 1411 s, red, on this
+host on 2026-12-05; after PHASE-16 unit 16a it was 253 s and 194 s
+(:ref:`dev-test-linkcheck`).
 
 **The fixture steps** (Phase 16 unit 7b). Four nightly steps --
 ``nightly-large-dataset.sh``, ``nightly-determinism-fixture.sh``,
