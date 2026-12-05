@@ -210,11 +210,11 @@ final class SearchSteps {
         }
 
         /**
-         * The same step, deleting an earlier attempt's files through {@code deletion} -- the seam a
+         * The same step, deleting an earlier attempt's files through {@code standIn} -- the seam a
          * test stands Windows' delete in.
          */
-        RunComet deletingWith(PercolatorSteps.Deletion deletion) {
-            return new RunComet(run, deletion);
+        RunComet deletingWith(PercolatorSteps.Deletion standIn) {
+            return new RunComet(run, standIn);
         }
 
         @Override

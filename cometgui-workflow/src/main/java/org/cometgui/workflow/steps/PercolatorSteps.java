@@ -147,11 +147,11 @@ final class PercolatorSteps {
         }
 
         /**
-         * The same step, deleting an earlier attempt's files through {@code deletion} -- the seam a
+         * The same step, deleting an earlier attempt's files through {@code standIn} -- the seam a
          * test stands Windows' delete in.
          */
-        RunPercolator deletingWith(Deletion deletion) {
-            return new RunPercolator(run, deletion);
+        RunPercolator deletingWith(Deletion standIn) {
+            return new RunPercolator(run, standIn);
         }
 
         @Override
