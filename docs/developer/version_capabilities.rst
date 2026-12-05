@@ -572,6 +572,19 @@ Known limits, recorded rather than hidden:
   the binary rather than the product. Whether ``--help`` posts analytics has
   not been measured (the host has no system-call tracer).
 * The probe's fixture cannot distinguish a PSM table from a peptide table.
+* On Windows a probe document the ``<command_line>`` repair rule *refuses*
+  (``PoutCommandLineRepair``) counts as not written, and its reason is not
+  kept: the probe's port (``CapabilityProber`` in ``cometgui-install``,
+  satisfied by ``PercolatorCapabilityProbe::probe``) returns only the set of
+  capabilities observed, and the Tool Manager's diagnostic is the loader's
+  (``R-PLAT-03``), shown only when a build does not load. A refused document
+  is not a loader failure, so neither place can hold its reason without a
+  new result type through ``cometgui-tools``, ``cometgui-install`` and the
+  Tool Manager row -- more than the few lines Phase 16 unit 16d was allowed,
+  so it was not built. The reason is shown where it decides something: a
+  real run's ``run-percolator`` fails with the rule's sentence, naming the
+  file, and the release checks' check 7 prints each probe document's
+  verdict with its reason (:doc:`e2e_harness`).
 * The PIT mutants in ``workflow.steps`` that time out (unit 5) appear to come
   from real-binary test setup exceeding PIT's per-test timeout rather than
   from hangs; ``workflow.steps`` is not a POM PIT target.
