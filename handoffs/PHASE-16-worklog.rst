@@ -345,6 +345,11 @@ measurements; links truly missing from the check are a stop. **Order:**
 item 1c, 16e item 2b); the packages' missing licence notices are for
 tier 1 and the owner.
 
+**Unit 15 accepted** (2026-12-05 ~01:40, by me; *Unit 15* under
+*Sign-offs*): ``bd02f581`` .. ``d1af78c6``. The agent review's seven
+defects are for tier 1 and the owner; the Xvfb finding placed in 16b
+(item 9).
+
 **The twenty-third orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``919d5a3`` (the brief, *The owner's answer -- 2026-12-04, for the
 twenty-third orchestrator: repair Comet's pepXML on Windows (unit 10h)*,
@@ -4037,7 +4042,7 @@ Work units
        recording template and triage route for each; an agent's own heuristic
        and keyboard review, labelled as that, with its defects filed.
      - ``AC-UX-01``..``06``; gate 6
-     - not started (paused after unit 2)
+     - **accepted 2026-12-05** at ``d1af78c6`` (twenty-fourth orchestrator; prepared, none run -- the six activities are people's)
    * - 16
      - **Traceability and the phase's gate harness.** The six "planned,
        phase 15" entries and Phase 14's two re-homed or recorded unmet; a
@@ -7841,6 +7846,69 @@ RawFileReader terms for the DLLs the Tool Manager fetches with Comet; the
 source offer at the first release.
 
 **Unit 14b accepted** (2026-12-05 ~01:15, by me).
+
+Unit 15 -- the six UX activities, prepared for people to run (accepted 2026-12-05, twenty-fourth orchestrator)
+--------------------------------------------------------------------------------------------------------------
+
+One fresh agent from ``scratch/p16/orch/briefs/u15.txt`` (as drafted,
+P16-40). Commits ``bd02f581`` (``docs/developer/ux_validation/``: an
+overview, the recording template with a 0-4 severity scale, the triage
+page -- a table in the repository until the owner chooses, the owner
+creating any issues -- one page per activity ``ux01`` .. ``ux06`` with
+protocol, task script, checklist, recording and triage sections and an
+empty sign-off block, and the agent review page; one toctree line) and
+``d1af78c6`` (``AC-UX-01``..``06`` stay human entries; each note names
+its page and says "NOT RUN and not signed off ... Preparing it completes
+nothing"). Documentation and the map only: 12 files, +2011/-6.
+
+**The agent's own review** (labelled "agent review, not a UX activity;
+does not satisfy any AC-UX criterion" on the page and in the triage
+table): the application driven by keyboard alone under the existing
+Tier A harness (throwaway review code in the test tree while it ran,
+removed with its classes and reports) through install, inputs, decoys
+and a search to "The run succeeded". Seven defects, AR-01 .. AR-07, each
+with its evidence under ``_build/p16u15/`` and its decision empty: 719
+Tab stops on Essentials, Decoys the 715th; Tab in the Expert draft types
+a tab with nothing saying Ctrl+Tab leaves; at 1280x800 the focused "PEP"
+sort control outside its scroll area; development notes naming phases on
+every section, the Comet Parameters one false ("still to come",
+``SectionArrivals.java`` line 87); internal tool names and raw capability
+codes in the Tool Manager; the FASTA field showing Comet's placeholder
+path with "No problems." above "Database file: Not found"; the learned
+weights' column headers cut off. The 4c focus item (K7) and controls
+disabled while focused (K8) are on ``ux06``'s checklist, "never judged by
+an agent"; the review logged only where the focus was, as facts.
+
+**My checks** (logs ``_build/p16-orch/``):
+
+* Exit lines first: ``_build/p16u15/gates.exit`` 0, "2 control(s)
+  passed, 0 failed, in 119 seconds" (docs, traceability);
+  ``walk.exit`` 0; tree clean; no injection record; no Xvfb or Java
+  process alive; ``/tmp/cometgui-*-probe-*`` 0.
+* Diff read: the map's six notes (kind still ``human``, nothing marked
+  done); the triage table's rows labelled agent review, no participant or
+  session anywhere; AR-01's "719 distinct stops" found in
+  ``_build/p16u15/walk.log`` line 444; AR-04's words found in
+  ``SectionArrivals.java``.
+* **My injection** (recorded first): ``ux06_keyboard_accessibility``
+  removed from ``ux_validation/index.rst``'s toctree (1 line before, 0
+  after) -- ``docs-build.sh`` exit 1, "document isn't included in any
+  toctree"; restored by ``git checkout``, ``sha256sum -c`` OK, record
+  deleted.
+* After restoring: ``docs-build.sh`` exit 0; ``--only
+  docs,traceability`` "2 control(s) passed, 0 failed, in 121 seconds".
+
+**Placed:** three Xvfb processes from the Tier A harness alive after the
+agent's runs (parent pid 1) -- 16b item 9, to establish whether the
+harness leaks and fix it at its cause if it does. **Not placed, for
+tier 1 and the owner:** AR-01 .. AR-07 are product defects from an agent
+review; fixing them is beyond the residue list (*Not yours*: "new product
+features beyond the residue list"), and their triage is the owner's
+(gate item 6). AR-04 (a false sentence shown to users) and AR-06 (a
+field reporting "No problems." beside "Not found") are the two I would
+ask the owner about first.
+
+**Unit 15 accepted** (2026-12-05 ~01:40, by me).
 
 The outage (2026-11-13)
 -----------------------

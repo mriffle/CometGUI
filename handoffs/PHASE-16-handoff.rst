@@ -24,15 +24,16 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-05 ~01:15, the twenty-fourth orchestrator.**
-   **Accepted:** units 1 to 10b, 10d to 10h, 11, 12, 13, 14a and **14b**
+   **True now -- 2026-12-05 ~01:40, the twenty-fourth orchestrator.**
+   **Accepted:** units 1 to 10b, 10d to 10h, 11, 12, 13, 14a, **14b**
    (the licence audit, ``f50a8e9c``, its sign-off line empty -- the
-   owner's); 10c PARTIAL, accepted as such. Tier 1's rulings of
+   owner's) and **15** (the six UX activities prepared, none run,
+   ``d1af78c6``); 10c PARTIAL, accepted as such. Tier 1's rulings of
    2026-12-05 (``p16b-owner-1205``) placed: P16-44 in the work log (the
-   release workflow's ruling is unit 16e). **Next:** unit 15, then 16a,
-   16b, 16c, 16d, 16e, then the exit-gate preparation. A unit dispatched
-   and not signed off is not accepted: read the work log's *Current
-   state* (twenty-fourth block) first.
+   release workflow's ruling is unit 16e). **Next:** unit 16a, then 16b,
+   16c, 16d, 16e, then the exit-gate preparation. A unit dispatched and
+   not signed off is not accepted: read the work log's *Current state*
+   (twenty-fourth block) first.
 
    **Earlier -- 2026-12-05 ~00:40, the twenty-third orchestrator,
    STOPPED for context** at a unit boundary. The owner
