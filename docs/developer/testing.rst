@@ -3702,7 +3702,9 @@ pass is worse than no aggregator at all.
        retry on 429 and 503 removed, widened, unbounded or shortened, and,
        in the scripts the release job runs, a here-document or ``case``
        inside ``$( )`` that macOS's bash 3.2 reads differently or a bash-4
-       construct such as ``declare -A``.
+       construct such as ``declare -A``. Each case red with its own words
+       (since Phase 16 unit 16b): a copy red for another reason is a
+       harness failure, shown by two controls on the grader.
      - e.g. ``names scripts/ci/traceability.sh, which does not exist``.
 
    * - CI stubs

@@ -196,7 +196,14 @@ statement put back inside ``$( )``; a comment holding a quote inside ``$( )``;
 ``declare -A`` in a script the release job runs; a new script, started by
 one, using ``mapfile``; and an exemption left excusing nothing.  The two
 release-order damages and the Debian image's digest written twice make the
-other three of the fifty-four.  The working tree is never touched.
+other three of the fifty-four.  Since Phase 16 unit 16b each case is also
+graded on its own words: the problem it must print for the defect it injects
+is required in what the check said, so a damaged copy red for another reason
+(a parse error, a missing file, another rule) is a HARNESS FAILURE, not a case
+that bit; a case with no words of its own, and words no case uses, fail the
+self-test; and two controls on that grader -- a case whose defect was not
+injected and a red graded against another case's words -- must each be
+reported as a HARNESS FAILURE.  The working tree is never touched.
 
 Exit status
 -----------
@@ -211,7 +218,9 @@ Exit status
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
+import io
 import os
 import re
 import shutil
@@ -1500,13 +1509,145 @@ def self_test(root: Path) -> int:
 
     results = []
 
+    # Each case's OWN words (Phase 16 unit 16b): what the check must say about the defect that
+    # case injects, each string required in what it printed.  A case graded on its exit code
+    # alone passes when the damaged copy is red for any reason at all -- a parse error, a
+    # missing file, another rule -- so a rule that stopped biting could hide behind an
+    # unrelated red.  A case with no words here, and words no case used, fail the self-test.
+    words = {
+        "renamed script": ("names scripts/ci/traceability.sh, which does not exist",),
+        "script not executable": ("scripts/ci/traceability.sh is not executable",),
+        "required step deleted": ("requires 'dependency and security scanning' but no step in "
+                                  "pull-request.yml runs scripts/ci/dependency-scan.sh",),
+        "continue-on-error added": ("pull-request.yml: contains continue-on-error",),
+        "|| true added to a run": ("SBOM generation and validation: run contains '|| true'",),
+        "stub put in the PR pipeline": ("is a stub (it exits 70 always). A stub in the pull-request "
+                                        "pipeline",),
+        "secret added to release.yml": ("release.yml: contains 'secrets.'",),
+        "git push added to release.yml": ("Publish, only if every gate above passed: run contains "
+                                          "'git push'",),
+        "release: publish before signing": ("'release-e2e-noxml.sh', 'release-publish.sh', "
+                                            "'release-sign-notarise.sh']; the order is",),
+        "container digest written in release.yml": ("the Debian 12 image's digest is written outside "
+                                                    "pull-request.yml, in .github/workflows/release.yml",),
+        "release: package before platform checks": ("['toolchain.sh', 'python-env.sh', 'release-package.sh', "
+                                                    "'nightly-manifest-verify.sh'",),
+        "YAML outside the parser's subset": ("pull-request.yml: line ", "value starts with '|'"),
+        "unknown workflow, absent script": ("an-unknown-workflow.yml/extra/Run a script that does not "
+                                            "exist: names scripts/ci/no-such-script-at-all.sh, which "
+                                            "does not exist",),
+        "upload-artifact used in release.yml": ("release.yml/qualify/Upload the release artefacts: uses "
+                                                "actions/upload-artifact, which is not in this "
+                                                "workflow's allowlist",),
+        "upload action pinned to a tag": ("uses 'actions/upload-artifact@v7', which is not OWNER/REPO "
+                                          "pinned to a full 40-character commit SHA",),
+        "if: with a value other than always()": ("if is 'false'. The only condition any step may carry "
+                                                 "is 'always()'",),
+        "if: always() moved onto a run step": ("Windows Percolator checklist "
+                                               "(docs/feasibility/windows-artefact.rst): 'always()' is "
+                                               "permitted only on a step that uses "
+                                               "actions/upload-artifact",),
+        "secret added to the Windows workflow": ("windows-percolator.yml: contains 'secrets.'",),
+        "transcript upload step deleted": ("windows-percolator.yml: no step uploads an artifact",),
+        "if: always() dropped from the upload": ("windows-percolator.yml/verify/Upload the transcript, "
+                                                 "whether the checklist passed or failed: the upload "
+                                                 "step's condition is None, not 'always()'",),
+        "Windows job moved to ubuntu-latest": ("windows-percolator.yml: no job runs on a windows runner",),
+        "verification step points elsewhere": ("windows-percolator.yml: no step runs "
+                                               "scripts/ci/windows-percolator-verify.sh",),
+        "macOS transcript upload step deleted": ("macos-gatekeeper.yml: no step uploads an artifact",),
+        "if: always() dropped from the macOS upload": ("macos-gatekeeper.yml/verify/Upload the "
+                                                       "transcript, whether the check passed or "
+                                                       "failed: the upload step's condition is None, "
+                                                       "not 'always()'",),
+        "macOS job moved to ubuntu-latest": ("macos-gatekeeper.yml: no job runs on a macos runner",),
+        "macOS verification step points elsewhere": ("macos-gatekeeper.yml: no step runs "
+                                                     "scripts/ci/macos-gatekeeper-verify.sh",),
+        "PR container image by a tag alone": ("pull-request.yml/gate: the container image is 'debian:12', "
+                                              "not docker.io/library/debian@sha256:",),
+        "PR container removed": ("pull-request.yml/gate: no container: with an image",),
+        "PR default shell removed (all root)": ("pull-request.yml/gate: the job's default shell is None",),
+        "shell: bash on a build step (root)": ("Compile, format, static analysis, unit tests, coverage, "
+                                               "ArchUnit: shell is 'bash'",),
+        "PR root packages step removed": ("pull-request.yml/gate: the steps must begin checkout, "
+                                          "scripts/ci/container-packages.sh, checkout",
+                                          "pull-request.yml/mutation: its steps before the piece are not "
+                                          "the gate job's provisioning steps"),
+        "PR second checkout (.git) removed": ("pull-request.yml/gate: the steps must begin checkout, "
+                                              "scripts/ci/container-packages.sh, checkout",
+                                              "pull-request.yml/mutation: the steps must begin checkout"),
+        "PIT piece removed (domain)": ("cometgui-domain switches the mutation gate on and is in no piece",),
+        "PIT module named in two pieces": ("cometgui-domain is named twice (piece 1 and piece 2)",),
+        "PIT target package in two pieces": ("target package org.cometgui.domain.build is in 2 pieces",),
+        "PIT piece names a non-target module": ("piece 2 names cometgui-ui, which does not switch the "
+                                                "mutation gate on",),
+        "PIT job removed": ("pull-request.yml/mutation: no job 'mutation'",),
+        "PIT job's container removed": ("pull-request.yml/mutation: no container: with an image",),
+        "PIT job's build user removed (root)": ("pull-request.yml/mutation: the job's default shell is None",),
+        "PIT container digest written twice": ("the container digest (docker.io/library/debian@sha256:...) "
+                                               "is written 2 times",),
+        "PIT piece removed, empty dirs elsewhere": ("target package org.cometgui.domain.build (sources in "
+                                                    "cometgui-domain) is in no piece",),
+        "download retry removed": ("no -Daether.connector.http.retryHandler.serviceUnavailable",),
+        "download retry on 500 as well": ("the download retry answers '429,500,503'",),
+        "download retry with no wait bound": ("no -Daether.connector.http.retryHandler.intervalMax",),
+        "download retry count raised to 20": ("the download retry makes 20 attempt(s) more",),
+        "download retry's interval shrunk to 1 s": ("with no Retry-After the download retry waits 6000 ms "
+                                                    "in all",),
+        "Maven switched to the wagon transport": ("-Dmaven.resolver.transport=wagon -- the download retry",),
+        "download retry overridden by a script": ("scripts/ci/maven-verify.sh:",
+                                                  "sets Maven's download retry or transport itself"),
+        "bash 3.2: run 10's here-doc in $( )": ("scripts/ci/release-platform-checks.sh:",
+                                                "a $( ) that bash 3.2 reads differently"),
+        "bash 3.2: round 2's case in $( )": ("scripts/ci/release-platform-checks.sh:",
+                                             "a $( ) that bash 3.2 reads differently"),
+        "bash 3.2: a quoted comment in $( )": ("scripts/ci/release-checksums.sh:",
+                                               "a $( ) that bash 3.2 reads differently"),
+        "bash 3.2: declare -A in a release script": ("scripts/ci/release-e2e.sh:",
+                                                     "'declare -A seen=()' -- declare/local -A"),
+        "bash 3.2: mapfile in a script it starts": ("scripts/ci/a-new-helper.sh:2: 'mapfile -t lines < "
+                                                    "/dev/null'",),
+        "bash 3.2: an exemption excusing nothing": ("bash32_compat.EXEMPT: scripts/build.sh mapfile "
+                                                    "'mapfile -t reports' excuses nothing",),
+    }
+    graded_labels = []
+
+    def run_check():
+        """The check over the damaged copy, and every word it wrote to stderr (its problems)."""
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            code = check(tree, verbose=False)
+        return code, said.getvalue()
+
+    def grade(label, code, said, expected, own):
+        """None when the case bit with its own words, else why not -- a HARNESS FAILURE."""
+        if code != expected:
+            if code == EXIT_OK:
+                return "HARNESS FAILURE -- the check PASSED with the defect present"
+            return f"HARNESS FAILURE -- exit {code}, not the {expected} this defect means"
+        if not own:
+            return "HARNESS FAILURE -- this case has no words of its own to require"
+        missing = [w for w in own if w not in said]
+        if missing:
+            lines = [line.strip() for line in said.splitlines() if line.strip()
+                     and line.strip() != "check-workflows: FAILED"]
+            first = next((line for line in lines if line.startswith("*")), lines[0] if lines else "nothing")
+            return (f"HARNESS FAILURE -- red for another reason: '{missing[0]}' is not in what the "
+                    f"check said (first: {first[:160]})")
+        return None
+
     def case(label, damage, undo, expected):
         damage()
-        code = check(tree, verbose=False)
-        undo()
-        ok = code == expected
+        try:
+            code, said = run_check()
+        finally:
+            undo()
+        graded_labels.append(label)
+        why = grade(label, code, said, expected, words.get(label, ()))
+        ok = why is None
         results.append(ok)
-        print(f"  {'ok  ' if ok else 'FAIL'} {label:<38} exit {code} (expected {expected})")
+        print(f"  {'ok  ' if ok else 'FAIL'} {label:<38} exit {code} (expected {expected})"
+              f"{'' if ok else '  ' + why}")
 
     def restore():
         pr.write_text(pristine_pr, encoding="utf-8")
@@ -2013,18 +2154,50 @@ def self_test(root: Path) -> int:
          edit("scripts/build.sh", "mapfile -t reports", "reports+=( ) # was mapfile, reports"),
          unedit, EXIT_PROBLEMS)
 
+    # Controls on the grader itself (Phase 16 unit 16b): a case whose defect was not injected,
+    # and a red graded against another case's words, must each be a HARNESS FAILURE -- never
+    # a case that bit.
+    def grader_control(label, damage, undo, own, must):
+        damage()
+        try:
+            code, said = run_check()
+        finally:
+            undo()
+        why = grade(label, code, said, EXIT_PROBLEMS, own) or ""
+        ok = "HARNESS FAILURE" in why and must in why
+        results.append(ok)
+        print(f"  {'ok  ' if ok else 'FAIL'} {label:<38} {why[:110] if why else 'GRADED AS A CASE THAT BIT'}")
+
+    grader_control("grader: a defect not injected", lambda: None, lambda: None,
+                   words["continue-on-error added"], "PASSED with the defect present")
+    grader_control("grader: a red with another's words",
+                   lambda: pr.write_text(
+                       pristine_pr.replace("        run: bash scripts/ci/test-gates.sh",
+                                           "        continue-on-error: true\n"
+                                           "        run: bash scripts/ci/test-gates.sh"),
+                       encoding="utf-8"),
+                   restore, words["script not executable"], "red for another reason")
+    unworded = [label for label in graded_labels if label not in words]
+    unused = [label for label in words if label not in graded_labels]
+    words_ok = not unworded and not unused and len(set(graded_labels)) == len(graded_labels)
+    results.append(words_ok)
+    print(f"  {'ok  ' if words_ok else 'FAIL'} {'every case has its own words':<38} "
+          f"{len(graded_labels)} case(s), {len(words)} set(s) of words"
+          f"{'' if words_ok else f'; no words: {unworded}; words no case used: {unused}'}")
+
     control = check(tree, verbose=False)
     control_ok = control == EXIT_OK
     results.append(control_ok)
     print(f"  {'ok  ' if control_ok else 'FAIL'} {'control-undamaged-copy':<38} exit {control} (expected 0)")
 
     if all(results) and specimen_is_stub and retry_damage_ok:
-        print(f"\ncheck-workflows: self-test OK -- {len(results) - 1} damaged copies rejected, "
-              f"the undamaged one accepted.")
+        print(f"\ncheck-workflows: self-test OK -- {len(graded_labels)} damaged copies rejected, "
+              f"each with its own words, the undamaged one accepted, and the grader's 2 controls "
+              f"reported as HARNESS FAILURES.")
         return EXIT_OK
-    print("\ncheck-workflows: SELF-TEST FAILED -- a damaged copy was accepted, the undamaged "
-          "one was rejected, the stub specimen is no longer a stub, or the download retry's "
-          "lines were not found to damage.", file=sys.stderr)
+    print("\ncheck-workflows: SELF-TEST FAILED -- a damaged copy was accepted or red without its "
+          "own words (a HARNESS FAILURE), the undamaged one was rejected, the stub specimen is no "
+          "longer a stub, or the download retry's lines were not found to damage.", file=sys.stderr)
     return EXIT_UNFALSIFIABLE
 
 
