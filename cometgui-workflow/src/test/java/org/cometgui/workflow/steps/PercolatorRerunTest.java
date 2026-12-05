@@ -16,6 +16,8 @@
 
 package org.cometgui.workflow.steps;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -48,6 +50,7 @@ import org.cometgui.domain.run.RunDescriptor;
 import org.cometgui.domain.run.RunId;
 import org.cometgui.domain.run.RunLayout;
 import org.cometgui.domain.secrets.SecretRedactor;
+import org.cometgui.domain.tools.HostOperatingSystem;
 import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.domain.tools.ToolOffer;
 import org.cometgui.domain.tools.ToolOrigin;
@@ -64,6 +67,7 @@ import org.cometgui.provenance.manifest.FileRecord;
 import org.cometgui.provenance.manifest.ManifestWriter;
 import org.cometgui.provenance.manifest.ProvenanceManifest;
 import org.cometgui.provenance.manifest.ToolRecord;
+import org.cometgui.tools.percolator.PoutCommandLineRepair;
 import org.cometgui.tools.percolator.SyntheticPin;
 import org.cometgui.workflow.engine.DeclaredFile;
 import org.cometgui.workflow.engine.Invocation;
@@ -267,6 +271,17 @@ class PercolatorRerunTest {
 
     private static Fixture fixture(Path directory, boolean percolator, Comet comet, boolean run)
             throws IOException, InterruptedException, RunBlockedException, ReuseRefusedException {
+        return fixture(directory, percolator, comet, run, FakePercolator.Behaviour.normal());
+    }
+
+    /** As above, with the XML-capable 3.07.1 stand-in behaving as {@code withXmlBehaviour}. */
+    private static Fixture fixture(
+            Path directory,
+            boolean percolator,
+            Comet comet,
+            boolean run,
+            FakePercolator.Behaviour withXmlBehaviour)
+            throws IOException, InterruptedException, RunBlockedException, ReuseRefusedException {
         FakeSearch search = FakeSearch.create(directory);
         Files.writeString(search.executable(), "#!/bin/sh\nexit 0\n", StandardCharsets.US_ASCII);
         Path without =
@@ -280,8 +295,7 @@ class PercolatorRerunTest {
                 StandardOpenOption.APPEND);
         Path with =
                 FakePercolator.write(
-                        search.root().resolve("bin/percolator-3.07.1"),
-                        FakePercolator.Behaviour.normal());
+                        search.root().resolve("bin/percolator-3.07.1"), withXmlBehaviour);
         ToolOffer withoutXml =
                 FakePercolator.offer(without, "3.09", ToolOrigin.LOCAL, NO_XML, List.of());
         ToolOffer withXml =
@@ -1002,6 +1016,86 @@ class PercolatorRerunTest {
                             + " does not exist or cannot be executed",
                     fixture.refusal(choice));
             Files.move(kept, with);
+        }
+    }
+
+    /** Release run 13's pout XML from Percolator 3.07.1 on Windows: code-page bytes in it. */
+    private static final Path RUN13 =
+            Path.of("..", "cometgui-tools", "src", "test", "resources", "fixtures")
+                    .resolve("pout-command-line")
+                    .resolve("run13-targets.pout.xml");
+
+    @Test
+    @DisplayName(
+            "a derived (compatible-version) rerun on a Windows host in code page 1252 applies unit"
+                    + " 10e's pout XML repair: Percolator's original kept byte for byte, the"
+                    + " repaired copy at pout.xml, the repair in the derived run's record (Phase 16"
+                    + " unit 16d)")
+    void derivedRerunRepairsThePoutXml(@TempDir Path directory)
+            throws IOException,
+                    InterruptedException,
+                    RunBlockedException,
+                    ReuseRefusedException,
+                    RerunRefusedException {
+        PoutCommandLineRepair windows1252 =
+                PoutCommandLineRepair.on(HostOperatingSystem.WINDOWS, "Cp1252");
+        byte[] percolatorWrote = Files.readAllBytes(RUN13);
+        PoutCommandLineRepair.Repaired expected =
+                (PoutCommandLineRepair.Repaired) windows1252.judge(RUN13, percolatorWrote);
+        Fixture fixture =
+                fixture(
+                        directory,
+                        true,
+                        Comet.NORMAL,
+                        true,
+                        FakePercolator.Behaviour.normal().writingXmlFrom(RUN13));
+        try (RealProject project = fixture.project()) {
+            PercolatorRerun rerun = new PercolatorRerun(project.hashes(), windows1252);
+            DerivedRun derived =
+                    rerun.prepare(
+                            project.store(),
+                            project.lock(),
+                            fixture.layout(),
+                            fixture.compatible(),
+                            RealProject.application());
+            RunResult result =
+                    rerun.start(project.engine(), derived, StepStateListener.NONE)
+                            .await(RealProject.RUN_BOUND)
+                            .orElseThrow();
+            Path out = derived.percolatorOutputDirectory();
+            Path original = out.resolve("pout.percolator-original.xml");
+            Path copy = out.resolve("pout.xml");
+            Map<String, String> ran =
+                    RunEvidence.finished(derived.layout(), EngineStep.RUN_PERCOLATOR);
+            Map<String, String> settings = RunEvidence.manifest(derived.layout()).settings();
+            assertEquals(
+                    AttemptOutcome.SUCCEEDED, result.outcome(), () -> result.failures().toString());
+            assertAll(
+                    () ->
+                            assertEquals(
+                                    1,
+                                    launchesOf(
+                                            fixture,
+                                            fixture.withXml().installedPath().orElseThrow())),
+                    () ->
+                            assertArrayEquals(
+                                    percolatorWrote,
+                                    Files.readAllBytes(original),
+                                    "Percolator's original, byte for byte"),
+                    () -> assertArrayEquals(expected.copy(), Files.readAllBytes(copy), "the copy"),
+                    () -> RunEvidence.assertDetail(ran, "pout.repair", "repaired"),
+                    () -> RunEvidence.assertDetail(ran, "pout.repair.code-page", "Cp1252"),
+                    () ->
+                            RunEvidence.assertDetail(
+                                    ran, "pout.repair.original", original.toString()),
+                    () ->
+                            assertEquals(
+                                    "Cp1252",
+                                    settings.get(PercolatorProvenance.POUT_XML_REPAIR_CODE_PAGE)),
+                    () ->
+                            assertEquals(
+                                    original.toString(),
+                                    settings.get(PercolatorProvenance.POUT_XML_REPAIR_ORIGINAL)));
         }
     }
 

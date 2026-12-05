@@ -198,8 +198,23 @@ final class SearchSteps {
 
         private final CometRun run;
 
+        private final PercolatorSteps.Deletion deletion;
+
         RunComet(CometRun run) {
+            this(run, PercolatorSteps.Deletion.FILES);
+        }
+
+        private RunComet(CometRun run, PercolatorSteps.Deletion deletion) {
             this.run = Objects.requireNonNull(run, "run");
+            this.deletion = Objects.requireNonNull(deletion, "deletion");
+        }
+
+        /**
+         * The same step, deleting an earlier attempt's files through {@code deletion} -- the seam a
+         * test stands Windows' delete in.
+         */
+        RunComet deletingWith(PercolatorSteps.Deletion deletion) {
+            return new RunComet(run, deletion);
         }
 
         @Override
@@ -233,13 +248,9 @@ final class SearchSteps {
                 throws StepFailedException, IOException, InterruptedException {
             for (DeclaredFile file : declaration().files()) {
                 if (file.direction() == FileDirection.OUTPUT) {
-                    Path path = file.path();
-                    if (Files.exists(path) && !Files.isWritable(path)) {
-                        // a repaired pepXML and its original are read-only; on Windows the DOS
-                        // read-only attribute would stop the delete of an earlier attempt's file
-                        path.toFile().setWritable(true);
-                    }
-                    Files.deleteIfExists(path);
+                    // a repaired pepXML and its original are read-only; on Windows the DOS
+                    // read-only attribute would stop the delete of an earlier attempt's file
+                    PercolatorSteps.deleteEarlierAttempt(file.path(), deletion);
                 }
             }
             List<OutputBase> outputs = run.outputs();

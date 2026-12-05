@@ -130,6 +130,8 @@ public final class PercolatorRerun {
 
     private final Rosetta2Requirement rosetta2;
 
+    private final PoutCommandLineRepair repair;
+
     /**
      * Creates the rerun action with the bundled Comet parameter metadata, which reads the source's
      * archived {@code comet.params} for its decoy configuration, and {@code D-004}'s check composed
@@ -158,9 +160,34 @@ public final class PercolatorRerun {
 
     PercolatorRerun(
             CachingHashService hashes, CuratedMetadata metadata, Rosetta2Requirement rosetta2) {
+        this(hashes, metadata, rosetta2, PoutCommandLineRepair.forThisJvm());
+    }
+
+    /**
+     * Creates the rerun action with the pout XML repair a test chooses -- a Windows host in a given
+     * code page, on any host -- as {@code CometWorkflow} takes one (Phase 16 unit 16d).
+     *
+     * @param hashes the one hasher
+     * @param repair the rule the rerun's {@code run-percolator} applies; the product's is {@link
+     *     PoutCommandLineRepair#forThisJvm}
+     */
+    PercolatorRerun(CachingHashService hashes, PoutCommandLineRepair repair) {
+        this(
+                hashes,
+                MetadataLoader.loadBundled(),
+                CometWorkflow.rosetta2NotChecked(),
+                Objects.requireNonNull(repair, "repair"));
+    }
+
+    private PercolatorRerun(
+            CachingHashService hashes,
+            CuratedMetadata metadata,
+            Rosetta2Requirement rosetta2,
+            PoutCommandLineRepair repair) {
         this.hashes = Objects.requireNonNull(hashes, "hashes");
         this.metadata = Objects.requireNonNull(metadata, "metadata");
         this.rosetta2 = Objects.requireNonNull(rosetta2, "rosetta2");
+        this.repair = repair;
     }
 
     /**
@@ -451,13 +478,7 @@ public final class PercolatorRerun {
                         RunDeclarations.MERGED_PIN,
                         source.mergedPin().hashes().sha256());
         PercolatorRun half =
-                CometWorkflow.preparePercolator(
-                        layout,
-                        hashes,
-                        decoys,
-                        choice,
-                        rosetta2,
-                        PoutCommandLineRepair.forThisJvm());
+                CometWorkflow.preparePercolator(layout, hashes, decoys, choice, rosetta2, repair);
         RunIdentity from = source.identity();
         RunIdentity identity =
                 new RunIdentity(

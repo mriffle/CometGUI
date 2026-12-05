@@ -18,12 +18,14 @@ package org.cometgui.workflow.steps;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.DosFileAttributeView;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -133,8 +135,23 @@ final class PercolatorSteps {
 
         private final PercolatorRun run;
 
+        private final Deletion deletion;
+
         RunPercolator(PercolatorRun run) {
+            this(run, Deletion.FILES);
+        }
+
+        private RunPercolator(PercolatorRun run, Deletion deletion) {
             this.run = Objects.requireNonNull(run, "run");
+            this.deletion = Objects.requireNonNull(deletion, "deletion");
+        }
+
+        /**
+         * The same step, deleting an earlier attempt's files through {@code deletion} -- the seam a
+         * test stands Windows' delete in.
+         */
+        RunPercolator deletingWith(Deletion deletion) {
+            return new RunPercolator(run, deletion);
         }
 
         @Override
@@ -161,10 +178,11 @@ final class PercolatorSteps {
 
             Path out = Files.createDirectories(run.outputDirectory());
             for (Path artefact : run.command().artefacts().values()) {
-                Files.deleteIfExists(artefact);
+                deleteEarlierAttempt(artefact, deletion);
             }
             if (run.mayRepairXml()) {
-                Files.deleteIfExists(PercolatorDeclarations.poutXmlOriginal(run.layout()));
+                deleteEarlierAttempt(
+                        PercolatorDeclarations.poutXmlOriginal(run.layout()), deletion);
             }
             context.invoke(
                     new Invocation(
@@ -262,8 +280,77 @@ final class PercolatorSteps {
     }
 
     /**
+     * How a step deletes a file: {@link Files#deleteIfExists} in the product. It is a seam, as the
+     * repair rules are, so that a test can stand in Windows' delete, which refuses a file whose
+     * read-only attribute is set -- a refusal no POSIX file system makes (Phase 16 unit 16d).
+     */
+    @FunctionalInterface
+    interface Deletion {
+
+        /** The product's. */
+        Deletion FILES = Files::deleteIfExists;
+
+        /**
+         * Deletes a file if it exists.
+         *
+         * @param file the file
+         * @throws IOException if it exists and cannot be deleted
+         */
+        void deleteIfExists(Path file) throws IOException;
+    }
+
+    /**
+     * Deletes what an earlier attempt of a step wrote, before the step writes it again -- a retry,
+     * or a step forced to run again. Raw outputs, and the originals a repair keeps, are read-only
+     * ({@link #makeReadOnly}). On Windows the DOS read-only attribute makes the delete fail with
+     * "access denied" -- {@link Files#delete} there calls Win32 {@code DeleteFile}, which refuses a
+     * read-only file -- while on POSIX a delete needs only the folder's write permission. So the
+     * flag is cleared first, through the same view that set it, and the file is then deleted.
+     *
+     * @param file the earlier attempt's file, which need not exist
+     * @param deletion how the file is deleted
+     * @throws IOException if the flag cannot be cleared or the file cannot be deleted
+     */
+    static void deleteEarlierAttempt(Path file, Deletion deletion) throws IOException {
+        if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+            clearReadOnly(file);
+        }
+        deletion.deleteIfExists(file);
+    }
+
+    /**
+     * Undoes {@link #makeReadOnly}: the owner's write permission given back on a POSIX file system
+     * when the file has none, the DOS read-only attribute cleared elsewhere. A file that is not
+     * read-only is left as it is.
+     *
+     * @param file the file
+     * @throws IOException if the change cannot be made
+     */
+    static void clearReadOnly(Path file) throws IOException {
+        PosixFileAttributeView posix =
+                Files.getFileAttributeView(
+                        file, PosixFileAttributeView.class, LinkOption.NOFOLLOW_LINKS);
+        if (posix != null) {
+            Set<PosixFilePermission> permissions = EnumSet.noneOf(PosixFilePermission.class);
+            permissions.addAll(posix.readAttributes().permissions());
+            if (Collections.disjoint(permissions, WRITE)) {
+                permissions.add(PosixFilePermission.OWNER_WRITE);
+                posix.setPermissions(permissions);
+            }
+            return;
+        }
+        DosFileAttributeView dos =
+                Files.getFileAttributeView(
+                        file, DosFileAttributeView.class, LinkOption.NOFOLLOW_LINKS);
+        if (dos != null && dos.readAttributes().isReadOnly()) {
+            dos.setReadOnly(false);
+        }
+    }
+
+    /**
      * Makes one raw output read-only ({@code R-PERC-07}): every write permission removed on a POSIX
-     * file system, the DOS read-only attribute set elsewhere. Only the POSIX half has run.
+     * file system, the DOS read-only attribute set elsewhere. Only the POSIX half has run; a retry
+     * clears it again with {@link #deleteEarlierAttempt}.
      *
      * @param file the output
      * @throws IOException if neither view is available or the change cannot be made

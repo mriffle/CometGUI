@@ -457,4 +457,141 @@ class PercolatorXmlRepairStageTest {
                                         .anyMatch(DeclaredFile::optional),
                                 "the declaration is what it always was"));
     }
+
+    /** One attempt of the run up to Percolator, with these actions and these steps forced. */
+    private static RunResult attempt(
+            RealProject project,
+            PreparedRun prepared,
+            Map<EngineStep, StepAction> actions,
+            java.util.Set<EngineStep> forced)
+            throws IOException, InterruptedException, ReuseRefusedException {
+        return project.engine()
+                .start(
+                        new RunRequest(
+                                project.store(),
+                                project.lock(),
+                                prepared.layout(),
+                                prepared.plan(),
+                                prepared.inputs(),
+                                forced,
+                                actions,
+                                RealProject.application(),
+                                prepared.settings()),
+                        StepStateListener.NONE)
+                .await(RealProject.RUN_BOUND)
+                .orElseThrow();
+    }
+
+    @Test
+    @DisplayName(
+            "Windows 1252, run-percolator run again in a second attempt: the first attempt's"
+                    + " read-only outputs and original are deleted under Windows' delete, which"
+                    + " refuses a read-only file, and the repair is made again (Phase 16 unit 16d)")
+    void aRetryDeletesTheReadOnlyOriginal(@TempDir Path directory)
+            throws IOException, InterruptedException, RunBlockedException, ReuseRefusedException {
+        byte[] percolatorWrote = Files.readAllBytes(RUN13);
+        PoutCommandLineRepair.Repaired expected =
+                (PoutCommandLineRepair.Repaired) WINDOWS_1252.judge(RUN13, percolatorWrote);
+        FakeSearch search = FakeSearch.create(directory);
+        Path percolator =
+                FakePercolator.write(
+                        search.root().resolve("bin/percolator"),
+                        FakePercolator.Behaviour.normal().writingXmlFrom(RUN13));
+        WindowsDelete windows = new WindowsDelete();
+        try (RealProject project = RealProject.create(search.project(), WINDOWS_1252)) {
+            ToolOffer offer =
+                    FakePercolator.offer(
+                            percolator,
+                            "3.07.1",
+                            ToolOrigin.MANAGED,
+                            FakePercolator.EVERY,
+                            List.of());
+            PreparedRun prepared =
+                    project.prepare(
+                            new SearchRequest(
+                                    search.model(DecoySource.COMET_INTERNAL_CONCATENATED)
+                                            .withText("decoy_prefix", PREFIX, ValueOrigin.USER),
+                                    search.spectra(),
+                                    search.selection(),
+                                    IndexMode.NONE,
+                                    Optional.of(
+                                            FakePercolator.choice(
+                                                    offer,
+                                                    List.of(offer),
+                                                    EnumSet.of(
+                                                            DownstreamStage.LIMELIGHT_CONVERSION),
+                                                    PercolatorSettings.defaults()))));
+            Map<EngineStep, StepAction> actions = new EnumMap<>(prepared.actions());
+            actions.put(EngineStep.RUN_COMET, new Nothing());
+            actions.put(EngineStep.VALIDATE_COMET_OUTPUTS, new Nothing());
+            actions.put(
+                    EngineStep.MERGE_PIN,
+                    new WriteMergedPin(
+                            prepared.layout().mergedPinFile(),
+                            SyntheticPin.of(64, SyntheticPin.PROBE_SEED)));
+            actions.put(
+                    EngineStep.RUN_PERCOLATOR,
+                    ((PercolatorSteps.RunPercolator) actions.get(EngineStep.RUN_PERCOLATOR))
+                            .deletingWith(windows));
+            RunResult first = attempt(project, prepared, actions, java.util.Set.of());
+            assertEquals(
+                    AttemptOutcome.SUCCEEDED, first.outcome(), () -> first.failures().toString());
+            Path out = prepared.percolatorOutputDirectory().orElseThrow();
+            Path original = out.resolve("pout.percolator-original.xml");
+            Path copy = out.resolve("pout.xml");
+            assertAll(
+                    "the first attempt left its files read-only, as every raw output is",
+                    () -> assertTrue(Files.exists(original)),
+                    () ->
+                            assertFalse(
+                                    Files.getPosixFilePermissions(original)
+                                            .contains(PosixFilePermission.OWNER_WRITE)),
+                    () ->
+                            assertFalse(
+                                    Files.getPosixFilePermissions(copy)
+                                            .contains(PosixFilePermission.OWNER_WRITE)));
+
+            RunResult second =
+                    attempt(
+                            project,
+                            prepared,
+                            actions,
+                            java.util.Set.of(EngineStep.RUN_PERCOLATOR));
+            Map<String, String> ranDetails =
+                    RunEvidence.finished(prepared.layout(), EngineStep.RUN_PERCOLATOR);
+            assertAll(
+                    () ->
+                            assertEquals(
+                                    AttemptOutcome.SUCCEEDED,
+                                    second.outcome(),
+                                    () -> second.failures().toString()),
+                    () -> assertEquals(List.of(), windows.refused(), "nothing refused"),
+                    () ->
+                            assertEquals(
+                                    2,
+                                    project.runner().launchesOf(percolator).size(),
+                                    "Percolator ran again in the second attempt"),
+                    () ->
+                            assertArrayEquals(
+                                    percolatorWrote,
+                                    Files.readAllBytes(original),
+                                    "the second attempt's original, byte for byte"),
+                    () -> assertArrayEquals(expected.copy(), Files.readAllBytes(copy)),
+                    () ->
+                            assertFalse(
+                                    Files.getPosixFilePermissions(original)
+                                            .contains(PosixFilePermission.OWNER_WRITE),
+                                    "read-only again"),
+                    () ->
+                            assertFalse(
+                                    Files.getPosixFilePermissions(copy)
+                                            .contains(PosixFilePermission.OWNER_WRITE)),
+                    () -> RunEvidence.assertDetail(ranDetails, "pout.repair", "repaired"),
+                    () ->
+                            RunEvidence.assertDetail(
+                                    ranDetails,
+                                    "pout.repair.original-sha256",
+                                    RealComet.sha256(original)));
+        }
+    }
 }

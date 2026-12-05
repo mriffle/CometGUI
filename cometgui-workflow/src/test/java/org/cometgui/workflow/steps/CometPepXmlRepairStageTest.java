@@ -28,15 +28,23 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import org.cometgui.domain.run.AttemptOutcome;
 import org.cometgui.domain.run.IndexMode;
 import org.cometgui.domain.run.OutputBase;
 import org.cometgui.domain.run.RunLayout;
+import org.cometgui.domain.secrets.SecretRedactor;
 import org.cometgui.domain.tools.HostOperatingSystem;
+import org.cometgui.domain.tools.ToolOffer;
+import org.cometgui.domain.tools.ToolOrigin;
 import org.cometgui.params.comet.model.DecoySource;
+import org.cometgui.params.percolator.PercolatorSettings;
+import org.cometgui.params.percolator.resolution.DownstreamStage;
 import org.cometgui.provenance.manifest.FileDirection;
 import org.cometgui.provenance.manifest.FileRecord;
 import org.cometgui.provenance.manifest.ProvenanceManifest;
@@ -52,7 +60,11 @@ import org.cometgui.tools.limelight.PepXmlSet;
 import org.cometgui.tools.percolator.SyntheticPin;
 import org.cometgui.workflow.engine.DeclaredFile;
 import org.cometgui.workflow.engine.ReuseRefusedException;
+import org.cometgui.workflow.engine.RunRequest;
 import org.cometgui.workflow.engine.RunResult;
+import org.cometgui.workflow.engine.StepAction;
+import org.cometgui.workflow.engine.StepStateListener;
+import org.cometgui.workflow.limelight.LimelightConversions;
 import org.cometgui.workflow.pdv.PdvMzTabs;
 import org.cometgui.workflow.state.EngineStep;
 import org.junit.jupiter.api.DisplayName;
@@ -93,6 +105,34 @@ class CometPepXmlRepairStageTest {
      * summary: {@code \351} there is the byte E9 outside the path attributes.
      */
     private static Path windowsComet(Path file, String extra) throws IOException {
+        return windowsComet(file, extra, false);
+    }
+
+    /**
+     * The stand-in Comet; with {@code repeated}, scan 7 at charge 2 also has two search hits of one
+     * peptide, and the PIN two rows for them, Comet's {@code SpecId}s {@code k562_3_7_2_1} and
+     * {@code k562_3_7_2_2}: a repeat the merge leaves out, so that it writes the converter's copy
+     * of the pepXML without the second hit (unit 4d, {@code RepeatedRows}).
+     */
+    private static Path windowsComet(Path file, String extra, boolean repeated) throws IOException {
+        String hit =
+                "   <search_hit hit_rank=\"%d\" peptide=\"PEPTIDEK\""
+                        + " peptide_prev_aa=\"K\" peptide_next_aa=\"R\""
+                        + " protein=\"sp|P00007|TEST\" num_tot_proteins=\"1\""
+                        + " calc_neutral_pep_mass=\"1000.4\" massdiff=\"0.1\">\\n"
+                        + "   </search_hit>\\n";
+        String scan7 =
+                repeated
+                        ? " <spectrum_query spectrum=\"k562_3.00007.00007.2\""
+                                + " start_scan=\"7\" end_scan=\"7\""
+                                + " precursor_neutral_mass=\"1000.5\""
+                                + " assumed_charge=\"2\" index=\"2\">\\n"
+                                + "  <search_result>\\n"
+                                + String.format(java.util.Locale.ROOT, hit, 1)
+                                + String.format(java.util.Locale.ROOT, hit, 2)
+                                + "  </search_result>\\n"
+                                + " </spectrum_query>\\n"
+                        : "";
         List<String> lines = new ArrayList<>();
         lines.add("#!/bin/sh");
         lines.add("base=''; input=''; params=''");
@@ -126,6 +166,7 @@ class CometPepXmlRepairStageTest {
                         + " <spectrum_query spectrum=\"%s.00001.00001.2\" start_scan=\"1\""
                         + " end_scan=\"1\" precursor_neutral_mass=\"1000.5\" assumed_charge=\"2\""
                         + " index=\"1\"/>\\n"
+                        + scan7
                         + " </msms_run_summary>\\n</msms_pipeline_analysis>\\n' \"$base\"");
         lines.add("} > \"$base.pep.xml\"");
         lines.add(
@@ -135,6 +176,15 @@ class CometPepXmlRepairStageTest {
                 "while IFS= read -r line; do printf '%s\\n' \"$line\"; done > \"$base.pin\""
                         + " <<'PIN'");
         lines.addAll(SyntheticPin.forCapabilityProbe().lines().toList());
+        if (repeated) {
+            for (int rank = 1; rank <= 2; rank++) {
+                lines.add(
+                        "k562_3_7_2_"
+                                + rank
+                                + "\t1\t7\t1000.5\t1000.4\t2.0000\t1.4000\t0.0000\tK.PEPTIDEK.R"
+                                + "\tsp|P00007|TEST");
+            }
+        }
         lines.add("PIN");
         lines.add("exit 0");
         Files.write(file, lines, StandardCharsets.UTF_8);
@@ -516,5 +566,201 @@ class CometPepXmlRepairStageTest {
                         assertEquals(
                                 List.of("k562_3.pep.xml", "k562_3.pin"),
                                 RunEvidence.listing(ran.comet())));
+    }
+
+    /** One attempt of a prepared run, with these actions and these steps forced. */
+    private static RunResult attempt(
+            RealProject project,
+            PreparedRun prepared,
+            Map<EngineStep, StepAction> actions,
+            Set<EngineStep> forced)
+            throws IOException, InterruptedException, ReuseRefusedException {
+        return project.engine()
+                .start(
+                        new RunRequest(
+                                project.store(),
+                                project.lock(),
+                                prepared.layout(),
+                                prepared.plan(),
+                                prepared.inputs(),
+                                forced,
+                                actions,
+                                RealProject.application(),
+                                prepared.settings()),
+                        StepStateListener.NONE)
+                .await(RealProject.RUN_BOUND)
+                .orElseThrow();
+    }
+
+    @Test
+    @DisplayName(
+            "Windows 1252, run-comet run again in a second attempt: the first attempt's read-only"
+                    + " original and repaired copy are deleted under Windows' delete, which refuses"
+                    + " a read-only file, and the repair is made again (Phase 16 unit 16d)")
+    void aRetryDeletesTheReadOnlyOriginalAndCopy(@TempDir Path directory)
+            throws IOException, InterruptedException, RunBlockedException, ReuseRefusedException {
+        FakeSearch fake = FakeSearch.create(Files.createDirectories(directory.resolve(ACCENTED)));
+        windowsComet(fake.executable(), "");
+        WindowsDelete windows = new WindowsDelete();
+        try (RealProject project = RealProject.create(fake.project(), WINDOWS_1252)) {
+            PreparedRun prepared =
+                    project.prepare(
+                            new org.cometgui.workflow.steps.SearchRequest(
+                                    fake.model(DecoySource.COMET_INTERNAL_CONCATENATED),
+                                    List.of(fake.spectra().get(0)),
+                                    fake.selection(),
+                                    IndexMode.NONE));
+            Map<EngineStep, StepAction> actions = new EnumMap<>(prepared.actions());
+            actions.put(
+                    EngineStep.RUN_COMET,
+                    ((SearchSteps.RunComet) actions.get(EngineStep.RUN_COMET))
+                            .deletingWith(windows));
+            RunResult first = attempt(project, prepared, actions, Set.of());
+            assertEquals(
+                    AttemptOutcome.SUCCEEDED, first.outcome(), () -> first.failures().toString());
+            Path comet = prepared.layout().cometOutputDirectory();
+            Path copy = comet.resolve("k562_3.pep.xml");
+            Path original = comet.resolve("k562_3.pep.comet-original.xml");
+            byte[] firstOriginal = Files.readAllBytes(original);
+            byte[] firstCopy = Files.readAllBytes(copy);
+            assertAll(
+                    "the first attempt left both read-only",
+                    () -> assertFalse(writable(original)),
+                    () -> assertFalse(writable(copy)));
+
+            RunResult second = attempt(project, prepared, actions, Set.of(EngineStep.RUN_COMET));
+            Map<String, String> details =
+                    RunEvidence.finished(prepared.layout(), EngineStep.RUN_COMET);
+            String detail = "outputs." + STAGE + ".pepxml.repair";
+            assertAll(
+                    () ->
+                            assertEquals(
+                                    AttemptOutcome.SUCCEEDED,
+                                    second.outcome(),
+                                    () -> second.failures().toString()),
+                    () -> assertEquals(List.of(), windows.refused(), "nothing refused"),
+                    () ->
+                            assertEquals(
+                                    2,
+                                    project.runner().launchesOf(fake.executable()).size(),
+                                    "Comet ran again in the second attempt"),
+                    () ->
+                            assertEquals(
+                                    List.of(
+                                            "k562_3.pep.comet-original.xml",
+                                            "k562_3.pep.xml",
+                                            "k562_3.pin"),
+                                    RunEvidence.listing(comet)),
+                    () -> assertArrayEquals(firstOriginal, Files.readAllBytes(original)),
+                    () -> assertArrayEquals(firstCopy, Files.readAllBytes(copy)),
+                    () -> assertFalse(writable(original), "read-only again"),
+                    () -> assertFalse(writable(copy), "read-only again"),
+                    () -> RunEvidence.assertDetail(details, detail, "repaired"),
+                    () ->
+                            RunEvidence.assertDetail(
+                                    details,
+                                    detail + ".original-sha256",
+                                    RealComet.sha256(original)));
+        }
+    }
+
+    @Test
+    @DisplayName(
+            "Windows 1252, a repaired run whose merge leaves a repeated row out: the converter's"
+                    + " copy (unit 4d) is made from the repaired copy, never from"
+                    + " k562_3.pep.comet-original.xml, and a derived rerun's converter is given the"
+                    + " same (Phase 16 unit 16d)")
+    void theConverterCopyAndADerivedRerunReadTheRepairedCopy(@TempDir Path directory)
+            throws IOException,
+                    InterruptedException,
+                    RunBlockedException,
+                    ReuseRefusedException,
+                    RerunRefusedException {
+        FakeSearch fake = FakeSearch.create(Files.createDirectories(directory.resolve(ACCENTED)));
+        windowsComet(fake.executable(), "", true);
+        try (RealProject project = RealProject.create(fake.project(), WINDOWS_1252)) {
+            PreparedRun prepared =
+                    project.prepare(
+                            new org.cometgui.workflow.steps.SearchRequest(
+                                    fake.model(DecoySource.COMET_INTERNAL_CONCATENATED),
+                                    List.of(fake.spectra().get(0)),
+                                    fake.selection(),
+                                    IndexMode.NONE));
+            RunResult result = project.run(prepared);
+            assertEquals(
+                    AttemptOutcome.SUCCEEDED, result.outcome(), () -> result.failures().toString());
+            RunLayout layout = prepared.layout();
+            Path copy = layout.cometOutputDirectory().resolve("k562_3.pep.xml");
+            Path original = layout.cometOutputDirectory().resolve("k562_3.pep.comet-original.xml");
+            Map<String, String> merged = RunEvidence.finished(layout, EngineStep.MERGE_PIN);
+            String first = RepeatedRows.COPY_PREFIX + "01.";
+            RepeatedRows.ForConverter forConverter =
+                    RepeatedRows.forConverter(layout, SecretRedactor.patternsOnly()).orElseThrow();
+            Path converterCopy = forConverter.directory().resolve("k562_3.pep.xml");
+            String converterText =
+                    StandardCharsets.UTF_8
+                            .newDecoder()
+                            .decode(java.nio.ByteBuffer.wrap(Files.readAllBytes(converterCopy)))
+                            .toString();
+            assertAll(
+                    () -> RunEvidence.assertDetail(merged, RepeatedRows.DROPPED_ROWS, "1"),
+                    () ->
+                            RunEvidence.assertDetail(
+                                    merged, first + RepeatedRows.COPY_SOURCE, copy.toString()),
+                    () ->
+                            RunEvidence.assertDetail(
+                                    merged,
+                                    first + RepeatedRows.COPY_SOURCE_SHA256,
+                                    RealComet.sha256(copy)),
+                    () ->
+                            assertFalse(
+                                    RealComet.sha256(original).equals(RealComet.sha256(copy)),
+                                    "Comet's original and the copy differ"),
+                    () -> assertEquals(Set.of("k562_3.pep.xml"), forConverter.files().keySet()),
+                    () ->
+                            assertTrue(
+                                    converterText.contains("/" + ACCENTED + "/project/runs/"),
+                                    "the converter's copy holds the repaired, UTF-8 path"),
+                    () ->
+                            assertEquals(
+                                    1,
+                                    converterText.split("<search_hit ", -1).length - 1,
+                                    "the repeated hit is left out of the converter's copy"));
+
+            Path percolator =
+                    FakePercolator.write(
+                            fake.root().resolve("bin/percolator"),
+                            FakePercolator.Behaviour.normal());
+            ToolOffer offer =
+                    FakePercolator.offer(
+                            percolator,
+                            "3.07.1",
+                            ToolOrigin.MANAGED,
+                            FakePercolator.EVERY,
+                            List.of());
+            DerivedRun derived =
+                    new PercolatorRerun(project.hashes())
+                            .prepare(
+                                    project.store(),
+                                    project.lock(),
+                                    layout,
+                                    FakePercolator.choice(
+                                            offer,
+                                            List.of(offer),
+                                            java.util.EnumSet.of(
+                                                    DownstreamStage.LIMELIGHT_CONVERSION),
+                                            PercolatorSettings.defaults()),
+                                    RealProject.application());
+            RunLayout searched =
+                    LimelightConversions.searchedRun(derived.layout(), derived.identity());
+            assertAll(
+                    () -> assertEquals(layout.root(), searched.root()),
+                    () ->
+                            assertEquals(
+                                    Optional.of(forConverter),
+                                    RepeatedRows.forConverter(
+                                            searched, SecretRedactor.patternsOnly()),
+                                    "the derived run's converter is given the same copy"));
+        }
     }
 }
