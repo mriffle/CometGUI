@@ -353,8 +353,11 @@ twenty-fifth entry.
 
 **Unit 16e accepted** (2026-12-05 ~21:45, by me; *Unit 16e* under
 *Sign-offs*): ``f7b69405`` .. ``1c1cd153``. Its stale-comment findings
-placed in 16f, 16g, 16h (briefs amended before dispatch). **Next: 16f**
-from ``scratch/p16/orch/briefs/u16f.txt``.
+placed in 16f, 16g, 16h (briefs amended before dispatch).
+
+**Unit 16f accepted** (2026-12-05 ~23:10, by me; *Unit 16f* under
+*Sign-offs*): ``b22c5dd9`` .. ``a9c7309a``. **Next: 16g** from
+``scratch/p16/orch/briefs/u16g.txt``.
 
 Briefs for 16f onward are drafted under ``_build/p16-orch/briefs/`` while
 another unit's gates read ``scratch/`` and copied into
@@ -4197,7 +4200,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
@@ -8396,6 +8399,53 @@ is public (checked through the API: ``visibility public``), so a run
 artefact can be downloaded by anyone signed in to GitHub for its
 retention (90 days by default) -- *Blockers escalated*, twenty-fifth
 entry.
+
+Unit 16f -- every package carries its licence notices (accepted 2026-12-05, twenty-fifth orchestrator)
+------------------------------------------------------------------------------------------------------
+
+Dispatched ~21:32 from ``scratch/p16/orch/briefs/u16f.txt`` (P16-47);
+one agent, no hang. Commits ``b22c5dd9`` (``packaging/THIRD-PARTY-NOTICES.txt``,
+staging in ``build-app-image.sh``, ``release-notices.sh`` and
+``release_notices.py``, the ``release.yml`` step after the no-test-bridge
+check, ``check-workflows.py`` order, ``.gitattributes``) and ``a9c7309a``
+(the ``notices`` control, a 73rd workflows case, the audit, releasing and
+testing pages, ``run-pipeline-locally.sh``'s stale comment).
+
+**What it did.** ``LICENSE`` and a notices file (five entries: CometGUI,
+AtlantaFX 2.1.0 with its MIT text quoted whole, the runtime pointing at
+its own ``legal/``, the jpackage launcher, Comet's Apache-2.0 text; each
+quoted block's SHA-256 the audit's) staged beside the JARs, so jpackage
+puts them in the application folder on every platform (Linux
+``lib/app/``, measured; Windows ``app\``, macOS ``Contents/app/``, from
+the pinned JDK's layout, not yet observed). **A defect found and fixed:**
+``LICENSE`` had no ``.gitattributes`` rule, so the Windows runner's
+``core.autocrlf`` would have shipped it CRLF; now ``-text``. The source-
+offer sentence left out (the URL lives only in the remote); the WiX parts
+and an installer licence page left to the owner. No package carries K562
+data (measured: 219 files, 1708 JAR entries); the check enforces it. The
+check opens the built package (tar in place, ``msiexec /a``, ``hdiutil
+attach -readonly``) after verifying ``SHA256SUMS``. New control
+``notices`` (17 damaged packages, floor 17, about 1 s): additive, lean.
+
+**Exit lines, checked by me before reading the report**
+(``_build/p16u16f/``), all after ``a9c7309a``: six-control batch "6
+control(s) passed, 0 failed, in 161 seconds"; ``--only hardening`` alone
+"... 604 seconds" (census: ``release-notices.sh`` REAL); ``--only
+pipeline`` "... 1502 seconds" (41 executed, 0 unexpected; the notices
+step passed on the sandbox's own archive); ``--only e2e`` "... 1777
+seconds" (53 controls).
+
+**My own checks.** Diff read (staging, ``.gitattributes``, the checker's
+structure). **My injection** (``_build/p16-orch/u16f/``): the checker's
+package-level spectrum/K562 test made ``if False`` -- ``--only notices``
+FAIL, "1 of 20 case(s) not graded as expected", the case "a K562 file in
+the package"; restored, ``sha256sum -c`` OK. ``--only
+notices,license,workflows,checksums``: "4 control(s) passed, 0 failed,
+in 37 seconds". ``release-notices.sh`` on the built Linux archive:
+PASSED (219 files, 1708 JAR entries). No Java changed. Tree clean.
+
+**Named remainders.** Windows and macOS halves never run: the exit-gate
+release run proves them (a red there stops the MSI listing after it).
 
 Runner runs relied on
 =====================
