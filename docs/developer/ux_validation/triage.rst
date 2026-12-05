@@ -80,8 +80,11 @@ Agent review defects (not from a UX activity)
 These came from the software agent's own keyboard and heuristic review
 (:doc:`agent_review`, which has the full text and evidence of each). They
 are product defects to triage like any other, but they are **not** findings
-of any of the six activities and count towards none of them. The decision
-column is empty: triage is the owner's.
+of any of the six activities and count towards none of them. Triage is the
+owner's: on 2026-12-05 the owner decided to fix AR-02 to AR-07 before release
+and to leave AR-01 to the ``AC-UX-06`` keyboard session. A row's decision is
+entered by the unit that carries it out, so a row still empty has not been
+dealt with yet.
 
 .. list-table::
    :header-rows: 1
@@ -98,8 +101,9 @@ column is empty: triage is the owner's.
      - Comet Parameters, Essentials: 719 tab stops (614 in Variable
        modifications); Decoys reached at Tab 715.
      - 2
-     -
-     -
+     - Not triaged: recorded for the owner's AC-UX-06 keyboard session
+       (owner, 2026-12-05)
+     - :doc:`ux06_keyboard_accessibility`
    * - AR-02
      - agent review
      - Expert draft: Tab types a tab character and keeps the focus; Ctrl+Tab
@@ -119,8 +123,8 @@ column is empty: triage is the owner's.
      - Development notes naming project phases shown in every section; the
        Comet Parameters one says Expert and presets are "still to come".
      - 2
-     -
-     -
+     - Fix before release (owner, 2026-12-05)
+     - Phase 16 unit 16h, ``f4b350d3``
    * - AR-05
      - agent review
      - Tool Manager shows internal tool identifiers ("pdv 2.7.0",
@@ -133,8 +137,8 @@ column is empty: triage is the owner's.
      - FASTA field shows Comet's placeholder ``/some/path/db.fasta`` with
        "No problems." above "Database file: Not found".
      - 2
-     -
-     -
+     - Fix before release (owner, 2026-12-05)
+     - Phase 16 unit 16h, ``0525e157``
    * - AR-07
      - agent review
      - Learned-feature-weights column headers truncated ("Spli...",

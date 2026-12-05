@@ -121,6 +121,8 @@ AR-04 -- Development notes shown to users, one of them false
    ``002-fresh-comet-parameters.png``, ``010-10-installed.png``; the texts
    are in ``cometgui-ui``'s ``SectionArrivals``.
 
+   Fixed in Phase 16 unit 16h (``f4b350d3``); see :doc:`triage`.
+
 AR-05 -- Tool Manager names tools by internal identifiers and codes
    Rows read "percolator 3.06.5", "pdv 2.7.0", "limelight-converter 2.8.1"
    where the user guide says Percolator, PDV and the Limelight converter;
@@ -140,6 +142,8 @@ AR-06 -- The FASTA field shows Comet's placeholder path with "No problems."
    routine user to believe the database is set. (Whether **Run** would then
    refuse was not tested.) (H5, H9.) Severity 2. Evidence:
    ``review/shots/002-fresh-comet-parameters.png``.
+
+   Fixed in Phase 16 unit 16h (``0525e157``); see :doc:`triage`.
 
 AR-07 -- Learned-feature-weights headers truncated
    At 1280 by 800, the weights table's column headers read "Spli...",

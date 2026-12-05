@@ -101,6 +101,11 @@ behind the window).
 At **every** step, go through checklist items K1 to K8 below; after the
 workflow, do items K9 to K14.
 
+Then, after your own pass and not before, look at ``AR-01`` on
+:doc:`agent_review` -- 719 Tab stops on a fresh Essentials, Decoys the 715th --
+a recorded, untriaged agent-review finding the owner placed in this session
+(2026-12-05). It bears on K9; what you record is your own judgement.
+
 Part 2 -- with a screen reader (about 60 minutes)
 -------------------------------------------------
 
