@@ -90,7 +90,7 @@ Counts
    * - Data files fetched by tests or CI, never committed
      - 3 spectrum files (2 mzML, 1 RAW)
    * - UNKNOWN entries
-     - 6 (listed in :ref:`dev-licence-audit-unknown`)
+     - 5 (listed in :ref:`dev-licence-audit-unknown`)
 
 CometGUI itself
 ===============
@@ -563,8 +563,7 @@ Versions from the parent ``pom.xml``; licences from each artefact's own POM in
    * - ``maven-failsafe-plugin``
      - 3.5.6
      - **UNKNOWN**: declared in ``pluginManagement`` but never resolved; its
-       POM is not in ``_build/m2repo``. Apache Maven's own plugin, so
-       expected Apache-2.0, not read.
+       POM is not in ``_build/m2repo``, so its licence was not read.
    * - ``spotless-maven-plugin`` and ``google-java-format`` (which Spotless
        fetches)
      - 3.10.1, 1.36.1
@@ -618,9 +617,10 @@ The toolchain, Python and CI
    * - GNU bash (``tools/bash-3.2.57``, to check scripts against macOS's
        bash 3.2)
      - 3.2.57
-     - GPL (version not read)
-     - Built from GNU's tarball by SHA-256 (Phase 16 unit 7d); the built
-       tree keeps no licence file. **UNKNOWN** as to exact version: not read.
+     - GPL-2.0-or-later
+     - Built from GNU's tarball by SHA-256 (Phase 16 unit 7d); the licence
+       read from that tarball's ``COPYING`` (GPL version 2) and ``shell.c``'s
+       header ("either version 2, or (at your option) any later version").
    * - jpackage
      - JDK 25.0.4.1
      - as the JDK
@@ -833,8 +833,7 @@ fetch, each by SHA-256, into gitignored ``scratch/``: every artefact and
 companion of ``manifests/tools.json`` (licences above); Percolator 3.07.1's
 and 3.09's upstream ``.deb`` and ``.rpm`` (Apache-2.0, as Percolator); CentOS
 8.5's ``boost-filesystem`` and ``boost-system`` 1.66.0 RPMs from
-``vault.centos.org`` (Boost Software License, BSL-1.0 -- **not read** from the
-RPMs here); Comet 2024.01.0's Linux binary for the schema-migration fixtures
+``vault.centos.org`` (licence **UNKNOWN**: not read from the RPMs); Comet 2024.01.0's Linux binary for the schema-migration fixtures
 (Apache-2.0, :doc:`comet_parameter_schema`); and Limelight's
 ``limelightSubmitImport.jar`` 8.3.1, run only against CometGUI's local
 stand-in server (Apache-2.0, ``limelight-core`` ``LICENSE``; :doc:`/citations`).
@@ -1028,8 +1027,6 @@ UNKNOWN, and what was tried
 
 #. ``maven-failsafe-plugin`` 3.5.6: its POM was never resolved into
    ``_build/m2repo`` (declared, unused); not read.
-#. GNU bash 3.2.57's exact licence version: the built tree keeps no licence
-   file; GNU's tarball was not re-read.
 #. The pull-request container's 93 Debian packages and its base image: not
    unpacked on this host; each package's ``copyright`` file not read.
 #. One X11-stack package (``libncursesw6``) whose doc directory is a symlink
