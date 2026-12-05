@@ -120,6 +120,19 @@ its first red step**, so a step runs only when every step above it exited 0:
      - ``R-TEST-06``: no test bridge, test class, test framework or fake
        server anywhere in the packaged image or its runtime
        (:ref:`dev-e2e-no-bridge`, :doc:`security`).
+   * - ``release-notices.sh``
+     - Every package carries ``LICENSE`` and ``THIRD-PARTY-NOTICES.txt``
+       (tier 1's ruling of 2026-12-05; Phase 16 unit 16f). After
+       ``SHA256SUMS`` is verified it opens the **built package** -- the Linux
+       ``tar.gz`` read in place, the ``.msi`` unpacked by ``msiexec /a``
+       (nothing installed), the ``.dmg`` attached read-only -- and fails,
+       naming the package and the file, if ``LICENSE`` is absent or not
+       byte-identical to the repository's, if the notices file is absent,
+       empty, not ``packaging/THIRD-PARTY-NOTICES.txt`` byte for byte or
+       lacks a required entry, if the runtime's ``legal/java.base/LICENSE``
+       is absent, or if any spectrum or K562 file is in the package
+       (:ref:`dev-licence-audit-notices`). Run on this project's Linux host
+       only so far; no runner has run it yet.
    * - ``release-msi-tables.sh``
      - **Windows only**: the built ``.msi``'s Binary table names and File
        table printed in the job's log, read through Windows' own
@@ -222,6 +235,19 @@ runtime and are expected to be of that order, unmeasured until a run lists
 them; the SBOM is about 60 KB a format. A runner whose job stops before the
 checksums keeps nothing, by design. How to download, verify and publish them
 is :ref:`dev-releasing-publish`.
+
+**Every package carries its licence notices** (Phase 16 unit 16f):
+``LICENSE`` and ``THIRD-PARTY-NOTICES.txt`` in the application's own folder,
+beside its JARs -- ``CometGUI/lib/app/`` in the Linux archive, ``app\`` in
+the folder the MSI installs, ``CometGUI.app/Contents/app/`` in the DMG --
+checked in the built package by the release step ``release-notices.sh``
+(:ref:`dev-licence-audit-notices`). To see them in a downloaded artefact
+without installing anything: ``tar -tzf CometGUI-<version>-linux-x86_64.tar.gz
+| grep -E 'lib/app/(LICENSE|THIRD-PARTY-NOTICES.txt)$'``; on macOS, open the
+``.dmg`` and look in ``CometGUI.app`` (*Show Package Contents*) under
+``Contents/app``; on Windows, ``msiexec /a CometGUI-<version>.msi /qn
+TARGETDIR=C:\some\empty\folder`` unpacks the MSI without installing it, and
+the two files are in its ``app`` folder.
 
 The application image is not byte-reproducible from run to run (three
 builds of the Linux archive differed in size; recorded with unit 10a's

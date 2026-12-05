@@ -168,7 +168,7 @@ files themselves rather than from a hand-written copy of them.
 
 ``--self-test`` copies the workflows and scripts under ``_build/`` (and, for
 the PIT split, ``pom.xml`` and each module's POM and main sources), damages the
-copy seventy-two ways and requires each damaged copy to be rejected and the
+copy seventy-three ways and requires each damaged copy to be rejected and the
 undamaged one accepted.  Nine damages are the original ones: renaming a script,
 removing its executable bit, deleting a required step, adding
 ``continue-on-error``, adding ``|| true``, putting a stub in the pull-request
@@ -216,7 +216,8 @@ at a branch and at another full commit; removed; made twice; widened to
 one name for all three runners; moved before the checksums; ``GITHUB_TOKEN``,
 ``github.token``, ``packages: write`` on the job and ``contents: write`` put
 in ``release.yml``; the dependency scan removed and moved before the SBOM;
-and the MSI table listing removed -- seventy-two in all.  Since Phase 16 unit 16b each case is also
+and the MSI table listing removed.  Since Phase 16 unit 16f the licence notices check removed
+from ``release.yml`` makes seventy-three in all.  Since Phase 16 unit 16b each case is also
 graded on its own words: the problem it must print for the defect it injects
 is required in what the check said, so a damaged copy red for another reason
 (a parse error, a missing file, another rule) is a HARNESS FAILURE, not a case
@@ -1748,6 +1749,9 @@ def self_test(root: Path) -> int:
                                                      "'release-checksums.sh', 'sbom.sh'",),
         "MSI table listing removed from release.yml": ("release pipeline: no step runs "
                                                        "scripts/ci/release-msi-tables.sh",),
+        "licence notices check removed from release.yml": ("release pipeline: no step runs "
+                                                           "scripts/ci/release-notices.sh (every package "
+                                                           "carries LICENSE",),
         "upload action pinned to a tag": ("uses 'actions/upload-artifact@v7', which is not OWNER/REPO "
                                           "pinned to a full 40-character commit SHA",),
         "if: with a value other than always()": ("if is 'false'. The only condition any step may carry "
@@ -2112,6 +2116,10 @@ def self_test(root: Path) -> int:
     case("MSI table listing removed from release.yml",
          damaged_release("        run: bash scripts/ci/release-msi-tables.sh\n",
                          "        run: bash scripts/ci/docs-build.sh\n"),
+         restore, EXIT_PROBLEMS)
+    case("licence notices check removed from release.yml",
+         damaged_release("      - name: Verify that the package carries LICENSE and the third-party notices\n"
+                         "        run: bash scripts/ci/release-notices.sh\n\n", ""),
          restore, EXIT_PROBLEMS)
 
     # ------------------------------------------------------------------

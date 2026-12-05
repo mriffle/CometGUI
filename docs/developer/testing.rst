@@ -92,14 +92,15 @@ Commands
 
    * - ``bash scripts/verify-all-gates.sh``
      - **Prove every gate still fails on the defect it exists to catch.** Runs
-       all twenty-six falsifiability controls and exits non-zero if any
+       all twenty-seven falsifiability controls and exits non-zero if any
        control stops biting. The twenty-one before Phase 15 took 91 minutes
        four at a time on the 64-core development host (tier 1, ``c9d037c``,
        2026-11-05; ``tests`` 5454 s of it); Phase 15's three were measured
        alone -- ``manifest`` about 2 s, ``flakiness`` about 40 s,
        ``hardening`` 603 s -- and the twenty-four took 95 minutes together at
        the Phase 15 sign-off. Phase 16's ``proteome`` (unit 5e) takes about
-       3 s, its ``checksums`` (unit 16c) about 1 s.
+       3 s, its ``checksums`` (unit 16c) about 1 s, its ``notices`` (unit
+       16f) about 1 s.
        Serial, at four cores or fewer, it is many hours. Run once per phase,
        at the exit gate, not as routine.
 
@@ -108,7 +109,7 @@ Commands
        four cores or fewer. ``COMETGUI_GATE_JOBS=N`` does the same.
 
    * - ``bash scripts/verify-all-gates.sh --list``
-     - The twenty-six controls, what each injects, and the command that
+     - The twenty-seven controls, what each injects, and the command that
        proves it.
 
    * - ``bash scripts/verify-all-gates.sh --only NAME``
@@ -118,7 +119,7 @@ Commands
        ``paramui``, ``workflow``, ``percolator``, ``results``, ``pdv``,
        ``limelight``, ``provenanceui``, ``e2e``, since Phase 15
        ``manifest``, ``flakiness`` and ``hardening``, and since Phase 16
-       ``proteome`` and ``checksums`` (``--list`` has them all). Repeatable, or comma-separated.
+       ``proteome``, ``checksums`` and ``notices`` (``--list`` has them all). Repeatable, or comma-separated.
 
    * - ``bash scripts/verify-hardening-gates.sh``
      - Phase 15's own harness (the ``hardening`` control): the version matrix,
@@ -347,6 +348,15 @@ everything that needs spectra.
        contents and is red only if it cannot read the MSI or a table has no
        row; Linux and macOS print why it does not run there. Neither has run
        on a runner yet: the exit-gate release run is the first.
+       Since Phase 16 unit 16f (tier 1's ruling of 2026-12-05,
+       ``p16b-owner-1205b``, item 3) every package carries ``LICENSE`` and
+       ``THIRD-PARTY-NOTICES.txt``, and the step straight after the
+       no-test-bridge check, ``scripts/ci/release-notices.sh``, opens the
+       built package on every runner -- the ``tar.gz`` in place, the
+       ``.msi`` by ``msiexec /a``, the ``.dmg`` attached read-only -- and is
+       red, naming the package and the file, when either is absent or wrong
+       (:ref:`dev-licence-audit-notices`; the ``notices`` control). It has
+       not run on a runner yet either.
 
 Two rules from ``CONTRIBUTING.rst`` apply to every test anyone adds:
 
@@ -3648,7 +3658,7 @@ catch, requires the narrowest command that should catch it to exit non-zero
 once the defect is removed. Every harness damages a copy under ``_build/``;
 the working tree is never touched.
 
-``bash scripts/verify-all-gates.sh`` runs all twenty-six in one command. It injects
+``bash scripts/verify-all-gates.sh`` runs all twenty-seven in one command. It injects
 nothing itself -- it delegates -- and it fails if a sub-harness is missing or
 not executable rather than skipping it, because a skipped control counted as a
 pass is worse than no aggregator at all.
@@ -3773,7 +3783,7 @@ pass is worse than no aggregator at all.
        endpoint lies.
 
    * - CI definitions
-     - Fifty-four damaged copies of ``.github/``: among them a renamed step
+     - Seventy-three damaged copies of ``.github/``: among them a renamed step
        script, a dropped required step, ``continue-on-error``, a trailing ``||
        true``, a ``git push`` added to ``release.yml``, an action pinned to
        a tag, the pull-request job's container image named by a tag, its
@@ -3829,6 +3839,30 @@ pass is worse than no aggregator at all.
      - e.g. ``CometGUI-0.0.0-linux-x86_64.tar.gz: SHA-256 ..., but SHA256SUMS
        says ... -- the file changed after its checksum was written``; with the
        comparison disabled the control is red, ``MISSED one-byte-changed``.
+
+   * - Licence notices in the packages (Phase 16, ``notices``)
+     - ``bash scripts/ci/release-notices.sh --self-test``: small packages
+       built under ``_build/release-notices/`` from the repository's
+       ``LICENSE``, ``packaging/THIRD-PARTY-NOTICES.txt`` and the project
+       JDK's ``legal/java.base/LICENSE``. A Linux archive with ``LICENSE``
+       removed or altered by one byte, the notices file removed or emptied,
+       AtlantaFX's, Comet's and the Java runtime's entry each removed, the
+       MIT text altered by one word, Comet's Apache text cut short, a
+       ``Licence:`` line changed, a platform's ``legal`` path dropped, the
+       runtime's licence absent, a spectrum file in a JAR and a K562 file in
+       the package; a Windows-layout image without ``LICENSE`` and a
+       macOS-layout image without the runtime's licence -- each refused; an
+       empty package refused as nothing checked; the clean Linux archive and
+       the clean Windows and macOS images accepted. PHASE-16 gate items 4
+       and 7: the release step ``release-notices.sh`` runs on the Linux
+       archive in the ``pipeline`` control, which carries both files, so
+       only this shows it refusing (:ref:`dev-licence-audit-notices`).
+       Floor 17, about 1 s.
+     - e.g. ``FAIL ...: LICENSE is absent (expected at lib/app/LICENSE)``;
+       ``lib/app/THIRD-PARTY-NOTICES.txt lacks the entry for AtlantaFX 2.1.0
+       (no 'COMPONENT: AtlantaFX 2.1.0' heading)``; ``the entry for
+       AtlantaFX 2.1.0 quotes a AtlantaFX LICENSE whose SHA-256 is ..., not
+       the upstream text's dfb665c0...``.
 
    * - ``LICENSE``
      - Five damaged copies: truncated, altered title, CRLF-expanded, a wrong

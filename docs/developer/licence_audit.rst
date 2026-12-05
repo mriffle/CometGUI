@@ -12,7 +12,9 @@ Licence audit
    (unit 14b) on 2026-12-05 at commit ``5153cdd8``; it is not complete in the
    specification's sense until the owner has read it, decided the questions
    :ref:`dev-licence-audit-owner` lists, and signed the block at its end. No
-   agent fills in that block.
+   agent fills in that block. Unit 16f (2026-12-05) brought
+   :ref:`dev-licence-audit-notices` and the items that depend on it up to
+   date when every package began to carry its notices.
 
 Every component CometGUI ships, every tool its Tool Manager downloads, every
 tool the build, the tests and CI use, and every data file the repository holds
@@ -253,24 +255,169 @@ the Linux ``tar.gz`` of an app-image, the Windows ``.msi``, the macOS
 
 .. _dev-licence-audit-notices:
 
-What notices the packages carry today -- a finding
---------------------------------------------------
+What notices the packages carry, and how it is checked
+------------------------------------------------------
 
-**Measured on the Linux package** (``_build/package/linux/image/CometGUI``,
-built 2026-12-03): the only licence or notice files in it are the runtime's
-``lib/runtime/legal/`` (29 module directories, 124 files). **No package carries
-CometGUI's own** ``LICENSE``, no copy of AtlantaFX's MIT notice (its JAR has
-none), and no Apache-2.0 notice for Comet's ``-q`` text; no staged JAR holds a
-``LICENSE`` or ``NOTICE`` entry. The installers show no licence: ``jpackage``
-is given no ``--license-file``, and the product has no About text. Nothing in
-``packaging/`` or the release scripts provides for a ``THIRD-PARTY`` or
-``NOTICE`` file today.
+**The finding, and the ruling.** Until Phase 16 unit 16f no package carried
+CometGUI's own ``LICENSE``, AtlantaFX's MIT notice (its JAR has none) or an
+Apache-2.0 notice for Comet's ``-q`` text: measured on the Linux package
+built 2026-12-03, the only licence or notice files in it were the runtime's
+``lib/runtime/legal/``. GPL-3.0 section 4 asks that recipients be given "a
+copy of this License along with the Program", and the MIT licence that its
+notice "be included in all copies or substantial portions". Tier 1 ruled on
+2026-12-05 (``p16b-owner-1205b``, item 3) that this is compliance, not a
+choice: every package carries ``LICENSE`` and a third-party notices file, and
+a release check fails when a package lacks them.
 
-This is recorded, not repaired: GPL-3.0 section 4 asks that recipients be
-given "a copy of this License along with the Program", and the MIT licence
-that its notice "be included in all copies or substantial portions". What to
-ship (a ``LICENSE`` and a third-party notices file in the image, a licence
-page in the MSI) is a change to packaging for the owner to approve.
+**What every package now carries.** Two files, beside the JARs in the
+application's own folder:
+
+* ``LICENSE``: the repository's, byte for byte -- the full GPL-3.0 text that
+  ``scripts/verify-license.sh`` holds to its pinned SHA-256
+  (``3972dc9744f6499f...``).
+* ``THIRD-PARTY-NOTICES.txt``: committed as
+  ``packaging/THIRD-PARTY-NOTICES.txt``, beside the jpackage configuration it
+  is packaged with. One entry per component of *What the packages carry*
+  above, each with what it is, where it is in the package, its licence (SPDX)
+  and the notice or text that licence requires:
+
+  .. list-table::
+     :header-rows: 1
+     :widths: 22 30 48
+
+     * - Entry
+       - Licence
+       - The text it carries, and where that text was read
+     * - ``CometGUI`` (its eleven JARs and, on Linux, the launcher script
+         ``bin/CometGUI``)
+       - GPL-3.0-only
+       - ``D-009``'s copyright line; the ``LICENSE`` beside it; the seven
+         CasanovoGUI-derived files' notice ("Copyright (C) the CasanovoGUI
+         authors."), as the derived header states it
+         (``config/license/java-header-derived.txt``).
+     * - ``AtlantaFX 2.1.0``
+       - MIT
+       - AtlantaFX's ``LICENSE`` at tag ``v2.1.0``, the whole file, quoted
+         byte for byte between marker lines: its SHA-256 is the audit's
+         ``dfb665c0ad491267...`` above.
+     * - ``Java runtime`` (Liberica 25.0.4.1+1 with JavaFX)
+       - GPL-2.0-only WITH Classpath-exception-2.0
+       - A pointer, not a copy: the runtime's own ``legal/`` folder carries
+         its licence (``legal/java.base/LICENSE``, ``ASSEMBLY_EXCEPTION``,
+         ``ADDITIONAL_LICENSE_INFO``) and every third-party notice of its
+         parts, and jlink copies it into every runtime image. Its path in
+         each package is given (table below).
+     * - ``jpackage launcher`` (the native launcher and the default icon)
+       - GPL-2.0-only WITH Classpath-exception-2.0
+       - The runtime's ``legal/java.base/LICENSE``, as the entry above.
+     * - ``Comet parameter text`` (the two ``comet-q.params`` and the
+         comments ``comet-parameters.json`` starts from)
+       - Apache-2.0
+       - Comet's ``LICENSE`` at ``v2026.02.2`` and ``v2026.03.0``
+         (byte-identical, ``a7bb1f78b5882641...``), its first 183 lines --
+         "Copyright 2012-2026 Jimmy Eng", the grant, and the Apache License
+         2.0 through "END OF TERMS AND CONDITIONS" -- quoted exactly but for
+         line endings (the upstream file is CRLF; written as LF). SHA-256 of
+         the quoted lines: ``912d1ac549cce955...``. Comet publishes no
+         ``NOTICE`` file (*Managed tools*, below); the rest of its
+         ``LICENSE`` names the third-party parts of Comet's programs and
+         Thermo's terms, none of which is in a package.
+
+  It also says, in one sentence, that the programs the Tool Manager
+  downloads are not part of the package (*Managed tools*, below).
+
+**Where the files are, per platform.** ``scripts/package/build-app-image.sh``
+copies both into jpackage's ``--input`` directory with the JARs, and checks
+the copies byte for byte; jpackage packages every file in ``--input`` ("All
+files in the input directory will be packaged into the application image",
+its ``--help``) into the application folder on every platform. That shared
+input was chosen over ``--app-content`` because it needs no option of its
+own and puts the files in the one folder the release job already inspects on
+all three runners: ``release-no-test-bridge.sh`` has read the JARs there in
+the Windows MSI and the macOS DMG on hosted runners (release run 4,
+2026-12-02). ``--app-content`` puts its paths in a different place per
+platform -- under ``lib/`` on Linux, at the root of the install folder on
+Windows, and on macOS directly under ``Contents/``, beside ``Info.plist``.
+The layouts are jpackage's own, read from the pinned JDK's ``jdk.jpackage``
+module (``jdk.jpackage.internal.ApplicationLayoutUtils``, with ``javap``):
+Windows ``app`` and ``runtime`` at the image's root; macOS ``Contents/app``,
+``Contents/runtime/Contents/Home`` and the launcher in ``Contents/MacOS``;
+Linux ``lib/app`` and ``lib/runtime``; the ``--app-content`` directory
+``lib``, the root and ``Contents``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 14 38 48
+
+   * - Platform
+     - ``LICENSE`` and ``THIRD-PARTY-NOTICES.txt``
+     - The runtime's ``legal/`` folder
+   * - Linux
+     - ``CometGUI/lib/app/`` -- **measured** (unit 16f's build)
+     - ``CometGUI/lib/runtime/legal/`` -- **measured**
+   * - Windows
+     - ``app\`` in the install folder -- from jpackage's Windows layout,
+       where the MSI's JARs were read; the two files there **not yet
+       observed**
+     - ``runtime\legal\`` in the install folder -- from jpackage's layout
+       (the runtime) and jlink's (``legal/``); **not yet observed**
+   * - macOS
+     - ``CometGUI.app/Contents/app/`` -- from jpackage's macOS layout, where
+       the DMG's JARs were read; the two files there **not yet observed**
+     - ``CometGUI.app/Contents/runtime/Contents/Home/legal/`` -- from
+       jpackage's layout and jlink's; **not yet observed**
+
+**How it is checked.** ``scripts/ci/release-notices.sh``, a release step on
+every runner, straight after the no-test-bridge check, opens the **built
+package** -- the Linux ``tar.gz`` read in place, the MSI unpacked by an
+administrative install (``msiexec /a``, which installs nothing), the DMG
+attached read-only -- once ``SHA256SUMS`` is verified, and fails, naming the
+package and the file, when ``LICENSE`` is absent or not byte-identical to
+the repository's (or the repository's is not the canonical text
+``verify-license.sh`` pins); when the notices file is absent, empty, not
+byte-identical to ``packaging/THIRD-PARTY-NOTICES.txt``, or lacks any
+required entry -- its heading, its ``Licence:`` line, its landmarks (each
+platform's ``legal/`` path among them) and, for AtlantaFX and Comet, the
+quoted text whose SHA-256 must be the upstream one above; when the runtime's
+``legal/java.base/LICENSE`` that the notices point to is absent; and when any
+file of the package, or any entry of a JAR in its application folder, is a
+spectrum file or names K562. ``scripts/ci/release_notices.py`` holds the list
+of required entries, independently of the file it grades. Its
+``--self-test`` (the ``notices`` control) builds small Linux, Windows- and
+macOS-layout packages from the repository's two files and requires each
+damage to be refused with its own words. **The Windows and macOS halves have
+not run on a runner**: the exit-gate release run is the first that will show
+them (:doc:`releasing`).
+
+**No package carries the K562 spectra.** Measured on unit 16f's Linux
+package: no file of its archive and no entry of its twelve JARs is a spectrum
+file (``.mzML``, ``.mzXML``, ``.mgf``, ``.ms2``, ``.raw`` and kin) or names
+K562; the packaging inputs are the staged JARs (the application's runtime
+class path, whose resources come from ``src/main/resources``, not from test
+resources or ``fixtures/``), the two notice files and the runtime. So the
+notices carry no data terms. The release check above keeps it so on every
+runner.
+
+**What the notices do not cover, on purpose.**
+
+* **The source offer** (:ref:`dev-licence-audit-source-offer`, item 4). The
+  sentence naming the repository is not in the notices file: the repository
+  URL lives in one place (the remote; ``D-008``, ``CLAUDE.md`` rule 5), and a
+  build reads it from nowhere today, so a copy in the file would be a second
+  place to keep. The release page carries it.
+* **WiX's parts in the MSI.** The notices file describes the application
+  image (the MSI's File table). The WiX custom-action DLLs and bitmaps that
+  the MSI's Binary table is expected to hold are the owner's WiX question
+  (:ref:`dev-licence-audit-msi`); if the owner keeps them (option A), their
+  MS-RL notice is added then.
+* **An installer licence page.** ``jpackage`` is given no ``--license-file``,
+  so no installer shows a licence. It would be an option for the owner, not
+  a requirement met by it: it changes the install flows the release job
+  automates (on macOS a DMG that carries a licence agreement asks for it to
+  be accepted before ``hdiutil attach`` attaches it, and the smoke test, the
+  bridge check and this check attach it unattended; on Windows it adds WiX's
+  licence dialog, :ref:`dev-licence-audit-msi`). The product also has no
+  About text.
 
 .. _dev-licence-audit-msi:
 
@@ -972,8 +1119,12 @@ nothing here creates a tag or a release):
    :ref:`dev-licence-audit-msi`).
 #. **The release notes** (:doc:`/release_notes`) carry the same sentence for
    the release.
-#. **Inside the packages**, a copy of ``LICENSE`` and the same source
-   statement -- not done today (:ref:`dev-licence-audit-notices`).
+#. **Inside the packages**, a copy of ``LICENSE`` -- done since Phase 16
+   unit 16f: every package carries ``LICENSE`` and
+   ``THIRD-PARTY-NOTICES.txt``, and a release check fails without them
+   (:ref:`dev-licence-audit-notices`). The source statement is not in the
+   packages: the repository URL lives in one place, and nothing reads it at
+   build time (same section).
 #. **For as long as needed**: section 6(d) requires the source to stay
    available while the object code is offered. If the repository moves
    (``D-008`` allows it), the old release pages must still say where the
@@ -1014,13 +1165,17 @@ here for the words.
    * - 3. Every recipient of an installer can obtain the corresponding source
      - Mechanism decided (``D-008``), wording above
        (:ref:`dev-licence-audit-source-offer`); **not yet done** -- no tag or
-       release exists, and the packages carry no ``LICENSE``.
+       release exists. Since Phase 16 unit 16f every package carries
+       ``LICENSE`` and the third-party notices, checked by a release step
+       (:ref:`dev-licence-audit-notices`); the packages do not carry the
+       source statement.
    * - 4. Third-party attribution; Comet, Percolator and the converter are
        downloaded, not redistributed
      - Met for the managed tools (``D-008``: downloaded from upstream at
        install time) and recorded in :doc:`/citations`, which now lists
        Comet, Percolator, the converter, PDV, AtlantaFX and the Java runtime.
-       Inside the packages, see :ref:`dev-licence-audit-notices`.
+       Inside the packages: ``THIRD-PARTY-NOTICES.txt`` since Phase 16 unit
+       16f (:ref:`dev-licence-audit-notices`).
    * - 5. The bundled runtime is GPLv2 with the Classpath Exception
      - Confirmed: Liberica 25.0.4.1+1's ``LICENSE`` ends with the Classpath
        exception; the jlinked runtime carries ``legal/``.
@@ -1064,9 +1219,13 @@ In plain words:
    as built and meet MS-RL for its WiX parts, drop the folder chooser, ship
    a zip instead, or take advice. The listing of a kept MSI from the
    exit-gate release run can settle the facts first.
-#. **Decide what the packages must carry**
-   (:ref:`dev-licence-audit-notices`): today no package carries CometGUI's
-   ``LICENSE`` or AtlantaFX's MIT notice.
+#. **The notices inside the packages** (:ref:`dev-licence-audit-notices`).
+   Tier 1 ruled them compliance, not a choice (2026-12-05): every package
+   now carries ``LICENSE`` and ``THIRD-PARTY-NOTICES.txt``, and a release
+   step fails without them. What stays yours: whether the notices file says
+   enough (read it: ``packaging/THIRD-PARTY-NOTICES.txt``), and whether the
+   installers should also show a licence page -- an option, not done,
+   because it changes the install the release job automates.
 #. **Confirm the data files' licences permit what CI does**: the UniProt
    files (CC BY 4.0, committed with attribution); the K562 spectra (fetched
    from Crux's repository, terms never established) and the identifications

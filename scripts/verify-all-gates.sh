@@ -115,6 +115,7 @@ readonly -a ALL_GATES=(
     flakiness
     proteome
     checksums
+    notices
     pipeline
     hardening
     quality
@@ -210,7 +211,9 @@ declare -a COVERED=()
 #                replaced by the upload in nightly.yml and in
 #                pull-request.yml, and seventeen cases on the release upload,
 #                its pin, a token or write permission in release.yml, the
-#                dependency scan and the MSI table listing.
+#                dependency scan and the MSI table listing.  73 on 2026-12-05,
+#                when phase 16 unit 16f added the licence notices check
+#                removed from release.yml.
 #                install: 83 on 2026-10-01, phase 05 unit 12's first shipping
 #                count; 88 on 2026-10-01, when phase 05 unit 14 added control
 #                19, the macOS quarantine re-check; 95 on 2026-10-04, when
@@ -255,7 +258,8 @@ declare -a COVERED=()
 #                to each of three fixture jobs, a font stack step to one, and
 #                the fixture-acceptance job's toolchain and check).)
 #                checksums: 6 on 2026-12-05, phase 16 unit 16c's first
-#                shipping count.
+#                shipping count.  notices: 17 on 2026-12-05, phase 16 unit
+#                16f's first shipping count.
 #   GATE_UNIT    what that number counts, for the summary line
 #
 # gate_count NAME LOG echoes the number of controls the harness reported, or
@@ -277,11 +281,11 @@ gate_spec() {
             ;;
         workflows)
             GATE_ITEMS="6"
-            GATE_DEFECT="seventy-two damaged copies of .github/ -- a renamed step script, a dropped required step, continue-on-error, a trailing || true, a git push added to release.yml, an unknown workflow naming a missing script, an action outside a workflow allowlist (the artefact upload in the nightly and in the pull-request workflow), an action pinned to a tag, and the if: always() dropped from the transcript upload; and, for the Windows and the macOS Gatekeeper workflows, the transcript upload deleted, its if: always() dropped, the job moved to ubuntu-latest and the verification step pointed elsewhere; and, for the pull-request job's Debian 12 container, the image by a tag alone, the container removed, the default shell that runs every step as the unprivileged build user removed, shell: bash put on a build step, the root packages step removed and the checkout that makes .git removed; and, for the PIT mutation gate's own job of parallel pieces, a piece removed, a module named in two pieces, a target package's sources put in another piece's module, a piece naming a non-target module, the PIT job removed, its container removed, its build user removed, the container digest written twice instead of by alias, and a piece removed while empty package directories stand for its packages elsewhere; and, for Maven's download retry on HTTP 429 and 503 in .mvn/maven.config, the setting removed, widened to 500, unbounded, its count raised to 20, its interval shrunk to 1 s, Maven switched to the wagon transport and a script overriding it; and, for the release job's order, publish moved before signing and the package moved before the platform checks; and the Debian 12 image's digest written a second time, in release.yml; and, for macOS's bash 3.2 in the scripts the release job runs, release run 10's here-document with an apostrophe and round 2's case statement put back inside \$( ), a comment with a quote inside \$( ), declare -A in a release script, a new script it starts using mapfile, and an exemption excusing nothing; and, since Phase 16 unit 16e, for the release job's one artefact upload (tier 1's ruling p16b-owner-1205), the upload at a tag, at a branch and at another full commit, removed, made twice, widened to _build/, its if-no-files-found dropped, given if: always(), given one name for all runners and moved before the checksums, and GITHUB_TOKEN, github.token, packages: write on the job and contents: write put in release.yml, the dependency scan removed and moved before the SBOM, and the MSI table listing removed; each case required to be red with its own words (since Phase 16 unit 16b), and, as controls on the grader, a case with its defect not injected and a red with another case's words, each reported as a HARNESS FAILURE; and, since Phase 16 unit 16b, scripts/dev-verify.sh's map from a changed script to the controls that grade it (scripts/dev-verify-gates.py --self-test): every scripts/verify-*-gates.sh on disk to its own control and no other, from this script's registry, a gate script no control runs red, and the old rule (every shell script to the shell control) refused"
+            GATE_DEFECT="seventy-three damaged copies of .github/ -- a renamed step script, a dropped required step, continue-on-error, a trailing || true, a git push added to release.yml, an unknown workflow naming a missing script, an action outside a workflow allowlist (the artefact upload in the nightly and in the pull-request workflow), an action pinned to a tag, and the if: always() dropped from the transcript upload; and, for the Windows and the macOS Gatekeeper workflows, the transcript upload deleted, its if: always() dropped, the job moved to ubuntu-latest and the verification step pointed elsewhere; and, for the pull-request job's Debian 12 container, the image by a tag alone, the container removed, the default shell that runs every step as the unprivileged build user removed, shell: bash put on a build step, the root packages step removed and the checkout that makes .git removed; and, for the PIT mutation gate's own job of parallel pieces, a piece removed, a module named in two pieces, a target package's sources put in another piece's module, a piece naming a non-target module, the PIT job removed, its container removed, its build user removed, the container digest written twice instead of by alias, and a piece removed while empty package directories stand for its packages elsewhere; and, for Maven's download retry on HTTP 429 and 503 in .mvn/maven.config, the setting removed, widened to 500, unbounded, its count raised to 20, its interval shrunk to 1 s, Maven switched to the wagon transport and a script overriding it; and, for the release job's order, publish moved before signing and the package moved before the platform checks; and the Debian 12 image's digest written a second time, in release.yml; and, for macOS's bash 3.2 in the scripts the release job runs, release run 10's here-document with an apostrophe and round 2's case statement put back inside \$( ), a comment with a quote inside \$( ), declare -A in a release script, a new script it starts using mapfile, and an exemption excusing nothing; and, since Phase 16 unit 16e, for the release job's one artefact upload (tier 1's ruling p16b-owner-1205), the upload at a tag, at a branch and at another full commit, removed, made twice, widened to _build/, its if-no-files-found dropped, given if: always(), given one name for all runners and moved before the checksums, and GITHUB_TOKEN, github.token, packages: write on the job and contents: write put in release.yml, the dependency scan removed and moved before the SBOM, and the MSI table listing removed, and, since Phase 16 unit 16f, the licence notices check removed from release.yml; each case required to be red with its own words (since Phase 16 unit 16b), and, as controls on the grader, a case with its defect not injected and a red with another case's words, each reported as a HARNESS FAILURE; and, since Phase 16 unit 16b, scripts/dev-verify.sh's map from a changed script to the controls that grade it (scripts/dev-verify-gates.py --self-test): every scripts/verify-*-gates.sh on disk to its own control and no other, from this script's registry, a gate script no control runs red, and the old rule (every shell script to the shell control) refused"
             GATE_SCRIPT="scripts/ci/check-workflows.sh"
             GATE_ARGS=(--self-test)
             GATE_PROOF=("self-test OK" "the undamaged one accepted" "dev-verify-gates: self-test OK")
-            GATE_FLOOR=72
+            GATE_FLOOR=73
             GATE_UNIT="damaged copies rejected"
             ;;
         docs)
@@ -384,6 +388,26 @@ gate_spec() {
             )
             GATE_FLOOR=6
             GATE_UNIT="damaged release directories refused"
+            ;;
+        notices)
+            # Phase 16 unit 16f: every package carries LICENSE and the
+            # third-party notices (tier 1's ruling p16b-owner-1205b, item 3).
+            # The release step opens the built package on every runner; the
+            # pipeline control runs it on the Linux archive, which carries both,
+            # so only this shows the check refusing.  About 1 s, no network, no
+            # Maven, no package build: small packages made from the
+            # repository's own LICENSE and packaging/THIRD-PARTY-NOTICES.txt.
+            GATE_PHASE="16"
+            GATE_ITEMS="4, 7"
+            GATE_DEFECT="the packages' licence notices (Phase 16 unit 16f; scripts/ci/release-notices.sh --self-test; small packages under _build/release-notices/ built from the repository's LICENSE and packaging/THIRD-PARTY-NOTICES.txt and the project JDK's legal/java.base/LICENSE): a Linux archive with LICENSE removed, LICENSE altered by one byte, the notices removed, emptied, AtlantaFX's, Comet's and the Java runtime's entry each removed, the MIT text altered by one word, Comet's Apache text cut short, a Licence: line changed, a platform's legal path dropped, the runtime's licence absent, a spectrum file in a JAR and a K562 file in the package; a Windows-layout image without LICENSE and a macOS-layout image without the runtime's licence; each refused with its own words; an empty package refused as nothing checked; the clean Linux archive and the clean Windows and macOS images accepted"
+            GATE_SCRIPT="scripts/ci/release-notices.sh"
+            GATE_ARGS=(--self-test)
+            GATE_PROOF=(
+                "release-notices --self-test: PASSED --"
+                "OK      (iv) AtlantaFX's entry removed: exit 1"
+            )
+            GATE_FLOOR=17
+            GATE_UNIT="damaged packages refused"
             ;;
         pipeline)
             GATE_ITEMS="6"
@@ -709,6 +733,8 @@ gate_count() {
             sed -n 's/.*no-proteome: self-test OK -- \([0-9][0-9]*\)\/[0-9][0-9]* cases.*/\1/p' -- "${log}" | head -1 ;;
         checksums)
             sed -n 's/.*release-checksums.sh --self-test: PASSED -- \([0-9][0-9]*\) damaged release directories refused.*/\1/p' -- "${log}" | head -1 ;;
+        notices)
+            sed -n 's/.*release-notices --self-test: PASSED -- \([0-9][0-9]*\) damaged packages refused.*/\1/p' -- "${log}" | head -1 ;;
         pipeline)
             sed -n 's/.*workflow(s); \([0-9][0-9]*\) executed on this machine; 0 unexpected.*/\1/p' -- "${log}" | head -1 ;;
         quality)
@@ -968,7 +994,9 @@ list_gates() {
     printf '  pair on a runner against reviewed goldens is not proved here.\n'
     printf '  PHASE-16 item 4, in part: the release checksums refuse a damaged release\n'
     printf '  directory (the checksums control).  The SBOM is the sbom control; the\n'
-    printf '  licence audit is a human sign-off.\n'
+    printf '  licence audit is a human sign-off.  PHASE-16 items 4 and 7, in part: the\n'
+    printf '  release step that fails a package without LICENSE or the third-party\n'
+    printf '  notices refuses each damage (the notices control).\n'
     printf '  D-001 is the GPL-3.0 licence obligation, a phase deliverable rather than a\n'
     printf '  numbered gate item.  See phases/PHASE-01-build-skeleton.rst,\n'
     printf '  phases/PHASE-02-app-shell.rst, phases/PHASE-04-provenance-core.rst,\n'

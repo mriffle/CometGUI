@@ -228,7 +228,8 @@ for workflow in "${WORKFLOWS[@]}"; do
                     ;;
                 *)
                     emit "    SKIPPED  a GitHub action; not runnable locally. It does something only"
-                    emit "             inside a GitHub-hosted run, and there has never been one."
+                    emit "             inside a GitHub-hosted run (the release job's artefact upload is"
+                    emit "             one), and this script runs on no runner."
                     ;;
             esac
             continue
