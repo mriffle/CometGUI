@@ -378,6 +378,30 @@ leave the first agent's alone and the guard in place).
 sharing a 429 made the self-test hang rather than fail -- 16b item 10
 bounds each case and wires the self-test into a control.
 
+**P16-46 -- unit 16b dispatched** (~04:56) from
+``scratch/p16/orch/briefs/u16b.txt`` (items 9, a display server outliving
+its test, and 10, the link check's self-test wired into a control and
+bounded per case, added by me). **Its agent hung at 05:06**, like 16a's
+first: its next command (multi-line; ``git show HEAD:$T > $T``, Maven,
+``rm -rf $(dirname $P)``) never started -- its first step, a copy into
+``_build/p16u16b/``, never happened -- and the transcript has not moved
+since. Both hung commands held ``rm`` on a path built from a variable,
+glob or ``$(...)``; I take that as the likely trigger (unproved) and
+warn every later agent. **What it left:** items 1-3 committed
+(``75e43e46``, ``17228ede``, ``90be4baf``; not signed off); item 4's work
+uncommitted (``check-workflows.py`` +184, ``NoFixedSleepInStepsTest.java``
++78, copies ``_build/p16-orch/u16b-r1-*``); its injection, a planted
+sleeping step class under
+``cometgui-workflow/src/main/java/.../steps/planted16b/``, which I
+**removed** (source and compiled class; the test file was never swapped,
+``sha256sum -c`` against its record OK; its record renamed
+``INJECTION-RESOLVED.txt`` with that note). A STOP message is queued for
+it. **Fence:** if its command ever ran it would swap the test file for
+its HEAD version for a few minutes and run Maven; once round 2 commits
+that file the swap is a no-op, so round 2 commits it first. **16b round
+2** dispatched to a fresh agent from ``scratch/p16/orch/briefs/u16b-2.txt``
+(the state above, the warning, its own ``_build/p16u16b2/``).
+
 **The twenty-third orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``919d5a3`` (the brief, *The owner's answer -- 2026-12-04, for the
 twenty-third orchestrator: repair Comet's pepXML on Windows (unit 10h)*,
