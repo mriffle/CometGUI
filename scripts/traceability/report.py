@@ -16,6 +16,7 @@ from .checks import (
     STATUS_HUMAN,
     STATUS_PARTIAL,
     STATUS_PLANNED,
+    STATUS_UNMET,
     counts,
     status_of,
 )
@@ -63,6 +64,8 @@ def _evidence_lines(evidence):
             rendered.append(f"human sign-off: {item.summary()}")
         elif item.kind == "planned":
             rendered.append(f"planned: {item.summary()}")
+        elif item.kind == "unmet":
+            rendered.append(f"unmet: {item.summary()}")
         if item.note:
             rendered.append(f"  {item.note}")
     return rendered
@@ -126,6 +129,8 @@ def render(project):
         (f"Criteria waiting on a phase that has not run ({STATUS_PLANNED})",
          tally[STATUS_PLANNED]),
         (f"Criteria requiring human sign-off ({STATUS_HUMAN})", tally[STATUS_HUMAN]),
+        (f"Criteria recorded as not met in this release ({STATUS_UNMET})",
+         tally[STATUS_UNMET]),
         ("Distinct JUnit tests named as evidence", tally["named_tests"]),
         ("Distinct automated check files named as evidence", tally["named_checks"]),
         ("Test classes present under ``cometgui-*/src/test/java``",
@@ -143,6 +148,10 @@ def render(project):
         "yet and the entry names the phase that will run it -- checked against that",
         "phase's ``:Proves:`` field and against the phase board, so it cannot point",
         "at a phase that never claimed the criterion or has already passed.",
+        "``unmet`` means the criterion's phase has run and the criterion is not",
+        "met in this release, in whole or in part; the entry's note says what is",
+        "missing. An ``unmet`` criterion is counted on its own row and never as",
+        "automated, partial, planned or human sign-off, whatever else it names.",
         "",
     ]
 
@@ -233,7 +242,7 @@ def render(project):
         '    file = "scripts/ci/traceability.sh"',
         '    contains = "--check"',
         "",
-        "Four kinds of evidence are accepted, and each is verified rather than",
+        "Five kinds of evidence are accepted, and each is verified rather than",
         "believed:",
         "",
         "``test``",
@@ -256,6 +265,14 @@ def render(project):
         "    the criterion's phase has not run. The named phase must exist, its",
         "    ``:Proves:`` field must claim the criterion, and the ``STATUS.rst``",
         "    phase board must not already record that phase as ``PASSED``.",
+        "",
+        "``unmet``",
+        "    the criterion is not met in this release. The ``phase`` that should",
+        "    have proved it must exist, claim the criterion in ``:Proves:``, and",
+        "    be recorded on the phase board as run (``PASSED`` or ``PARTIAL``); a",
+        "    phase that has not run is what ``planned`` is for. The ``note`` is",
+        "    required and must say what is missing. The criterion is reported as",
+        "    not met, whatever tests or checks the entry sits beside.",
         "",
         f"Run ``{CHECK_COMMAND}`` after editing. It validates the map, runs the",
         "generator's own unit tests, and writes nothing into the documentation",

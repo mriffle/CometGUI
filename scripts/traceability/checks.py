@@ -27,6 +27,9 @@ MAP_MISSING_ID = "MAP-MISSING-ID"
 PLAN_UNKNOWN_PHASE = "PLAN-UNKNOWN-PHASE"
 PLAN_NOT_PROVEN = "PLAN-NOT-PROVEN"
 PLAN_PHASE_PASSED = "PLAN-PHASE-PASSED"
+UNMET_UNKNOWN_PHASE = "UNMET-UNKNOWN-PHASE"
+UNMET_NOT_PROVEN = "UNMET-NOT-PROVEN"
+UNMET_PHASE_NOT_RUN = "UNMET-PHASE-NOT-RUN"
 PHASE_UNKNOWN_ID = "PHASE-UNKNOWN-ID"
 EVIDENCE_INVALID = "EVIDENCE-INVALID"
 
@@ -153,6 +156,8 @@ def _check_one(project, criterion, item):
         return _check_gate(project, criterion, item)
     if item.kind == "planned":
         return _check_planned(project, criterion, item)
+    if item.kind == "unmet":
+        return _check_unmet(project, criterion, item)
     if item.kind == "human":
         return _check_human_record(project, criterion, item)
     return []
@@ -253,6 +258,62 @@ def _check_planned(project, criterion, item):
     return problems
 
 
+#: Phase board states that mean a phase has run its exit gate. Anything else
+#: (IN PROGRESS, NOT STARTED, ...) has not, and its criteria are "planned".
+RUN_STATES = ("PASSED", "PARTIAL")
+
+
+def phase_has_run(project, number):
+    """True when the STATUS.rst phase board records phase ``number`` as run."""
+    status = project.phase_status.get(number, "").upper()
+    return any(status.startswith(state) for state in RUN_STATES)
+
+
+def _check_unmet(project, criterion, item):
+    """"Unmet in phase nn" is placed, not just admitted.
+
+    The named phase must exist, must claim the criterion in :Proves:, and must
+    be one the phase board records as run: a criterion whose phase has not run
+    yet is "planned", not "unmet". The note saying what is missing is required
+    by the schema (sources.parse_map), not here.
+    """
+    number = item.data["phase"]
+    phase = project.phase(number)
+    if phase is None:
+        return [
+            Problem(
+                criterion.identifier,
+                UNMET_UNKNOWN_PHASE,
+                f"is recorded as unmet in phase {number}, but there is no "
+                f"phases/PHASE-{number}-*.rst document.",
+            )
+        ]
+    problems = []
+    if criterion.identifier not in phase.proves:
+        problems.append(
+            Problem(
+                criterion.identifier,
+                UNMET_NOT_PROVEN,
+                f"is recorded as unmet in phase {number}, but the :Proves: field "
+                f"of {phase.path.name} does not claim it. Either the map or the "
+                "phase document is wrong.",
+            )
+        )
+    if not phase_has_run(project, number):
+        status = project.phase_status.get(number, "not on the phase board")
+        problems.append(
+            Problem(
+                criterion.identifier,
+                UNMET_PHASE_NOT_RUN,
+                f"is recorded as unmet in phase {number}, which the STATUS.rst "
+                f"phase board records as {status!r}, not as run (PASSED or "
+                "PARTIAL). A criterion whose phase has not run is planned, not "
+                "unmet.",
+            )
+        )
+    return problems
+
+
 def _check_human_record(project, criterion, item):
     record = item.data["record"]
     if not (project.root / record).is_file():
@@ -315,8 +376,9 @@ STATUS_HUMAN = "human sign-off"
 STATUS_AUTOMATED = "automated"
 STATUS_PARTIAL = "partial"
 STATUS_PLANNED = "planned"
+STATUS_UNMET = "unmet"
 
-STATUS_ORDER = (STATUS_AUTOMATED, STATUS_PARTIAL, STATUS_PLANNED, STATUS_HUMAN)
+STATUS_ORDER = (STATUS_AUTOMATED, STATUS_PARTIAL, STATUS_PLANNED, STATUS_HUMAN, STATUS_UNMET)
 
 
 def status_of(evidence):
@@ -326,8 +388,15 @@ def status_of(evidence):
     check in the tree today *and* a later phase that finishes the job -- the
     documentation build is strict now, but Read the Docs is not yet building
     anything, for example.
+
+    ``unmet`` comes first and wins over everything else: an entry saying the
+    criterion is not met in this release, in whole or in part, means it is not
+    met, whatever tests, checks or sign-off it also names. It is never counted
+    as automated, partial, planned or human sign-off.
     """
     kinds = {item.kind for item in evidence}
+    if "unmet" in kinds:
+        return STATUS_UNMET
     if "human" in kinds:
         return STATUS_HUMAN
     automated = bool(kinds & {"test", "check"})

@@ -187,7 +187,7 @@ def _generate_traceability_report(app):
     tally = traceability.counts(project)
     _LOGGER.info(
         "[traceability] wrote %s: %d R- rules, %d AC- criteria "
-        "(%d automated, %d partial, %d planned, %d human sign-off)",
+        "(%d automated, %d partial, %d planned, %d human sign-off, %d unmet)",
         written.relative_to(Path(app.srcdir)),
         tally["rules"],
         tally["criteria"],
@@ -195,6 +195,7 @@ def _generate_traceability_report(app):
         tally["partial"],
         tally["planned"],
         tally["human sign-off"],
+        tally["unmet"],
     )
 
 

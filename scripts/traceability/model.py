@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# The four kinds of evidence a mapping entry may offer for an AC- criterion.
+# The five kinds of evidence a mapping entry may offer for an AC- criterion.
 #
 #   test     a named JUnit test in cometgui-*/src/test -- verified to exist
 #   check    a named automated check that is not a JUnit test (a gate script)
@@ -24,7 +24,14 @@ from pathlib import Path
 #            the specification in both directions
 #   planned  the criterion's phase has not run yet -- verified against the
 #            phase's :Proves: field and against the phase board in STATUS.rst
-EVIDENCE_KINDS = ("test", "check", "human", "planned")
+#   unmet    the criterion's phase has run and the criterion is NOT met in this
+#            release, in whole or in part; the note says what is missing.
+#            Never counted as met: a criterion with an unmet entry is reported
+#            as not met, whatever else it names (PHASE-16 unit 16g, tier 1's
+#            ruling of 2026-12-05). The phase must be one the phase board
+#            records as run (PASSED or PARTIAL) and must claim the criterion
+#            in :Proves: -- a phase that has not run is what planned is for.
+EVIDENCE_KINDS = ("test", "check", "human", "planned", "unmet")
 
 # Required and optional keys per kind. Unknown keys are rejected: a typo such as
 # `clas = "..."` would otherwise silently disable the verification that entry
@@ -34,6 +41,10 @@ EVIDENCE_SCHEMA = {
     "check": (("command", "file", "contains"), ("note",)),
     "human": (("reference", "record"), ("note",)),
     "planned": (("phase",), ("note",)),
+    # The note is required, and must not be empty: an unmet entry that does
+    # not say what is missing says nothing. The phase is the one that should
+    # have proved the criterion, so the gap is placed, not just admitted.
+    "unmet": (("phase", "note"), ()),
 }
 
 
@@ -110,6 +121,8 @@ class Evidence:
         if self.kind == "human":
             return self.data["reference"]
         if self.kind == "planned":
+            return f"phase {self.data['phase']}"
+        if self.kind == "unmet":
             return f"phase {self.data['phase']}"
         return self.kind
 

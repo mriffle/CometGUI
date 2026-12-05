@@ -39,7 +39,11 @@ from traceability.checks import (
     STATUS_HUMAN,
     STATUS_PARTIAL,
     STATUS_PLANNED,
+    STATUS_UNMET,
     TEST_MISSING,
+    UNMET_NOT_PROVEN,
+    UNMET_PHASE_NOT_RUN,
+    UNMET_UNKNOWN_PHASE,
     counts,
     status_of,
 )
@@ -521,6 +525,138 @@ class PlannedEvidenceTests(FixtureCase):
 
 
 # ---------------------------------------------------------------------------
+# "unmet" -- a criterion recorded as not met in this release (PHASE-16 unit 16g)
+# ---------------------------------------------------------------------------
+
+
+UNMET_NOTE = "Nothing proves the later thing: the test was never written."
+
+
+class UnmetEvidenceTests(FixtureCase):
+    """Phase 02 has run (PARTIAL) and AC-BETA-01 is not met."""
+
+    def setUp(self):
+        super().setUp()
+        self.fixture.board["02"] = "PARTIAL 2026-12-01"
+        self.fixture.mapping["AC-BETA-01"] = [
+            {"kind": "unmet", "phase": "02", "note": UNMET_NOTE}
+        ]
+
+    def test_an_unmet_entry_against_a_run_phase_validates(self):
+        self.assertEqual([str(p) for p in self.run_check()], [])
+
+    def test_a_criterion_whose_only_evidence_is_unmet_is_not_met(self):
+        self.fixture.write(self.root)
+        project, _ = check(self.root)
+        self.assertEqual(status_of(project.mapping["AC-BETA-01"]), STATUS_UNMET)
+        tally = counts(project)
+        self.assertEqual(tally[STATUS_UNMET], 1)
+        self.assertEqual(tally[STATUS_AUTOMATED], 2)  # AC-ALPHA-01 and -03 only
+        self.assertEqual(tally[STATUS_PARTIAL], 0)
+        self.assertEqual(tally[STATUS_PLANNED], 0)
+        self.assertEqual(tally[STATUS_HUMAN], 1)
+
+    def test_unmet_wins_over_a_test_beside_it(self):
+        self.fixture.mapping["AC-BETA-01"].insert(
+            0,
+            {
+                "kind": "check",
+                "command": "bash scripts/ci/demo-gate.sh",
+                "file": "scripts/ci/demo-gate.sh",
+                "contains": "REJECTS-THE-BAD-THING",
+            },
+        )
+        self.fixture.write(self.root)
+        project, problems = check(self.root)
+        self.assertEqual([str(p) for p in problems], [])
+        self.assertEqual(status_of(project.mapping["AC-BETA-01"]), STATUS_UNMET)
+        self.assertEqual(counts(project)[STATUS_AUTOMATED], 2)
+
+    def test_the_report_tallies_unmet_on_its_own_row(self):
+        self.fixture.write(self.root)
+        project, _ = check(self.root)
+        page = render(project)
+        self.assertIn(
+            "   * - Criteria recorded as not met in this release (unmet)\n     - 1\n", page
+        )
+        self.assertIn(
+            "   * - Criteria whose evidence is automated and complete today (automated)\n"
+            "     - 2\n",
+            page,
+        )
+        row = page.split("   * - ``AC-BETA-01``\n", 1)[1].split("\n   * - ", 1)[0]
+        self.assertIn("     - unmet\n", row)
+        self.assertIn(f"| unmet: phase 02", row)
+        self.assertIn(UNMET_NOTE, row)
+
+    def test_the_command_line_summary_counts_unmet(self):
+        self.fixture.write(self.root)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            status = cli.main(["--check", "--root", str(self.root)])
+        self.assertEqual(status, 0)
+        self.assertIn(
+            "criteria by evidence -- 2 automated, 0 partial, 0 planned, "
+            "1 human sign-off, 1 unmet (recorded as not met in this release)",
+            output.getvalue(),
+        )
+
+    def test_an_unmet_entry_with_no_note_is_refused(self):
+        del self.fixture.mapping["AC-BETA-01"][0]["note"]
+        problems = self.run_check()
+        invalid = next(p for p in problems if p.code == EVIDENCE_INVALID)
+        self.assertEqual(invalid.identifier, "AC-BETA-01")
+        self.assertIn("(kind 'unmet') is missing 'note'", invalid.message)
+        # The refused entry is not evidence: the criterion is left with none.
+        self.assertIn(AC_NO_EVIDENCE, {p.code for p in problems})
+
+    def test_an_unmet_entry_with_an_empty_note_is_refused(self):
+        self.fixture.mapping["AC-BETA-01"][0]["note"] = "   "
+        problems = self.run_check()
+        invalid = next(p for p in problems if p.code == EVIDENCE_INVALID)
+        self.assertIn("(kind 'unmet') has an empty or non-string required value",
+                      invalid.message)
+
+    def test_an_unmet_entry_with_no_phase_is_refused(self):
+        del self.fixture.mapping["AC-BETA-01"][0]["phase"]
+        problems = self.run_check()
+        invalid = next(p for p in problems if p.code == EVIDENCE_INVALID)
+        self.assertIn("(kind 'unmet') is missing 'phase'", invalid.message)
+
+    def test_unmet_against_a_phase_that_has_not_run_fails(self):
+        self.fixture.board["02"] = "IN PROGRESS"
+        problem = self.only_problem(UNMET_PHASE_NOT_RUN)
+        self.assertEqual(problem.identifier, "AC-BETA-01")
+        self.assertIn("records as 'IN PROGRESS', not as run", problem.message)
+        self.assertIn("planned, not unmet", problem.message)
+
+    def test_unmet_against_a_phase_that_passed_validates(self):
+        self.fixture.board["02"] = "PASSED 2026-12-01"
+        self.assertEqual([str(p) for p in self.run_check()], [])
+
+    def test_unmet_in_a_phase_that_does_not_exist_fails(self):
+        self.fixture.mapping["AC-BETA-01"][0]["phase"] = "77"
+        problem = self.only_problem(UNMET_UNKNOWN_PHASE)
+        self.assertIn("phases/PHASE-77-*.rst", problem.message)
+
+    def test_unmet_in_a_phase_that_does_not_claim_it_fails(self):
+        self.fixture.mapping["AC-BETA-01"][0]["phase"] = "01"
+        self.fixture.board["01"] = "PARTIAL"
+        problem = self.only_problem(UNMET_NOT_PROVEN)
+        self.assertIn("PHASE-01-alpha-phase.rst", problem.message)
+
+    def test_unmet_is_not_human_sign_off(self):
+        # A human-marked criterion with only an unmet entry has no human
+        # evidence: the human set no longer matches the specification's.
+        self.fixture.mapping["AC-ALPHA-02"] = [
+            {"kind": "unmet", "phase": "01", "note": UNMET_NOTE}
+        ]
+        self.fixture.board["01"] = "PARTIAL"
+        problem = self.only_problem(HUMAN_SET_MISMATCH)
+        self.assertEqual(problem.identifier, "AC-ALPHA-02")
+
+
+# ---------------------------------------------------------------------------
 # Malformed mapping entries
 # ---------------------------------------------------------------------------
 
@@ -533,6 +669,16 @@ class MalformedEntryTests(FixtureCase):
         self.assertEqual(codes, [AC_NO_EVIDENCE, EVIDENCE_INVALID])
         invalid = next(p for p in problems if p.code == EVIDENCE_INVALID)
         self.assertIn("has kind 'vibes'", invalid.message)
+        self.assertIn("'unmet'", invalid.message)  # the expected kinds are listed
+
+    def test_a_misspelt_unmet_kind_fails(self):
+        self.fixture.mapping["AC-BETA-01"] = [
+            {"kind": "unmett", "phase": "02", "note": "a typo"}
+        ]
+        problems = self.run_check()
+        self.assertEqual(sorted({p.code for p in problems}), [AC_NO_EVIDENCE, EVIDENCE_INVALID])
+        invalid = next(p for p in problems if p.code == EVIDENCE_INVALID)
+        self.assertIn("has kind 'unmett'", invalid.message)
 
     def test_a_mistyped_key_is_rejected_rather_than_ignored(self):
         self.fixture.mapping["AC-ALPHA-01"] = [

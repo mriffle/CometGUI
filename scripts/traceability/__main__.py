@@ -18,7 +18,14 @@ import sys
 from pathlib import Path
 
 from . import check, generate
-from .checks import STATUS_AUTOMATED, STATUS_HUMAN, STATUS_PARTIAL, STATUS_PLANNED, counts
+from .checks import (
+    STATUS_AUTOMATED,
+    STATUS_HUMAN,
+    STATUS_PARTIAL,
+    STATUS_PLANNED,
+    STATUS_UNMET,
+    counts,
+)
 from .model import SourceError, ValidationFailure
 from .sources import find_project_root
 
@@ -33,7 +40,8 @@ def _summary(project):
             f"{tally[STATUS_AUTOMATED]} {STATUS_AUTOMATED}, "
             f"{tally[STATUS_PARTIAL]} {STATUS_PARTIAL}, "
             f"{tally[STATUS_PLANNED]} {STATUS_PLANNED}, "
-            f"{tally[STATUS_HUMAN]} {STATUS_HUMAN}",
+            f"{tally[STATUS_HUMAN]} {STATUS_HUMAN}, "
+            f"{tally[STATUS_UNMET]} {STATUS_UNMET} (recorded as not met in this release)",
             f"traceability: evidence names {tally['named_tests']} JUnit test(s) and "
             f"{tally['named_checks']} automated check file(s); "
             f"{tally['test_classes_in_tree']} test class(es) exist under "

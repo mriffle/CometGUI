@@ -16,6 +16,17 @@ Every case below does exactly that, in a copy of the project under ``_build/``:
      non-zero exit;
   4. restore the copy and require it to validate clean again.
 
+Since PHASE-16 unit 16g the "unmet" kind has cases of both shapes. Four are
+injections as above (an unmet entry with an empty note, with none, against a
+phase that has not run, and an evidence kind the map does not know). Two are
+*tally* cases (``TALLY_CASES``): a defect in the map is not what they guard
+against, the generator counting an unmet criterion as met is. Each injects a
+legitimate unmet entry into a copy, requires the copy still to validate, and
+then requires the criterion to be reported as not met -- by ``status_of``, in
+the counts, in its row and in the summary row of the rendered page --
+reporting its own words where it is not. The control is the same as above: the
+untouched copy, graded the same way, must show the criterion as met.
+
 Run it through ``bash scripts/ci/traceability.sh --self-test``.
 """
 
@@ -30,14 +41,23 @@ from pathlib import Path
 from . import check
 from .checks import (
     AC_NO_EVIDENCE,
+    EVIDENCE_INVALID,
     HUMAN_SET_MISMATCH,
     MAP_MISSING_ID,
     MAP_UNKNOWN_ID,
     R_MULTI_OWNER,
     R_UNOWNED,
+    STATUS_AUTOMATED,
+    STATUS_UNMET,
     TEST_MISSING,
+    UNMET_PHASE_NOT_RUN,
+    counts,
+    phase_has_run,
+    status_of,
 )
 from .model import SourceError
+from .report import render
+from .sources import load_project
 
 # What a copy needs to be a checkable project. Deliberately not the whole tree:
 # _build/, .venv/, tools/ and target/ are large and irrelevant here.
@@ -277,6 +297,84 @@ def inject_omitted_identifier(root):
     return _edit(_map(root), transform), identifier
 
 
+# -- "unmet" (PHASE-16 unit 16g) --------------------------------------------
+
+
+def _unmet_block(root):
+    """The first unmet evidence block in the map: (identifier, block text)."""
+    text = _map(root).read_text(encoding="utf-8")
+    match = re.search(
+        r'\[\[ac\."([A-Z-]+-\d+)"\.evidence\]\]\nkind = "unmet"\n.*?(?=\n\[|\Z)', text, re.S
+    )
+    if match is None:
+        raise HarnessError("no criterion in the map carries 'unmet' evidence")
+    return match.group(1), match.group(0)
+
+
+def _replace_unmet_note(root, new_note_line, what):
+    identifier, block = _unmet_block(root)
+
+    def transform(text):
+        changed, count = re.subn(r'(?m)^note = ".*"$', new_note_line, block, count=1)
+        if not count:
+            raise HarnessError(f"{identifier}'s unmet entry has no note line")
+        changed = changed.rstrip("\n") if not new_note_line else changed
+        return text.replace(block, changed, 1), f"{what} on {identifier}'s unmet entry"
+
+    return _edit(_map(root), transform), identifier
+
+
+def inject_unmet_note_empty(root):
+    return _replace_unmet_note(root, 'note = "  "', "emptied the note")
+
+
+def inject_unmet_note_missing(root):
+    return _replace_unmet_note(root, "", "deleted the note")
+
+
+def inject_unmet_phase_not_run(root):
+    """Turn a planned entry against a phase that has not run into unmet."""
+    project, _invalid = load_project(root)
+    text = _map(root).read_text(encoding="utf-8")
+    for match in re.finditer(
+        r'\[\[ac\."([A-Z-]+-\d+)"\.evidence\]\]\nkind = "planned"\nphase = "(\d+)"\n',
+        text,
+    ):
+        identifier, number = match.group(1), match.group(2)
+        if not phase_has_run(project, number):
+            break
+    else:
+        raise HarnessError("no planned entry in the map names a phase that has not run")
+    status = project.phase_status.get(number, "not on the phase board")
+
+    def transform(text):
+        old = match.group(0)
+        new = old.replace('kind = "planned"', 'kind = "unmet"', 1) + (
+            'note = "self-test: recorded as unmet before its phase has run"\n'
+        )
+        # The entry may already carry a note: keep exactly one.
+        start = match.start()
+        tail = text[match.end():]
+        tail = re.sub(r'\Anote = ".*"\n', "", tail, count=1)
+        return text[:start] + new + tail, (
+            f"turned {identifier}'s planned entry for phase {number} ({status!r}) "
+            "into an unmet one"
+        )
+
+    return _edit(_map(root), transform), identifier
+
+
+def inject_unknown_kind(root):
+    identifier, block = _unmet_block(root)
+
+    def transform(text):
+        return text.replace(block, block.replace('kind = "unmet"', 'kind = "unmett"', 1), 1), (
+            f"misspelt {identifier}'s evidence kind as 'unmett'"
+        )
+
+    return _edit(_map(root), transform), identifier
+
+
 # ---------------------------------------------------------------------------
 # The cases
 # ---------------------------------------------------------------------------
@@ -338,7 +436,196 @@ CASES = (
         MAP_MISSING_ID,
         "absent from traceability-map.toml",
     ),
+    (
+        "unmet-with-empty-note",
+        "an unmet entry whose note, the statement of what is missing, is blank",
+        inject_unmet_note_empty,
+        EVIDENCE_INVALID,
+        "(kind 'unmet') has an empty or non-string required value",
+    ),
+    (
+        "unmet-with-no-note",
+        "an unmet entry that does not say what is missing",
+        inject_unmet_note_missing,
+        EVIDENCE_INVALID,
+        "(kind 'unmet') is missing 'note'",
+    ),
+    (
+        "unmet-before-its-phase-ran",
+        "an unmet entry against a phase that has not run (that is what planned is for)",
+        inject_unmet_phase_not_run,
+        UNMET_PHASE_NOT_RUN,
+        "A criterion whose phase has not run is planned, not unmet",
+    ),
+    (
+        "evidence-of-unknown-kind",
+        "an evidence kind the map does not know (unmet misspelt)",
+        inject_unknown_kind,
+        EVIDENCE_INVALID,
+        "has kind 'unmett'; expected one of",
+    ),
 )
+
+
+# -- Tally cases: an unmet criterion is never counted as met -----------------
+
+
+def _met_criterion_with_run_phase(project):
+    """A criterion reported automated, claimed by a phase that has run."""
+    for criterion in project.criteria:
+        evidence = project.mapping.get(criterion.identifier, [])
+        if status_of(evidence) != STATUS_AUTOMATED:
+            continue
+        for phase in project.phases:
+            if criterion.identifier in phase.proves and phase_has_run(project, phase.number):
+                return criterion.identifier, phase.number
+    raise HarnessError("no automated criterion is claimed by a phase that has run")
+
+
+def _unmet_entry(identifier, number):
+    return (
+        f'\n\n[[ac."{identifier}".evidence]]\nkind = "unmet"\nphase = "{number}"\n'
+        'note = "self-test: nothing proves this in this release"\n'
+    )
+
+
+def inject_unmet_only(root):
+    project, _invalid = load_project(root)
+    identifier, number = _met_criterion_with_run_phase(project)
+
+    def transform(text):
+        return _strip_criterion(text, identifier).rstrip("\n") + _unmet_entry(identifier, number), (
+            f"replaced every evidence entry of {identifier} by one unmet entry for "
+            f"phase {number}"
+        )
+
+    return _edit(_map(root), transform), identifier
+
+
+def inject_unmet_beside_tests(root):
+    project, _invalid = load_project(root)
+    identifier, number = _met_criterion_with_run_phase(project)
+
+    def transform(text):
+        return text.rstrip("\n") + _unmet_entry(identifier, number), (
+            f"added an unmet entry for phase {number} to {identifier}, beside its "
+            "tests and checks"
+        )
+
+    return _edit(_map(root), transform), identifier
+
+
+TALLY_CASES = (
+    (
+        "unmet-only-counted-as-met",
+        "a criterion whose only evidence is unmet, which must be reported not met",
+        inject_unmet_only,
+    ),
+    (
+        "unmet-beside-tests-counted-as-met",
+        "a criterion with tests and an unmet entry, which must be reported not met",
+        inject_unmet_beside_tests,
+    ),
+)
+
+
+def _summary_count(page, label):
+    match = re.search(r"^   \* - %s\n     - (\d+)$" % re.escape(label), page, re.M)
+    return int(match.group(1)) if match else None
+
+
+def _row_status(page, identifier):
+    match = re.search(
+        r"^   \* - ``%s``\n     - .*\n     - (.*)$" % re.escape(identifier), page, re.M
+    )
+    return match.group(1) if match else None
+
+
+UNMET_ROW = f"Criteria recorded as not met in this release ({STATUS_UNMET})"
+AUTOMATED_ROW = f"Criteria whose evidence is automated and complete today ({STATUS_AUTOMATED})"
+
+
+def _grade_tally(root, identifier):
+    """What the generator reports for ``identifier``: a list of findings."""
+    project, problems = check(root)
+    if problems:
+        raise HarnessError(
+            "the copy did not validate:\n" + "\n".join(f"    {p}" for p in problems)
+        )
+    page = render(project)
+    tally = counts(project)
+    unmet = sorted(
+        c.identifier for c in project.criteria
+        if status_of(project.mapping.get(c.identifier, [])) == STATUS_UNMET
+    )
+    return {
+        "status": status_of(project.mapping[identifier]),
+        "row": _row_status(page, identifier),
+        "tally_unmet": tally[STATUS_UNMET],
+        "tally_automated": tally[STATUS_AUTOMATED],
+        "summary_unmet": _summary_count(page, UNMET_ROW),
+        "summary_automated": _summary_count(page, AUTOMATED_ROW),
+        "rows_unmet": sum(1 for c in project.criteria
+                          if _row_status(page, c.identifier) == STATUS_UNMET),
+        "unmet": unmet,
+    }
+
+
+def run_tally_case(root, work, name, description, injector):
+    copy = copy_project(root, Path(work) / name)
+    print(f"\n--- case: {name} ---")
+    print(f"    defect      {description}")
+    print(f"    copy        {copy}")
+
+    project, _invalid = load_project(copy)
+    identifier, _number = _met_criterion_with_run_phase(project)
+    before = _grade_tally(copy, identifier)
+    if before["status"] != STATUS_AUTOMATED or before["row"] != STATUS_AUTOMATED:
+        raise HarnessError(
+            f"case {name}: control: {identifier} is not reported automated in the "
+            f"untouched copy (status {before['status']!r}, row {before['row']!r})"
+        )
+    print(f"    control     the untouched copy reports {identifier} automated; "
+          f"{before['tally_unmet']} criteria unmet")
+
+    changed, injected = injector(copy)
+    if injected != identifier:
+        raise HarnessError(f"case {name}: injected {injected}, graded {identifier}")
+    print(f"    injected    {changed}")
+
+    after = _grade_tally(copy, identifier)
+    wrong = []
+    if after["status"] != STATUS_UNMET:
+        wrong.append(f"status_of reports {identifier} as {after['status']!r}, not 'unmet'")
+    if after["row"] != STATUS_UNMET:
+        wrong.append(f"its row in the report shows {after['row']!r}, not 'unmet'")
+    if after["tally_unmet"] != before["tally_unmet"] + 1:
+        wrong.append(f"the unmet tally is {after['tally_unmet']}, not "
+                     f"{before['tally_unmet'] + 1}")
+    if after["tally_automated"] != before["tally_automated"] - 1:
+        wrong.append(f"the automated tally is {after['tally_automated']}, not "
+                     f"{before['tally_automated'] - 1}: it still counts {identifier} as met")
+    if after["summary_unmet"] != after["rows_unmet"] or after["summary_unmet"] != len(after["unmet"]):
+        wrong.append(f"the summary's unmet row says {after['summary_unmet']}, but "
+                     f"{after['rows_unmet']} row(s) show unmet and {len(after['unmet'])} "
+                     "criteria carry unmet evidence")
+    if after["summary_automated"] != after["tally_automated"]:
+        wrong.append(f"the summary's automated row says {after['summary_automated']}, "
+                     f"not {after['tally_automated']}")
+    if wrong:
+        raise HarnessError(
+            f"case {name}: AN UNMET CRITERION WAS COUNTED AS MET.\n"
+            + "\n".join(f"    {line}" for line in wrong)
+        )
+    print(f"    reported    {identifier} unmet: status, row and summary "
+          f"({after['summary_unmet']} unmet, {after['summary_automated']} automated)")
+
+    copy_project(root, copy)
+    restored = _grade_tally(copy, identifier)
+    if restored["status"] != STATUS_AUTOMATED:
+        raise HarnessError(f"case {name}: the restored copy does not report {identifier} automated")
+    print("    restored    the same copy reports it automated again")
+    return copy
 
 
 def _validate_clean(root, label):
@@ -416,26 +703,34 @@ def main(argv=None):
     work.mkdir(parents=True, exist_ok=True)
 
     cases = CASES
+    tally_cases = TALLY_CASES
     if args.case:
         cases = tuple(case for case in CASES if case[0] == args.case)
-        if not cases:
+        tally_cases = tuple(case for case in TALLY_CASES if case[0] == args.case)
+        if not cases and not tally_cases:
             print(f"selftest: no such case: {args.case}", file=sys.stderr)
+            return 2
+        if tally_cases and args.keep:
+            print("selftest: --keep applies to the injection cases only", file=sys.stderr)
             return 2
 
     print(f"selftest: project {root}")
     print(f"selftest: copies   {work}")
-    print(f"selftest: {len(cases)} case(s); the working tree is never touched")
+    total = len(cases) + len(tally_cases)
+    print(f"selftest: {total} case(s); the working tree is never touched")
 
     last = None
     try:
         for name, description, injector, code, fragment in cases:
             last = run_case(root, work, name, description, injector, code, fragment,
                             keep=args.keep)
+        for name, description, injector in tally_cases:
+            run_tally_case(root, work, name, description, injector)
     except HarnessError as error:
         print(f"\nselftest: HARNESS FAILURE -- {error}", file=sys.stderr)
         return 4
 
-    print(f"\nselftest: OK -- {len(cases)} case(s); each defect was injected, "
+    print(f"\nselftest: OK -- {total} case(s); each defect was injected, "
           "caught with the expected diagnostic, and cleared on restore.")
     if args.keep and last is not None:
         print(f"selftest: injected copy left at {last}")

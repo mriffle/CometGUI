@@ -1346,6 +1346,30 @@ whose ``:Delivers:`` names it. The generated page is :doc:`traceability`; it
 is produced during the documentation build so it cannot silently diverge from the code. Fix the
 generator or its input, never the generated page.
 
+**Unmet** (PHASE-16 unit 16g, tier 1's ruling of 2026-12-05). A criterion
+can now be recorded as not met in this release: ``kind = "unmet"`` with the
+``phase`` that should have proved it and a ``note``, required and not empty,
+saying what is missing. The phase must exist, claim the criterion in its
+``:Proves:`` field and be recorded on the phase board as run (``PASSED`` or
+``PARTIAL``); against a phase that has not run the entry is refused, since
+that is what ``planned`` is for. A criterion with an ``unmet`` entry is
+reported as ``unmet`` whatever tests or checks sit beside it -- never as
+automated, partial, planned or human sign-off -- and the generated page
+counts it on its own summary row, "Criteria recorded as not met in this
+release (unmet)". The eight criteria that had been held as ``planned``
+against phases that had run (``AC-TST-01``, ``-03``, ``-05``, ``-10``,
+``AC-RES-10``, ``AC-INS-02``, ``-07``, ``-09``) are ``unmet``, each with its
+note. On 2026-12-05 the map read ``61 automated, 3 partial, 0 planned, 8
+human sign-off, 8 unmet`` (before: ``61 automated, 9 partial, 2 planned, 8
+human sign-off``); every ``planned`` entry left names phase 16. The
+``traceability`` control's self-test has fourteen cases: the eight defects it
+has always injected, an ``unmet`` entry with an empty note, with none and
+against a phase that has not run, an evidence kind the map does not know,
+and two copies in which a criterion given an ``unmet`` entry -- alone, and
+beside its tests -- must be reported ``unmet`` by its status, its row and
+the summary. Made to count ``unmet`` as tested, the generator fails both of
+those with "AN UNMET CRITERION WAS COUNTED AS MET".
+
 Supply chain -- SBOM and dependency scan
 ----------------------------------------
 

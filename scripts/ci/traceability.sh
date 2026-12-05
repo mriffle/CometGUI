@@ -71,12 +71,17 @@
 # runner profile or with the fixture refused, the data refused for each broken
 # rule, and the document check red on a changed threshold.
 #
-# --self-test adds step 4: eight defects injected into copies of the project
-# under _build/traceability/negative/, each of which must be caught with its own
-# diagnostic -- a rule no phase delivers, a rule two phases deliver, an AC- with
-# no test reference (PHASE-01 exit gate item 5), a named test that does not
-# exist, both directions of a human-sign-off mismatch, and an identifier the
-# specification does not define or that the map leaves out. It then shows the
+# --self-test adds step 4: fourteen cases on copies of the project under
+# _build/traceability/negative/. Twelve defects, each of which must be caught
+# with its own diagnostic -- a rule no phase delivers, a rule two phases
+# deliver, an AC- with no test reference (PHASE-01 exit gate item 5), a named
+# test that does not exist, both directions of a human-sign-off mismatch, an
+# identifier the specification does not define or that the map leaves out, and
+# (Phase 16 unit 16g) an "unmet" entry with an empty note, with none, or
+# against a phase that has not run, and an evidence kind the map does not know.
+# Two more show an "unmet" criterion is never counted as met: one whose only
+# evidence is unmet, and one with tests beside its unmet entry, each reported
+# unmet by its status, its row and the summary, not automated. It then shows the
 # real strict Sphinx build failing on the third of those and passing once it is
 # removed, because R-DOC-03 makes an incomplete map a *documentation build*
 # failure, not merely a script failure. The working tree is never touched.
@@ -421,7 +426,9 @@ printf 'traceability.sh: rendered      %s (%s R- rows, %s AC- rows)\n' \
     "${RENDERED}" "${RENDERED_RULES}" "${RENDERED_CRITERIA}"
 printf 'traceability.sh: logs          %s, %s, %s\n' "${CHECK_LOG}" "${TESTS_LOG}" "${RENDER_LOG}"
 if [ "${SELF_TEST}" -eq 1 ]; then
-    printf 'traceability.sh: self-test    8 injected defects, all caught; strict Sphinx\n'
+    printf 'traceability.sh: self-test    %s cases (12 injected defects, all caught; 2 unmet\n' \
+        "$(sed -n 's/^selftest: OK -- \([0-9]\{1,\}\) case(s).*/\1/p' -- "${OUT_DIR}/selftest.log")"
+    printf 'traceability.sh:              criteria reported not met); strict Sphinx\n'
     printf 'traceability.sh:              build fails on gate item 5 and passes without it\n'
     printf 'traceability.sh: copies       %s\n' "${NEGATIVE_DIR}"
 fi
