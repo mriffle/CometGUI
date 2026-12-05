@@ -70,3 +70,14 @@ cometgui-app/src/test/resources/org/cometgui/app/gui/*.params -text
 # the one recorded.  -text stores and checks out these files byte for byte on
 # every platform.
 fixtures/** -text
+
+# The two files every package carries (Phase 16 unit 16f; tier 1's ruling
+# p16b-owner-1205b, item 3): scripts/package/build-app-image.sh stages them
+# into the package on every runner, and scripts/ci/release-notices.sh requires
+# the package's copies to be byte-identical to the repository's and LICENSE to
+# be the canonical GPL-3.0 text scripts/verify-license.sh pins.  Under the
+# Windows runner's core.autocrlf=true either would be checked out with CRLF
+# line endings and shipped so -- a LICENSE that is no longer the canonical
+# text.  -text keeps them byte for byte on every platform.
+LICENSE -text
+packaging/THIRD-PARTY-NOTICES.txt -text

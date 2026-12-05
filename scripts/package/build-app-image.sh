@@ -85,6 +85,7 @@ M2REPO="${ROOT}/_build/m2repo"
 APP_MODULE="${ROOT}/cometgui-app"
 MAIN_CLASS="org.cometgui.app.bootstrap.CometGuiLauncher"
 LINUX_LAUNCHER="${CONFIG}/linux/CometGUI.sh"
+NOTICES_FILE="${CONFIG}/THIRD-PARTY-NOTICES.txt"
 IDENTITY_ENTRY="org/cometgui/app/config/build-identity.properties"
 
 # The application's own reactor modules, i.e. what must come from THIS build
@@ -198,6 +199,21 @@ shopt -u nullglob
 MAIN_JAR="$(basename -- "${APP_JARS[0]}")"
 cp -- "${APP_JARS[0]}" "${DEP_JARS[@]}" "${INPUT}/"
 echo "staged ${MAIN_JAR} and ${#DEP_JARS[@]} runtime dependencies (Maven: ${MAVEN_SECONDS} s)"
+
+# The licence notices (PHASE-16 unit 16f; tier 1's ruling p16b-owner-1205b,
+# item 3: every package carries them).  The repository's LICENSE and
+# packaging/THIRD-PARTY-NOTICES.txt are staged with the JARs: jpackage packages
+# every file in --input, so on every platform they land in the application
+# folder beside the JARs (lib/app/ on Linux, app\ on Windows, Contents/app/ on
+# macOS), with no option of their own.  scripts/ci/release-notices.sh checks
+# the built package for them.
+for notice in "${ROOT}/LICENSE" "${NOTICES_FILE}"; do
+    [ -s "${notice}" ] || die "${notice#"${ROOT}/"} is missing or empty: every package carries it"
+    cp -- "${notice}" "${INPUT}/"
+    cmp -s -- "${notice}" "${INPUT}/$(basename -- "${notice}")" \
+        || die "the staged $(basename -- "${notice}") differs from ${notice#"${ROOT}/"}"
+done
+echo "staged LICENSE and $(basename -- "${NOTICES_FILE}") beside the JARs"
 
 # Every reactor JAR must be staged, and byte-identical to its module's target/.
 for module in "${REACTOR_JARS[@]}"; do
@@ -455,6 +471,10 @@ while IFS= read -r jar; do
     cmp -s -- "${INPUT}/${jar}" "${APPDIR}/lib/app/${jar}" || die "lib/app/${jar} differs from the staged copy"
 done < "${LOGS}/staged-jars.txt"
 echo "lib/app holds the $(wc -l < "${LOGS}/staged-jars.txt") staged JARs, byte-identical"
+for notice in LICENSE THIRD-PARTY-NOTICES.txt; do
+    cmp -s -- "${INPUT}/${notice}" "${APPDIR}/lib/app/${notice}" || die "lib/app/${notice} is absent or differs from the staged copy"
+done
+echo "lib/app holds LICENSE and THIRD-PARTY-NOTICES.txt, byte-identical to the staged copies"
 
 # ---------------------------------------------------------------------------
 note "6. the archive"
@@ -469,7 +489,8 @@ TAR_SECONDS="$(elapsed "${T4}" "${T5}")"
 (cd -- "${OUT}" && sha256sum -c --quiet -- "${ARCHIVE_NAME}.sha256") || die "the archive does not match its own checksum"
 tar -tzf "${ARCHIVE}" > "${LOGS}/archive-listing.txt" || die "the archive cannot be listed"
 for member in CometGUI/bin/CometGUI CometGUI/lib/CometGUI CometGUI/lib/runtime/bin/java CometGUI/lib/app/CometGUI.cfg \
-    "CometGUI/lib/app/${MAIN_JAR}" CometGUI/lib/runtime/lib/server/libjvm.so; do
+    "CometGUI/lib/app/${MAIN_JAR}" CometGUI/lib/runtime/lib/server/libjvm.so \
+    CometGUI/lib/app/LICENSE CometGUI/lib/app/THIRD-PARTY-NOTICES.txt; do
     grep -qx -- "${member}" "${LOGS}/archive-listing.txt" || die "the archive lacks ${member}"
 done
 FILES_IN_IMAGE="$(find "${APPDIR}" ! -type d | wc -l)"

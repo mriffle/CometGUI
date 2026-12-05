@@ -57,7 +57,9 @@
 #     M1) and no locale variable.  The version is 1.0.0, set once in pom.xml
 #     (the owner's answer, 2026-12-01); a 0.x version, which macOS's jpackage
 #     refuses, is refused on every platform before jpackage runs;
-#   * no-test-bridge on the packaged application; then (unit 16e), on
+#   * no-test-bridge on the packaged application; then (unit 16f) the
+#     package's LICENSE and third-party notices, read from the built package
+#     (release-notices.sh); then (unit 16e), on
 #     Windows, the built MSI's Binary and File tables printed
 #     (release-msi-tables.sh; Linux and macOS say "not run" and why); then the
 #     three end-to-end
@@ -166,6 +168,16 @@ jobs:
 
       - name: Verify that no test bridge is present (R-TEST-06)
         run: bash scripts/ci/release-no-test-bridge.sh
+
+      # Tier 1's ruling of 2026-12-05 (p16b-owner-1205b, item 3; PHASE-16 unit
+      # 16f): every package carries CometGUI's LICENSE and the third-party
+      # notices (packaging/THIRD-PARTY-NOTICES.txt), and a release check fails
+      # when one lacks them.  This opens the built package itself, as the
+      # bridge check does -- the Linux tar.gz read in place, the MSI unpacked
+      # by msiexec /a, the DMG attached read-only -- and fails naming the
+      # package and the file.
+      - name: Verify that the package carries LICENSE and the third-party notices
+        run: bash scripts/ci/release-notices.sh
 
       # Evidence, not a gate on the MSI's contents: placed after every check
       # that is not end-to-end, so that if it cannot read the MSI it costs no

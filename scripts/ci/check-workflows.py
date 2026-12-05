@@ -574,6 +574,9 @@ RELEASE_ALSO_REQUIRED = [
                            "queried against OSV with its canary (tier 1's ruling p16b-owner-1205, item 1)"),
     ("release-msi-tables.sh", "the built MSI's Binary and File tables printed on the Windows runner, "
                               "evidence for the owner's WiX (MS-RL) decision (docs/developer/licence_audit.rst)"),
+    ("release-notices.sh", "every package carries LICENSE and the third-party notices, read from the built "
+                           "package (tier 1's ruling p16b-owner-1205b, item 3: a release check fails when a "
+                           "package lacks them)"),
 ]
 
 # The release job's order (PHASE-16 unit 9, approved by the orchestrator
@@ -587,7 +590,9 @@ RELEASE_ALSO_REQUIRED = [
 # the dependency scan, over _build/sbom/cometgui-sbom.json as release-package.sh
 # last generated it -- the release directory's CometGUI-<version>-sbom.cdx.json
 # is a copy release-package.sh checks byte for byte, so the document scanned
-# and the document shipped are the same bytes.  The MSI's table listing
+# and the document shipped are the same bytes.  The licence notices check
+# (Phase 16 unit 16f) beside the bridge check: both open the built package and
+# grade what is in it.  The MSI's table listing
 # (Windows only; the other runners say why not) after every check that is not
 # end-to-end: it is evidence, and a listing that cannot read the MSI then
 # costs no other check's evidence but the end-to-end steps'.
@@ -595,7 +600,7 @@ RELEASE_ORDER = [
     "toolchain.sh", "python-env.sh", "release-platform-checks.sh",
     "nightly-manifest-verify.sh", "docs-build.sh", "sbom.sh",
     "release-package.sh", "release-checksums.sh", "dependency-scan.sh",
-    "release-smoke.sh", "release-no-test-bridge.sh", "release-msi-tables.sh",
+    "release-smoke.sh", "release-no-test-bridge.sh", "release-notices.sh", "release-msi-tables.sh",
     "release-e2e-canonical.sh", "release-e2e-limelight.sh", "release-e2e-noxml.sh",
     "release-sign-notarise.sh", "release-publish.sh",
 ]
