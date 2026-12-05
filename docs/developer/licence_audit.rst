@@ -346,11 +346,12 @@ What is known
   six WiX bitmaps and icons (MS-RL). By Windows Installer's design, Binary
   rows are used by the installer while it runs and are not installed as
   files; the File table should hold only the application image.
-* **No MSI is kept.** ``.github/workflows/release.yml`` uses only
-  ``actions/checkout``; it uploads nothing, so every MSI built so far was
-  discarded with its runner. Tier 1 has ruled (``p16b-owner-1205``, item 1)
-  that the release workflow will keep each runner's packages, ``SHA256SUMS``
-  and SBOM as run artefacts (unit 16e), proved by the exit-gate release run.
+* **No MSI has been kept yet.** Every MSI built before Phase 16 unit 16e was
+  discarded with its runner. Tier 1 ruled (``p16b-owner-1205``, item 1) that
+  the release workflow keeps each runner's packages, ``SHA256SUMS`` and SBOM
+  as run artefacts; since unit 16e ``release.yml`` does (the Windows runner's
+  is ``cometgui-release-windows-latest``, :ref:`dev-releasing-artefacts`).
+  The exit-gate release run is the first that can keep one.
 
 What is not known, and what would settle it
 -------------------------------------------
@@ -368,9 +369,17 @@ downloaded from the release run settles it, read by any of:
   the MSI and writes every Binary stream to ``out``; or Orca from the
   Windows SDK; or a PowerShell step on the release runner through the
   ``WindowsInstaller.Installer`` COM object (``OpenDatabase``, then the view
-  ``SELECT Name FROM Binary``), which needs nothing installed and could print
-  the listing in the release job's log. Whether the exit-gate release run
-  carries such a listing is tier 2's decision.
+  ``SELECT Name FROM Binary``), which needs nothing installed.
+* **Where the listing will appear:** since Phase 16 unit 16e the release
+  job's step ``scripts/ci/release-msi-tables.sh`` (with
+  ``release-msi-tables.ps1``) does exactly that on the Windows runner, after
+  the MSI is built and checksummed: it prints the MSI's Binary table names
+  and its File table (``File``, ``FileName``, ``FileSize``) in **the
+  exit-gate release run's Windows log**, under the step *List the MSI's
+  Binary and File tables*. It grades nothing about what the tables hold;
+  until that run is read, what they hold is what this section expects, not
+  what has been observed. The Dialog and Control tables are not listed; the
+  kept MSI (above) answers those with any of the tools here.
 
 Options for the owner -- facts, not a recommendation
 ----------------------------------------------------

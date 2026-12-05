@@ -332,6 +332,20 @@ everything that needs spectra.
        (``LimelightWorkingDirectory``: relative names with ``\``, a name
        on another drive absolute). Signing and publishing exit 70: no
        infrastructure.
+       Since Phase 16 unit 16e (tier 1's ruling of 2026-12-05) two more
+       steps follow the checksums, after the step that keeps each runner's
+       packages, ``SHA256SUMS`` and SBOM as the run artefact
+       ``cometgui-release-<runner>`` (:ref:`dev-releasing-artefacts`): the
+       dependency scan, ``scripts/ci/dependency-scan.sh``, the pull-request
+       job's own script, over the SBOM the packages ship with, so
+       ``AC-REL-01`` is graded on the release itself; and, on Windows only,
+       ``scripts/ci/release-msi-tables.sh``, which prints the built
+       ``.msi``'s Binary table names and File table in the job's log as
+       evidence for the owner's WiX licence question
+       (:ref:`dev-licence-audit-msi`) -- it grades nothing about the MSI's
+       contents and is red only if it cannot read the MSI or a table has no
+       row; Linux and macOS print why it does not run there. Neither has run
+       on a runner yet: the exit-gate release run is the first.
 
 Two rules from ``CONTRIBUTING.rst`` apply to every test anyone adds:
 
@@ -1304,7 +1318,10 @@ Supply chain -- SBOM and dependency scan
 :Configured in: ``pom.xml`` (``cyclonedx-maven-plugin`` 2.9.3),
    ``scripts/ci/sbom_verify.py``, ``scripts/ci/dependency-scan.py``,
    ``scripts/ci/security/allowlist.json``.
-:Runs with: ``bash scripts/build.sh`` (``supplychain`` stage).
+:Runs with: ``bash scripts/build.sh`` (``supplychain`` stage); the
+   pull-request job's SBOM and dependency-scan steps; and, since Phase 16
+   unit 16e, the release job's, on each of its three runners, the scan over
+   the SBOM the packages ship with (:ref:`dev-releasing-workflow`).
 
 On 2026-11-07 (``scripts/ci/sbom.sh`` and ``scripts/ci/dependency-scan.sh``,
 run for this page): 31 components -- 12 reactor modules, 5 declared
@@ -1320,8 +1337,10 @@ CI definitions
 :Checks: every step in ``.github/workflows/`` names a ``scripts/ci/*.sh`` that
    exists and is executable; every pipeline step the specification requires has
    a step; every ``scripts/build.sh`` stage is covered by the pull-request
-   pipeline; no stub in the pull-request pipeline; and ``release.yml`` has no
-   secret, no push and read-only permissions.
+   pipeline; no stub in the pull-request pipeline; no workflow holds a
+   secret, a token or a push, and every ``permissions:`` gives read or none;
+   and ``release.yml``'s one artefact upload keeps ``_build/release/`` and
+   nothing else, at the one pinned commit, straight after the checksums.
 :Runs with: ``bash scripts/ci/check-workflows.sh``, and
    ``bash scripts/ci/run-pipeline-locally.sh`` executes the steps themselves,
    reading them out of the workflow files rather than a copy.

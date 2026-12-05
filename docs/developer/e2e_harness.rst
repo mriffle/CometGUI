@@ -941,8 +941,9 @@ real; each runs the scripts above and adds no second implementation:
    failure or a retry is red. Each failed test's complete failure message
    from the same XML -- every sub-assertion of an ``assertAll`` -- is printed
    under ``FAILURE MESSAGE`` (up to 6000 characters a failure, a longer one
-   cut there and the cut said), because the release job uploads nothing and
-   the job log is where a runner's red is read; the ``GRADED RED`` summaries
+   cut there and the cut said), because the release job keeps no report or
+   log (its one upload keeps the packages, ``SHA256SUMS`` and SBOM; Phase 16
+   unit 16e) and the job log is where a runner's red is read; the ``GRADED RED`` summaries
    keep the first line cut at 300 characters (``--self-test``: 18 cases;
    Phase 16 unit 10c round 2). A launch whose bridge writes no port file in
    the three minutes, or that exits first, fails with what it did

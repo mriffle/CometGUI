@@ -1628,7 +1628,7 @@ kind = "check"
 command = "bash scripts/ci/dependency-scan.sh"
 file = "scripts/ci/dependency-scan.py"
 contains = "dependency-scan: canary control OK"
-note = "Phase 01. Every coordinate of the SBOM (and the plugin artifactItems it cannot see) queried against OSV, with a known-vulnerable canary that must be found; zero unaccepted vulnerabilities, every allowlist entry with a reason and a date. Run 2026-11-07 for Phase 15 unit 11: PASSED, 20 coordinates, allowlist empty, canary 8 advisories."
+note = "Phase 01. Every coordinate of the SBOM (and the plugin artifactItems it cannot see) queried against OSV, with a known-vulnerable canary that must be found; zero unaccepted vulnerabilities, every allowlist entry with a reason and a date. Run 2026-11-07 for Phase 15 unit 11: PASSED, 20 coordinates, allowlist empty, canary 8 advisories. build.sh's supplychain stage and a pull-request step; since Phase 16 unit 16e also a release step on all three runners, over the SBOM the packages ship with (tier 1's ruling of 2026-12-05), which has not yet run on a runner: the exit-gate release run is the first."
 
 [[ac."AC-REL-01".evidence]]
 kind = "check"

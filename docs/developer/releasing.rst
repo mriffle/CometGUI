@@ -46,8 +46,9 @@ The release workflow
 (``workflow_dispatch``: the *Run workflow* button on the repository's Actions
 page, or ``gh workflow run release.yml --ref <branch>``). It has read
 permission only, holds no credential, names no remote and uses no action but
-the pinned checkout; ``scripts/ci/check-workflows.py`` fails it if that ever
-changes (``--only workflows``).
+the pinned checkout and one pinned artefact upload that keeps what it built
+(:ref:`dev-releasing-artefacts`); ``scripts/ci/check-workflows.py`` fails it
+if that ever changes (``--only workflows``).
 
 One job, *Release qualification*, runs on ``ubuntu-latest``,
 ``windows-latest`` and ``macos-latest`` (``fail-fast: false``, 360 minutes
@@ -94,6 +95,27 @@ its first red step**, so a step runs only when every step above it exited 0:
      - ``SHA256SUMS`` over every file in the release directory, refusing an
        artefact that is not the one the image build made, re-validating the
        SBOM copies, then verifying the result.
+   * - *Keep this runner's packages, SHA256SUMS and SBOM as run artefacts*
+       (``actions/upload-artifact``)
+     - The release directory, ``_build/release/<platform>/``, kept as the
+       run artefact ``cometgui-release-<runner>`` (:ref:`dev-releasing-artefacts`).
+       Straight after the checksums and with no condition, so it runs only
+       when every step above it passed and a directory whose checksums failed
+       is never kept; it changes no step's verdict.
+   * - ``dependency-scan.sh``
+     - ``AC-REL-01`` on the release itself: every coordinate of the SBOM the
+       packages ship with queried against OSV (public, no credential), with a
+       known-vulnerable canary that must be found; red on any unaccepted
+       vulnerability or if OSV cannot be asked (:doc:`testing`, *Supply
+       chain -- SBOM and dependency scan*).
+       The same script as the pull-request job's step.
+   * - ``release-msi-tables.sh``
+     - **Windows only**: the built ``.msi``'s Binary table names and File
+       table printed in the job's log, read through Windows' own
+       ``WindowsInstaller.Installer`` with nothing installed -- evidence for the
+       owner's WiX licence question (:ref:`dev-licence-audit-msi`), not a test
+       of the MSI; red only if the MSI cannot be read or a table has no row.
+       Linux and macOS print ``not run on <platform>`` and why.
    * - ``release-smoke.sh``
      - Verifies ``SHA256SUMS``, installs that exact artefact outside the
        checkout with a clean, accented home and no locale variable, and starts
@@ -160,13 +182,44 @@ Each runner's release directory, ``_build/release/<platform>/``, holds:
        ``sha256sum -c`` and ``shasum -a 256 -c`` read. A file added after it
        was written is refused as firmly as one missing.
 
-**Where they appear: nowhere outside the job, today.** ``release.yml`` may use
-no action but the checkout, so no step uploads the release directory, and it
-is gone when the runner is. A release therefore needs a deliberate change,
-which is the owner's (P16-5, below): a step that keeps or publishes the three
-runners' release directories, gathered into one release with their
-``SHA256SUMS`` and SBOMs, and the workflow check changed in the same commit to
-admit exactly that step.
+**Where they appear: as the run's artefacts** (tier 1's ruling of
+2026-12-05, Phase 16 unit 16e). Straight after the checksums each runner
+keeps its release directory with ``actions/upload-artifact`` at the commit
+the platform-verification workflows pin, ``if-no-files-found: error``, as:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - Artefact
+     - Files in it (``<version>`` is ``1.0.0`` today)
+   * - ``cometgui-release-ubuntu-latest``
+     - ``linux/CometGUI-<version>-linux-x86_64.tar.gz``, its ``.sha256``,
+       ``linux/CometGUI-<version>-sbom.cdx.json``, ``.cdx.xml``,
+       ``linux/SHA256SUMS``
+   * - ``cometgui-release-windows-latest``
+     - ``windows/CometGUI-<version>.msi``,
+       ``windows/CometGUI-<version>-sbom.cdx.json``, ``.cdx.xml``,
+       ``windows/SHA256SUMS``
+   * - ``cometgui-release-macos-latest``
+     - ``macos/CometGUI-<version>.dmg``,
+       ``macos/CometGUI-<version>-sbom.cdx.json``, ``.cdx.xml``,
+       ``macos/SHA256SUMS``
+
+Nothing else is kept -- no log, no home folder, nothing that could hold a
+secret or a spectrum file -- and ``check-workflows.py`` holds the step to
+exactly that path. An artefact is not a release page: the job needs no
+credential to keep it and publishes nothing. It is listed on the run's page,
+and whoever can see the repository's Actions and is signed in to GitHub can
+download it -- on a public repository, anyone with a GitHub account -- for
+the repository's artefact retention (GitHub's default is 90 days; the
+repository's settings may shorten it), so a release is published from a
+recent run, or the workflow is run again. The Linux archive measured 61 MB on
+this host; the ``.msi`` and ``.dmg`` carry the same application image and
+runtime and are expected to be of that order, unmeasured until a run lists
+them; the SBOM is about 60 KB a format. A runner whose job stops before the
+checksums keeps nothing, by design. How to download, verify and publish them
+is :ref:`dev-releasing-publish`.
 
 The application image is not byte-reproducible from run to run (three
 builds of the Linux archive differed in size; recorded with unit 10a's
@@ -210,7 +263,83 @@ release is published is the owner's act. The step would need the owner's
 decision to publish, a token allowed to create a release given to the
 workflow as a secret (which the workflow check would have to admit
 deliberately), and the three runners' artefacts, ``SHA256SUMS`` and SBOMs
-gathered into one release.
+gathered into one release. The workflow does not do it, and will not: the
+owner publishes by hand from the kept artefacts, which needs no credential
+in any workflow (the owner's answer of 2026-12-02) -- :ref:`dev-releasing-publish`.
+
+.. _dev-releasing-publish:
+
+How the owner publishes a release, by hand
+==========================================
+
+Publishing is the owner's act, at release time, and ``D-001`` comes first:
+it must be confirmed before any public redistribution (``AC-REL-02``). Then,
+for the one qualified release run (every job to its expected end above):
+
+#. **Find the artefacts.** On GitHub, open the repository's *Actions* tab,
+   the *release* workflow, and that run. Its summary page lists, under
+   **Artifacts**, ``cometgui-release-ubuntu-latest``,
+   ``cometgui-release-windows-latest`` and ``cometgui-release-macos-latest``.
+#. **Download each one.** Click its name: GitHub gives a ``.zip``. Unzip
+   each into a folder of its own; each holds one folder, ``linux``,
+   ``windows`` or ``macos``, with the package, the two SBOM files and
+   ``SHA256SUMS``. (With the GitHub command-line tool, ``gh run download
+   <run id>``, run inside a clone of the repository, fetches and unzips all
+   three.)
+#. **Check every file against its SHA256SUMS** before anything else, in the
+   platform folder (``cd linux``, ``cd windows`` or ``cd macos``). Every line
+   must say ``OK``; anything else means the file is not the one the run
+   built, and it is not published.
+
+   * Linux::
+
+         sha256sum -c SHA256SUMS
+
+   * macOS (Terminal)::
+
+         shasum -a 256 -c SHA256SUMS
+
+   * Windows (PowerShell; it prints each file's name and ``True`` when it
+     matches)::
+
+         Get-Content SHA256SUMS | ForEach-Object {
+             $want, $name = $_ -split '  ', 2
+             $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $name).Hash.ToLower()
+             "{0}  {1}" -f $name, ($got -eq $want)
+         }
+
+     (Git for Windows' *Git Bash* also has ``sha256sum -c SHA256SUMS``.)
+
+#. **Create the release** on the repository's *Releases* page: *Draft a new
+   release*, a new tag naming the version (``v1.0.0``) on the qualified
+   commit, the release notes (:doc:`/release_notes`) with the source offer
+   GPL-3.0 requires (:ref:`dev-licence-audit-source-offer`).
+#. **Attach**, from the three folders:
+
+   * the three packages, as they are named:
+     ``CometGUI-<version>-linux-x86_64.tar.gz`` (and its
+     ``CometGUI-<version>-linux-x86_64.tar.gz.sha256``),
+     ``CometGUI-<version>.msi`` and ``CometGUI-<version>.dmg``;
+   * the three ``SHA256SUMS`` files, each renamed with its platform
+     (``SHA256SUMS-linux``, ``SHA256SUMS-windows``, ``SHA256SUMS-macos``):
+     they share one name, and a release cannot hold two files of one name;
+   * the SBOM, ``CometGUI-<version>-sbom.cdx.json`` and ``.cdx.xml``. The
+     three runners each generated it from the same POMs and each copy was
+     validated against them; attach one runner's pair as it is named, or all
+     three pairs each renamed with its platform.
+
+   A user checks one downloaded package against its platform's file, in the
+   folder holding both: on Linux ``grep 'tar.gz$' SHA256SUMS-linux |
+   sha256sum -c``; on macOS ``grep 'dmg$' SHA256SUMS-macos | shasum -a 256
+   -c`` (each prints the package's name and ``OK``); on Windows, in
+   PowerShell, ``Get-FileHash -Algorithm SHA256 CometGUI-<version>.msi``
+   prints a hash that must equal, ignoring case, the ``.msi``'s line in
+   ``SHA256SUMS-windows``.
+#. **Publish the release.**
+
+Nothing here needs a credential inside a workflow: the owner signs in to
+GitHub and publishes as themself. Until the owner does this, the exit gate's
+item 4 ("published") is graded PARTIAL.
 
 .. _dev-releasing-gates:
 
@@ -223,9 +352,10 @@ All at the **same commit**, the one the release is made from:
   ``gate`` job -- compile, format and static analysis, unit tests, coverage,
   ArchUnit, the real-tool integration tests, the strict documentation build,
   the traceability report, the SBOM, **the dependency scan**, and the rest --
-  and the ``mutation`` job's PIT pieces. The release workflow does not run
-  the dependency scan itself, so this is where ``AC-REL-01``'s scan is seen
-  green for the release commit.
+  and the ``mutation`` job's PIT pieces. Since Phase 16 unit 16e the release
+  workflow runs the same dependency scan on each runner, over the SBOM its
+  packages ship with, so ``AC-REL-01`` is graded on the release itself; it
+  has not yet run on a runner.
 * **The nightly pipeline** (``.github/workflows/nightly.yml``): the version
   matrix, the larger dataset, determinism, performance, the fixture
   acceptance check, the manifest verification and the documentation **link
@@ -317,11 +447,12 @@ recorded here as done:
 * **Connecting Read the Docs**, and reading its first build (above).
 * **Marking the CI checks required** on the default branch, so a pull request
   cannot merge with the pipeline red.
-* **Signing and publishing decisions**: whether to obtain the certificates and
-  credentials above, and the change that keeps or publishes the artefacts.
-* **Creating the tag and the GitHub release**, with the three platforms'
-  artefacts, ``SHA256SUMS`` and SBOMs from the one qualified run, and the
-  release notes (:doc:`/release_notes`).
+* **Signing decisions**: whether to obtain the certificates and credentials
+  above.
+* **Publishing**: creating the tag and the GitHub release, with the three
+  platforms' artefacts, ``SHA256SUMS`` and SBOMs downloaded from the one
+  qualified run and checked, and the release notes (:doc:`/release_notes`),
+  after ``D-001`` -- :ref:`dev-releasing-publish`.
 
 .. _dev-release-checklist:
 
@@ -351,8 +482,10 @@ Follow it in order; a step that is not green stops the release.
    jobs' logs, not just their colour: every step green to the expected end
    (Linux to *Sign and notarise*; Windows and macOS to *No-XML compatibility
    end-to-end*), each exiting 70 with its own words and nothing earlier red.
-   Check in the logs that the ``release-checksums.sh`` verification passed and
-   the SBOM was validated on each.
+   Check in the logs that the ``release-checksums.sh`` verification passed,
+   the SBOM was validated, the dependency scan ended ``dependency-scan:
+   canary control OK`` with no unaccepted vulnerability, and the run's page
+   lists the three ``cometgui-release-*`` artefacts.
 #. **The human activities are recorded**: the six UX activities with their
    findings triaged; the clean-machine installs on Mac and Windows (and
    Linux) completing the Definition of Done workflow; the licence audit
@@ -362,15 +495,15 @@ Follow it in order; a step that is not green stops the release.
    quarantined (``scripts/ci/quarantine.toml``).
 #. **Decide signing**: either obtain the certificates and add the signing
    step deliberately, or release unsigned, as the user pages already say.
-#. **Gather the artefacts** of that one qualified run -- the three release
-   directories, each with its ``SHA256SUMS`` and SBOM -- by the means the
-   owner chose (:ref:`dev-releasing-artefacts`), and check each
-   ``SHA256SUMS`` again after the move (``sha256sum -c`` or ``shasum -a 256
-   -c``).
+#. **Download the artefacts** of that one qualified run -- the three
+   ``cometgui-release-*`` artefacts, each a release directory with its
+   ``SHA256SUMS`` and SBOM -- and check each against its ``SHA256SUMS``
+   (:ref:`dev-releasing-publish`, steps 1-3).
 #. **Create the tag and the GitHub release** from that commit, attach the
-   artefacts, ``SHA256SUMS`` files and SBOMs, and paste the release notes.
-   The release page and the release notes carry the source offer GPL-3.0
-   requires, in the words of :ref:`dev-licence-audit-source-offer`.
+   packages, the ``SHA256SUMS`` files and the SBOM, and paste the release
+   notes (:ref:`dev-releasing-publish`, steps 4-6). The release page and the
+   release notes carry the source offer GPL-3.0 requires, in the words of
+   :ref:`dev-licence-audit-source-offer`.
 #. **Connect Read the Docs** if it is not, build the tag there, and read the
    build's log: ``AC-DOC-01`` is proved only then.
 #. **Update** ``STATUS.rst`` **and** ``docs/release_notes.rst`` with the date
