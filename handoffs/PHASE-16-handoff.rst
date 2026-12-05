@@ -24,16 +24,18 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-05 ~01:40, the twenty-fourth orchestrator.**
+   **True now -- 2026-12-05 ~02:25, the twenty-fourth orchestrator.**
    **Accepted:** units 1 to 10b, 10d to 10h, 11, 12, 13, 14a, **14b**
-   (the licence audit, ``f50a8e9c``, its sign-off line empty -- the
-   owner's) and **15** (the six UX activities prepared, none run,
-   ``d1af78c6``); 10c PARTIAL, accepted as such. Tier 1's rulings of
-   2026-12-05 (``p16b-owner-1205``) placed: P16-44 in the work log (the
-   release workflow's ruling is unit 16e). **Next:** unit 16a, then 16b,
-   16c, 16d, 16e, then the exit-gate preparation. A unit dispatched and
-   not signed off is not accepted: read the work log's *Current state*
-   (twenty-fourth block) first.
+   (``f50a8e9c``, the audit's sign-off line empty -- the owner's) and
+   **15** (``d1af78c6``, the six UX activities prepared, none run); 10c
+   PARTIAL, accepted as such. **Unit 16a dispatched ~01:33, NOT accepted,
+   and its agent appears HUNG** (work log, *Current state*, twenty-fourth
+   block): its transcript has not moved since 01:34:35, its last call (a
+   detached link-check launch into ``_build/p16u16a/m1``) has left
+   nothing on disk, and I cannot stop it. If that call ever runs it
+   writes ``_build/p16u16a/m1/`` and ``_build/linkcheck/``. A successor
+   checks both before trusting any link-check output. **Next:** 16a (a
+   fresh agent), 16b, 16c, 16d, 16e, then the exit-gate preparation.
 
    **Earlier -- 2026-12-05 ~00:40, the twenty-third orchestrator,
    STOPPED for context** at a unit boundary. The owner

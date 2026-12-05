@@ -350,6 +350,19 @@ tier 1 and the owner.
 defects are for tier 1 and the owner; the Xvfb finding placed in 16b
 (item 9).
 
+**P16-45 -- unit 16a dispatched** (~01:33) from
+``scratch/p16/orch/briefs/u16a.txt`` (item 1b added, P16-44). **Its agent
+appears hung** (recorded 02:25): its transcript's last write was 01:34:35;
+its pending call launches ``nightly-linkcheck.sh`` detached into
+``_build/p16u16a/m1/`` (with ``rm -f`` of that directory's files
+first), yet at 02:21 neither that directory nor any other file newer than
+the brief exists in the tree (only ``scratch/p16/u16a/trace/sitecustomize.py``,
+01:34). ``TaskStop`` refused me (the task is owned by the agent itself);
+a message asking it to abandon the call is queued for its next tool round.
+**Risk:** should that call run late, it writes ``_build/p16u16a/m1/`` and
+``_build/linkcheck/`` (the link check's fixed output) -- any later
+link-check result is checked against that before it is believed.
+
 **The twenty-third orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``919d5a3`` (the brief, *The owner's answer -- 2026-12-04, for the
 twenty-third orchestrator: repair Comet's pepXML on Windows (unit 10h)*,
