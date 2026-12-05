@@ -373,6 +373,11 @@ from ``scratch/p16/orch/briefs/u16a-2.txt`` (the same brief, its own
 directories ``_build/p16u16a2/`` and ``scratch/p16/u16a2/``, told to
 leave the first agent's alone and the guard in place).
 
+**Unit 16a accepted** (2026-12-05 ~04:55, by me; *Unit 16a* under
+*Sign-offs*): round 2, ``1a315bef`` .. ``9fe12c8d``. My injection
+sharing a 429 made the self-test hang rather than fail -- 16b item 10
+bounds each case and wires the self-test into a control.
+
 **The twenty-third orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``919d5a3`` (the brief, *The owner's answer -- 2026-12-04, for the
 twenty-third orchestrator: repair Comet's pepXML on Windows (unit 10h)*,
@@ -4072,7 +4077,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - not started (paused after unit 2)
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); 16b..16e not started
 
 Sign-offs
 =========
@@ -7932,6 +7937,87 @@ field reporting "No problems." beside "Not found") are the two I would
 ask the owner about first.
 
 **Unit 15 accepted** (2026-12-05 ~01:40, by me).
+
+Unit 16a -- the documentation link check, green honestly (accepted 2026-12-05, twenty-fourth orchestrator)
+----------------------------------------------------------------------------------------------------------
+
+Round 1's agent hung before any change (P16-45; fenced by
+``_build/p16u16a/m1``). Round 2, one fresh agent from
+``scratch/p16/orch/briefs/u16a-2.txt``: commits ``1a315bef`` (the
+measurements, committed before any change) .. ``b6eb9ef4``,
+``80d70b3a``, ``d5c9a569``, ``9fe12c8d``. Four files: the new Sphinx
+extension ``scripts/linkcheck_once.py``, loaded from ``docs/conf.py``'s
+``setup()`` only where the file exists and acting only under the
+linkcheck builder; ``scripts/ci/nightly-linkcheck.sh`` (requires the
+extension's one summary line and that it answered every link needing
+the network, else exit 3; a ``--self-test`` of 5 cases against a
+loopback server); ``docs/developer/testing.rst``.
+
+**What was wrong** (measured on this host at ``37e9a524``, red, 1411 s):
+Sphinx 9.0.4 keys links by full URI, anchor included, while
+``conf.py`` ignores the anchors of github.com ``blob`` pages -- so each
+``#L`` variant sent the same request; one page was asked 42 times, and
+github.com answered 41 of 194 requests with 429, none carrying
+Retry-After. Sphinx's wait doubles from 60 s per 429 per host, one wait
+capped at 600 s; the next 429 after a capped wait is "broken".
+**The change:** a request identical to one already answered (URL less an
+anchor Sphinx does not check, same auth and headers) is sent once and
+its final answer reported for every link sharing it, each in its own
+row; a 429 is never shared, cached or passed; checked anchors stay in
+the key. No link skipped or ignored, no list shortened, 600 s and the 4
+workers unchanged, no credential (no ``api.github.com`` link exists).
+**339 vs 264 explained:** 339 was the report's row count, 264 its
+fetched tally (233 working + 30 redirected + 1 broken); the 75 between
+are in-page ``#`` links, never fetched. No link was lost; today 368 rows,
+268 fetched (unit 14b added 4).
+
+**The agent's proofs** (``_build/p16u16a2/REPORT.txt``): the same 368
+URIs before and after; green 253 s and 194 s, and 138 s inside the
+pipeline control (github.com requests 194 -> 58-59, 4-6 429s per run,
+each cleared in 116-236 s); red on a planted 404 in a tree copy; red
+after 1501 s on a loopback page answering 429 for ever under the real
+600 s; two injections into the extension red in the self-test.
+
+**My checks** (logs ``_build/p16-orch/``):
+
+* Exit files first: ``m1`` 1 (1411 s, before), ``m2``/``m3`` 0, ``dead``
+  1, ``nc600`` 1 (1501 s), ``hardening`` 0 (611 s), ``g1`` 0 (docs,
+  traceability, install, params, 522 s), ``pipeline`` 0 (1551 s). Tree
+  clean; no injection record; the guard file in place.
+* Diff read: ``conf.py`` (the comment and the guarded ``setup_extension``),
+  ``linkcheck_once.py`` in full (the key mirrors ``_check_uri``'s anchor
+  rules; results stored only when not ``RATE_LIMITED``; start-up failure
+  if Sphinx's internals differ). ``scripts/`` holds no module that would
+  shadow a standard one on ``sys.path``.
+* **My injection 1** (recorded first): the ``RATE_LIMITED`` exclusion
+  removed, so a 429 is cached and shared. The self-test did **not** go
+  red: it ran over 33 minutes in its "clears" case (the cached 429 is
+  re-queued with no new wait -- a busy loop) and I stopped it. Not a
+  green, but a self-test that hangs on its defect cannot go red in time:
+  **placed in 16b** (item 10: each case bounded, over-bound a FAIL, that
+  very injection shown red within the bound). Restored, ``sha256sum -c``
+  OK.
+* **My injection 2** (recorded first): checked anchors dropped from the
+  key -- ``--self-test`` exit 1 in seconds, "once-each FAIL ...
+  /anchored.html 1 (want 2)", "self-test FAILED -- 1 case(s)"; restored,
+  ``sha256sum -c`` OK, record deleted. Green after: "self-test PASSED --
+  5 case(s)".
+* After restoring: ``docs-build.sh`` exit 0; ``--only docs`` "1
+  control(s) passed, 0 failed, in 98 seconds"; ``--only pipeline``
+  alone "1 control(s) passed, 0 failed, in 1559 seconds", its link-check
+  step "PASSED -- 268 external link(s) resolved, none broken (368 in the
+  report; 100 unchecked ...)" -- a fourth green on this host.
+* ``/tmp/cometgui-*-probe-*`` 0.
+
+**For tier 1:** Sphinx honours a Retry-After with no cap, so a host that
+always sent one would hold the check until the job's timeout rather than
+go red at 600 s (github.com sends none today; bounding it means patching
+Sphinx's ``limit_rate``). The 429s are fewer, not gone: only the nightly
+on GitHub's runners will show whether the check is steady there.
+**Placed:** the self-test wired into a control and bounded per case --
+16b item 10.
+
+**Unit 16a accepted** (2026-12-05 ~04:55, by me).
 
 The outage (2026-11-13)
 -----------------------
