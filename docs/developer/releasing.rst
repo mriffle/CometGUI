@@ -109,13 +109,6 @@ its first red step**, so a step runs only when every step above it exited 0:
        vulnerability or if OSV cannot be asked (:doc:`testing`, *Supply
        chain -- SBOM and dependency scan*).
        The same script as the pull-request job's step.
-   * - ``release-msi-tables.sh``
-     - **Windows only**: the built ``.msi``'s Binary table names and File
-       table printed in the job's log, read through Windows' own
-       ``WindowsInstaller.Installer`` with nothing installed -- evidence for the
-       owner's WiX licence question (:ref:`dev-licence-audit-msi`), not a test
-       of the MSI; red only if the MSI cannot be read or a table has no row.
-       Linux and macOS print ``not run on <platform>`` and why.
    * - ``release-smoke.sh``
      - Verifies ``SHA256SUMS``, installs that exact artefact outside the
        checkout with a clean, accented home and no locale variable, and starts
@@ -127,6 +120,15 @@ its first red step**, so a step runs only when every step above it exited 0:
      - ``R-TEST-06``: no test bridge, test class, test framework or fake
        server anywhere in the packaged image or its runtime
        (:ref:`dev-e2e-no-bridge`, :doc:`security`).
+   * - ``release-msi-tables.sh``
+     - **Windows only**: the built ``.msi``'s Binary table names and File
+       table printed in the job's log, read through Windows' own
+       ``WindowsInstaller.Installer`` with nothing installed -- evidence for the
+       owner's WiX licence question (:ref:`dev-licence-audit-msi`), not a test
+       of the MSI; red only if the MSI cannot be read or a table has no row.
+       Linux and macOS print ``not run on <platform>`` and why. Placed after
+       every check that is not end-to-end, so that a listing that cannot read
+       the MSI stops only the end-to-end steps after it.
    * - ``release-e2e-canonical.sh``, ``release-e2e-limelight.sh``,
        ``release-e2e-noxml.sh``
      - ``scripts/ci/release-e2e.sh``: Tier B, the whole canonical scenario,

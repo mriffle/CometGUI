@@ -373,7 +373,8 @@ downloaded from the release run settles it, read by any of:
 * **Where the listing will appear:** since Phase 16 unit 16e the release
   job's step ``scripts/ci/release-msi-tables.sh`` (with
   ``release-msi-tables.ps1``) does exactly that on the Windows runner, after
-  the MSI is built and checksummed: it prints the MSI's Binary table names
+  the MSI is built, checksummed, smoke-tested and checked for a test bridge,
+  and after ``SHA256SUMS`` is verified once more: it prints the MSI's Binary table names
   and its File table (``File``, ``FileName``, ``FileSize``) in **the
   exit-gate release run's Windows log**, under the step *List the MSI's
   Binary and File tables*. It grades nothing about what the tables hold;

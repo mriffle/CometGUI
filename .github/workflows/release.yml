@@ -47,11 +47,9 @@
 #   * the platform-independent checks next (manifest, documentation, SBOM),
 #     so they too run on every runner;
 #   * package, checksums, then (unit 16e) the upload that keeps the release
-#     directory, the dependency scan (scripts/ci/dependency-scan.sh, OSV,
+#     directory and the dependency scan (scripts/ci/dependency-scan.sh, OSV,
 #     public, no credential) over the SBOM the packages ship with, so that
-#     AC-REL-01 is graded on the release itself, and, on Windows, the built
-#     MSI's Binary and File tables printed (release-msi-tables.sh; Linux and
-#     macOS say "not run" and why);
+#     AC-REL-01 is graded on the release itself;
 #   * smoke: real on every runner -- Linux the archive,
 #     Windows the MSI (installed with msiexec), macOS the .dmg (CometGUI.app
 #     copied out of it) -- each installed outside the checkout and started
@@ -59,7 +57,10 @@
 #     M1) and no locale variable.  The version is 1.0.0, set once in pom.xml
 #     (the owner's answer, 2026-12-01); a 0.x version, which macOS's jpackage
 #     refuses, is refused on every platform before jpackage runs;
-#   * no-test-bridge on the packaged application; then the three end-to-end
+#   * no-test-bridge on the packaged application; then (unit 16e), on
+#     Windows, the built MSI's Binary and File tables printed
+#     (release-msi-tables.sh; Linux and macOS say "not run" and why); then the
+#     three end-to-end
 #     steps (PHASE-16 unit 10a, scripts/ci/release-e2e.sh): on Linux, Tier B
 #     against the exact archive this job built and checksummed, in the same
 #     Debian 12 container as the smoke test; on Windows and macOS (unit 10c)
@@ -160,14 +161,17 @@ jobs:
       - name: Dependency and security scanning (OSV) of the SBOM the packages ship with
         run: bash scripts/ci/dependency-scan.sh
 
-      - name: List the MSI's Binary and File tables (Windows; evidence for the WiX licence question)
-        run: bash scripts/ci/release-msi-tables.sh
-
       - name: Clean-home packaged smoke test
         run: bash scripts/ci/release-smoke.sh
 
       - name: Verify that no test bridge is present (R-TEST-06)
         run: bash scripts/ci/release-no-test-bridge.sh
+
+      # Evidence, not a gate on the MSI's contents: placed after every check
+      # that is not end-to-end, so that if it cannot read the MSI it costs no
+      # other check's evidence but the end-to-end steps'.
+      - name: List the MSI's Binary and File tables (Windows; evidence for the WiX licence question)
+        run: bash scripts/ci/release-msi-tables.sh
 
       - name: Tier B canonical end-to-end on that exact artefact
         run: bash scripts/ci/release-e2e-canonical.sh

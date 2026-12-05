@@ -332,13 +332,14 @@ everything that needs spectra.
        (``LimelightWorkingDirectory``: relative names with ``\``, a name
        on another drive absolute). Signing and publishing exit 70: no
        infrastructure.
-       Since Phase 16 unit 16e (tier 1's ruling of 2026-12-05) two more
-       steps follow the checksums, after the step that keeps each runner's
-       packages, ``SHA256SUMS`` and SBOM as the run artefact
-       ``cometgui-release-<runner>`` (:ref:`dev-releasing-artefacts`): the
+       Since Phase 16 unit 16e (tier 1's ruling of 2026-12-05) the step
+       after the checksums keeps each runner's packages, ``SHA256SUMS`` and
+       SBOM as the run artefact ``cometgui-release-<runner>``
+       (:ref:`dev-releasing-artefacts`), and two steps are new: the
        dependency scan, ``scripts/ci/dependency-scan.sh``, the pull-request
-       job's own script, over the SBOM the packages ship with, so
-       ``AC-REL-01`` is graded on the release itself; and, on Windows only,
+       job's own script, straight after that upload, over the SBOM the
+       packages ship with, so ``AC-REL-01`` is graded on the release itself;
+       and, after the no-test-bridge check and on Windows only,
        ``scripts/ci/release-msi-tables.sh``, which prints the built
        ``.msi``'s Binary table names and File table in the job's log as
        evidence for the owner's WiX licence question
