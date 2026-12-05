@@ -1512,7 +1512,7 @@ phase = "16"
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: domain and task analysis"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test."
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux01_task_analysis.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
 
 [[ac."AC-UX-01".evidence]]
 kind = "planned"
@@ -1522,7 +1522,7 @@ phase = "16"
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: heuristic evaluation"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test."
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux02_heuristic_evaluation.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
 
 [[ac."AC-UX-02".evidence]]
 kind = "planned"
@@ -1532,7 +1532,7 @@ phase = "16"
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: cognitive walkthrough"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test."
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux03_cognitive_walkthrough.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
 
 [[ac."AC-UX-03".evidence]]
 kind = "planned"
@@ -1542,7 +1542,7 @@ phase = "16"
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: usability test, routine user"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test."
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux04_usability_routine.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
 
 [[ac."AC-UX-04".evidence]]
 kind = "planned"
@@ -1552,7 +1552,7 @@ phase = "16"
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: usability test, advanced Comet user"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test."
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux05_usability_advanced.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
 
 [[ac."AC-UX-05".evidence]]
 kind = "planned"
@@ -1562,7 +1562,7 @@ phase = "16"
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: keyboard-only and accessibility review"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test."
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux06_keyboard_accessibility.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
 
 [[ac."AC-UX-06".evidence]]
 kind = "planned"
