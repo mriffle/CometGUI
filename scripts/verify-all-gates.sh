@@ -114,6 +114,7 @@ readonly -a ALL_GATES=(
     manifest
     flakiness
     proteome
+    checksums
     pipeline
     hardening
     quality
@@ -246,6 +247,8 @@ declare -a COVERED=()
 #                unit 7b added six run steps to nightly.yml (a toolchain step
 #                to each of three fixture jobs, a font stack step to one, and
 #                the fixture-acceptance job's toolchain and check).)
+#                checksums: 6 on 2026-12-05, phase 16 unit 16c's first
+#                shipping count.
 #   GATE_UNIT    what that number counts, for the summary line
 #
 # gate_count NAME LOG echoes the number of controls the harness reported, or
@@ -357,6 +360,23 @@ gate_spec() {
             )
             GATE_FLOOR=19
             GATE_UNIT="cases"
+            ;;
+        checksums)
+            # Phase 16 unit 16c: gate item 4's checksums. The pipeline control
+            # runs release.yml's Linux steps, so it writes and verifies one real
+            # SHA256SUMS; nothing else showed the verifier refusing a damaged
+            # release directory. About 0.2 s, no network, no Maven.
+            GATE_PHASE="16"
+            GATE_ITEMS="4"
+            GATE_DEFECT="the release checksums (Phase 16 unit 8; scripts/ci/release-checksums.sh --self-test; temporary copies only): a release directory with one byte of an artefact changed, the artefact removed, a file added that SHA256SUMS does not name, a line removed from SHA256SUMS, SHA256SUMS emptied and SHA256SUMS missing, each refused naming its damage; the undamaged directory accepted"
+            GATE_SCRIPT="scripts/ci/release-checksums.sh"
+            GATE_ARGS=(--self-test)
+            GATE_PROOF=(
+                "release-checksums.sh --self-test: PASSED --"
+                "undamaged: accepted"
+            )
+            GATE_FLOOR=6
+            GATE_UNIT="damaged release directories refused"
             ;;
         pipeline)
             GATE_ITEMS="6"
@@ -680,6 +700,8 @@ gate_count() {
             sed -n 's/.*flakiness-check: self-test OK -- \([0-9][0-9]*\)\/[0-9][0-9]* cases.*/\1/p' -- "${log}" | head -1 ;;
         proteome)
             sed -n 's/.*no-proteome: self-test OK -- \([0-9][0-9]*\)\/[0-9][0-9]* cases.*/\1/p' -- "${log}" | head -1 ;;
+        checksums)
+            sed -n 's/.*release-checksums.sh --self-test: PASSED -- \([0-9][0-9]*\) damaged release directories refused.*/\1/p' -- "${log}" | head -1 ;;
         pipeline)
             sed -n 's/.*workflow(s); \([0-9][0-9]*\) executed on this machine; 0 unexpected.*/\1/p' -- "${log}" | head -1 ;;
         quality)
@@ -937,6 +959,9 @@ list_gates() {
     printf '  proteome, a file cut from it or the old local fixture directory, the one\n'
     printf '  exception named (the proteome control).  That the CI jobs search the K562\n'
     printf '  pair on a runner against reviewed goldens is not proved here.\n'
+    printf '  PHASE-16 item 4, in part: the release checksums refuse a damaged release\n'
+    printf '  directory (the checksums control).  The SBOM is the sbom control; the\n'
+    printf '  licence audit is a human sign-off.\n'
     printf '  D-001 is the GPL-3.0 licence obligation, a phase deliverable rather than a\n'
     printf '  numbered gate item.  See phases/PHASE-01-build-skeleton.rst,\n'
     printf '  phases/PHASE-02-app-shell.rst, phases/PHASE-04-provenance-core.rst,\n'
