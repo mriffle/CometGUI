@@ -242,17 +242,33 @@ class ShellViewTest {
     }
 
     @Test
-    @DisplayName("each pane states the section's title, its description and which phase fills it")
-    void eachPaneStatesItsHeadingDescriptionAndArrivalNote() {
+    @DisplayName(
+            "each pane states the section's title and its description, then its content, and no"
+                    + " note about the project's phases")
+    void eachPaneStatesItsHeadingAndDescriptionThenItsContent() {
         for (SectionId section : SectionId.displayOrder()) {
             Label heading = (Label) scene.lookup("#" + UiIds.sectionHeading(section));
             Label description = (Label) scene.lookup("#" + UiIds.sectionDescription(section));
-            Label note = (Label) scene.lookup("#" + UiIds.sectionNote(section));
+            List<Node> children = List.copyOf(shell.paneFor(section).getChildren());
             assertAll(
                     "section " + section.id(),
                     () -> assertEquals(section.title(), heading.getText()),
                     () -> assertEquals(section.description(), description.getText()),
-                    () -> assertEquals(SectionArrivals.noteFor(section), note.getText()));
+                    () -> assertSame(heading, children.get(0), "the heading comes first"),
+                    () -> assertSame(description, children.get(1), "then the description"),
+                    () ->
+                            assertTrue(
+                                    children.size() >= 3,
+                                    () -> "then the section's content: " + children),
+                    () ->
+                            assertEquals(
+                                    List.of(),
+                                    children.subList(2, children.size()).stream()
+                                            .filter(Label.class::isInstance)
+                                            .toList(),
+                                    "after the description only the section's content follows,"
+                                            + " no label of the pane's own, where a note naming"
+                                            + " a project phase once stood"));
         }
     }
 
@@ -407,21 +423,16 @@ class ShellViewTest {
 
     @Test
     @DisplayName(
-            "the Percolator pane fills its section, the note says so, and building the shell"
-                    + " reads no Percolator build")
+            "the Percolator pane fills its section, and building the shell reads no Percolator"
+                    + " build")
     void thePercolatorPaneFillsItsSection() {
         Node percolatorPane = scene.lookup("#" + UiIds.PERCOLATOR_PANE);
-        Label note = (Label) scene.lookup("#" + UiIds.sectionNote(SectionId.PERCOLATOR));
         assertAll(
                 () -> assertInstanceOf(PercolatorPane.class, percolatorPane),
                 () ->
                         assertTrue(
                                 isDescendantOf(percolatorPane, shell.paneFor(SectionId.PERCOLATOR)),
                                 "the Percolator section's content belongs to its pane"),
-                () ->
-                        assertTrue(
-                                note.getText().startsWith("This section is live: phase 09"),
-                                note::getText),
                 () -> assertEquals(0, percolatorPort.reads(), "nothing was read"),
                 () ->
                         assertEquals(
@@ -434,22 +445,15 @@ class ShellViewTest {
     }
 
     @Test
-    @DisplayName(
-            "the Results pane fills its section, the note says so, and building the shell reads"
-                    + " no run")
+    @DisplayName("the Results pane fills its section, and building the shell reads no run")
     void theResultsPaneFillsItsSection() {
         Node resultsPane = scene.lookup("#" + UiIds.RESULTS_PANE);
-        Label note = (Label) scene.lookup("#" + UiIds.sectionNote(SectionId.RESULTS));
         assertAll(
                 () -> assertInstanceOf(ResultsPane.class, resultsPane),
                 () ->
                         assertTrue(
                                 isDescendantOf(resultsPane, shell.paneFor(SectionId.RESULTS)),
                                 "the Results section's content belongs to its pane"),
-                () ->
-                        assertTrue(
-                                note.getText().startsWith("This section is live: phase 10"),
-                                note::getText),
                 () -> assertEquals(0, resultsPort.reads(), "nothing was read"),
                 () ->
                         assertEquals(
@@ -466,10 +470,9 @@ class ShellViewTest {
     }
 
     @Test
-    @DisplayName("the Tool Manager pane fills its section, and the arrival note is still there")
+    @DisplayName("the Tool Manager pane fills its section")
     void theToolManagerPaneFillsItsSection() throws InterruptedException {
         Node toolManagerPane = scene.lookup("#" + UiIds.TOOL_MANAGER_PANE);
-        Label note = (Label) scene.lookup("#" + UiIds.sectionNote(SectionId.TOOL_MANAGER));
         Label summary = (Label) scene.lookup("#" + UiIds.TOOL_MANAGER_SUMMARY);
         String beforeAnythingIsRead = summary.getText();
 
@@ -482,16 +485,6 @@ class ShellViewTest {
                                 isDescendantOf(
                                         toolManagerPane, shell.paneFor(SectionId.TOOL_MANAGER)),
                                 "the Tool Manager belongs to the Tool Manager pane"),
-                () ->
-                        assertEquals(
-                                SectionArrivals.noteFor(SectionId.TOOL_MANAGER),
-                                note.getText(),
-                                "filling a section does not delete the arrival-note mechanism the"
-                                        + " other eight sections still use"),
-                () ->
-                        assertTrue(
-                                note.getText().contains("phase 05"),
-                                () -> "the note no longer names its phase: " + note.getText()),
                 () ->
                         assertEquals(
                                 "The tool list has not been read yet.",

@@ -62,8 +62,6 @@ class UiIdsTest {
         assertEquals(
                 "section-comet-parameters-description",
                 UiIds.sectionDescription(SectionId.COMET_PARAMETERS));
-        assertEquals(
-                "section-comet-parameters-note", UiIds.sectionNote(SectionId.COMET_PARAMETERS));
         assertEquals("nav-comet-parameters", UiIds.navigationEntry(SectionId.COMET_PARAMETERS));
         assertEquals("section-visualisation", UiIds.sectionPane(SectionId.VISUALISATION));
     }
@@ -190,7 +188,6 @@ class UiIdsTest {
             all.add(UiIds.sectionPane(section));
             all.add(UiIds.sectionHeading(section));
             all.add(UiIds.sectionDescription(section));
-            all.add(UiIds.sectionNote(section));
             all.add(UiIds.navigationEntry(section));
         }
         for (WorkflowStage stage : WorkflowStage.values()) {

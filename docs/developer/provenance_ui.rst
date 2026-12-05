@@ -129,7 +129,8 @@ runs again*. The Limelight section's compatible rerun does not trigger it.
 
 The pane added 35 identifiers to ``UiIds``, each with an accessible name; the
 accessible-name walk's floor was raised from 174 to 209 to keep counting
-them. The section's arrival note in ``SectionArrivals`` now says it is live.
+them. The section's arrival note in ``SectionArrivals`` then said it was live; Phase
+16 unit 16h removed every section's arrival note (agent review ``AR-04``).
 
 The application's port
 ======================

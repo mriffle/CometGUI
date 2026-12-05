@@ -1052,7 +1052,7 @@
       "advisories": [
         {
           "id": "percolator.3-09-writes-no-pout-xml",
-          "text": "Percolator 3.09 removed XML output, so it can never feed the Limelight converter, which requires Percolator pout XML. Phase 00 ran 3.09 on Linux and -X was rejected with exit 1; phase 05 found none of the pout-XML writer literals in the 3.09 macOS or Windows bytes either."
+          "text": "Percolator 3.09 removed XML output, so it can never feed the Limelight converter, which requires Percolator pout XML. Run on Linux, 3.09 rejected -X with exit 1, and its macOS and Windows builds contain none of the strings Percolator's XML writer uses."
         },
         {
           "id": "percolator.3-09-macos-needs-macos-15",
@@ -1090,7 +1090,7 @@
       "advisories": [
         {
           "id": "percolator.3-09-writes-no-pout-xml",
-          "text": "Percolator 3.09 removed XML output, so it can never feed the Limelight converter, which requires Percolator pout XML. Phase 00 ran 3.09 on Linux and -X was rejected with exit 1; phase 05 found none of the pout-XML writer literals in the 3.09 macOS or Windows bytes either."
+          "text": "Percolator 3.09 removed XML output, so it can never feed the Limelight converter, which requires Percolator pout XML. Run on Linux, 3.09 rejected -X with exit 1, and its macOS and Windows builds contain none of the strings Percolator's XML writer uses."
         },
         {
           "id": "percolator.windows-needs-visual-cpp-runtime",
@@ -1126,14 +1126,14 @@
       "licence": {
         "spdx": "GPL-3.0",
         "url": "https://raw.githubusercontent.com/wenbostar/PDV/v2.7.0/LICENSE",
-        "note": "upstream LICENSE at tag v2.7.0 is the GPL-3.0 text while the pom.xml at the same tag declares the Apache Software License 2.0; the owner directed that PDV be treated as GPL-3.0, which constrains this project more than the Apache reading would, and phase 16 obtains the definitive answer from upstream"
+        "note": "upstream LICENSE at tag v2.7.0 is the GPL-3.0 text while the pom.xml at the same tag declares the Apache Software License 2.0; the owner directed that PDV be treated as GPL-3.0, which constrains this project more than the Apache reading would, until PDV's authors say which licence governs, a question still open (D-008)"
       },
       "companions": [],
       "capabilities": [],
       "advisories": [
         {
           "id": "pdv.upstream-licence-statements-disagree",
-          "text": "PDV's upstream LICENSE file says GPL-3.0 while its pom.xml says Apache-2.0. CometGUI treats PDV as GPL-3.0 by owner direction; phase 16 obtains the definitive answer."
+          "text": "PDV's upstream LICENSE file says GPL-3.0 while its pom.xml says Apache-2.0. Which of the two governs is not settled; CometGUI treats PDV as GPL-3.0, the more constraining of the two."
         }
       ],
       "minimumHostRequirements": {
@@ -1160,14 +1160,14 @@
       "licence": {
         "spdx": "GPL-3.0",
         "url": "https://raw.githubusercontent.com/wenbostar/PDV/v2.7.0/LICENSE",
-        "note": "upstream LICENSE at tag v2.7.0 is the GPL-3.0 text while the pom.xml at the same tag declares the Apache Software License 2.0; the owner directed that PDV be treated as GPL-3.0, which constrains this project more than the Apache reading would, and phase 16 obtains the definitive answer from upstream"
+        "note": "upstream LICENSE at tag v2.7.0 is the GPL-3.0 text while the pom.xml at the same tag declares the Apache Software License 2.0; the owner directed that PDV be treated as GPL-3.0, which constrains this project more than the Apache reading would, until PDV's authors say which licence governs, a question still open (D-008)"
       },
       "companions": [],
       "capabilities": [],
       "advisories": [
         {
           "id": "pdv.upstream-licence-statements-disagree",
-          "text": "PDV's upstream LICENSE file says GPL-3.0 while its pom.xml says Apache-2.0. CometGUI treats PDV as GPL-3.0 by owner direction; phase 16 obtains the definitive answer."
+          "text": "PDV's upstream LICENSE file says GPL-3.0 while its pom.xml says Apache-2.0. Which of the two governs is not settled; CometGUI treats PDV as GPL-3.0, the more constraining of the two."
         }
       ],
       "minimumHostRequirements": {
@@ -1194,14 +1194,14 @@
       "licence": {
         "spdx": "GPL-3.0",
         "url": "https://raw.githubusercontent.com/wenbostar/PDV/v2.7.0/LICENSE",
-        "note": "upstream LICENSE at tag v2.7.0 is the GPL-3.0 text while the pom.xml at the same tag declares the Apache Software License 2.0; the owner directed that PDV be treated as GPL-3.0, which constrains this project more than the Apache reading would, and phase 16 obtains the definitive answer from upstream"
+        "note": "upstream LICENSE at tag v2.7.0 is the GPL-3.0 text while the pom.xml at the same tag declares the Apache Software License 2.0; the owner directed that PDV be treated as GPL-3.0, which constrains this project more than the Apache reading would, until PDV's authors say which licence governs, a question still open (D-008)"
       },
       "companions": [],
       "capabilities": [],
       "advisories": [
         {
           "id": "pdv.upstream-licence-statements-disagree",
-          "text": "PDV's upstream LICENSE file says GPL-3.0 while its pom.xml says Apache-2.0. CometGUI treats PDV as GPL-3.0 by owner direction; phase 16 obtains the definitive answer."
+          "text": "PDV's upstream LICENSE file says GPL-3.0 while its pom.xml says Apache-2.0. Which of the two governs is not settled; CometGUI treats PDV as GPL-3.0, the more constraining of the two."
         }
       ],
       "minimumHostRequirements": {
@@ -1228,14 +1228,14 @@
       "licence": {
         "spdx": "GPL-3.0",
         "url": "https://raw.githubusercontent.com/wenbostar/PDV/v2.7.0/LICENSE",
-        "note": "upstream LICENSE at tag v2.7.0 is the GPL-3.0 text while the pom.xml at the same tag declares the Apache Software License 2.0; the owner directed that PDV be treated as GPL-3.0, which constrains this project more than the Apache reading would, and phase 16 obtains the definitive answer from upstream"
+        "note": "upstream LICENSE at tag v2.7.0 is the GPL-3.0 text while the pom.xml at the same tag declares the Apache Software License 2.0; the owner directed that PDV be treated as GPL-3.0, which constrains this project more than the Apache reading would, until PDV's authors say which licence governs, a question still open (D-008)"
       },
       "companions": [],
       "capabilities": [],
       "advisories": [
         {
           "id": "pdv.upstream-licence-statements-disagree",
-          "text": "PDV's upstream LICENSE file says GPL-3.0 while its pom.xml says Apache-2.0. CometGUI treats PDV as GPL-3.0 by owner direction; phase 16 obtains the definitive answer."
+          "text": "PDV's upstream LICENSE file says GPL-3.0 while its pom.xml says Apache-2.0. Which of the two governs is not settled; CometGUI treats PDV as GPL-3.0, the more constraining of the two."
         }
       ],
       "minimumHostRequirements": {
@@ -1262,14 +1262,14 @@
       "licence": {
         "spdx": "GPL-3.0",
         "url": "https://raw.githubusercontent.com/wenbostar/PDV/v2.7.0/LICENSE",
-        "note": "upstream LICENSE at tag v2.7.0 is the GPL-3.0 text while the pom.xml at the same tag declares the Apache Software License 2.0; the owner directed that PDV be treated as GPL-3.0, which constrains this project more than the Apache reading would, and phase 16 obtains the definitive answer from upstream"
+        "note": "upstream LICENSE at tag v2.7.0 is the GPL-3.0 text while the pom.xml at the same tag declares the Apache Software License 2.0; the owner directed that PDV be treated as GPL-3.0, which constrains this project more than the Apache reading would, until PDV's authors say which licence governs, a question still open (D-008)"
       },
       "companions": [],
       "capabilities": [],
       "advisories": [
         {
           "id": "pdv.upstream-licence-statements-disagree",
-          "text": "PDV's upstream LICENSE file says GPL-3.0 while its pom.xml says Apache-2.0. CometGUI treats PDV as GPL-3.0 by owner direction; phase 16 obtains the definitive answer."
+          "text": "PDV's upstream LICENSE file says GPL-3.0 while its pom.xml says Apache-2.0. Which of the two governs is not settled; CometGUI treats PDV as GPL-3.0, the more constraining of the two."
         }
       ],
       "minimumHostRequirements": {

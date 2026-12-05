@@ -175,9 +175,11 @@ it as its authors ask, in the README of their repository at tag ``v2.7.0``:
   Apache Software License, Version 2.0*. The owner directed that the project
   proceed on the GPL-3.0 reading, the more constraining of the two; with
   CometGUI itself GPL-3.0 it raises no compatibility question. This does not
-  resolve the contradiction: Phase 16 asks the PDV authors which licence
-  governs and records the answer (``DECISIONS.rst``, ``D-008``). The Tool
-  Manager shows the same advisory beside PDV.
+  resolve the contradiction: which licence governs is a question for PDV's
+  authors, still open (``DECISIONS.rst``, ``D-008``). The Tool Manager says
+  the same beside PDV: "PDV's upstream LICENSE file says GPL-3.0 while its
+  pom.xml says Apache-2.0. Which of the two governs is not settled; CometGUI
+  treats PDV as GPL-3.0, the more constraining of the two."
 * **What ships inside PDV's download** is PDV's own business, not CometGUI's:
   its ``lib/`` folder holds 183 library JARs under their own licences, which
   CometGUI neither redistributes nor audits here. One of them,

@@ -209,8 +209,12 @@ class StableIdentifierPinTest {
      *
      * <p>Raised from 610 to 611 by phase 15 unit 1: one row-level label, {@code toolRowFailure},
      * saying why a row's last install attempt did not succeed.
+     *
+     * <p>Lowered from 611 to 602 by phase 16 unit 16h: the nine section notes ({@code sectionNote},
+     * "section-run-note" and the rest) are gone with the labels they named, which told a user which
+     * project phase had built each section (agent review AR-04).
      */
-    private static final int PINNED_IDENTIFIER_COUNT = 611;
+    private static final int PINNED_IDENTIFIER_COUNT = 602;
 
     // -----------------------------------------------------------------------------------------
     // The pinned table. Every string below is typed out. Nothing here is derived from anything.
@@ -954,7 +958,6 @@ class StableIdentifierPinTest {
                     "sectionPane",
                     "sectionHeading",
                     "sectionDescription",
-                    "sectionNote",
                     "navigationEntry",
                     "stepperStage",
                     "stepperStageName",
@@ -1119,19 +1122,6 @@ class StableIdentifierPinTest {
                     Map.entry(SectionId.CONSOLE, "section-console-description"),
                     Map.entry(SectionId.TOOL_MANAGER, "section-tool-manager-description"));
 
-    /** Each section pane's "this arrives in phase NN" note. */
-    private static final Map<SectionId, String> SECTION_NOTE =
-            Map.ofEntries(
-                    Map.entry(SectionId.RUN, "section-run-note"),
-                    Map.entry(SectionId.COMET_PARAMETERS, "section-comet-parameters-note"),
-                    Map.entry(SectionId.PERCOLATOR, "section-percolator-note"),
-                    Map.entry(SectionId.RESULTS, "section-results-note"),
-                    Map.entry(SectionId.VISUALISATION, "section-visualisation-note"),
-                    Map.entry(SectionId.LIMELIGHT, "section-limelight-note"),
-                    Map.entry(SectionId.PROVENANCE, "section-provenance-note"),
-                    Map.entry(SectionId.CONSOLE, "section-console-note"),
-                    Map.entry(SectionId.TOOL_MANAGER, "section-tool-manager-note"));
-
     /** Each section's navigation entry. */
     private static final Map<SectionId, String> SECTION_NAVIGATION_ENTRY =
             Map.ofEntries(
@@ -1268,7 +1258,7 @@ class StableIdentifierPinTest {
     }
 
     @Test
-    @DisplayName("every section's five identifiers still have their pinned spelling")
+    @DisplayName("every section's four identifiers still have their pinned spelling")
     void sectionIdentifiersAreExactlyTheseLiterals() {
         for (SectionId section : SectionId.values()) {
             String where = "section " + section.name();
@@ -1284,10 +1274,6 @@ class StableIdentifierPinTest {
                     pinned(SECTION_DESCRIPTION, section, where + " description"),
                     UiIds.sectionDescription(section),
                     where + " description (UiIds.sectionDescription)");
-            assertPinned(
-                    pinned(SECTION_NOTE, section, where + " note"),
-                    UiIds.sectionNote(section),
-                    where + " note (UiIds.sectionNote)");
             assertPinned(
                     pinned(SECTION_NAVIGATION_ENTRY, section, where + " navigation entry"),
                     UiIds.navigationEntry(section),
@@ -1730,7 +1716,6 @@ class StableIdentifierPinTest {
                 "SECTION_HEADING", SECTION_HEADING.keySet(), SectionId.values());
         assertEveryConstantIsPinned(
                 "SECTION_DESCRIPTION", SECTION_DESCRIPTION.keySet(), SectionId.values());
-        assertEveryConstantIsPinned("SECTION_NOTE", SECTION_NOTE.keySet(), SectionId.values());
         assertEveryConstantIsPinned(
                 "SECTION_NAVIGATION_ENTRY", SECTION_NAVIGATION_ENTRY.keySet(), SectionId.values());
         assertEveryConstantIsPinned("STAGE_BOX", STAGE_BOX.keySet(), WorkflowStage.values());
@@ -1809,7 +1794,6 @@ class StableIdentifierPinTest {
         addPins(pins, "pane of section ", SECTION_PANE);
         addPins(pins, "heading of section ", SECTION_HEADING);
         addPins(pins, "description of section ", SECTION_DESCRIPTION);
-        addPins(pins, "note of section ", SECTION_NOTE);
         addPins(pins, "navigation entry of section ", SECTION_NAVIGATION_ENTRY);
         addPins(pins, "box of stage ", STAGE_BOX);
         addPins(pins, "name label of stage ", STAGE_NAME);

@@ -1114,17 +1114,6 @@ public final class UiIds {
     }
 
     /**
-     * The identifier of one section pane's "this arrives in phase NN" note.
-     *
-     * @param section the section
-     * @return the pane identifier with {@code "-note"} appended
-     * @throws NullPointerException if {@code section} is {@code null}
-     */
-    public static String sectionNote(SectionId section) {
-        return sectionPane(section) + "-note";
-    }
-
-    /**
      * The identifier of one section's navigation entry.
      *
      * @param section the section

@@ -443,10 +443,16 @@ own 80% line.
 ``org.cometgui.ui.view`` and ``.controls``
 -------------------------------------------
 
-``view`` holds ``ShellView`` (header, left navigation, content area),
-``SectionPane`` (one per section: heading, description, arrival note) and
-``SectionArrivals`` (package-private -- the "this section arrives in phase NN"
-text, with the phase numbers read from ``phases/index.rst``).
+``view`` holds ``ShellView`` (header, left navigation, content area) and
+``SectionPane`` (one per section: heading and description, then the section's
+content). Until Phase 16 unit 16h each pane also showed a note from
+``SectionArrivals`` naming the project phase that built the section, one of them
+false; the class, the notes and their ``section-*-note`` identifiers were
+removed, because no development note is to reach a user (agent review
+``AR-04``, the owner's answer of 2026-12-05). ``NoDevelopmentNoteUiTest`` walks
+every section of the assembled application, and every advisory of the shipped
+manifest, for a phase or unit number, "still to come", "arrives in", "not yet
+live", "phase 16 obtains" and "by owner direction".
 
 ``controls`` holds ``UiIds``, ``AccessibleControls``, ``StageStepper`` and, under
 ``controls/derived/``, ``ConsolePane``.
@@ -1494,8 +1500,8 @@ What went with it: the ``SectionId.SETTINGS`` constant, its arrival note in
 ``section-settings-note``, ``nav-settings``), which ``StableIdentifierPinTest``
 no longer pins. What pins the removal: ``SectionIdTest`` asserts no section has
 the identifier ``settings`` or the title ``Settings``;
-``SectionArrivalsTest`` asserts every section in navigation has an owning
-phase; and ``SectionNavigationUiTest`` asserts the running application has no
+``SectionArrivalsTest`` asserted every section in navigation had an owning
+phase, until Phase 16 unit 16h removed the arrival notes (``AR-04``); and ``SectionNavigationUiTest`` asserts the running application has no
 ``#nav-settings`` and no ``#section-settings``.
 
 If a later phase does earn an application preference that a rule or criterion
