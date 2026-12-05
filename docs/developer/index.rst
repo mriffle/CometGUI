@@ -39,6 +39,7 @@ pages describe the implementation that satisfies them.
    e2e_harness
    traceability
    releasing
+   licence_audit
 
 .. _dev-feasibility-appendix:
 

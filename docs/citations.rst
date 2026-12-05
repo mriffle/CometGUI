@@ -6,17 +6,17 @@ Citations and attribution
 
 .. note::
 
-   **Partial page.** No phase document names this page individually, so
-   completing it falls to Phase 16's *complete user documentation tree*
-   deliverable (``phases/PHASE-16-release.rst``); the specification names it as
-   the home of third-party attribution, and the licence audit that feeds it is
-   ``AC-REL-03``, a human sign-off. Until then, a phase that comes to rely on a
-   third-party component or format records it here. The PDV, CasanovoGUI and
-   mzTab entries were added by Phase 11 (PDV Integration) on 2026-10-11, and
-   the Limelight entries by Phase 12 (Limelight Conversion and Upload) on
-   2026-10-12, and the UniProt entry by Phase 16 (Documentation and Release
-   Qualification) on 2026-11-12. Comet, Percolator and the bundled Java
-   runtime are not yet listed.
+   No phase document names this page individually; completing it fell to
+   Phase 16's *complete user documentation tree* deliverable
+   (``phases/PHASE-16-release.rst``). The PDV, CasanovoGUI and mzTab entries
+   were added by Phase 11 (PDV Integration) on 2026-10-11, the Limelight
+   entries by Phase 12 (Limelight Conversion and Upload) on 2026-10-12, the
+   UniProt entry by Phase 16 on 2026-11-12, and the Comet, Percolator,
+   AtlantaFX and Java runtime entries by Phase 16's licence audit on
+   2026-12-05. The complete inventory of every component, tool and data file
+   with its licence -- including those used only to build and test
+   CometGUI -- is :doc:`developer/licence_audit`, which is ``AC-REL-03``'s
+   human sign-off and is not yet signed.
 
 How to cite CometGUI and, more importantly, the tools behind it when results
 produced with this application are published -- and what CometGUI takes from
@@ -25,6 +25,126 @@ other projects.
 .. contents:: Contents
    :depth: 1
    :local:
+
+Comet
+=====
+
+Comet is the search engine every CometGUI run uses. If you publish results
+from it, cite it as its authors ask. Comet's project page
+(``https://uwpr.github.io/Comet/``, read 2026-12-05) lists these
+publications:
+
+   Eng JK, Jahan TA, Hoopmann MR. Comet: an open source tandem mass
+   spectrometry sequence database search tool. *Proteomics* (2012).
+   ``doi:10.1002/pmic.201200439``
+
+   Eng JK, Hoopmann MR, Jahan TA, Egertson JD, Noble WS, MacCoss MJ. A Deeper
+   Look into Comet -- Implementation and Features. *J Am Soc Mass Spectrom*
+   (2015). ``doi:10.1007/s13361-015-1179-x``
+
+   Schweppe DK, Eng JK, Yu Q, Bailey D, Rad R, Navarrete-Perea J, Huttlin EL,
+   Erickson BK, Paulo JA, Gygi SP. Full-Featured, Real-Time Database
+   Searching Platform Enables Fast and Accurate Multiplexed Quantitative
+   Proteomics. *J Proteome Res* **19** (5), 2026--2034 (2020).
+   ``doi:10.1021/acs.jproteome.9b00860``
+
+   Eng JK, Deutsch EW. Extending Comet for Global Amino Acid Variant and
+   Post-Translational Modification Analysis Using the PSI Extended FASTA
+   Format. *Proteomics* **20** (21-22), e1900362 (2020).
+   ``doi:10.1002/pmic.201900362``
+
+   McGann CD, Bergstrom EJ, Sharma V, Heil LR, Yu Q, Eng JK, Schweppe DK.
+   Comet Fragment-Ion Indexing for Enhanced Peptide Sequencing. *J Proteome
+   Res* **24** (7), 3715--3721 (2025). ``doi:10.1021/acs.jproteome.4c01094``
+
+* **Project:** https://github.com/UWPR/Comet -- versions 2026.02.2 and
+  2026.03.0 (tags ``v2026.02.2``, ``v2026.03.0``).
+* **How CometGUI obtains it:** downloaded from the project's own release at
+  install time, by pinned URL and SHA-256 (``manifests/tools.json``), and
+  never redistributed by CometGUI (``D-008``). CometGUI runs it unmodified.
+  On Windows, Comet's release also supplies ``CometWrapper.dll`` and Thermo
+  Fisher's two RawFileReader libraries, which Comet uses to read Thermo
+  ``.raw`` files; Thermo's notice, as Comet's licence gives it: "RawFileReader
+  reading tool. Copyright © 2016 by Thermo Fisher Scientific, Inc. All
+  rights reserved."
+* **Licence: Apache-2.0, with MIT parts**, from the upstream ``LICENSE`` at
+  both tags: "Copyright 2012-2026 Jimmy Eng", licensed under the Apache
+  License, Version 2.0 "except where otherwise noted"; MSToolkit (Apache 2.0),
+  twiddle.c, and AScorePro and BS::thread_pool (MIT, "Copyright (c) 2022 Gygi
+  Lab and the code authors") are named there, with Thermo's licence terms for
+  RawFileReader.
+* **What CometGUI carries of Comet's:** the parameter files Comet itself
+  writes (``comet -q``) for each offered version, which seed the parameter
+  editor's defaults and comments (:doc:`developer/comet_parameter_schema`).
+
+Percolator
+==========
+
+Percolator rescores Comet's matches in every CometGUI run. If you publish
+results from it, cite it as its authors ask, on the project's wiki page *How
+to cite Percolator*
+(``https://github.com/percolator/percolator/wiki/How-to-cite-Percolator``,
+read 2026-12-05):
+
+   Käll L, Canterbury J, Weston J, Noble WS, MacCoss MJ. Semi-supervised
+   learning for peptide identification from shotgun proteomics datasets.
+   *Nature Methods* **4**, 923--925 (2007).
+
+   Käll L, Storey JD, MacCoss MJ, Noble WS. Assigning confidence measures to
+   peptides identified by tandem mass spectrometry. *Journal of Proteome
+   Research* **7** (1), 29--34 (2008) (the q-value calculation).
+
+   Käll L, Storey JD, Noble WS. Nonparametric estimation of posterior error
+   probabilities associated with peptides identified by tandem mass
+   spectrometry. *Bioinformatics* **24** (16), i42--i48 (2008) (the posterior
+   error probabilities).
+
+   The M, Noble WS, MacCoss MJ, Käll L. Fast and Accurate Protein False
+   Discovery Rates on Large-Scale Proteomics Data Sets with Percolator 3.0.
+   *J Am Soc Mass Spectrom* **27**, 1719 (2016) (the 3.0 release: protein
+   inference and subset training).
+
+* **Project:** https://github.com/percolator/percolator -- versions 3.06.5,
+  3.07.1 and 3.09 (tags ``rel-3-06-05``, ``rel-3-07-01``, ``rel-3-09``).
+* **How CometGUI obtains it:** downloaded from the project's own release at
+  install time, by pinned URL and SHA-256 (``manifests/tools.json``), and
+  never redistributed by CometGUI (``D-008``); with it, for 3.06.5 and 3.07.1,
+  Percolator's two XML schemas from the same release's package. CometGUI
+  runs it unmodified.
+* **Licence: Apache-2.0**, from the upstream ``license.txt`` at each of the
+  three tags (identical): Percolator, qvality, sqt2pin and mzidentml2pin "are
+  distributed under Apache 2.0 license", "Copyright 2006-2012 Lukas Käll";
+  the source bundle also holds Fido (MIT), libSVM (BSD-style) and MSToolkit
+  (BSD).
+
+AtlantaFX
+=========
+
+CometGUI's interface theme is AtlantaFX, which every CometGUI package
+contains.
+
+* **Project:** https://github.com/mkpaz/atlantafx -- version 2.1.0
+  (``io.github.mkpaz:atlantafx-base``).
+* **Licence: MIT**, from its POM and the upstream ``LICENSE`` at tag
+  ``v2.1.0``: "Copyright (c) [2022] [mkpaz]".
+* CometGUI's theme setup derives from CasanovoGUI's (below).
+
+The Java runtime
+================
+
+Every CometGUI package contains its own Java runtime, so that no Java needs
+to be installed: a cut-down image of BellSoft Liberica JDK, Full edition,
+including JavaFX, on which CometGUI's interface is built. It also runs PDV and
+the Limelight converter.
+
+* **Project:** ``https://bell-sw.com/liberica`` -- version 25.0.4.1+1, a build of
+  OpenJDK (the JDK's ``readme.txt``).
+* **Licence: GPL-2.0 with the Classpath Exception**, from the JDK's own
+  ``legal/java.base/LICENSE``, ``ASSEMBLY_EXCEPTION`` and
+  ``ADDITIONAL_LICENSE_INFO``; the runtime inside each package carries the
+  same ``legal/`` folder with the notices of the libraries it contains.
+* **No citation is published** for the runtime (its ``readme.txt`` names
+  only the project page); it is listed here for attribution.
 
 PDV
 ===

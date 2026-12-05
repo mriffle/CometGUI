@@ -15,7 +15,7 @@
 # -- Project information -----------------------------------------------------
 
 project = "CometGUI"
-author = "The CometGUI project"
+author = "Michael Riffle and the University of Washington"
 copyright = "2026, Michael Riffle and the University of Washington"
 
 # The version is read from the one place it is written, the parent POM's

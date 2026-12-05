@@ -310,6 +310,8 @@ recorded here as done:
 * **The licence audit's sign-off** (``AC-REL-03``, exit gate item 4): every
   bundled and transitive component, managed tool and data file, with its
   source, licence and attribution, and the source offer GPL-3.0 requires.
+  The audit is :doc:`licence_audit`, prepared and left unsigned; its
+  *What the owner must do* lists the decisions it needs first.
 * **``D-001`` confirmed** before any public redistribution (``AC-REL-02``,
   exit gate item 5; ``DECISIONS.rst``).
 * **Connecting Read the Docs**, and reading its first build (above).
@@ -367,6 +369,8 @@ Follow it in order; a step that is not green stops the release.
    -c``).
 #. **Create the tag and the GitHub release** from that commit, attach the
    artefacts, ``SHA256SUMS`` files and SBOMs, and paste the release notes.
+   The release page and the release notes carry the source offer GPL-3.0
+   requires, in the words of :ref:`dev-licence-audit-source-offer`.
 #. **Connect Read the Docs** if it is not, build the tag there, and read the
    build's log: ``AC-DOC-01`` is proved only then.
 #. **Update** ``STATUS.rst`` **and** ``docs/release_notes.rst`` with the date
