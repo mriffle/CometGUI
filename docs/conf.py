@@ -351,10 +351,11 @@ def _generate_comet_parameter_reference(app):
 
 def setup(app):
     # The link check's one-request-per-target extension (see "Link check" above).
-    # Without a project root it is not loaded, and nightly-linkcheck.sh, which
-    # requires its summary line, refuses that run.
+    # It acts only under the linkcheck builder.  In a copy of the tree without
+    # it (a gate's partial sandbox) it is not loaded; nightly-linkcheck.sh, which
+    # requires its summary line, refuses a link check run without it.
     root = _project_root(_CONF_DIR)
-    if root is not None:
+    if root is not None and (root / "scripts" / "linkcheck_once.py").is_file():
         scripts_dir = str(root / "scripts")
         if scripts_dir not in sys.path:
             sys.path.insert(0, scripts_dir)
