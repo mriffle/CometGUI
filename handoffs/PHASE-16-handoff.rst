@@ -24,17 +24,15 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-05 ~20:30, the twenty-fifth orchestrator,
-   running.** **Accepted:** as below, plus **16d** (``0543c67e``).
-   **In progress:** unit 16e (the release workflow keeps its artefacts and
-   runs the dependency scan), dispatched from
-   ``scratch/p16/orch/briefs/u16e.txt``; if this session ends with it
-   unsigned, it is not accepted. **Then** (P16-47 in the work log): 16f
-   licence notices in every package, 16g the Retry-After bound and the
+   **True now -- 2026-12-05 ~21:45, the twenty-fifth orchestrator,
+   running.** **Accepted:** as below, plus **16d** (``0543c67e``) and
+   **16e** (``1c1cd153``). **In progress:** unit 16f (licence notices in
+   every package), dispatched from ``scratch/p16/orch/briefs/u16f.txt``; if this session ends with it
+   unsigned, it is not accepted. **Then** (P16-47 in the work log): 16g
+   the Retry-After bound and the
    traceability ``unmet`` kind, 16h..16j the six UX fixes, then the
-   exit-gate preparation. Drafts of the later briefs are under
-   ``_build/p16-orch/briefs/`` (``common-head.txt``, ``ux-common.txt``,
-   ``u16f.body`` .. ``u16j.body``).
+   exit-gate preparation. The briefs are ``scratch/p16/orch/briefs/u16f.txt`` ..
+   ``u16j.txt``.
 
    **Earlier -- 2026-12-05 ~10:10, the twenty-fourth orchestrator,
    STOPPED for context** at a unit boundary. **Accepted:** units 1 to

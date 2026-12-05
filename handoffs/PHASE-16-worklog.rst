@@ -349,7 +349,12 @@ dispatch). Serial, one agent at a time, in this order:
 **Unit 16d accepted** (2026-12-05 ~20:30, by me; *Unit 16d* under
 *Sign-offs*): ``b55ed9a6`` .. ``0543c67e``. Part B's proposed bounded
 wait and the never-run DOS branch are in *Blockers escalated*, the
-twenty-fifth entry. **Next: 16e** from ``scratch/p16/orch/briefs/u16e.txt``.
+twenty-fifth entry. 
+
+**Unit 16e accepted** (2026-12-05 ~21:45, by me; *Unit 16e* under
+*Sign-offs*): ``f7b69405`` .. ``1c1cd153``. Its stale-comment findings
+placed in 16f, 16g, 16h (briefs amended before dispatch). **Next: 16f**
+from ``scratch/p16/orch/briefs/u16f.txt``.
 
 Briefs for 16f onward are drafted under ``_build/p16-orch/briefs/`` while
 another unit's gates read ``scratch/`` and copied into
@@ -4192,7 +4197,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); 16e not started; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
@@ -8335,6 +8340,63 @@ comments). Tree clean; ``/tmp/cometgui-*-probe-*`` 0.
 undecided until the next macOS red prints its evidence (the exit-gate
 release run may or may not show one). A3 recorded, not built.
 
+Unit 16e -- the release workflow keeps what it builds, and scans dependencies (accepted 2026-12-05, twenty-fifth orchestrator)
+------------------------------------------------------------------------------------------------------------------------------
+
+Dispatched ~20:25 from ``scratch/p16/orch/briefs/u16e.txt`` (P16-44,
+P16-47); one agent, no hang. Commits ``f7b69405`` (``release.yml``,
+``check-workflows.py`` 54 to 72 self-test cases, the floor raised to 72,
+``release-msi-tables.sh`` and ``.ps1``), ``3db0f962`` (``releasing.rst``
+with *How the owner publishes a release, by hand*, ``testing.rst``,
+``licence_audit.rst``, ``e2e_harness.rst``, AC-REL-01's note),
+``1c1cd153`` (the MSI listing after the no-test-bridge step).
+
+**What it did.** One upload step per runner straight after the checksums,
+``actions/upload-artifact@043fb46d...`` (the pin the platform workflows
+use), ``name: cometgui-release-${{ matrix.os }}``, ``path:
+_build/release/``, ``if-no-files-found: error``, no ``if:`` (so an
+unverified directory is never kept, and no verdict changes). The OSV scan
+as its own step after it. On Windows, the built MSI's Binary and File
+tables printed read-only through ``WindowsInstaller.Installer`` (the
+script says "not run" elsewhere), red if it reads no rows -- **never yet
+executed** (no Windows host); its first run is the exit-gate release run.
+``check-workflows.py`` tighter than before: the one upload pin in every
+workflow, the release upload's keys, path, name and placement fixed,
+every ``permissions:`` read or none, ``github.token`` refused; the old
+self-test case replaced by cases (a) upload in ``nightly.yml`` and
+``pull-request.yml``, (b) tag, branch, other commit, (c) tokens and write
+permissions, and ten more.
+
+**Exit lines, checked by me before reading the report**
+(``_build/p16u16e/``): ``--only hardening`` alone at ``1c1cd153``
+"1 control(s) passed ... 609 seconds" (39 controls; census K lists both
+new steps as REAL); ``--only workflows,docs,traceability,pipeline`` "4
+control(s) passed, 0 failed, in 1612 seconds" (finished 21:26, after the
+last commit at 20:49; the pipeline ran the scan, "dependency-scan:
+PASSED -- 20 coordinate(s) scanned against OSV"); ``docs-build.sh``
+PASSED before each ``.rst`` commit.
+
+**My own checks.** Diff read (``release.yml`` whole; the ``.ps1`` and
+``.sh`` line by line: read-only ``OpenDatabase(path, 0)``, ``Fetch`` to
+``$null``, counts re-read by the shell, ``cygpath`` paths). **My
+injection** (``_build/p16-orch/u16e/``): ``if-no-files-found: error``
+deleted from ``release.yml`` -- ``check-workflows.sh`` exit 1, "with:
+sets ['name', 'path'], not exactly ['if-no-files-found', 'name', 'path']"
+and "if-no-files-found is None, not 'error'"; restored, ``sha256sum -c``
+OK, clean exit 0. ``--only workflows,traceability,docs``: "3 control(s)
+passed, 0 failed, in 125 seconds" (workflows 72 in 36 s). No Java
+changed. Tree clean.
+
+**Named remainders.** The MSI listing has never run. Stale comments
+placed: ``release-e2e.sh`` and ``release_e2e_grade.py`` ("uploads
+nothing") in 16h; ``check-workflows.py``'s "does not verify" note in 16g;
+``run-pipeline-locally.sh`` in 16f (whose gates now include ``--only
+pipeline``, since it adds a release step). **For tier 1:** the repository
+is public (checked through the API: ``visibility public``), so a run
+artefact can be downloaded by anyone signed in to GitHub for its
+retention (90 days by default) -- *Blockers escalated*, twenty-fifth
+entry.
+
 Runner runs relied on
 =====================
 
@@ -9027,6 +9089,16 @@ none blocks a unit).**
    evidence shows a late click, ``clickOn`` waits, bounded, until the
    scene has received the release its robot posted. It is a wait, so
    it is tier 1's ruling; I have not briefed it.
+#. **The release artefacts are visible to anyone signed in to GitHub**
+   (unit 16e). The repository is public (``visibility public``, read
+   through the API), so the artefacts 16e's upload keeps -- the three
+   packages, ``SHA256SUMS``, the SBOM -- can be downloaded from a run's
+   page for the retention period (GitHub's default 90 days) before the
+   owner's release-time acts (``D-001``, the licence audit's sign-off,
+   the WiX question). Tier 1's ruling ordered the upload; I proceed on it.
+   Unit 16f puts ``LICENSE`` and the notices into every package before
+   the exit-gate release run. If tier 1 wants a shorter
+   ``retention-days`` or the upload only on that run, it is one line.
 #. **The DOS branch of** ``PercolatorSteps.clearReadOnly`` **has never
    run** (unit 16d), like ``makeReadOnly``'s; every test of the retry
    fix runs on Linux with a stand-in for Windows' refusal. A Windows
