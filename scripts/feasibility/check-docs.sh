@@ -13,8 +13,11 @@
 #   scripts/feasibility/check-docs.sh              # every .rst in docs/feasibility/
 #   scripts/feasibility/check-docs.sh FILE.rst     # just that one file
 #
-# The single-file form accepts any path, including a file outside the
-# repository, which is what the harness's own negative test uses.
+# The single-file form takes a page of docs/feasibility/ and refuses any
+# other: the named file is matched by its file name against the pages found
+# there (a page in a subdirectory is not matched), it is the directory's page
+# of that name that is built, and a name with no such page is refused (exit 2).
+# Until Phase 16 unit 16b this comment said it accepted any path.
 #
 # Exit status:
 #   0  sphinx-build succeeded AND the expected HTML files exist on disk
