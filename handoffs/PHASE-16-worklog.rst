@@ -289,8 +289,69 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-05, twenty-fourth orchestrator)
-=============================================================================================
+Current state -- a checkpoint kept true (last written 2026-12-05, twenty-fifth orchestrator)
+============================================================================================
+
+**The twenty-fifth orchestrator** was dispatched by tier 1 on 2026-12-05
+at ``599a576c`` (the brief, *The owner's answer and tier 1's rulings --
+2026-12-05, for the twenty-fifth orchestrator*, label
+``p16b-owner-1205b``). What I found, checked myself: ``git status`` clean
+on ``main`` at ``599a576c`` (= ``origin/main``); no Maven, Java, Sphinx,
+``build.sh`` or verify process; no ``INJECTION-IN-PROGRESS.txt`` under
+``_build/p16-orch/``; ``/tmp/cometgui-*-probe-*`` 0;
+``unit-standing.txt`` holds the brief's *Build economy* section verbatim
+(compared by program, 2199 characters).
+
+**P16-47 -- placements of** ``p16b-owner-1205b`` (recorded before any
+dispatch). Serial, one agent at a time, in this order:
+
+#. **16d** from ``scratch/p16/orch/briefs/u16d.txt`` as my predecessor
+   wrote it (A6, A7 added).
+#. **16e** from ``u16e.txt`` (P16-44): the release workflow keeps its
+   artefacts and runs the dependency scan.
+#. **16f -- every package carries its licence notices**, a unit of its
+   own (a packaging change plus a release check; it touches
+   ``packaging/`` and the release scripts, not 16e's workflow lines):
+   ``LICENSE``, a third-party notices file with the licence texts the
+   bundled components require (AtlantaFX MIT, the Java runtime's,
+   Comet's for the ``-q`` text), the K562 terms if any package carries
+   them; a release check red when a package lacks them; planned with
+   ``licence_audit.rst``. The audit's sign-off and the WiX/MS-RL
+   question stay the owner's.
+#. **16g -- two gate-harness honesty items**, both small script changes
+   with self-test cases: (a) Sphinx's Retry-After wait bounded --
+   ``linkcheck_once`` or the wrapper refuses a Retry-After longer than
+   the 600 s limit and reports that link red, a self-test case proving it
+   within the 60 s per-case bound, the 600 s limit unchanged; (b) the
+   traceability map's ``unmet`` kind -- the eight criteria
+   (``AC-TST-01``, ``-03``, ``-05``, ``-10``, ``AC-RES-10``,
+   ``AC-INS-02``, ``-07``, ``-09``) marked ``unmet`` with their existing
+   notes; ``traceability.sh`` tallies the kind and never counts it met.
+   Both land before the exit-gate release run. ``AC-INS-01`` stays as
+   mapped (tier 1).
+#. **The six UX fixes, three units of two**, each fix its own commit,
+   tests, injection red and restored, and its GUI suite (section
+   harness and ``--only e2e``) run; no GUI test quarantined or loosened;
+   the agent review stays labelled as such: **16h** AR-04 (no
+   development note reaches a user) and AR-06 (Comet's placeholder FASTA
+   path and "No problems." beside "Not found"); **16i** AR-05 (Tool
+   Manager's names and capability words) and AR-07 (the weights table's
+   headers at 1280 by 800); **16j** AR-03 (``results-sort-pep`` scrolled
+   into view) and AR-02 (leaving the Expert draft by keyboard). AR-01
+   goes to the owner's keyboard session, recorded untriaged;
+   ``triage.rst`` says so (16j).
+#. **The exit-gate preparation**: one final release run and one final
+   pull-request pipeline run at the final commit, purpose stated, each
+   read from its logs; the nine items graded; the owner-only list. Then
+   stop: tier 1 runs ``scripts/build.sh`` and the full
+   ``verify-all-gates.sh``.
+
+Briefs for 16f onward are drafted under ``_build/p16-orch/briefs/`` while
+another unit's gates read ``scratch/`` and copied into
+``scratch/p16/orch/briefs/`` only when nothing is running. Every brief
+names ``handoffs/PHASE-16-BRIEF.rst`` and its sections by full title,
+says a report written before its own gates finish is not a report, and
+warns against ``rm`` on a variable, glob or ``$(...)`` path.
 
 **The twenty-fourth orchestrator** was dispatched by tier 1 on 2026-12-05
 at ``29326dbb`` (the brief, *The owner's answer and tier 1's rulings --
@@ -4126,7 +4187,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; 16d, 16e not started
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; 16d, 16e not started; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
