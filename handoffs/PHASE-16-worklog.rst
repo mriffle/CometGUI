@@ -340,6 +340,11 @@ downloaded packages). (3) 16a's brief gains item 1b: explain the fall from
 measurements; links truly missing from the check are a stop. **Order:**
 14b, 15, 16a, 16b, 16c, 16d, 16e, then the exit-gate preparation.
 
+**Unit 14b accepted** (2026-12-05 ~01:15, by me; *Unit 14b* under
+*Sign-offs*): ``44e29377`` .. ``f50a8e9c``. Its findings placed (16c
+item 1c, 16e item 2b); the packages' missing licence notices are for
+tier 1 and the owner.
+
 **The twenty-third orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``919d5a3`` (the brief, *The owner's answer -- 2026-12-04, for the
 twenty-third orchestrator: repair Comet's pepXML on Windows (unit 10h)*,
@@ -4026,7 +4031,7 @@ Work units
        tool and data file with source, licence and attribution; the source
        offer GPL-3.0 requires; the sign-off line empty.
      - ``AC-REL-03``; gate 4, 5; ``R-SEC-01``
-     - split (P16-40): **14a** (``D-009``'s line) **accepted 2026-12-05** at ``39ac3081`` (P16-43); **14b** (the audit) not dispatched -- next
+     - split (P16-40): **14a** (``D-009``'s line) **accepted 2026-12-05** at ``39ac3081`` (P16-43); **14b** (the audit) **accepted 2026-12-05** at ``f50a8e9c`` (P16-44, twenty-fourth orchestrator; the sign-off line empty -- the owner's)
    * - 15
      - **The six UX activities prepared**: protocol, task script, checklist,
        recording template and triage route for each; an agent's own heuristic
@@ -7765,6 +7770,77 @@ artefacts only on the next release run (the exit-gate run).
 "GPL-3.0-or-later" (the project is GPL-3.0-only, ``D-001``); 8 Java files
 under ``scripts/feasibility/`` and ``scripts/spikes/pdv_mztab_spike/``
 with no header; ``conf.py``'s author string.
+
+Unit 14b -- the licence audit, compiled; the sign-off line empty (accepted 2026-12-05, twenty-fourth orchestrator)
+------------------------------------------------------------------------------------------------------------------
+
+One fresh agent from ``scratch/p16/orch/briefs/u14b.txt`` (P16-44: items
+6d, the author, and 6e, the MSI, added by me). Commits ``44e29377``
+(``docs/developer/licence_audit.rst`` new, in the developer toctree;
+``docs/conf.py``'s ``author`` = "Michael Riffle and the University of
+Washington"; ``docs/citations.rst`` gains Comet, Percolator, AtlantaFX
+and the Java runtime; ``releasing.rst`` two pointers to the audit and its
+source offer) and ``f50a8e9c`` (UNKNOWNs held to what was read).
+Documentation only: 5 files, +1228/-12; no production code, script, map
+or golden.
+
+**What the audit holds** (report ``_build/p16u14b/REPORT.txt``): Maven
+components from ``mvn dependency:list`` and the SBOM (``sbom.sh`` PASSED,
+31 components), never by hand -- shipped are 11 CometGUI JARs
+(GPL-3.0-only), AtlantaFX 2.1.0 (MIT) and the jlinked Liberica
+25.0.4.1+1 runtime with JavaFX (GPL-2.0 with the Classpath Exception);
+the four managed tools, 26 manifest records, downloaded by the Tool
+Manager and never bundled; build- and test-only tools; data files
+(UniProt FASTAs CC-BY-4.0, attribution checked; K562 mzML and the RAW
+file fetched, never committed). Five UNKNOWNs, each with what was tried
+(the unused failsafe plugin's POM; the pull-request container's 93
+Debian packages; a symlinked and 67 free-text copyright files in the X11
+and font stacks; two CentOS Boost RPMs; the K562 spectra's terms). The
+WiX question laid out: the MSI is expected from jpackage's and WiX's
+sources to carry ``wixca.dll``, ``uica.dll`` and six WiX bitmaps (MS-RL)
+-- **not observed**; four options for the owner, none chosen. Citations
+read from each project's own page (2026-12-05), the Java runtime's
+"no published citation" stated, not invented. The sign-off block (name,
+date, decision, the WiX question, conditions) empty.
+
+**My checks** (logs ``_build/p16-orch/``):
+
+* Exit lines first: ``_build/p16u14b/gates.exit`` 0, "3 control(s)
+  passed, 0 failed, in 432 seconds" (docs, traceability, install -- the
+  harnesses that read ``docs/conf.py``); tree clean; no injection record.
+* Diff read: ``conf.py`` (the author line only; ``copyright`` already
+  D-009's), ``index.rst``, ``releasing.rst``'s two pointers, the sign-off
+  block (every cell empty), the citations' new entries (spot-checked
+  against the downloads the agent kept under ``scratch/p16/u14b/dl/``,
+  one directory each).
+* **My injection** (recorded in ``INJECTION-IN-PROGRESS.txt`` first):
+  the label ``dev-licence-audit-source-offer`` renamed (anchor 1 before,
+  0 after) -- ``docs-build.sh`` exit 1, "undefined label:
+  'dev-licence-audit-source-offer'" from the audit page and from
+  ``releasing.rst``; restored by ``git checkout``, ``sha256sum -c`` OK,
+  record deleted.
+* After restoring: ``docs-build.sh`` exit 0; ``--only docs`` "1
+  control(s) passed, 0 failed, in 94 seconds".
+* ``/tmp/cometgui-*-probe-*`` 0.
+
+**Placed** (P16-44): AC-REL-03's map entry naming ``DECISIONS.rst`` as
+the audit's record -- 16c item 1c (point at the page as prepared, never
+signed); the MSI's Binary and File tables printed by the Windows release
+job, evidence only, failing plainly on no rows -- 16e item 2b. **Left,
+with reason:** the three throwaway Sphinx configurations
+(``docs-build.sh``'s self-test, ``check-docs.sh``,
+``ProvenanceReportWriterTest``) keep their own author lines -- never
+published, and the ruling names ``docs/conf.py`` only; the unused
+failsafe plugin declaration (no effect on what ships). **For tier 1 and
+the owner** (the audit's *What the owner must do*): no package carries
+CometGUI's ``LICENSE``, AtlantaFX's MIT notice or a notice for Comet's
+``-q`` text (GPL-3.0 section 4) -- nothing in ``packaging/`` provides for
+one, so nothing was built; the WiX question; the K562 spectra's terms
+and the committed identifications derived from them; Thermo's
+RawFileReader terms for the DLLs the Tool Manager fetches with Comet; the
+source offer at the first release.
+
+**Unit 14b accepted** (2026-12-05 ~01:15, by me).
 
 The outage (2026-11-13)
 -----------------------
