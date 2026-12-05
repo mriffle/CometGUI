@@ -710,13 +710,39 @@ def command_propose(args) -> int:
 # The document and the data
 # ===========================================================================
 
+def retaken_rows(data: dict, base: dict) -> str:
+    """The caption's account of the rows taken again after the profile's baseline, from the data.
+
+    Each row carrying a ``retaken`` record is named with that record's date and commit, rows
+    retaken together in one clause, the clauses in date order; empty when none was retaken.
+    """
+    groups = {}
+    for m in data["measurements"]:
+        again = base["measurements"].get(m["id"], {}).get("retaken")
+        if again:
+            groups.setdefault((again["recorded"], again["commit"]), []).append(f"``{m['id']}``")
+    clauses = []
+    for (recorded, commit), names in sorted(groups.items()):
+        listed = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+        clauses.append(f"{listed} retaken {recorded} at ``{commit}``")
+    if not clauses:
+        return ""
+    return ", except " + ("; ".join(clauses[:-1]) + "; and " + clauses[-1] if len(clauses) > 1 else clauses[0])
+
+
 def doc_table(data: dict) -> str:
-    """The baseline table docs/developer/testing.rst must carry, rendered from the data."""
+    """The baseline table docs/developer/testing.rst must carry, rendered from the data.
+
+    The caption names the profile's baseline and, from the data, every row taken again since
+    with its own date and commit (Phase 16 unit 16b), so a reader is not told that a retaken
+    row is the baseline's.
+    """
     lines = []
     for name, profile in sorted(data["profiles"].items()):
         base = profile["baseline"]
         lines.append(f".. list-table:: Runner profile ``{name}`` -- baseline {base['recorded']} at "
-                     f"``{base['commit']}`` (machine-readable: ``scripts/perf/performance-data.json``)")
+                     f"``{base['commit']}``{retaken_rows(data, base)} "
+                     f"(machine-readable: ``scripts/perf/performance-data.json``)")
         lines.append("   :header-rows: 1")
         lines.append("   :widths: 5 18 4 9 14 28 22")
         lines.append("")
@@ -865,6 +891,29 @@ def self_test() -> int:
     first = graded[0]
     data_case("a threshold looser than its ceiling", lambda d: d["profiles"][profile_name]["thresholds"][first]
               .update(value=(1e12 if measurement(d, first)["better"] == "lower" else 0)), "looser than")
+    # Every graded row's ceiling, each just past it and each exactly at it (Phase 16 unit 16b:
+    # the case above moves only the first row, so no case named percolator-fixture, whose
+    # threshold was raised on 2026-11-28 and must stay under its ceiling).
+    ceilinged = []
+    for mid in graded:
+        ceiling = measurement(data, mid)["ceiling"]["value"]
+        lower = measurement(data, mid)["better"] == "lower"
+        past = ceiling * (1.001 if lower else 0.999)
+        data_case(f"{mid} just past its ceiling", lambda d, mid=mid, past=past:
+                  d["profiles"][profile_name]["thresholds"][mid].update(value=past),
+                  f"{mid}'s threshold {past} {measurement(data, mid)['unit']} is looser")
+        at = copy.deepcopy(data)
+        at["profiles"][profile_name]["thresholds"][mid]["value"] = ceiling
+        held = not any(p.startswith(f"profile {profile_name}: {mid}'s threshold") and "looser" in p
+                       for p in validate_data(at))
+        results.append(held)
+        print(f"  {'ok  ' if held else 'FAIL'} data: {mid + ' exactly at its ceiling':<56} "
+              f"{'not looser' if held else 'REFUSED as looser'}")
+        ceilinged.append(mid)
+    covered = "percolator-fixture" in ceilinged and ceilinged == graded
+    results.append(covered)
+    print(f"  {'ok  ' if covered else 'FAIL'} data: {'every graded row, percolator-fixture among them':<56} "
+          f"{len(ceilinged)} of {len(graded)} ceiling(s)")
     data_case("a threshold never shown red", lambda d: d["profiles"][profile_name]["thresholds"][first]
               .update(shownRed=None), "never been shown red")
     data_case("a threshold with no rationale", lambda d: d["profiles"][profile_name]["thresholds"][first]
@@ -888,6 +937,27 @@ def self_test() -> int:
         results.extend([ok, ok_red])
         print(f"  {'ok  ' if ok else 'FAIL'} check-doc: the rendered table green")
         print(f"  {'ok  ' if ok_red else 'FAIL'} check-doc: a threshold changed in the data alone, red")
+        # The caption names every retaken row with its date and commit, from the data, and a row
+        # retaken in the data alone is a document out of date (Phase 16 unit 16b).
+        caption = doc_table(data).splitlines()[0]
+        retaken = [(mid, b["retaken"]) for mid, b in profile["baseline"]["measurements"].items()
+                   if b.get("retaken")]
+        named = all(f"``{mid}``" in caption and again["recorded"] in caption
+                    and f"``{again['commit']}``" in caption for mid, again in retaken)
+        unnamed = [mid for mid in ids if mid not in dict(retaken) and f"``{mid}``" in caption]
+        ok_caption = named and not unnamed
+        results.append(ok_caption)
+        print(f"  {'ok  ' if ok_caption else 'FAIL'} check-doc: the caption names the {len(retaken)} retaken "
+              f"row(s), their dates and commits, and no other row")
+        if not ok_caption:
+            print("       " + caption)
+        again = copy.deepcopy(data)
+        never = next(mid for mid in ids if not profile["baseline"]["measurements"][mid].get("retaken"))
+        again["profiles"][profile_name]["baseline"]["measurements"][never]["retaken"] = {
+            "recorded": "2026-12-05 00:00:00 UTC", "commit": "0000000", "why": "self-test"}
+        ok_retaken = command_check_doc(doc, again) == EXIT_DOC
+        results.append(ok_retaken)
+        print(f"  {'ok  ' if ok_retaken else 'FAIL'} check-doc: a row retaken in the data alone, red")
     if all(results):
         print(f"performance: self-test OK -- {len(results)} case(s)")
         return EXIT_GREEN

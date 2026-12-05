@@ -2647,10 +2647,17 @@ production-code injection pushed the measurement over it and the suite named the
 measurement, the threshold and the observed value. A threshold no injection can
 push over is a defect; the data refuses a threshold with no recorded red, no
 rationale, a value looser than its ceiling, or a baseline median beyond it.
+``performance.py --self-test`` (run by the ``traceability`` control) puts every
+graded row's threshold just past its own ceiling, each refused naming the row,
+and exactly at it, each accepted -- ``percolator-fixture`` among them (Phase 16
+unit 16b; before, only the first row was moved). The table's caption below
+is rendered from the data: it names the profile's baseline and every row
+taken again since, with that row's own date and commit, and the self-test
+requires both, and a document red when a row is retaken in the data alone.
 
 .. performance-baseline-table-start
 
-.. list-table:: Runner profile ``shared-xeon-6226r-64`` -- baseline 2026-11-06 20:48:17 UTC at ``ba49bc2`` (machine-readable: ``scripts/perf/performance-data.json``)
+.. list-table:: Runner profile ``shared-xeon-6226r-64`` -- baseline 2026-11-06 20:48:17 UTC at ``ba49bc2``, except ``cancel-comet`` retaken 2026-11-27 08:36:16 UTC at ``11554ef``; and ``comet-fixture``, ``percolator-fixture`` and ``gui-heap-peak`` retaken 2026-11-28 13:28:09 UTC at ``ea5f82d`` (machine-readable: ``scripts/perf/performance-data.json``)
    :header-rows: 1
    :widths: 5 18 4 9 14 28 22
 
