@@ -114,17 +114,17 @@
         {
           "capability": "PEPXML_OUTPUT",
           "evidence": "unverified",
-          "note": "no Comet binary for macos-aarch64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.02.2, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.02.2. This binary has been run once on a GitHub-hosted Apple-silicon macOS runner, outside any search: in macos-gatekeeper run 36918810975 (2026-10-01) the job fetched its pinned bytes and ran it (not through the product's installer), and it printed Comet's version banner. It has not searched, and this capability was not observed from it. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "PIN_OUTPUT",
           "evidence": "unverified",
-          "note": "no Comet binary for macos-aarch64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.02.2, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.02.2. This binary has been run once on a GitHub-hosted Apple-silicon macOS runner, outside any search: in macos-gatekeeper run 36918810975 (2026-10-01) the job fetched its pinned bytes and ran it (not through the product's installer), and it printed Comet's version banner. It has not searched, and this capability was not observed from it. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "COMPLETE_PARAMS_QUERY",
           "evidence": "unverified",
-          "note": "no Comet binary for macos-aarch64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.02.2, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.02.2. This binary has been run once on a GitHub-hosted Apple-silicon macOS runner, outside any search: in macos-gatekeeper run 36918810975 (2026-10-01) the job fetched its pinned bytes and ran it (not through the product's installer), and it printed Comet's version banner. It has not searched, and this capability was not observed from it. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         }
       ],
       "advisories": [],
@@ -220,22 +220,22 @@
         {
           "capability": "PEPXML_OUTPUT",
           "evidence": "unverified",
-          "note": "no Comet binary for windows-x86-64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.02.2, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.02.2. This binary has since been run on GitHub-hosted Windows runners: in release run 7 (GitHub Actions run 46819694076, Windows job 143250041378, 2026-12-02): a search through the product's own command builder and process service, from an all-ASCII database path, wrote a pepXML of 728 spectrum queries; and in nightly run 47292791191 (Windows job 144904980441, 2026-12-04): the product's Tool Manager installed it with the three Thermo companions, its probe observed COMPLETE_PARAMS_QUERY, PEPXML_OUTPUT, PIN_OUTPUT and THERMO_RAW_WINDOWS, and the product's Comet -> Percolator workflow searched the Thermo RAW file ph050213_18.raw with it, twice. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "PIN_OUTPUT",
           "evidence": "unverified",
-          "note": "no Comet binary for windows-x86-64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.02.2, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.02.2. This binary has since been run on GitHub-hosted Windows runners: in release run 7 (GitHub Actions run 46819694076, Windows job 143250041378, 2026-12-02): a search through the product's own command builder and process service, from an all-ASCII database path, wrote a pepXML of 728 spectrum queries; and in nightly run 47292791191 (Windows job 144904980441, 2026-12-04): the product's Tool Manager installed it with the three Thermo companions, its probe observed COMPLETE_PARAMS_QUERY, PEPXML_OUTPUT, PIN_OUTPUT and THERMO_RAW_WINDOWS, and the product's Comet -> Percolator workflow searched the Thermo RAW file ph050213_18.raw with it, twice. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "COMPLETE_PARAMS_QUERY",
           "evidence": "unverified",
-          "note": "no Comet binary for windows-x86-64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.02.2, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.02.2. This binary has since been run on GitHub-hosted Windows runners: in release run 7 (GitHub Actions run 46819694076, Windows job 143250041378, 2026-12-02): a search through the product's own command builder and process service, from an all-ASCII database path, wrote a pepXML of 728 spectrum queries; and in nightly run 47292791191 (Windows job 144904980441, 2026-12-04): the product's Tool Manager installed it with the three Thermo companions, its probe observed COMPLETE_PARAMS_QUERY, PEPXML_OUTPUT, PIN_OUTPUT and THERMO_RAW_WINDOWS, and the product's Comet -> Percolator workflow searched the Thermo RAW file ph050213_18.raw with it, twice. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "THERMO_RAW_WINDOWS",
           "evidence": "unverified",
-          "note": "no Comet binary for windows-x86-64 has ever been run anywhere in this project. This capability is additionally gated on the three Thermo companion downloads below: an install missing any of them must not advertise it (R-TOOL-02)."
+          "note": "Recorded as upstream's claim, and additionally gated on the three Thermo companion downloads below: an install missing any of them must not advertise it (R-TOOL-02). This binary has since been run on GitHub-hosted Windows runners: in release run 7 (GitHub Actions run 46819694076, Windows job 143250041378, 2026-12-02): a search through the product's own command builder and process service, from an all-ASCII database path, wrote a pepXML of 728 spectrum queries; and in nightly run 47292791191 (Windows job 144904980441, 2026-12-04): the product's Tool Manager installed it with the three Thermo companions, its probe observed COMPLETE_PARAMS_QUERY, PEPXML_OUTPUT, PIN_OUTPUT and THERMO_RAW_WINDOWS, and the product's Comet -> Percolator workflow searched the Thermo RAW file ph050213_18.raw with it, twice. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         }
       ],
       "advisories": [
@@ -370,17 +370,17 @@
         {
           "capability": "PEPXML_OUTPUT",
           "evidence": "unverified",
-          "note": "no Comet 2026.03.0 binary for macos-aarch64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.03.0, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.03.0. This binary has since been run, by the product's probe only: in release run 12 (GitHub Actions run 47070252643, macOS job 144127524130, 2026-12-03, an Apple-silicon runner) the product's Tool Manager installed it and its probe, running the binary, observed every capability this row claims. No search has been run with it. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "PIN_OUTPUT",
           "evidence": "unverified",
-          "note": "no Comet 2026.03.0 binary for macos-aarch64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.03.0, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.03.0. This binary has since been run, by the product's probe only: in release run 12 (GitHub Actions run 47070252643, macOS job 144127524130, 2026-12-03, an Apple-silicon runner) the product's Tool Manager installed it and its probe, running the binary, observed every capability this row claims. No search has been run with it. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "COMPLETE_PARAMS_QUERY",
           "evidence": "unverified",
-          "note": "no Comet 2026.03.0 binary for macos-aarch64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.03.0, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.03.0. This binary has since been run, by the product's probe only: in release run 12 (GitHub Actions run 47070252643, macOS job 144127524130, 2026-12-03, an Apple-silicon runner) the product's Tool Manager installed it and its probe, running the binary, observed every capability this row claims. No search has been run with it. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         }
       ],
       "advisories": [],
@@ -476,22 +476,22 @@
         {
           "capability": "PEPXML_OUTPUT",
           "evidence": "unverified",
-          "note": "no Comet 2026.03.0 binary for windows-x86-64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.03.0, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.03.0. This binary has since been run on GitHub-hosted Windows runners: in release run 7 (GitHub Actions run 46819694076, Windows job 143250041378, 2026-12-02): a search through the product's own command builder and process service, from an all-ASCII database path, wrote a pepXML of 728 spectrum queries; in release run 12 (47070252643, Windows job 144127524112, 2026-12-03) the packaged application, installed from the release .msi, installed it through its Tool Manager and its probe observed every capability this row claims; in release run 16 (47416184340, Windows job 145332393122, 2026-12-04) a search through the product's own workflow completed all 8 of its stages; and in nightly run 47292791191 (Windows job 144904980441, 2026-12-04): the product's Tool Manager installed it with the three Thermo companions, its probe observed COMPLETE_PARAMS_QUERY, PEPXML_OUTPUT, PIN_OUTPUT and THERMO_RAW_WINDOWS, and the product's Comet -> Percolator workflow searched the Thermo RAW file ph050213_18.raw with it, twice. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "PIN_OUTPUT",
           "evidence": "unverified",
-          "note": "no Comet 2026.03.0 binary for windows-x86-64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.03.0, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.03.0. This binary has since been run on GitHub-hosted Windows runners: in release run 7 (GitHub Actions run 46819694076, Windows job 143250041378, 2026-12-02): a search through the product's own command builder and process service, from an all-ASCII database path, wrote a pepXML of 728 spectrum queries; in release run 12 (47070252643, Windows job 144127524112, 2026-12-03) the packaged application, installed from the release .msi, installed it through its Tool Manager and its probe observed every capability this row claims; in release run 16 (47416184340, Windows job 145332393122, 2026-12-04) a search through the product's own workflow completed all 8 of its stages; and in nightly run 47292791191 (Windows job 144904980441, 2026-12-04): the product's Tool Manager installed it with the three Thermo companions, its probe observed COMPLETE_PARAMS_QUERY, PEPXML_OUTPUT, PIN_OUTPUT and THERMO_RAW_WINDOWS, and the product's Comet -> Percolator workflow searched the Thermo RAW file ph050213_18.raw with it, twice. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "COMPLETE_PARAMS_QUERY",
           "evidence": "unverified",
-          "note": "no Comet 2026.03.0 binary for windows-x86-64 has ever been run anywhere in this project; the claim is that upstream publishes this capability in release v2026.03.0, and the host probe decides (R-TOOL-07)."
+          "note": "Recorded as upstream's claim: upstream publishes this capability in release v2026.03.0. This binary has since been run on GitHub-hosted Windows runners: in release run 7 (GitHub Actions run 46819694076, Windows job 143250041378, 2026-12-02): a search through the product's own command builder and process service, from an all-ASCII database path, wrote a pepXML of 728 spectrum queries; in release run 12 (47070252643, Windows job 144127524112, 2026-12-03) the packaged application, installed from the release .msi, installed it through its Tool Manager and its probe observed every capability this row claims; in release run 16 (47416184340, Windows job 145332393122, 2026-12-04) a search through the product's own workflow completed all 8 of its stages; and in nightly run 47292791191 (Windows job 144904980441, 2026-12-04): the product's Tool Manager installed it with the three Thermo companions, its probe observed COMPLETE_PARAMS_QUERY, PEPXML_OUTPUT, PIN_OUTPUT and THERMO_RAW_WINDOWS, and the product's Comet -> Percolator workflow searched the Thermo RAW file ph050213_18.raw with it, twice. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         },
         {
           "capability": "THERMO_RAW_WINDOWS",
           "evidence": "unverified",
-          "note": "no Comet 2026.03.0 binary for windows-x86-64 has ever been run anywhere in this project. This capability is additionally gated on the three Thermo companion downloads below: an install missing any of them must not advertise it (R-TOOL-02)."
+          "note": "Recorded as upstream's claim, and additionally gated on the three Thermo companion downloads below: an install missing any of them must not advertise it (R-TOOL-02). This binary has since been run on GitHub-hosted Windows runners: in release run 7 (GitHub Actions run 46819694076, Windows job 143250041378, 2026-12-02): a search through the product's own command builder and process service, from an all-ASCII database path, wrote a pepXML of 728 spectrum queries; in release run 12 (47070252643, Windows job 144127524112, 2026-12-03) the packaged application, installed from the release .msi, installed it through its Tool Manager and its probe observed every capability this row claims; in release run 16 (47416184340, Windows job 145332393122, 2026-12-04) a search through the product's own workflow completed all 8 of its stages; and in nightly run 47292791191 (Windows job 144904980441, 2026-12-04): the product's Tool Manager installed it with the three Thermo companions, its probe observed COMPLETE_PARAMS_QUERY, PEPXML_OUTPUT, PIN_OUTPUT and THERMO_RAW_WINDOWS, and the product's Comet -> Percolator workflow searched the Thermo RAW file ph050213_18.raw with it, twice. The evidence recorded here stays upstream's claim, and the host probe decides on the machine (R-TOOL-07)."
         }
       ],
       "advisories": [

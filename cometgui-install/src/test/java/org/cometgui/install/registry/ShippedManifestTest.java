@@ -59,8 +59,12 @@ import org.junit.jupiter.api.function.Executable;
  * assertions below exist because the manifest is where this phase is most likely to lie:
  *
  * <ul>
- *   <li>no row for a non-Linux platform may claim {@code observed-by-execution}, because no Windows
- *       or macOS binary has ever been run anywhere in this project;
+ *   <li>a row may claim {@code observed-by-execution} only if it is in the hand-typed list {@code
+ *       OBSERVED_BY_EXECUTION} below, which today holds one non-Linux row, Percolator 3.07.1's
+ *       windows-x86-64 {@code XML_OUTPUT} (run 33644055780, 2026-09-02), and no macOS row may claim
+ *       it. Windows and macOS binaries have run on GitHub-hosted runners since (the rows' notes say
+ *       which, and in which run); those rows' evidence was left as recorded, so a claim of
+ *       observation still has to be added to that list by hand, with what was run;
  *   <li>the words <em>verified</em>, <em>confirmed</em>, <em>proven</em> and <em>tested</em> do not
  *       appear in the file at all. Banning them outright rather than only beside an unverified row
  *       is deliberate: a rule that had to decide which row a word "applied to" would be a rule with
@@ -442,7 +446,8 @@ class ShippedManifestTest {
     }
 
     @Test
-    @DisplayName("no macOS row claims observation, because no macOS binary has been run anywhere")
+    @DisplayName(
+            "no macOS row claims observation: each macOS capability stays an inference or a claim")
     void noMacOsRowClaimsObservation() throws IOException {
         List<String> claiming = new ArrayList<>();
         for (ArtefactRecord record : shipped().artefacts()) {
@@ -459,9 +464,10 @@ class ShippedManifestTest {
         assertEquals(
                 List.of(),
                 claiming,
-                "no macOS binary has been executed anywhere in this project -- not on hardware,"
-                        + " not on a runner, not under emulation -- so every macOS capability is"
-                        + " an inference and must say so");
+                "every macOS capability is recorded as an inference from bytes or as upstream's"
+                        + " claim and must say so: the macOS binaries have run only on GitHub-hosted"
+                        + " runners (named in the rows' notes), not on a clean user's Mac, and no"
+                        + " macOS row's evidence was changed from them");
     }
 
     @Test
