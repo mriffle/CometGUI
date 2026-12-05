@@ -363,6 +363,16 @@ a message asking it to abandon the call is queued for its next tool round.
 ``_build/linkcheck/`` (the link check's fixed output) -- any later
 link-check result is checked against that before it is believed.
 
+**The hung agent fenced** (02:30): a regular file now sits at
+``_build/p16u16a/m1`` (its text says why), so the hung call's ``mkdir -p
+_build/p16u16a/m1 && ...`` fails at its first step and launches nothing
+(shown by running the same ``mkdir -p ... &&`` chain myself: "File
+exists", the chain stops). A second message tells that agent to stop and
+change nothing. **Unit 16a round 2** dispatched ~02:32 to a fresh agent
+from ``scratch/p16/orch/briefs/u16a-2.txt`` (the same brief, its own
+directories ``_build/p16u16a2/`` and ``scratch/p16/u16a2/``, told to
+leave the first agent's alone and the guard in place).
+
 **The twenty-third orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``919d5a3`` (the brief, *The owner's answer -- 2026-12-04, for the
 twenty-third orchestrator: repair Comet's pepXML on Windows (unit 10h)*,
