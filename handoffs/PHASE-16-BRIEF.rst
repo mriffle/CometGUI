@@ -1776,3 +1776,94 @@ twenty-second orchestrator's dispatch describes (a final release run and
 final pull-request pipeline run, proposed grades for the nine items, the
 owner-only list). Then stop. ``scripts/build.sh`` and the full
 ``verify-all-gates.sh`` stay tier 1's, once, at the exit gate.
+
+.. _p16b-owner-1205b:
+
+The owner's answer and tier 1's rulings -- 2026-12-05, for the twenty-fifth orchestrator
+=========================================================================================
+
+The twenty-fourth orchestrator accepted units 14b (licence audit prepared,
+owner's sign-off block empty), 15 (material for the six UX activities and
+an agent review, AR-01..AR-07), 16a (the link check green honestly within
+600 s), 16b and 16c. It stopped for context at a unit boundary with 16d
+next and 16e (tier 1's release-workflow ruling of
+:ref:`p16b-owner-1205`) after it. Tier 1 found the tree clean and nothing
+running, removed the 16a hang guard ``_build/p16u16a/m1`` (no process
+live), and pushed ``main``.
+
+**The owner's answer (2026-12-05): fix six of the seven agent-review
+defects before release.** These are AR-02 to AR-07 in
+``docs/developer/ux_validation/agent_review.rst``:
+
+* AR-04: no development note reaches a user. ``SectionArrivals``' phase
+  texts and the PDV "phase 16 obtains" advisory go, and no false sentence
+  stays.
+* AR-06: Comet's placeholder ``/some/path/db.fasta`` is not shown as a
+  value, and "No problems." never stands beside "Not found". Show whether
+  **Run** then refuses.
+* AR-05: Tool Manager shows the user guide's names, in the visible text and
+  the accessible names, and plain words for capability codes.
+* AR-07: the weights table's headers can be told apart at 1280 by 800.
+* AR-03: focus on ``results-sort-pep`` is scrolled into view.
+* AR-02: a keyboard user can leave the Expert draft. At minimum the screen
+  says Ctrl+Tab. Tab typing a tab is acceptable only if the hint is shown.
+
+**AR-01 (719 Tab stops) is not fixed now.** It goes to the owner's keyboard
+session (``AC-UX-06``) as a recorded, untriaged finding, and
+``triage.rst`` says so. Each fix is a small unit with its own tests, an
+injection red and restored, and its GUI suite run. No GUI test is
+quarantined or loosened. The agent review stays labelled as such and
+satisfies no ``AC-UX`` criterion.
+
+**Tier 1's rulings on the orchestrator's other items:**
+
+#. **The traceability map gets an ``unmet`` kind.** The eight criteria
+   held as "planned" against finished phases (``AC-TST-01``, ``-03``,
+   ``-05``, ``-10``, ``AC-RES-10``, ``AC-INS-02``, ``-07``, ``-09``) are
+   marked ``unmet``, each with its existing note on what is missing.
+   ``traceability.sh`` tallies the kind and never counts it as met. This
+   lands before the exit-gate release run. Gate item 2 is then graded on
+   that honest map, so it is PARTIAL while any criterion is ``unmet``.
+#. **``AC-INS-01`` stays mapped to the hosted-runner checks.** The
+   criterion is that no separate Java is needed. The checks prove that
+   directly, with every runner's own JDK kept out of the launch, and the
+   map's notes already say a hosted runner is not a user's machine. The
+   clean-machine half is gate item 3: the owner's real installs.
+#. **Every package carries its licence notices.** This is compliance, not
+   a choice. Each package carries:
+
+   * the GPL-3.0 text (``LICENSE``);
+   * a third-party notices file covering every component the package
+     bundles, with the licence text each licence requires: AtlantaFX's MIT
+     notice, the Java runtime's, and Comet's for the ``-q`` text CometGUI
+     ships;
+   * the K562 spectra's terms if any package carries them.
+
+   A release check fails when a package lacks them. Plan it with
+   ``licence_audit.rst``. The audit's sign-off and the WiX/MS-RL question
+   stay the owner's.
+#. **Sphinx's unbounded Retry-After wait is bounded.** ``linkcheck_once``
+   or the wrapper refuses a Retry-After longer than the 600 s limit and
+   reports that link red (never a pass). A self-test case proves it within
+   the 60 s per-case bound. The 600 s limit is unchanged.
+#. **The two hung unit agents** are recorded. Briefs keep the warning
+   against ``rm`` on a path built from a variable, a glob or ``$(...)``.
+
+**Order of work:**
+
+1. Unit 16d (items A6 and A7 added).
+2. Unit 16e (the release workflow, with items 3 and 4 above folded in or
+   as their own small units).
+3. The traceability ``unmet`` kind.
+4. The six UX fixes.
+5. The exit-gate preparation:
+
+   * one final release run (the artefacts kept, a downloaded
+     ``SHA256SUMS`` verifying the downloaded packages, the notices present
+     in each package);
+   * one final pull-request pipeline run;
+   * proposed grades for the nine items;
+   * the owner-only list.
+
+Then stop. ``scripts/build.sh`` and the full ``verify-all-gates.sh`` stay
+tier 1's, once, at the exit gate.

@@ -4,7 +4,11 @@ Project Status
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
 :Updated: 2026-12-05
-:Updated by: Main orchestrator, session 13 (2026-12-05, last: units 10h,
+:Updated by: Main orchestrator, session 13 (2026-12-05, last: units 14b,
+   15, 16a, 16b and 16c accepted by tier 2; the owner chose to fix six of
+   the seven agent-review UX defects; tier 1 ruled on the traceability
+   map, the licence notices and the link check; a twenty-fifth
+   orchestrator dispatched. Earlier: units 10h,
    13 and 14a accepted by tier 2; release run 16 re-read by tier 1; the
    owner kept the refusal of accented spectrum file names on Windows;
    tier 1 ruled on the release artefacts and the docs author; a
@@ -121,9 +125,12 @@ Project Status
    problem, which the owner decided on 2026-12-04. A twenty-third accepted
    units 10h (repairing Comet's pepXML on Windows), 13 and 14a and stopped
    for context; the owner kept the refusal of accented spectrum file names
-   on Windows (2026-12-05, :ref:`p16b-owner-1205`). **A twenty-fourth phase
-   orchestrator is running**: units 14b, 15 and 16a to 16d, then the
-   exit-gate preparation.
+   on Windows (2026-12-05, :ref:`p16b-owner-1205`). A twenty-fourth accepted
+   units 14b, 15, 16a, 16b and 16c and stopped for context; the owner chose
+   to fix six of seven agent-review UX defects (:ref:`p16b-owner-1205b`).
+   **A twenty-fifth phase orchestrator is running**: units 16d and 16e,
+   the traceability ``unmet`` kind, the licence notices, the six UX fixes,
+   then the exit-gate preparation.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5238,6 +5245,24 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-05
+     - 16
+     - **Units 14b, 15, 16a, 16b and 16c accepted by tier 2.** 14b: the
+       licence audit prepared, the owner's sign-off left empty. 15: the
+       material for the six UX activities, none run, and an agent review
+       (labelled as such) that found seven defects. 16a: the link check
+       green honestly within its 600 s limit. 16b, 16c: tightened checks;
+       traceability at 61 automated, 9 partial, 2 planned, 8 human.
+
+       **The owner's answer:** fix six of the seven review defects before
+       release: development notes shown to users, the placeholder FASTA
+       path beside "No problems.", tool names, truncated headers, a hidden
+       focus, and the Expert box's Tab. The 719 Tab stops go to the
+       owner's keyboard session. **Tier 1's rulings:** an honest ``unmet``
+       kind in the traceability map; every package carries its licence
+       notices; Sphinx's Retry-After wait bounded. ``AC-INS-01`` stays
+       mapped to the hosted-runner checks. See :ref:`p16b-owner-1205b`.
+       Tier 1 pushed ``main``. A twenty-fifth orchestrator dispatched.
    * - 2026-12-05
      - 16
      - **Units 10h, 13 and 14a accepted by tier 2.** Unit 10h: on Windows,
