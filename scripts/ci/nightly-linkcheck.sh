@@ -14,19 +14,37 @@
 #
 # Redirects are reported but do not fail the build: an upstream that moves a
 # URL is information for a maintainer, not a reason to fail a nightly at 03:00.
-# Broken links fail.
+# Broken links fail, and so does a link still answered "429 Too Many Requests"
+# when Sphinx's wait runs out (Sphinx reports it broken).
+#
+# Each distinct request is sent once (scripts/linkcheck_once.py, loaded by
+# docs/conf.py): links to one page that differ only in an anchor Sphinx does not
+# check share one request, and every link keeps its own row and status.  The
+# build log's "[linkcheck-once]" line says how many links were answered and how
+# many requests that took; a run without that line is refused (exit 3).
+#
+# The counts printed: Sphinx's report has one row per distinct link, in-page
+# "#..." links among them, which Sphinx lists as "unchecked" and never fetches;
+# "external link(s) resolved" counts the rows that were fetched or resolved
+# (working, redirected, broken, timeout).
 #
 # Usage:
 #   bash scripts/ci/nightly-linkcheck.sh
+#   bash scripts/ci/nightly-linkcheck.sh --self-test
 #   bash scripts/ci/nightly-linkcheck.sh --help
 #
-# Needs network access.
+# The check needs network access.  --self-test does not: it runs the same build
+# and grading over small projects under _build/linkcheck-selftest/ against a
+# loopback server and proves the check red on a dead link and on a 429 that
+# never clears, green on a 429 that clears, and each target asked once.
 #
 # Exit status:
-#   0  every link resolved, and there were links to resolve
-#   1  at least one broken link
+#   0  every link resolved, and there were links to resolve (--self-test: every
+#      case behaved as required)
+#   1  at least one broken link (--self-test: a case did not behave)
 #   2  harness misuse or a broken environment
-#   3  the builder exited 0 but checked nothing, or wrote no report
+#   3  the builder exited 0 but checked nothing, wrote no report, or ran
+#      without linkcheck_once
 
 set -Eeuo pipefail
 
@@ -35,28 +53,20 @@ PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 VENV="${PROJECT_ROOT}/.venv"
 SPHINX_BUILD="${VENV}/bin/sphinx-build"
 OUT="${PROJECT_ROOT}/_build/linkcheck"
+SELFTEST_DIR="${PROJECT_ROOT}/_build/linkcheck-selftest"
 
 die() { printf 'nightly-linkcheck.sh: %s\n' "$1" >&2; exit "${2:-2}"; }
-usage() { sed -n '3,30p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,46p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
+MODE=check
 case "${1:-}" in
-    "")        ;;
-    -h|--help) usage; exit 0 ;;
-    *)         die "unknown argument: $1 (try --help)" ;;
+    "")          ;;
+    --self-test) MODE=self-test ;;
+    -h|--help)   usage; exit 0 ;;
+    *)           die "unknown argument: $1 (try --help)" ;;
 esac
 
 [ -x "${SPHINX_BUILD}" ] || die "no sphinx-build at ${SPHINX_BUILD}; run scripts/ci/python-env.sh first"
-
-cd -- "${PROJECT_ROOT}"
-rm -rf -- "${OUT}"
-mkdir -p -- "${OUT}"
-
-printf 'nightly-linkcheck.sh: + %s -n -W -b linkcheck docs %s\n\n' "${SPHINX_BUILD}" "${OUT#"${PROJECT_ROOT}/"}"
-status=0
-"${SPHINX_BUILD}" -n -W -b linkcheck docs "${OUT}" >"${OUT}/build.log" 2>&1 || status=$?
-
-REPORT="${OUT}/output.json"
-[ -f "${REPORT}" ] || { tail -30 -- "${OUT}/build.log" >&2; die "the builder wrote no ${REPORT}" 3; }
 
 PYTHON=""
 for candidate in "${VENV}/bin/python" "$(command -v python3 || true)"; do
@@ -64,10 +74,26 @@ for candidate in "${VENV}/bin/python" "$(command -v python3 || true)"; do
 done
 [ -n "${PYTHON}" ] || die "no Python 3"
 
-"${PYTHON}" - "${REPORT}" "${status}" <<'PY'
+# linkcheck SRC OUT -- build SRC with the linkcheck builder into OUT, grade
+# OUT/output.json, print the verdict, and return the exit status above.
+linkcheck() {
+    local src="$1" out="$2" status=0 grade=0
+    rm -rf -- "${out}"
+    mkdir -p -- "${out}"
+    printf 'nightly-linkcheck.sh: + %s -n -W -b linkcheck %s %s\n\n' "${SPHINX_BUILD}" \
+        "${src#"${PROJECT_ROOT}/"}" "${out#"${PROJECT_ROOT}/"}"
+    "${SPHINX_BUILD}" -n -W -b linkcheck "${src}" "${out}" >"${out}/build.log" 2>&1 || status=$?
+
+    if [ ! -f "${out}/output.json" ]; then
+        tail -30 -- "${out}/build.log" >&2
+        printf 'nightly-linkcheck.sh: the builder wrote no %s\n' "${out}/output.json" >&2
+        return 3
+    fi
+
+    "${PYTHON}" - "${out}/output.json" "${status}" "${out}/build.log" <<'PY' || grade=$?
 import collections, json, sys
 
-report, build_status = sys.argv[1], int(sys.argv[2])
+report, build_status, build_log = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 rows = []
 with open(report, encoding="utf-8") as handle:
     for line in handle:
@@ -76,8 +102,13 @@ with open(report, encoding="utf-8") as handle:
             rows.append(json.loads(line))
 
 counts = collections.Counter(row.get("status", "?") for row in rows)
-print(f"nightly-linkcheck.sh: {len(rows)} link(s) checked: "
+print(f"nightly-linkcheck.sh: {len(rows)} link(s) in the report: "
       + ", ".join(f"{status}={n}" for status, n in sorted(counts.items())))
+
+with open(build_log, encoding="utf-8", errors="replace") as handle:
+    once = [line.strip() for line in handle if "[linkcheck-once]" in line]
+for line in once:
+    print(f"nightly-linkcheck.sh: {line}")
 
 for row in rows:
     if row.get("status") == "redirected":
@@ -94,6 +125,11 @@ if checked == 0:
     print("\nnightly-linkcheck.sh: the builder exited without checking a single external "
           "link. That is not a pass: it means it read nothing.", file=sys.stderr)
     sys.exit(3)
+if len(once) != 1:
+    print(f"\nnightly-linkcheck.sh: the build log holds {len(once)} \"[linkcheck-once]\" "
+          "line(s), not one: scripts/linkcheck_once.py did not run, so the links were not "
+          "checked the way this check is documented to check them.", file=sys.stderr)
+    sys.exit(3)
 if broken:
     print(f"\nnightly-linkcheck.sh: FAILED -- {len(broken)} broken link(s).", file=sys.stderr)
     sys.exit(1)
@@ -101,5 +137,209 @@ if build_status != 0:
     print(f"\nnightly-linkcheck.sh: FAILED -- sphinx-build exited {build_status} with no "
           f"broken link recorded; read the build log.", file=sys.stderr)
     sys.exit(1)
-print(f"\nnightly-linkcheck.sh: PASSED -- {checked} external link(s) resolved, none broken.")
+unchecked = counts.get("unchecked", 0)
+print(f"\nnightly-linkcheck.sh: PASSED -- {checked} external link(s) resolved, none broken "
+      f"({len(rows)} in the report; {unchecked} unchecked: in-page links, not fetched).")
 PY
+    return "${grade}"
+}
+
+if [ "${MODE}" = check ]; then
+    cd -- "${PROJECT_ROOT}"
+    rc=0
+    linkcheck "${PROJECT_ROOT}/docs" "${OUT}" || rc=$?
+    exit "${rc}"
+fi
+
+# ------------------------------------------------------------------ self-test --
+#
+# A loopback HTTP server answers by path, and records every request it is sent:
+#   /blob/page.html, /blob/other.html   200
+#   /anchored.html                      200, a page with ids "one" and "two"
+#   /blob/missing.html                  404 (the planted dead link)
+#   /blob/limited.html                  429, no Retry-After, for ever
+#   /blob/once.html                     429 with Retry-After: 1 the first time, then 200
+# Paths under /blob/ stand for GitHub's source views: each project's conf.py
+# tells Sphinx not to check their anchors, as docs/conf.py does for github.com.
+
+rm -rf -- "${SELFTEST_DIR}"
+mkdir -p -- "${SELFTEST_DIR}"
+REQUESTS="${SELFTEST_DIR}/requests.log"
+PORT_FILE="${SELFTEST_DIR}/port"
+: >"${REQUESTS}"
+
+"${PYTHON}" -I - "${PORT_FILE}" "${REQUESTS}" >"${SELFTEST_DIR}/server.log" 2>&1 <<'PY' &
+import http.server, sys, threading
+port_file, log = sys.argv[1], sys.argv[2]
+lock = threading.Lock()
+seen = {}
+PAGE = b"<html><body><p id='one'>one</p><p id='two'>two</p></body></html>"
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def answer(self, body):
+        path = self.path.split("?", 1)[0]
+        with lock:
+            seen[path] = seen.get(path, 0) + 1
+            first = seen[path] == 1
+        headers = {}
+        if path in ("/blob/page.html", "/blob/other.html", "/anchored.html"):
+            status = 200
+        elif path == "/blob/once.html":
+            status = 429 if first else 200
+            if first:
+                headers["Retry-After"] = "1"
+        elif path == "/blob/limited.html":
+            status = 429
+        else:
+            status = 404
+        with lock, open(log, "a", encoding="utf-8") as handle:
+            handle.write(f"{self.command} {path} {status}\n")
+        self.send_response(status)
+        for key, value in headers.items():
+            self.send_header(key, value)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(PAGE)))
+        self.end_headers()
+        if body:
+            self.wfile.write(PAGE)
+    def do_HEAD(self):
+        self.answer(False)
+    def do_GET(self):
+        self.answer(True)
+    def log_message(self, *args):
+        pass
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+with open(port_file + ".tmp", "w") as handle:
+    handle.write(str(server.server_address[1]))
+import os
+os.replace(port_file + ".tmp", port_file)
+server.serve_forever()
+PY
+SERVER_PID=$!
+trap 'kill "${SERVER_PID}" 2>/dev/null || true' EXIT
+for _ in $(seq 1 100); do [ -s "${PORT_FILE}" ] && break; "${PYTHON}" -c 'import time; time.sleep(0.1)'; done
+[ -s "${PORT_FILE}" ] || die "self-test: the loopback server did not start; see ${SELFTEST_DIR}/server.log"
+BASE="http://127.0.0.1:$(cat -- "${PORT_FILE}")"
+export NO_PROXY="127.0.0.1${NO_PROXY:+,${NO_PROXY}}" no_proxy="127.0.0.1${no_proxy:+,${no_proxy}}"
+
+# project NAME LINK... -- a one-page Sphinx project linking to each LINK.
+project() {
+    local name="$1"; shift
+    local dir="${SELFTEST_DIR}/${name}"
+    mkdir -p -- "${dir}/src"
+    cat >"${dir}/src/conf.py" <<CONF
+import sys
+sys.path.insert(0, "${PROJECT_ROOT}/scripts")
+project = "linkcheck self-test ${name}"
+extensions = ["linkcheck_once"]
+linkcheck_anchors_ignore_for_url = [r"http://127\\.0\\.0\\.1:[0-9]+/blob/.*"]
+linkcheck_workers = 4
+linkcheck_rate_limit_timeout = 1.0
+CONF
+    {
+        printf 'Self-test %s\n========================================\n\n' "${name}"
+        local link
+        for link in "$@"; do printf -- '* `<%s>`__\n' "${link}"; done
+    } >"${dir}/src/index.rst"
+}
+
+# requests PATH -- how many requests the server has had for PATH.
+requests() { grep -c -- " $1 " "${REQUESTS}" || true; }
+
+FAILED=0
+case_result() {
+    local name="$1" verdict="$2" detail="$3"
+    if [ "${verdict}" = ok ]; then
+        printf 'nightly-linkcheck.sh: self-test %-12s ok    %s\n' "${name}" "${detail}"
+    else
+        printf 'nightly-linkcheck.sh: self-test %-12s FAIL  %s\n' "${name}" "${detail}" >&2
+        FAILED=$((FAILED + 1))
+    fi
+}
+
+# rows OUT STATUS -- the number of report rows with STATUS.
+rows() { "${PYTHON}" -I -c 'import json,sys; print(sum(1 for l in open(sys.argv[1]) if l.strip() and json.loads(l)["status"] == sys.argv[2]))' "$1/output.json" "$2" 2>/dev/null || printf 'none'; }
+
+run_case() {
+    local name="$1" rc=0
+    linkcheck "${SELFTEST_DIR}/${name}/src" "${SELFTEST_DIR}/${name}/out" \
+        >"${SELFTEST_DIR}/${name}/check.log" 2>&1 || rc=$?
+    printf '%s' "${rc}"
+}
+
+# 1. Each target asked once: three anchors of one source view share one request;
+#    a checked anchor is still fetched once per anchor.
+project once-each "${BASE}/blob/page.html#L1" "${BASE}/blob/page.html#L2-L3" \
+    "${BASE}/blob/page.html#L9" "${BASE}/blob/other.html" \
+    "${BASE}/anchored.html#one" "${BASE}/anchored.html#two"
+rc="$(run_case once-each)"
+working="$(rows "${SELFTEST_DIR}/once-each/out" working)"
+page="$(requests /blob/page.html)"; anchored="$(requests /anchored.html)"
+if [ "${rc}" = 0 ] && [ "${working}" = 6 ] && [ "${page}" = 1 ] && [ "${anchored}" = 2 ] \
+    && grep -q 'PASSED -- 6 external link(s) resolved' "${SELFTEST_DIR}/once-each/check.log" \
+    && grep -q '\[linkcheck-once\] 6 link(s) answered over the network: 4 by their own request, 2 by an earlier identical request; 4 distinct target(s)' \
+        "${SELFTEST_DIR}/once-each/check.log"; then
+    case_result once-each ok "exit 0, 6 rows working; /blob/page.html asked ${page} time(s) for 3 links, /anchored.html ${anchored} (anchors checked)"
+else
+    case_result once-each fail "exit ${rc}, ${working} row(s) working, /blob/page.html asked ${page} time(s) (want 1), /anchored.html ${anchored} (want 2); see ${SELFTEST_DIR}/once-each/check.log"
+fi
+
+# 2. A planted dead link: red, named, and every other link still reported.
+project dead-link "${BASE}/blob/page.html#L1" "${BASE}/blob/page.html#L2" \
+    "${BASE}/blob/missing.html#L4" "${BASE}/blob/missing.html#L5"
+rc="$(run_case dead-link)"
+broken="$(rows "${SELFTEST_DIR}/dead-link/out" broken)"; working="$(rows "${SELFTEST_DIR}/dead-link/out" working)"
+if [ "${rc}" = 1 ] && [ "${broken}" = 2 ] && [ "${working}" = 2 ] \
+    && grep -q 'BROKEN    .*/blob/missing.html#L4 .*404' "${SELFTEST_DIR}/dead-link/check.log" \
+    && grep -q 'BROKEN    .*/blob/missing.html#L5 .*404' "${SELFTEST_DIR}/dead-link/check.log" \
+    && grep -q 'FAILED -- 2 broken link(s)' "${SELFTEST_DIR}/dead-link/check.log"; then
+    case_result dead-link ok "exit 1, both links to the 404 page BROKEN and named, the 2 others working"
+else
+    case_result dead-link fail "exit ${rc}, ${broken} broken, ${working} working (want 1, 2, 2); see ${SELFTEST_DIR}/dead-link/check.log"
+fi
+
+# 3. A 429 that never clears is never a pass: Sphinx gives up past its limit
+#    (1 s here, below its first 60 s wait) and every link to the page is red.
+project never-clears "${BASE}/blob/limited.html#L1" "${BASE}/blob/limited.html#L2" "${BASE}/blob/other.html"
+rc="$(run_case never-clears)"
+broken="$(rows "${SELFTEST_DIR}/never-clears/out" broken)"
+if [ "${rc}" = 1 ] && [ "${broken}" = 2 ] \
+    && grep -q 'BROKEN    .*/blob/limited.html#L1 .*429' "${SELFTEST_DIR}/never-clears/check.log" \
+    && grep -q 'BROKEN    .*/blob/limited.html#L2 .*429' "${SELFTEST_DIR}/never-clears/check.log" \
+    && ! grep -q 'PASSED' "${SELFTEST_DIR}/never-clears/check.log"; then
+    case_result never-clears ok "exit 1, both links to the page that answers 429 for ever BROKEN with the 429 named"
+else
+    case_result never-clears fail "exit ${rc}, ${broken} broken (want 1, 2); see ${SELFTEST_DIR}/never-clears/check.log"
+fi
+
+# 4. A 429 that clears: the wait is honoured, the links waiting on the same page
+#    wait with it, and the page is asked twice (the 429, then the answer).
+project clears "${BASE}/blob/once.html#L1" "${BASE}/blob/once.html#L2" "${BASE}/blob/once.html#L3"
+sed -i 's/^linkcheck_rate_limit_timeout = .*/linkcheck_rate_limit_timeout = 600.0/' "${SELFTEST_DIR}/clears/src/conf.py"
+rc="$(run_case clears)"
+working="$(rows "${SELFTEST_DIR}/clears/out" working)"; once="$(requests /blob/once.html)"
+if [ "${rc}" = 0 ] && [ "${working}" = 3 ] && [ "${once}" = 2 ] \
+    && grep -q ' /blob/once.html 429$' "${REQUESTS}"; then
+    case_result clears ok "exit 0, 3 rows working; /blob/once.html asked ${once} times (one 429 with Retry-After: 1, then 200)"
+else
+    case_result clears fail "exit ${rc}, ${working} working (want 0, 3), /blob/once.html asked ${once} time(s) (want 2); see ${SELFTEST_DIR}/clears/check.log"
+fi
+
+# 5. Without linkcheck_once the check refuses to grade (exit 3), so a
+#    configuration that stops loading it cannot pass unnoticed.
+project no-once "${BASE}/blob/other.html"
+sed -i 's/^extensions = .*/extensions = []/' "${SELFTEST_DIR}/no-once/src/conf.py"
+rc="$(run_case no-once)"
+if [ "${rc}" = 3 ] && grep -q 'holds 0 "\[linkcheck-once\]" line(s)' "${SELFTEST_DIR}/no-once/check.log"; then
+    case_result no-once ok "exit 3: a run without linkcheck_once is refused"
+else
+    case_result no-once fail "exit ${rc} (want 3); see ${SELFTEST_DIR}/no-once/check.log"
+fi
+
+if [ "${FAILED}" -ne 0 ]; then
+    printf '\nnightly-linkcheck.sh: self-test FAILED -- %d case(s) did not behave.\n' "${FAILED}" >&2
+    exit 1
+fi
+printf '\nnightly-linkcheck.sh: self-test PASSED -- 5 case(s); the server was asked %s time(s) in all.\n' \
+    "$(wc -l <"${REQUESTS}" | tr -d ' ')"

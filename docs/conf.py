@@ -96,9 +96,16 @@ html_title = "CometGUI documentation"
 # release tag, so the lines cannot drift under them.
 linkcheck_anchors_ignore_for_url = [r"https://github\.com/[^/]+/[^/]+/blob/.*"]
 # Gentler on one host: fewer parallel requests, and wait out a 429 rather than
-# reporting it broken.
+# reporting it broken.  Sphinx's wait after a 429 with no Retry-After (GitHub's
+# web pages send none) starts at 60 s and doubles per 429; the limit below caps
+# one wait, and the next 429 after a capped wait reports the link broken.
 linkcheck_workers = 4
 linkcheck_rate_limit_timeout = 600.0
+# Sphinx asks once per distinct link, anchor included, so the anchors above each
+# sent the same request to the same GitHub page (one page 38 times, 2026-12-05)
+# and drew the 429s.  scripts/linkcheck_once.py, set up in setup() below for the
+# linkcheck builder only, sends each distinct request once and reports its
+# answer for every link that shares it; every link keeps its own row.
 
 
 # -- Extension points --------------------------------------------------------
@@ -343,6 +350,15 @@ def _generate_comet_parameter_reference(app):
 
 
 def setup(app):
+    # The link check's one-request-per-target extension (see "Link check" above).
+    # Without a project root it is not loaded, and nightly-linkcheck.sh, which
+    # requires its summary line, refuses that run.
+    root = _project_root(_CONF_DIR)
+    if root is not None:
+        scripts_dir = str(root / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        app.setup_extension("linkcheck_once")
     app.connect("builder-inited", _generate_traceability_report)
     app.connect("builder-inited", _generate_tool_matrix)
     app.connect("builder-inited", _generate_comet_parameter_reference)
