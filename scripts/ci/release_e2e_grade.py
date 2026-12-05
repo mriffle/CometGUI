@@ -39,8 +39,10 @@ Each failed or errored test's COMPLETE failure message, from the same report
 (every sub-assertion of an ``assertAll``, every line), is printed under
 ``FAILURE MESSAGE``, up to 6000 characters a failure (a longer one is cut there,
 and the cut is said; with no message, the report's stack trace stands in).
-The release job uploads nothing, so the job log is where a runner's red is
-read (PHASE-16 unit 10c round 2: release run 9's macOS red was cut at 300).
+The release job keeps only each runner's release directory (packages,
+SHA256SUMS, SBOM) as a run artefact, never these reports or logs, so the job
+log is where a runner's red is read (PHASE-16 unit 10c round 2: release run
+9's macOS red was cut at 300).
 The one-line ``RED`` and ``GRADED RED`` summaries keep the message's first
 line, cut at 300 characters.
 
