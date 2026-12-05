@@ -397,6 +397,24 @@ new wording only and shown red on the old, historical records left. Its
 one wide run is the whole reactor ``verify`` (every Java file's header
 changes). No runner run.
 
+**Unit 14a accepted** (2026-12-05 ~00:35, by me; *Unit 14a* under
+*Sign-offs*): ``26687ec6`` .. ``39ac3081``. Its findings placed in 14b's
+brief (item 6c).
+
+**STOPPED for context** (2026-12-05 ~00:40, the twenty-third
+orchestrator), at a unit boundary, as tier 1's dispatch requires. Nothing
+running; no injection in place; tree clean after this commit; nothing
+pushed but ``phase16/release-16``. **Next, for a successor:** unit 14b
+from ``scratch/p16/orch/briefs/u14b.txt`` (brought up to date: 14a's item
+6c), then 15, 16a, 16b, 16c, 16d (briefs amended: 16b item 8, 16c item
+4b, 16d A1b/A2/A5, Part C withdrawn), then the exit-gate preparation (one
+final release run and one final pull-request pipeline run at the final
+commit, purpose stated; the nine items graded with evidence; the owner's
+items). **For tier 1:** (1) an accented spectrum file name stays refused
+on Windows (10h's stop rule); (2) ``release.yml`` keeps no artefact and
+does not run the dependency scan (unit 13); (3) ``docs/conf.py``'s author
+string (unit 14a).
+
 **The twenty-second orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``3ffa29b`` (the brief, *Tier 1's notes -- 2026-12-04, for the
 twenty-second orchestrator: 11 and 10g accepted; units 12 to 16*, label
@@ -3960,7 +3978,7 @@ Work units
        tool and data file with source, licence and attribution; the source
        offer GPL-3.0 requires; the sign-off line empty.
      - ``AC-REL-03``; gate 4, 5; ``R-SEC-01``
-     - split (P16-40): **14a** (``D-009``'s line) dispatched 2026-12-04 (P16-43); 14b (the audit) next
+     - split (P16-40): **14a** (``D-009``'s line) **accepted 2026-12-05** at ``39ac3081`` (P16-43); **14b** (the audit) not dispatched -- next
    * - 15
      - **The six UX activities prepared**: protocol, task script, checklist,
        recording template and triage route for each; an agent's own heuristic
@@ -7650,6 +7668,55 @@ allowed there), so the packages, ``SHA256SUMS`` and SBOM vanish with the
 runner -- gate item 4's "published checksums" needs an owner decision on
 publishing; the release workflow does not run the dependency scan
 (AC-REL-01), only the pull-request gate job does.
+
+Unit 14a -- ``D-009``'s copyright line on every source file (accepted 2026-12-05, twenty-third orchestrator)
+-----------------------------------------------------------------------------------------------------------
+
+One fresh agent from ``scratch/p16/orch/briefs/u14a.txt`` (P16-43). One
+round. Report ``_build/p16u14a/REPORT.txt`` ("STATE DONE", written
+00:24:52, after its last exit file 00:24:25). Commits ``26687ec6`` (1,969
+Java headers), ``5b3afac8`` (the two templates in ``config/license/`` and
+``ViewModelIndependenceTest``, which now requires the new line as a whole
+header line), ``5500fa8e`` (65 script headers), ``39ac3081``
+(``packaging/jpackage/common.args`` ``--vendor`` and ``--copyright``,
+``docs/conf.py``'s ``copyright``, ``CONTRIBUTING.rst``,
+``docs/developer/architecture.rst``). 2,041 files, one line for one line,
+by ``scratch/p16/u14a/apply_d009.py``. The 7 CasanovoGUI-derived files
+changed at the CometGUI line only. Historical records left: ``DECISIONS.rst``,
+``STATUS.rst``, 7 under ``handoffs/``.
+
+*The agent's exit lines, checked by me first:* reactor ``verify`` exit 0
+("BUILD SUCCESS", 50:25 min, 10,888 tests, 0 failures); ``--only
+quality,license,docs`` "3 control(s) passed, 0 failed, in 144 seconds";
+``--only tests`` "1 control(s) passed, 0 failed, in 5856 seconds" (it
+copies the header template into the files it plants); its old-line
+proof red (``vmi-old.exit`` 1: "ConsoleViewModel.java is missing the
+D-009 copyright line") and green on the new; Spotless and Checkstyle
+refusing a planted old line in a sandbox (10 of 10).
+
+*My checks* (logs ``_build/p16-orch/u14as/``): **diff read** by its
+distinct lines -- 1,968 ``-`` / ``+`` pairs of the Java header line, 65
+of the script line, 4 where text follows on the same line (``... of
+Washington.  GPL-3.0-or-later.``, the Limelight spike files), the
+packaging and ``conf.py`` values; every new line is ``DECISIONS.rst``
+line 974's words exactly. ``git grep`` outside the historical records
+finds the old holder only as ``author = "The CometGUI project"`` (Sphinx
+author string, ``docs/conf.py``, ``docs-build.sh``'s copy, a provenance
+test's citation) -- not the copyright setting; left, for tier 1. **My
+injection** (record first): the old line put back in
+``cometgui-domain``'s ``BuildIdentity.java`` -- ``spotless:check`` BUILD
+FAILURE showing ``-... The CometGUI authors.`` against ``+... Michael
+Riffle and the University of Washington``; restored, ``sha256sum -c``
+OK, record deleted; the same check green after. ``docs-build.sh`` exit 0;
+``--only quality,license,docs`` "3 control(s) passed, 0 failed, in 143
+seconds". No behaviour change: no PIT. The packaging change reaches the
+artefacts only on the next release run (the exit-gate run).
+
+**Unit 14a accepted** (2026-12-05 ~00:35, by me). Placed in 14b's brief
+(item 6c): the counts for the audit; the 4 spike files saying
+"GPL-3.0-or-later" (the project is GPL-3.0-only, ``D-001``); 8 Java files
+under ``scripts/feasibility/`` and ``scripts/spikes/pdv_mztab_spike/``
+with no header; ``conf.py``'s author string.
 
 The outage (2026-11-13)
 -----------------------

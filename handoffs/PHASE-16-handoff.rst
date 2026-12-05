@@ -24,17 +24,19 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-04, the twenty-third orchestrator.** The owner
+   **True now -- 2026-12-05 ~00:40, the twenty-third orchestrator,
+   STOPPED for context** at a unit boundary. The owner
    answered the twenty-second orchestrator's question: repair Comet's
    pepXML on Windows (brief, ``p16b-owner-1204d``). **Accepted:** units 1
    to 10b, 10d to 10h, 11 (**10h** accepted at ``402d568``,
    release run 16, 47416184340; an accented spectrum file name stays
-   refused on Windows -- for tier 1), 12 and **13** (``19c1621``); 10c
-   PARTIAL, accepted as such. **In progress, NOT accepted:** unit 14a
-   (P16-43, brief ``scratch/p16/orch/briefs/u14a.txt``); a successor
-   establishes what exists (commits, ``_build/p16u14a/``, any injection
-   record) before anything else. **Then:** 14b, 15, 16a to 16d (16b, 16c,
-   16d amended), then the exit-gate preparation.
+   refused on Windows -- for tier 1), 12, **13** (``19c1621``) and
+   **14a** (``39ac3081``, ``D-009``'s line); 10c PARTIAL, accepted as
+   such. **First thing a successor does:** unit 14b from
+   ``scratch/p16/orch/briefs/u14b.txt``; then 15, 16a to 16d (16b, 16c,
+   16d amended), then the exit-gate preparation, as the work log's
+   *Current state* (twenty-third block, "STOPPED for context") says.
+   Nothing running, no injection in place, tree clean.
 
    **Earlier -- 2026-12-04 ~15:55, the twenty-second orchestrator,
    STOPPED for tier 1.** **Accepted:** units 1 to 10b, 10d to 10g, 11 and
