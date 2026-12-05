@@ -346,6 +346,11 @@ dispatch). Serial, one agent at a time, in this order:
    stop: tier 1 runs ``scripts/build.sh`` and the full
    ``verify-all-gates.sh``.
 
+**Unit 16d accepted** (2026-12-05 ~20:30, by me; *Unit 16d* under
+*Sign-offs*): ``b55ed9a6`` .. ``0543c67e``. Part B's proposed bounded
+wait and the never-run DOS branch are in *Blockers escalated*, the
+twenty-fifth entry. **Next: 16e** from ``scratch/p16/orch/briefs/u16e.txt``.
+
 Briefs for 16f onward are drafted under ``_build/p16-orch/briefs/`` while
 another unit's gates read ``scratch/`` and copied into
 ``scratch/p16/orch/briefs/`` only when nothing is running. Every brief
@@ -4187,7 +4192,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; 16d, 16e not started; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); 16e not started; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
@@ -8273,6 +8278,63 @@ clean at ``0b18c18``; no Maven, gate or tool process alive; every file I
 had injected into equal to ``HEAD`` (``git status`` empty). Nothing was
 lost.
 
+Unit 16d -- 10e's and 10h's remainders, words made true, the macOS #launch red diagnosed (accepted 2026-12-05, twenty-fifth orchestrator)
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+Dispatched ~17:36 from ``scratch/p16/orch/briefs/u16d.txt`` (P16-47);
+one agent, no hang. Commits ``b55ed9a6`` (A4), ``81d24d8a`` (A5),
+``0b60584f`` (A7), ``8a0df0fd`` (A1, A1b, A2), ``32c123e5`` (A3),
+``7b7026d9`` (Part B, evidence only), ``0543c67e`` (Checkstyle).
+
+**What it did.** A1: a real defect -- ``run-percolator``'s pre-delete of
+an earlier attempt's read-only outputs would fail on Windows (NIO's
+delete calls ``DeleteFile``, which refuses a read-only file);
+``PercolatorSteps.deleteEarlierAttempt`` clears the flag through the view
+that set it, then deletes, behind a ``Deletion`` seam a test stands
+Windows' refusal in (``WindowsDelete``). A1b: ``run-comet`` (10h) uses
+the same helper. A2: derived reruns shown to use the 10e repair and the
+10h repaired copy (and ``RepeatedRows.forConverter``). A3: not built,
+argued in ``version_capabilities.rst`` (more than a few lines). A4, A5,
+A6 (assertions already strict; red shown), A7 (24 stale skip reasons to
+0, conditions unchanged; six more stale claims corrected). Part B: the
+logs cannot decide (runs 11-13 and 16 pass, 14-15 red; same images on
+both sides; nothing in the tree between them); on failure the click
+step's message now carries evidence read after the verdict (focus,
+bounds, pointer, presses received) -- no wait, retry or reclick. Its
+proposal (a bounded wait for the posted release) is a wait: tier 1's.
+
+**Exit lines, checked by me before reading the report**
+(``_build/p16u16d/``): reactor ``verify`` at ``0543c67e`` BUILD SUCCESS
+(0 failures); ``--only`` thirteen-control batch "13 control(s) passed, 0
+failed, in 2847 seconds" (started at ``7b7026d9``; the later commit only
+renames a parameter); ``--only e2e`` alone "1 control(s) passed ... 1780
+seconds"; ``--only hardening`` alone "... 606 seconds"; ``--only
+workflow,percolator`` after the last commit "2 control(s) passed ... 837
+seconds"; ``docs-build.sh`` PASSED twice. Its reds on old code: 5 run 1
+failed (A1), 8 run 5 failed (A2), 19 run 1 failed (B).
+
+**My own checks.** Diff read (the seven production files; the driver
+change is test-side and passive -- two scene event filters that consume
+nothing). **My injection** (``_build/p16-orch/u16d/``): at the call site in
+``SearchSteps.RunComet``, ``deletion.deleteIfExists(file.path())``
+replacing ``PercolatorSteps.deleteEarlierAttempt`` (the helper left
+intact, unlike the agent's) -- ``CometPepXmlRepairStageTest``: "Tests run:
+8, Failures: 1", ``aRetryDeletesTheReadOnlyOriginalAndCopy`` "{RUN_COMET=
+.../k562_3.pep.xml: read-only: Windows' DeleteFile refuses it} ==>
+expected: <SUCCEEDED> but was: <FAILED>"; restored, ``sha256sum -c`` OK,
+record resolved. Module ``mvn -o -B -pl cometgui-workflow -am verify``:
+BUILD SUCCESS, 19:53 min (domain 1297, provenance 709 / 2 skipped,
+process 316, results 1312, tools 1263 / 1 skipped, params-comet 2153,
+params-percolator 76, workflow 1128; 0 failures). ``--only workflow``:
+"1 control(s) passed, 0 failed, in 505 seconds". No PIT (workflow is not
+mutation-graded under ``D-016`` C; the other modules' changes are
+comments). Tree clean; ``/tmp/cometgui-*-probe-*`` 0.
+
+**Named remainders.** The DOS branch of ``clearReadOnly`` (like
+``makeReadOnly``'s) has never run: Linux only. Part B's cause stays
+undecided until the next macOS red prints its evidence (the exit-gate
+release run may or may not show one). A3 recorded, not built.
+
 Runner runs relied on
 =====================
 
@@ -8949,6 +9011,26 @@ Blockers escalated
 ==================
 
 What was escalated to the main orchestrator, when, and the outcome.
+
+**Escalated by the twenty-fifth orchestrator, 2026-12-05 (kept current;
+none blocks a unit).**
+
+#. **The macOS ``#launch`` red (unit 16d, Part B): undecided, a wait
+   proposed.** From release runs 11-16 the cause cannot be told: always
+   the scenario's first click, red in 14 and 15 only, the same runner
+   image on both sides of each change, nothing in the tree between them.
+   Leading hypothesis (the agent's, from the code): a harness defect --
+   on macOS the robot's click goes through the window server, so nothing
+   orders it before the selection is read. 16d added evidence only (the
+   click step's failure message now reports focus, bounds, pointer and
+   the presses the scene received). **Proposal, not adopted:** if that
+   evidence shows a late click, ``clickOn`` waits, bounded, until the
+   scene has received the release its robot posted. It is a wait, so
+   it is tier 1's ruling; I have not briefed it.
+#. **The DOS branch of** ``PercolatorSteps.clearReadOnly`` **has never
+   run** (unit 16d), like ``makeReadOnly``'s; every test of the retry
+   fix runs on Linux with a stand-in for Windows' refusal. A Windows
+   release run exercises a retry only if a check forces one; none does.
 
 **Escalated by the twenty-fourth orchestrator, 2026-12-05 ~10:10, at its
 stop for context. None blocks units 16d, 16e or the exit-gate
