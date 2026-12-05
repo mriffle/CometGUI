@@ -7670,7 +7670,7 @@ publishing; the release workflow does not run the dependency scan
 (AC-REL-01), only the pull-request gate job does.
 
 Unit 14a -- ``D-009``'s copyright line on every source file (accepted 2026-12-05, twenty-third orchestrator)
------------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------
 
 One fresh agent from ``scratch/p16/orch/briefs/u14a.txt`` (P16-43). One
 round. Report ``_build/p16u14a/REPORT.txt`` ("STATE DONE", written
