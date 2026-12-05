@@ -24,16 +24,16 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-05 ~04:55, the twenty-fourth orchestrator.**
+   **True now -- 2026-12-05 ~07:20, the twenty-fourth orchestrator.**
    **Accepted:** units 1 to 10b, 10d to 10h, 11, 12, 13, 14a, **14b**
    (``f50a8e9c``, the audit's sign-off line empty -- the owner's), **15**
-   (``d1af78c6``, the six UX activities prepared, none run) and **16a**
-   (``9fe12c8d``, the link check green inside 600 s); 10c PARTIAL,
-   accepted as such. 16a's first agent hung and is fenced by the guard
-   file ``_build/p16u16a/m1`` (leave it). **Next:** 16b (items 9 and 10
-   added), 16c, 16d, 16e, then the exit-gate preparation. A unit
-   dispatched and not signed off is not accepted: read the work log's
-   *Current state* (twenty-fourth block) first.
+   (``d1af78c6``, the six UX activities prepared, none run), **16a**
+   (``9fe12c8d``) and **16b** (``3d5bd811``); 10c PARTIAL, accepted as
+   such. Two unit agents hung today and later stopped (P16-45, P16-46);
+   none is live. **Next:** 16c (items 1c and 7 added), 16d, 16e, then the
+   exit-gate preparation. A unit dispatched and not signed off is not
+   accepted: read the work log's *Current state* (twenty-fourth block)
+   first.
 
    **Earlier -- 2026-12-05 ~00:40, the twenty-third orchestrator,
    STOPPED for context** at a unit boundary. The owner

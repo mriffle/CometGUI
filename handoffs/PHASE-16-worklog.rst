@@ -402,6 +402,13 @@ that file the swap is a no-op, so round 2 commits it first. **16b round
 2** dispatched to a fresh agent from ``scratch/p16/orch/briefs/u16b-2.txt``
 (the state above, the warning, its own ``_build/p16u16b2/``).
 
+**Unit 16b accepted** (2026-12-05 ~07:20, by me; *Unit 16b* under
+*Sign-offs*): ``75e43e46`` .. ``3d5bd811``. Both hung agents woke at
+~05:50 and stopped on my messages; 16b round 1's command then ran once
+(05:48:51-05:49:10, a no-op swap of an already committed file and two
+Maven test runs), which round 2 accounted for. 16a's guard file has done
+its work (round 1 confirmed its launch stopped at ``mkdir``).
+
 **The twenty-third orchestrator** was dispatched by tier 1 on 2026-12-04
 at ``919d5a3`` (the brief, *The owner's answer -- 2026-12-04, for the
 twenty-third orchestrator: repair Comet's pepXML on Windows (unit 10h)*,
@@ -4101,7 +4108,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); 16b..16e not started
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; 16c..16e not started
 
 Sign-offs
 =========
@@ -8042,6 +8049,71 @@ on GitHub's runners will show whether the check is steady there.
 16b item 10.
 
 **Unit 16a accepted** (2026-12-05 ~04:55, by me).
+
+Unit 16b -- the gate harnesses' tightenings (accepted 2026-12-05, twenty-fourth orchestrator)
+---------------------------------------------------------------------------------------------
+
+Round 1 (P16-46) committed items 1-3 and hung; round 2, from
+``scratch/p16/orch/briefs/u16b-2.txt``, re-showed 1-3 and did 4-10.
+Commits ``75e43e46`` (1, provenanceui 4a requires failedRun's and
+cancelledRun's own words, failedRun in both orders), ``17228ede`` (2,
+``performance.py``'s self-test 35 -> 70 cases, every graded row's
+ceiling; the caption names retaken rows), ``90be4baf`` (3, the census
+refuses "D-006"; the RAW stub half moot -- ``nightly-windows-raw.sh`` is
+real since unit 11), ``a7f10c78`` and ``3d5bd811`` (4,
+``NoFixedSleepInStepsTest`` finds its module from its own compiled
+location, walks the package recursively, requires the sources read to
+equal the compiled top-level classes; two SpotBugs NP fixed), ``22aff74d``
+(4, ``check-workflows.py``'s self-test grades each case on its own words
+too, with two grader controls), ``b1ece783`` (5 and 8a, ``dev-verify.sh``
+maps from ``verify-all-gates.sh --harnesses`` through the new
+``scripts/dev-verify-gates.py``, its self-test run by the workflows
+control; the texts per ``CONTRIBUTING.rst``), ``a1556462`` (8b, a comment),
+``32973724`` (7, seven Percolator notes true to release runs 13 and 14),
+``853d9ffd`` (10, each link-check self-test case bounded at 60 s, Sphinx
+killed past it; run by the docs control). Item 6 was already done at
+``3f4787d8`` (unit 7a). Item 9: no Xvfb leak through the harness
+(``TierANoXmlScenarioTest`` twice: 0 before, 1 during, 0 after); unit 15's
+orphans most likely its throwaway review code.
+
+**My checks** (logs ``_build/p16-orch/s16b/``):
+
+* Exit files first (``_build/p16u16b2/``): the batch of five controls 0,
+  ``docs-build`` 0, ``provenanceui`` 0 (1283 s), ``hardening`` 0 (598 s),
+  the module verify 0 (1189 s; its earlier red was SpotBugs, fixed); the
+  reds ``i10-red`` 1 (62 s) and ``i10-docs-control-red`` 1. Tree clean; no
+  injection record. Round 1's late command (05:48:51-05:49:10) overlapped
+  only round 2's first module verify, which round 2 stopped and re-ran.
+* Diff read: ``check-workflows.py``'s words table and grader, the
+  mapping in ``dev-verify-gates.py``, ``NoFixedSleepInStepsTest``'s new
+  reading, ``nightly-linkcheck.sh``'s bound.
+* **My injection** (recorded first): ``dev-verify-gates.py``'s
+  ``mapping()`` also sends a harness to every other control naming it
+  (anchor 1 before, 0 after) -- ``--self-test`` exit 1, "FAIL
+  scripts/verify-install-gates.sh maps to ['install', 'params',
+  'workflow'], not to its own control ['install']" and two more;
+  restored, ``sha256sum -c`` OK, record deleted; green after
+  "dev-verify-gates: self-test OK -- 16 gate script(s) and 25
+  harness(es) each mapped to its own control; the old rule refused".
+  (16a's 429-sharing injection, re-run by round 2 against the new bound:
+  red in 62 s, no process left.)
+* ``mvn -o -B -pl cometgui-workflow -am verify``: BUILD SUCCESS,
+  ``NoFixedSleepInStepsTest`` 2 run 0 failed, "BugInstance size is 0".
+* ``--only workflows,traceability,manifest,docs,flakiness,provenanceui``:
+  "6 control(s) passed, 0 failed, in 1276 seconds" (workflows 54,
+  docs 1, traceability 8, manifest 43, flakiness 44, provenanceui 100);
+  then ``--only hardening`` alone: "PASS  hardening: 39 controls in
+  599s".
+* ``/tmp/cometgui-*-probe-*`` 0.
+
+**Placed:** 20 Comet notes in ``manifests/tools.json`` still saying no
+Comet binary for that platform was ever run, and
+``ShippedManifestTest``'s javadoc -- 16c item 7. **Not run by me:**
+``--only pipeline`` (it reads ``check-workflows.py --list-steps`` and runs
+the network link check); it runs again at 16e's sign-off, which changes
+``check-workflows.py`` again.
+
+**Unit 16b accepted** (2026-12-05 ~07:20, by me).
 
 The outage (2026-11-13)
 -----------------------
