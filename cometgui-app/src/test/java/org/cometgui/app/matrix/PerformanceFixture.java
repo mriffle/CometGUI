@@ -93,9 +93,10 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  *       SUCCEEDED}, as its transitions date them. Every search must succeed.
  *   <li>{@code cancel-comet}: a search started the same way, of the fixture's first spectrum file
  *       against the whole committed fixture FASTA ({@code RealSearch.committed}, held to its
- *       accession list's pins -- never the fixture's own FASTA, which may be the whole proteome),
- *       with one Comet thread and {@code RealSearch.LASTING} (no enzyme rule): a setting that makes
- *       Comet search for about 29 s after it has loaded its spectra (Phase 16 part 5b; {@code
+ *       accession list's pins -- a copy taken from the repository, not the one in the fixture
+ *       directory, although both are the same committed trimmed FASTA today), with one Comet thread
+ *       and {@code RealSearch.LASTING} (no enzyme rule): a setting that makes Comet search for
+ *       about 29 s after it has loaded its spectra (Phase 16 part 5b; {@code
  *       docs/developer/test_fixtures.rst}, "The tests that cancel a search"). Once that Comet has
  *       printed {@code Load spectra:} -- it is searching -- every Comet process of the search and
  *       its descendants are snapshotted, the run's Cancel is called, and the sample is the time
