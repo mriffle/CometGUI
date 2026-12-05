@@ -20,11 +20,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
@@ -34,10 +37,21 @@ import org.junit.jupiter.api.Test;
  * No step and no step test waits a fixed time: a real run is waited on through its handle with a
  * bound that fails, and a running Comet through the line it prints (the engine's rule, applied to
  * this package).
+ *
+ * <p>What it reads is what was compiled (Phase 16 unit 16b). It once read the sources under the
+ * JVM's working directory, so a run of compiled classes from another place -- a snapshot, a
+ * sandbox, an IDE's own directory -- judged whatever sources lay there: another tree's, or a live
+ * edit made while it ran. It now finds the module from this class's own compiled location ({@code
+ * target/test-classes}), walks the package and its subpackages under that module's {@code src}, and
+ * requires the sources it read to be exactly the top-level classes compiled into {@code
+ * target/classes} and {@code target/test-classes} for the package: a compiled class it read no
+ * source for, a source with no compiled class, or no source at all, fails.
  */
 class NoFixedSleepInStepsTest {
 
     static final Pattern SLEEP = Pattern.compile("Thread\\s*\\.\\s*sleep\\s*\\(|\\.sleep\\s*\\(");
+
+    private static final String PACKAGE = "org/cometgui/workflow/steps";
 
     @Test
     @DisplayName("the scan sees a sleep when there is one")
@@ -48,17 +62,34 @@ class NoFixedSleepInStepsTest {
 
     @Test
     @DisplayName("no source of the steps package or its tests sleeps")
-    void noStepSourceSleeps() throws IOException {
+    void noStepSourceSleeps() throws IOException, URISyntaxException {
+        Path module = moduleOfThisClass();
         List<Path> sources = new ArrayList<>();
-        for (String root :
+        Set<String> read = new TreeSet<>();
+        Set<String> compiled = new TreeSet<>();
+        for (String[] pair :
                 List.of(
-                        "src/main/java/org/cometgui/workflow/steps",
-                        "src/test/java/org/cometgui/workflow/steps")) {
-            try (Stream<Path> files = Files.list(Path.of(root))) {
-                files.filter(file -> file.toString().endsWith(".java")).forEach(sources::add);
+                        new String[] {"src/main/java", "target/classes"},
+                        new String[] {"src/test/java", "target/test-classes"})) {
+            for (Path source : under(module.resolve(pair[0]).resolve(PACKAGE), ".java")) {
+                sources.add(source);
+                read.add(pair[1] + " " + name(module.resolve(pair[0]).resolve(PACKAGE), source));
+            }
+            for (Path type : under(module.resolve(pair[1]).resolve(PACKAGE), ".class")) {
+                String name = name(module.resolve(pair[1]).resolve(PACKAGE), type);
+                if (!name.contains("$")) {
+                    compiled.add(pair[1] + " " + name);
+                }
             }
         }
         assertTrue(sources.size() >= 30, () -> "too few sources scanned: " + sources);
+        assertEquals(
+                compiled,
+                read,
+                "the sources read under "
+                        + module
+                        + " are not the top-level classes compiled for the package"
+                        + " (left: compiled, right: read)");
         List<String> offenders = new ArrayList<>();
         for (Path source : sources) {
             if (source.endsWith("NoFixedSleepInStepsTest.java")) {
@@ -72,5 +103,40 @@ class NoFixedSleepInStepsTest {
             }
         }
         assertEquals(List.of(), offenders);
+    }
+
+    /** The module whose {@code target/test-classes} this class was loaded from; nowhere else. */
+    private static Path moduleOfThisClass() throws URISyntaxException {
+        Path location =
+                Path.of(
+                        NoFixedSleepInStepsTest.class
+                                .getProtectionDomain()
+                                .getCodeSource()
+                                .getLocation()
+                                .toURI());
+        assertTrue(
+                location.endsWith(Path.of("target", "test-classes")),
+                () ->
+                        "this test reads the sources of the classes it was compiled with, and finds"
+                                + " them from target/test-classes; it was loaded from "
+                                + location);
+        return location.getParent().getParent();
+    }
+
+    /** Every regular file under {@code root}, at any depth, whose name ends in {@code suffix}. */
+    private static List<Path> under(Path root, String suffix) throws IOException {
+        assertTrue(Files.isDirectory(root), () -> root + " is not a directory");
+        try (Stream<Path> files = Files.walk(root)) {
+            return files.filter(Files::isRegularFile)
+                    .filter(file -> file.getFileName().toString().endsWith(suffix))
+                    .sorted()
+                    .toList();
+        }
+    }
+
+    /** The path below the package, without its suffix: {@code sub/Name} for sub/Name.java. */
+    private static String name(Path root, Path file) {
+        String relative = root.relativize(file).toString().replace('\\', '/');
+        return relative.substring(0, relative.lastIndexOf('.'));
     }
 }
