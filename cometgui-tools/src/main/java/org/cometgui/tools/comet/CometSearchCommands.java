@@ -83,9 +83,16 @@ import org.cometgui.domain.run.RunLayout;
  * {@code HOME} or {@code TMPDIR}, and writes nothing outside {@code -N}'s directory), so {@code
  * LANG} is not there because Comet fails without it. It is there to pin the C library's locale to
  * one whose decimal separator is a point, whatever the user's shell has, and because Phase 03
- * measured that a process given no {@code LANG} cannot decode a non-ASCII path. Windows and macOS
- * have not been run; Windows programs commonly need {@code SystemRoot}, which a later platform twin
- * must establish rather than this class assume.
+ * measured that a process given no {@code LANG} cannot decode a non-ASCII path. On Windows, the
+ * same environment -- {@code LANG} alone, no {@code SystemRoot} -- has searched on GitHub-hosted
+ * runners: release run 7 (GitHub Actions run 46819694076, 2026-12-02; {@code
+ * scripts/ci/release-platform-checks.sh}, check 5b) ran Comet 2026.03.0 and 2026.02.2 with this
+ * class's commands through the product's process service, each writing a pepXML of 728 spectrum
+ * queries from an ASCII database path; release run 16 (47416184340, 2026-12-04, check 10) ran a
+ * search through the product's workflow to its end; and nightly run 47292791191 (2026-12-04, {@code
+ * scripts/ci/nightly-windows-raw.sh}) searched a Thermo RAW file with both releases. No search has
+ * been run on macOS: the product's probe has run Comet 2026.03.0 there (release run 12,
+ * 47070252643), which is not this class's command. A hosted runner is not a user's machine.
  *
  * <h2>A run directory containing a control character is refused</h2>
  *
