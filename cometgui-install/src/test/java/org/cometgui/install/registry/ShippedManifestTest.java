@@ -465,9 +465,9 @@ class ShippedManifestTest {
                 List.of(),
                 claiming,
                 "every macOS capability is recorded as an inference from bytes or as upstream's"
-                        + " claim and must say so: the macOS binaries have run only on GitHub-hosted"
-                        + " runners (named in the rows' notes), not on a clean user's Mac, and no"
-                        + " macOS row's evidence was changed from them");
+                        + " claim and must say so: the macOS binaries have run only on"
+                        + " GitHub-hosted runners (named in the rows' notes), not on a clean"
+                        + " user's Mac, and no macOS row's evidence was changed from them");
     }
 
     @Test
