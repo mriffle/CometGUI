@@ -165,8 +165,8 @@ class PathParameterChecksTest {
                                     + " ("
                                     + label
                                     + ") = inputs/x.file must name the file by its absolute path;"
-                                    + " Comet runs in the run directory, where a relative path"
-                                    + " would name another file"),
+                                    + " Comet runs in the run's outputs/comet folder, where a"
+                                    + " relative path would name another file"),
                     problems(name, "inputs/x.file"),
                     name + " relative");
             assertEquals(

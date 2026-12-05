@@ -585,7 +585,8 @@ final class PreRunChecks {
                             + " = "
                             + text
                             + " must name the database by its absolute path; Comet runs in the"
-                            + " run directory, where a relative path would name another file");
+                            + " run's outputs/comet folder, where a relative path would name"
+                            + " another file");
             return Optional.empty();
         }
         if (!Files.isRegularFile(file) || !Files.isReadable(file)) {
@@ -639,8 +640,9 @@ final class PreRunChecks {
         if (!file.isAbsolute()) {
             problems.add(
                     what
-                            + " must name the file by its absolute path; Comet runs in the run"
-                            + " directory, where a relative path would name another file");
+                            + " must name the file by its absolute path; Comet runs in the"
+                            + " run's outputs/comet folder, where a relative path would name"
+                            + " another file");
         } else if (!Files.isRegularFile(file) || !Files.isReadable(file)) {
             problems.add(
                     what

@@ -235,14 +235,14 @@ class PreRunChecksTest {
         assertEquals(
                 List.of(
                         "database_name = db.fasta must name the database by its absolute path;"
-                                + " Comet runs in the run directory, where a relative path would"
-                                + " name another file"),
+                                + " Comet runs in the run's outputs/comet folder, where a relative"
+                                + " path would name another file"),
                 check(withDatabase("db.fasta")).report().problems());
         assertEquals(
                 List.of(
                         "database_name =  must name the database by its absolute path; Comet"
-                                + " runs in the run directory, where a relative path would name"
-                                + " another file"),
+                                + " runs in the run's outputs/comet folder, where a relative path"
+                                + " would name another file"),
                 check(withDatabase("")).report().problems());
         Path missing = fake.root().resolve("inputs/none.fasta");
         assertEquals(
