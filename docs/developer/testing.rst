@@ -1174,7 +1174,8 @@ Documentation link check -- nightly
    checks" job and as a step of the ``pipeline`` control.
 :Threshold: zero links broken or timed out, and a non-zero number resolved.
    Redirects are listed, not failed. A link still answered "429 Too Many
-   Requests" when Sphinx's wait runs out is broken, never a pass.
+   Requests" when Sphinx's wait runs out is broken, never a pass, and so is
+   one whose ``Retry-After`` asks for a wait longer than the 600 s limit.
 :Configured in: ``docs/conf.py`` (*Link check*: GitHub source-view anchors not
    checked, 4 workers, ``linkcheck_rate_limit_timeout = 600.0``).
 :Runs with: ``bash scripts/ci/nightly-linkcheck.sh``; it needs the network.
@@ -1186,7 +1187,7 @@ link with an anchor Sphinx does not check is requested without it, so links to
 one GitHub page under different ``#L<n>`` anchors send the very same request,
 once each. A 429 is never a result: the link is queued again behind a wait
 for that host. With a ``Retry-After`` header the wait is the header's, with no
-cap. Without one -- and GitHub's web pages send none, nor any rate-limit
+cap (but see *A Retry-After past the limit* below). Without one -- and GitHub's web pages send none, nor any rate-limit
 header (measured below) -- the wait starts at 60 s and doubles with every 429
 from that host, all workers sharing it, until it would exceed
 ``linkcheck_rate_limit_timeout``: one wait is capped at 600 s, and the next
@@ -1265,15 +1266,43 @@ under ``docs/conf.py``'s own settings (4 workers, 600 s) and the extension:
 working. That is the whole of Sphinx's patience with one host, and the reason
 a red link check can take 25 minutes to say so.
 
+**A Retry-After past the limit** (PHASE-16 unit 16g, tier 1's ruling of
+2026-12-05). In Sphinx 9.0.4's ``limit_rate`` a ``Retry-After`` given as
+seconds sets the next attempt at "now + that many seconds", and one given as
+an HTTP-date sets it at that date; ``linkcheck_rate_limit_timeout`` is read
+only when there is no usable header. A host answering "429, ``Retry-After:
+3600``" would hold the check for an hour, and one naming a date next week
+for a week. ``scripts/linkcheck_once.py`` therefore also wraps
+``limit_rate``: a 429 whose ``Retry-After`` -- seconds or an HTTP-date --
+asks for a wait longer than ``linkcheck_rate_limit_timeout`` (600 s, the
+same limit, unchanged), or a value that cannot be compared with it, is not
+waited for. That link is reported **broken** at once, its row carrying the
+429's own message and "Retry-After: *value* asks for a wait of *N* s, beyond
+the 600 s limit (linkcheck_rate_limit_timeout); not waited for"; links that
+share its request share that answer, and the other links are checked without
+waiting. The bound is the limit itself, the same bound Sphinx puts on any one
+wait it chooses: a ``Retry-After`` of 600 s or less is honoured as before. A
+header Sphinx cannot read as either form is left to its own backoff, which the
+limit already bounds. A 503 is not affected: Sphinx waits for no 503 whatever
+its ``Retry-After``, and reports it "ignored". The ``[linkcheck-once]`` line
+ends with how many 429s were reported broken this way.
+
 ``bash scripts/ci/nightly-linkcheck.sh --self-test`` needs no network: it runs
-the same build and grading over five one-page projects against a loopback
-server, in about 4 s. Each target asked once (three anchors of one source view,
+the same build and grading over seven one-page projects against a loopback
+server, in about 5 s. Each target asked once (three anchors of one source view,
 one request; two checked anchors of another page, two); a planted 404 red,
 named, with the other links reported; a 429 that never clears red, never a
 pass; a 429 with ``Retry-After: 1`` waited out, green, the page asked twice;
-and a project without the extension refused (exit 3). Red when the extension
+a 429 with ``Retry-After: 3600``, and one with an HTTP-date an hour ahead,
+each red in under a second under the real 600 s limit -- both links to the
+page broken, each naming the header and the wait, the page asked once and the
+other link working (since unit 16g); and a project without the extension
+refused (exit 3). Red when the extension
 does not wrap Sphinx's check (the page asked 3 times; exit 3 in four cases)
-and when it reports a 429 as working (the page asked once, not twice).
+and when it reports a 429 as working (the page asked once, not twice). With
+the ``Retry-After`` refusal disabled in ``linkcheck_once.py`` the two
+hour-long cases each run to the 60 s bound and FAIL naming the case (unit
+16g, 2026-12-05: 60.012 s each, the self-test red in 123 s).
 
 Since Phase 16 unit 16b each case is bounded at 60 s of wall clock (every case
 takes under 2 s green): a case past its bound is a FAIL naming the case, its

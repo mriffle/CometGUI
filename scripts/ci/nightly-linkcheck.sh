@@ -15,7 +15,11 @@
 # Redirects are reported but do not fail the build: an upstream that moves a
 # URL is information for a maintainer, not a reason to fail a nightly at 03:00.
 # Broken links fail, and so does a link still answered "429 Too Many Requests"
-# when Sphinx's wait runs out (Sphinx reports it broken).
+# when Sphinx's wait runs out (Sphinx reports it broken).  So does a 429 whose
+# Retry-After (seconds or an HTTP-date) asks for a wait longer than the 600 s
+# limit (linkcheck_rate_limit_timeout): Sphinx would wait for it with no cap, so
+# linkcheck_once reports that link broken at once, naming the header and the
+# wait, and the other links are checked without waiting (Phase 16 unit 16g).
 #
 # Each distinct request is sent once (scripts/linkcheck_once.py, loaded by
 # docs/conf.py): links to one page that differ only in an anchor Sphinx does not
@@ -35,8 +39,9 @@
 #
 # The check needs network access.  --self-test does not: it runs the same build
 # and grading over small projects under _build/linkcheck-selftest/ against a
-# loopback server and proves the check red on a dead link and on a 429 that
-# never clears, green on a 429 that clears, and each target asked once.
+# loopback server and proves the check red on a dead link, on a 429 that never
+# clears and on a 429 whose Retry-After asks for an hour (as seconds, and as an
+# HTTP-date), green on a 429 that clears, and each target asked once.
 # Each case is bounded in wall-clock time (CASE_BOUND, 60 s; green, every case
 # takes under 5 s here): a case over its bound is a FAIL naming the case, its
 # Sphinx killed, and the loopback server killed when the self-test ends.
@@ -69,7 +74,7 @@ readonly CASE_BOUND=60
 LINKCHECK_BOUND=""
 
 die() { printf 'nightly-linkcheck.sh: %s\n' "$1" >&2; exit "${2:-2}"; }
-usage() { sed -n '3,46p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,51p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 MODE=check
 case "${1:-}" in
@@ -201,6 +206,8 @@ fi
 #   /blob/missing.html                  404 (the planted dead link)
 #   /blob/limited.html                  429, no Retry-After, for ever
 #   /blob/once.html                     429 with Retry-After: 1 the first time, then 200
+#   /blob/hour-seconds.html             429 with Retry-After: 3600, for ever
+#   /blob/hour-date.html                429 with Retry-After an HTTP-date an hour ahead, for ever
 # Paths under /blob/ stand for GitHub's source views: each project's conf.py
 # tells Sphinx not to check their anchors, as docs/conf.py does for github.com.
 
@@ -211,7 +218,7 @@ PORT_FILE="${SELFTEST_DIR}/port"
 : >"${REQUESTS}"
 
 "${PYTHON}" -I - "${PORT_FILE}" "${REQUESTS}" >"${SELFTEST_DIR}/server.log" 2>&1 <<'PY' &
-import http.server, sys, threading
+import email.utils, http.server, sys, threading, time
 port_file, log = sys.argv[1], sys.argv[2]
 lock = threading.Lock()
 seen = {}
@@ -232,6 +239,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 headers["Retry-After"] = "1"
         elif path == "/blob/limited.html":
             status = 429
+        elif path == "/blob/hour-seconds.html":
+            status = 429
+            headers["Retry-After"] = "3600"
+        elif path == "/blob/hour-date.html":
+            status = 429
+            headers["Retry-After"] = email.utils.formatdate(time.time() + 3600, usegmt=True)
         else:
             status = 404
         with lock, open(log, "a", encoding="utf-8") as handle:
@@ -385,7 +398,34 @@ else
     case_result clears fail "exit ${rc}, ${working} working (want 0, 3), /blob/once.html asked ${once} time(s) (want 2); see ${SELFTEST_DIR}/clears/check.log"
 fi
 
-# 5. Without linkcheck_once the check refuses to grade (exit 3), so a
+# 5, 6. A 429 whose Retry-After asks for an hour -- as seconds, then as an
+#    HTTP-date -- under the real 600 s limit: Sphinx would wait the hour.  Red at
+#    once instead: both links to the page BROKEN, each naming the header and the
+#    wait asked; the page asked once, not again after a wait; the other link
+#    still checked and working.  Past its 60 s bound (the refusal gone) a FAIL.
+hour_case() {
+    local name="$1" page="$2" header="$3"
+    project "${name}" "${BASE}/blob/${page}#L1" "${BASE}/blob/${page}#L2" "${BASE}/blob/other.html"
+    sed -i 's/^linkcheck_rate_limit_timeout = .*/linkcheck_rate_limit_timeout = 600.0/' "${SELFTEST_DIR}/${name}/src/conf.py"
+    run_case "${name}"; rc="${RC}"
+    broken="$(rows "${SELFTEST_DIR}/${name}/out" broken)"; working="$(rows "${SELFTEST_DIR}/${name}/out" working)"
+    asked="$(requests "/blob/${page}")"
+    local log="${SELFTEST_DIR}/${name}/check.log" wait='asks for a wait of 3[56][0-9][0-9] s, beyond the 600 s limit (linkcheck_rate_limit_timeout); not waited for'
+    if over_bound "${name}"; then :
+    elif [ "${rc}" = 1 ] && [ "${broken}" = 2 ] && [ "${working}" = 1 ] && [ "${asked}" = 1 ] \
+        && grep -q "BROKEN    .*/blob/${page}#L1 .*429.*Retry-After: ${header} ${wait}" "${log}" \
+        && grep -q "BROKEN    .*/blob/${page}#L2 .*429.*Retry-After: ${header} ${wait}" "${log}" \
+        && grep -q '; 1 429(s) reported broken for a Retry-After past the 600 s limit' "${log}" \
+        && ! grep -q 'PASSED' "${log}"; then
+        case_result "${name}" ok "exit 1, both links to the page asking for an hour BROKEN, each naming its Retry-After and the wait; asked once; the other link working"
+    else
+        case_result "${name}" fail "exit ${rc}, ${broken} broken, ${working} working, /blob/${page} asked ${asked} time(s) (want 1, 2, 1, 1; each BROKEN row naming the Retry-After and the wait); see ${log}"
+    fi
+}
+hour_case hour-seconds hour-seconds.html '3600'
+hour_case hour-date hour-date.html '[A-Z][a-z][a-z], [0-9][0-9] [A-Z][a-z][a-z] [0-9]\{4\} [0-9:]\{8\} GMT'
+
+# 7. Without linkcheck_once the check refuses to grade (exit 3), so a
 #    configuration that stops loading it cannot pass unnoticed.
 project no-once "${BASE}/blob/other.html"
 sed -i 's/^extensions = .*/extensions = []/' "${SELFTEST_DIR}/no-once/src/conf.py"
@@ -401,5 +441,5 @@ if [ "${FAILED}" -ne 0 ]; then
     printf '\nnightly-linkcheck.sh: self-test FAILED -- %d case(s) did not behave.\n' "${FAILED}" >&2
     exit 1
 fi
-printf '\nnightly-linkcheck.sh: self-test PASSED -- 5 case(s), each within its %d s bound; the server was asked %s time(s) in all.\n' \
+printf '\nnightly-linkcheck.sh: self-test PASSED -- 7 case(s), each within its %d s bound; the server was asked %s time(s) in all.\n' \
     "${CASE_BOUND}" "$(wc -l <"${REQUESTS}" | tr -d ' ')"

@@ -39,7 +39,8 @@
 # damaged copies of the Comet parameter metadata must each be refused with
 # their own diagnostic, by the generator and through the builder-inited hook.
 # And then the documentation's link check's own self-test (Phase 16 unit 16b):
-# scripts/ci/nightly-linkcheck.sh --self-test, five cases against a loopback
+# scripts/ci/nightly-linkcheck.sh --self-test, seven cases (two since unit 16g:
+# a Retry-After of an hour, as seconds and as an HTTP-date) against a loopback
 # server, no network, each bounded in wall-clock time; its PASSED line is
 # required.  The nightly runs the link check itself, over the network; this is
 # where the check is shown able to go red, beside the build it checks.
@@ -280,7 +281,7 @@ if [ "${SELF_TEST}" -eq 1 ]; then
             "${linkcheck_status}" "${LINKCHECK_LOG}" >&2
         exit 4
     fi
-    grep -q '^nightly-linkcheck.sh: self-test PASSED -- 5 case(s), each within its ' -- "${LINKCHECK_LOG}" \
+    grep -q '^nightly-linkcheck.sh: self-test PASSED -- 7 case(s), each within its ' -- "${LINKCHECK_LOG}" \
         || die "self-test: the link check's self-test exited 0 without its PASSED line; see ${LINKCHECK_LOG}" 3
     printf '\ndocs-build.sh: link check self-test OK -- %s\n' \
         "$(sed -n 's/^nightly-linkcheck.sh: self-test PASSED -- //p' -- "${LINKCHECK_LOG}")"

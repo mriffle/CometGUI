@@ -29,8 +29,20 @@ the same per-host wait.  Where an anchor IS checked (any page outside
 ``linkcheck_anchors_ignore_for_url``) the anchor is part of the request's
 identity, so each such link is still fetched and its anchor looked for.
 
-This wraps one private method of Sphinx's linkcheck worker
-(``HyperlinkAvailabilityCheckWorker._check_uri``).  Sphinx is pinned
+A Retry-After past the limit is refused (PHASE-16 unit 16g, tier 1's ruling
+of 2026-12-05).  Sphinx 9.0.4 honours a 429's Retry-After -- seconds or an
+HTTP-date -- with no cap: ``linkcheck_rate_limit_timeout`` bounds only the
+wait it chooses itself when there is no header.  A host asking for an hour
+would hold the check for an hour.  So a 429 whose Retry-After asks for a wait
+longer than ``linkcheck_rate_limit_timeout`` (docs/conf.py: 600 s) -- or one
+that cannot be compared with it -- is not waited for: that link is reported
+broken, its row naming the header and the wait asked, and the check goes on
+with the other links.  The bound is the limit itself, the same bound Sphinx
+puts on one wait of its own choosing; a wait within it is honoured as before.
+A 503 is not touched: Sphinx waits for no 503 and reports it "ignored".
+
+This wraps two methods of Sphinx's linkcheck worker
+(``HyperlinkAvailabilityCheckWorker._check_uri`` and ``limit_rate``).  Sphinx is pinned
 (requirements-dev.txt, docs/requirements.txt); if a Sphinx release changes the
 pieces relied on here, the build fails at start-up naming what is missing
 rather than checking links some other way.  ``bash
@@ -54,12 +66,15 @@ SUMMARY_PREFIX = "[linkcheck-once]"
 
 _state_lock = threading.Lock()
 _state = {}
+#: Per worker thread: why the last limit_rate call refused to wait, if it did.
+_refusal = threading.local()
 
 
 def _reset_state():
     with _state_lock:
         _state.clear()
-        _state.update(results={}, inflight={}, asked=0, own=0, shared=0, requeued=0)
+        _state.update(results={}, inflight={}, asked=0, own=0, shared=0, requeued=0,
+                      refused=0)
 
 
 def _request_key(worker, linkcheck, uri):
@@ -87,6 +102,25 @@ def _request_key(worker, linkcheck, uri):
     return (req_url, auth_index, tuple(sorted(headers.items())))
 
 
+def _asked_wait(linkcheck, retry_after):
+    """The wait in seconds a Retry-After value asks for, as Sphinx reads it.
+
+    Mirrors ``limit_rate``: a number is a delay in seconds, otherwise an
+    HTTP-date is the time of the next attempt.  None when the value is empty or
+    neither (Sphinx then backs off by its own bounded rule).
+    """
+    if not retry_after:
+        return None
+    try:
+        return float(retry_after)
+    except ValueError:
+        pass
+    try:
+        return linkcheck.rfc1123_to_epoch(retry_after) - time.time()
+    except (ValueError, TypeError):
+        return None
+
+
 def _install(linkcheck):
     worker_class = linkcheck.HyperlinkAvailabilityCheckWorker
     if getattr(worker_class._check_uri, "_linkcheck_once", False):
@@ -98,6 +132,8 @@ def _install(linkcheck):
             ("_Status.RATE_LIMITED", hasattr(getattr(linkcheck, "_Status", None), "RATE_LIMITED")),
             ("CheckRequest", hasattr(linkcheck, "CheckRequest")),
             ("_get_request_headers", hasattr(linkcheck, "_get_request_headers")),
+            ("rfc1123_to_epoch", hasattr(linkcheck, "rfc1123_to_epoch")),
+            ("HyperlinkAvailabilityCheckWorker.limit_rate", hasattr(worker_class, "limit_rate")),
         )
         if not present
     ]
@@ -105,6 +141,9 @@ def _install(linkcheck):
         parameters = list(inspect.signature(worker_class._check_uri).parameters)
         if parameters != ["self", "uri", "hyperlink"]:
             missing.append(f"_check_uri(self, uri, hyperlink) (found {parameters})")
+        parameters = list(inspect.signature(worker_class.limit_rate).parameters)
+        if parameters != ["self", "response_url", "retry_after"]:
+            missing.append(f"limit_rate(self, response_url, retry_after) (found {parameters})")
     if missing:
         raise ExtensionError(
             "linkcheck_once: this Sphinx's linkcheck builder lacks "
@@ -114,7 +153,22 @@ def _install(linkcheck):
         )
 
     original = worker_class._check_uri
+    original_limit_rate = worker_class.limit_rate
     rate_limited = linkcheck._Status.RATE_LIMITED
+    broken = linkcheck._Status.BROKEN
+
+    def limit_rate(self, response_url, retry_after):
+        # Called by Sphinx's _check_uri on a 429 only.  None tells it not to
+        # wait: it then reports the link broken with the 429's own message.
+        asked = _asked_wait(linkcheck, retry_after)
+        bound = float(self.rate_limit_timeout)
+        if asked is not None and not asked <= bound:
+            _refusal.text = (
+                f"Retry-After: {retry_after} asks for a wait of {asked:.0f} s, beyond the "
+                f"{bound:g} s limit (linkcheck_rate_limit_timeout); not waited for"
+            )
+            return None
+        return original_limit_rate(self, response_url, retry_after)
 
     def _check_uri(self, uri, hyperlink):
         key = _request_key(self, linkcheck, uri)
@@ -132,7 +186,13 @@ def _install(linkcheck):
             if owner:
                 result = None
                 try:
+                    _refusal.text = None
                     result = original(self, uri, hyperlink)
+                    refused, _refusal.text = _refusal.text, None
+                    if refused is not None and result[0] == broken:
+                        with _state_lock:
+                            _state["refused"] += 1
+                        result = (broken, f"{result[1]} -- {refused}", result[2])
                     return result
                 finally:
                     with _state_lock:
@@ -154,7 +214,9 @@ def _install(linkcheck):
 
     _check_uri._linkcheck_once = True
     _check_uri.__wrapped__ = original
+    limit_rate.__wrapped__ = original_limit_rate
     worker_class._check_uri = _check_uri
+    worker_class.limit_rate = limit_rate
 
 
 def _builder_inited(app):
@@ -171,12 +233,14 @@ def _build_finished(app, exception):
         return
     with _state_lock:
         own, shared, targets = _state["own"], _state["shared"], len(_state["results"])
-        asked, requeued = _state["asked"], _state["requeued"]
+        asked, requeued, refused = _state["asked"], _state["requeued"], _state["refused"]
     _LOGGER.info(
         "%s %d link(s) answered over the network: %d by their own request, %d by an "
         "earlier identical request; %d distinct target(s); %d request(s) sent, %d of "
-        "them without a final answer (a 429); %d link(s) re-queued behind a host's wait",
+        "them without a final answer (a 429); %d link(s) re-queued behind a host's wait; "
+        "%d 429(s) reported broken for a Retry-After past the %g s limit",
         SUMMARY_PREFIX, own + shared, own, shared, targets, asked, asked - own, requeued,
+        refused, float(app.config.linkcheck_rate_limit_timeout),
     )
 
 
