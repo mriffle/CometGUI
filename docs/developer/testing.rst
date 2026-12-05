@@ -3709,9 +3709,10 @@ pass is worse than no aggregator at all.
      - None injected by the ``pipeline`` control: every nightly and release
        step whose work is not done *is* a stub, and each must exit 70 rather
        than 0. Since Phase 15 the ``hardening`` control's census also requires
-       every PHASE-15 stub to say it waits for ``D-006`` or a runner, and
-       shows that red twice (:ref:`dev-hardening-falsifiability`); from
-       Phase 16 unit 7b the one PHASE-15 stub left was
+       every PHASE-15 stub to say it waits for a runner (``D-006`` too, until
+       Phase 16 unit 16b: decided on 2026-11-12, it is now refused as a
+       reason from a stub of any phase), and shows each rule red
+       (:ref:`dev-hardening-falsifiability`); from Phase 16 unit 7b the one PHASE-15 stub left was
        ``nightly-windows-raw.sh``, which waited for a runner, and since unit
        11 it is real, so no PHASE-15 stub is left.
      - A stub that exited 0 fails ``run-pipeline-locally.sh``, which classifies
@@ -3889,8 +3890,8 @@ pass is worse than no aggregator at all.
        (item 3); hashing made three times slower and cancellation without its
        polite stop, and a runner with no profile (item 4); a release-critical
        test in the quarantine register (item 6); and a census of every
-       workflow step in which a PHASE-15 stub must wait on ``D-006`` or a
-       runner. Item 5 is the ``manifest`` control's. See
+       workflow step in which a PHASE-15 stub must wait on a runner and no
+       stub may wait on ``D-006``. Item 5 is the ``manifest`` control's. See
        :ref:`dev-hardening-falsifiability`.
      - Each verdict's own words, e.g. ``RUN-FAILED
        offer:percolator:3.07.1:linux-x86-64 the same build without XML_OUTPUT
@@ -5723,12 +5724,17 @@ injection is proved by its digest and its anchor.
        org.cometgui.app.e2e.tiera.TierACanonicalScenarioTest is
        release-critical (end-to-end, failure-path map, gate harness,
        traceability)``.
-   * - ``K``, ``Ka``, ``Kb``, ``Kc``, ``Kd``
+   * - ``K``, ``Ka``, ``Kb``, ``Ke``, ``Kf``, ``Kc``, ``Kd``
      - The census (new): every ``run:`` step of every workflow, read through
        ``check-workflows.py --list-steps`` and classified exactly as
        ``run-pipeline-locally.sh`` classifies it; every stub run in an empty
-       environment; every PHASE-15 stub required to wait on ``D-006`` or a
-       runner. Then ``--waits-for`` removed from ``nightly-windows-raw.sh``
+       environment; every PHASE-15 stub required to wait on a runner, and,
+       since Phase 16 unit 16b, no stub of any phase accepted that gives
+       ``D-006`` (decided 2026-11-12) as a reason -- before, a PHASE-15 stub
+       waiting on ``D-006`` alone was green. Ke plants
+       ``nightly-windows-raw.sh`` as a PHASE-15 stub that waits for
+       ``D-006``; Kf adds ``--waits-for "D-006 on the runner: ..."`` to
+       ``nightly-gui-tests.sh``, a PHASE-14 stub. Then ``--waits-for`` removed from ``nightly-windows-raw.sh``
        (``nightly-large-dataset.sh`` until Phase 16 unit 7b made it real;
        since unit 11 made the Windows RAW test real, Ka plants a PHASE-15
        stub that waits for nothing in its place), and
@@ -5740,14 +5746,24 @@ injection is proved by its digest and its anchor.
        real and 14 stubs, four of them PHASE-15's (the large dataset, the
        determinism and performance fixture halves, the Windows RAW test); then
        ``census: RED -- scripts/ci/nightly-large-dataset.sh is a PHASE-15
-       stub ... that does not say it waits for D-006 or a runner``, and the
-       same for ``nightly-determinism.sh``. Since 2026-11-29 (Phase 16 unit
+       stub ... that does not say it waits for D-006 or a runner`` (since
+       unit 16b, ``... for a runner``), and the same for
+       ``nightly-determinism.sh``. Since 2026-11-29 (Phase 16 unit
        7b) the census requires ``nightly-windows-raw.sh`` to be a stub and
        ``nightly-large-dataset.sh`` real, and Ka is red naming
        ``nightly-windows-raw.sh``. Since Phase 16 unit 11 it requires
        ``nightly-windows-raw.sh`` real; with no PHASE-15 stub left its
        harness-failure guard asks for at least one stub of any phase rather
        than one of PHASE-15's, and Ka is red naming the planted stub.
+       Since unit 16b the clean census says ``census: OK -- every stub exits
+       70, no stub waits for D-006, and every PHASE-15 stub waits for a
+       runner``; Ke is red twice, ``census: RED --
+       scripts/ci/nightly-windows-raw.sh is a stub that says it waits for
+       D-006`` and ``... is a PHASE-15 stub ... that does not say it waits
+       for a runner``; Kf is red once, naming ``nightly-gui-tests.sh`` and
+       ``D-006``. The Windows RAW stub's owner (tier 1's second tightening
+       of 2026-11-29) is moot: unit 11 made ``nightly-windows-raw.sh`` real,
+       and no RAW stub text is left outside the census's own planted stubs.
        Kc: ``windows-raw-smoke --self-test: OK -- every red red, every green
        green``; Kd: ``windows-raw-smoke --self-test: FAILED -- 2 case(s)``,
        exit 7, naming ``grade: a count differing from the golden -> RED

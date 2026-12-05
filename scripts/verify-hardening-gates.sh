@@ -54,7 +54,8 @@
 #       classified exactly as run-pipeline-locally.sh classifies it (a script
 #       referencing stub-lib.sh is a stub, everything else real); every stub
 #       run in an empty environment must exit 70; every stub owned or
-#       installed by PHASE-15 must say it waits for D-006 or a runner
+#       installed by PHASE-15 must say it waits for a runner, and no stub may
+#       give D-006 as a reason (decided 2026-11-12; Phase 16 unit 16b)
 #       (stub-lib.sh --waits-for).  No hand list: a step added, removed or
 #       made a stub moves the census.  Since Phase 16 unit 11 made
 #       nightly-windows-raw.sh real (the Windows Thermo RAW smoke test) no
@@ -62,7 +63,11 @@
 #       rule is shown biting on planted stubs.  Ka: nightly-windows-raw.sh
 #       put back as a PHASE-15 stub that waits for nothing -- red naming it.
 #       Kb: nightly-determinism.sh made a PHASE-15 stub with no --waits-for --
-#       red naming it.
+#       red naming it.  Since Phase 16 unit 16b D-006 (decided 2026-11-12) is
+#       no reason to wait: Ke, nightly-windows-raw.sh put back as a PHASE-15
+#       stub that waits for D-006 -- red twice, naming D-006 and wanting a
+#       runner; Kf, nightly-gui-tests.sh (a PHASE-14 stub) also waiting for
+#       "D-006 on the runner" -- red naming D-006.
 #       Kc: the Windows RAW step refuses off Windows, so its grade's own
 #       --self-test (scripts/ci/windows_raw_smoke.py) is run here -- OK.  Kd:
 #       that grade never comparing a row with its reviewed golden -- the
@@ -183,6 +188,7 @@ readonly DETERMINISM_DATA="scripts/matrix/determinism-data.json"
 readonly QUARANTINE="scripts/ci/quarantine.toml"
 readonly LARGE_DATASET="scripts/ci/nightly-large-dataset.sh"
 readonly WINDOWS_RAW="scripts/ci/nightly-windows-raw.sh"
+readonly GUI_TESTS_STUB="scripts/ci/nightly-gui-tests.sh"
 readonly WINDOWS_RAW_GRADE="scripts/ci/windows_raw_smoke.py"
 readonly NIGHTLY_DETERMINISM="scripts/ci/nightly-determinism.sh"
 
@@ -659,8 +665,9 @@ since = 2026-11-01"
 }
 
 # census LOG -- every run step of every workflow, classified as
-# run-pipeline-locally.sh classifies it, every stub run, every PHASE-15 stub
-# required to wait on D-006 or a runner.  Sets RUN_RC (0 clean, 1 red).
+# run-pipeline-locally.sh classifies it, every stub run, no stub accepted that
+# waits for D-006 (decided 2026-11-12), every PHASE-15 stub required to wait on
+# a runner.  Sets RUN_RC (0 clean, 1 red).
 census() {
     local log="$1"
     RUN_RC=0
@@ -727,10 +734,17 @@ for script in sorted(scripts):
                         f"and requires exit 70, but in an empty environment it exited {run.returncode}")
     if owner == "?":
         problems.append(f"{script} is a stub that names no owning phase")
-    if phase15 and not any(re.search(r"D-006|runner", item, re.I) for item in waits):
+    # D-006 was decided by the owner on 2026-11-12 and the fixture it allowed is committed and
+    # fetched by checksum: it is no longer a reason for any step to wait (tier 1, 2026-11-29,
+    # "Unit 16 takes three tightenings"; Phase 16 unit 16b).  Only a runner is.
+    for item in waits:
+        if re.search(r"D-006", item):
+            problems.append(f"{script} is a stub that says it waits for D-006 ('{item[:80]}'), which the owner "
+                            "decided on 2026-11-12: D-006 is no reason to leave a step a stub")
+    if phase15 and not any(re.search(r"runner", item, re.I) and not re.search(r"D-006", item) for item in waits):
         problems.append(f"{script} is a PHASE-15 stub (owned by {owner}, installed by {installed}) that does not "
-                        "say it waits for D-006 or a runner: Phase 15 may leave a step a stub only when it "
-                        "waits on one of those (stub-lib.sh --waits-for)")
+                        "say it waits for a runner: Phase 15 may leave a step a stub only when it waits on "
+                        "one (stub-lib.sh --waits-for), and D-006, decided, is no longer a reason")
 print(f"census: {len(scripts)} step script(s) in {len(workflows)} workflow(s): {len(real)} real, "
       f"{len(stubs)} stub(s), {len(ours)} of them PHASE-15's")
 if not real or not stubs:
@@ -742,18 +756,18 @@ for problem in problems:
 if problems:
     print(f"census: RED -- {len(problems)} problem(s)")
     sys.exit(1)
-print("census: OK -- every stub exits 70 and every PHASE-15 stub waits for D-006 or a runner")
+print("census: OK -- every stub exits 70, no stub waits for D-006, and every PHASE-15 stub waits for a runner")
 PYTHON
     [ "${RUN_RC}" -ne 4 ] || harness_error "$(rel "${log}"): $(grep -m1 'HARNESS FAILURE' "${log}")"
     printf '   ran   the census -> exit %d; log %s\n' "${RUN_RC}" "$(rel "${log}")"
 }
 
 control_K() {
-    begin_control "K" "the census: every Phase-15-owned nightly and release step real, or a stub waiting on D-006 or a runner"
+    begin_control "K" "the census: every Phase-15-owned nightly and release step real, or a stub waiting on a runner; no stub waiting on D-006"
     local log="${LOGS}/K-census.log"
     census "${log}"
     grade_green "K  the census of every workflow's steps" "${RUN_RC}" "${log}" \
-        "census: OK -- every stub exits 70 and every PHASE-15 stub waits for D-006 or a runner" \
+        "census: OK -- every stub exits 70, no stub waits for D-006, and every PHASE-15 stub waits for a runner" \
         "REAL   ${WINDOWS_RAW}" "REAL   ${LARGE_DATASET}" "REAL   ${NIGHTLY_DETERMINISM}" || true
     sed -n 's/^census: \([0-9].*\)$/         \1/p' "${log}"
 
@@ -764,8 +778,33 @@ exec bash \"\${SCRIPT_DIR}/stub-lib.sh\" --script nightly-windows-raw.sh --phase
     log="${LOGS}/Ka-census.log"
     census "${log}"
     grade_red "Ka a PHASE-15 stub that waits for nothing" "${RUN_RC}" 1 "${log}" \
-        "census: RED -- ${WINDOWS_RAW} is a PHASE-15 stub" "does not say it waits for D-006 or a runner" || true
+        "census: RED -- ${WINDOWS_RAW} is a PHASE-15 stub" "does not say it waits for a runner" || true
     restore tree "${WINDOWS_RAW}"
+
+    # Ke: D-006 given as the reason.  Before Phase 16 unit 16b the census
+    # accepted it, so this stub was green.
+    inject "Ke the Windows RAW smoke test put back as a PHASE-15 stub that waits for D-006" tree "${WINDOWS_RAW}" \
+        "[ \"\$#\" -eq 0 ] || { printf 'nightly-windows-raw.sh: takes no arguments\\n' >&2; exit 2; }" \
+        "[ \"\$#\" -eq 0 ] || { printf 'nightly-windows-raw.sh: takes no arguments\\n' >&2; exit 2; }
+exec bash \"\${SCRIPT_DIR}/stub-lib.sh\" --script nightly-windows-raw.sh --phase PHASE-15 --owns \"the Windows Thermo RAW search test\" --spec \"specification.rst, Nightly pipeline\" --waits-for \"D-006: which K562 spectra and FASTA may be used as a fixture\""
+    log="${LOGS}/Ke-census.log"
+    census "${log}"
+    grade_red "Ke a PHASE-15 stub that waits for D-006" "${RUN_RC}" 1 "${log}" \
+        "census: RED -- ${WINDOWS_RAW} is a stub that says it waits for D-006" \
+        "census: RED -- ${WINDOWS_RAW} is a PHASE-15 stub" "does not say it waits for a runner" || true
+    restore tree "${WINDOWS_RAW}"
+
+    # Kf: a stub of another phase, waiting for a runner and D-006 at once.  The
+    # runner keeps a PHASE-15 stub; D-006 is refused whoever owns the stub.
+    inject "Kf a PHASE-14 stub that also waits for D-006" tree "${GUI_TESTS_STUB}" \
+        '    --phase  "PHASE-14" \' \
+        '    --phase  "PHASE-14" \
+    --waits-for "D-006 on the runner: the K562 fixture data" \'
+    log="${LOGS}/Kf-census.log"
+    census "${log}"
+    grade_red "Kf a stub of another phase that waits for D-006" "${RUN_RC}" 1 "${log}" \
+        "census: RED -- ${GUI_TESTS_STUB} is a stub that says it waits for D-006" "census: RED -- 1 problem(s)" || true
+    restore tree "${GUI_TESTS_STUB}"
 
     inject "Kb a real Phase-15 step made a stub" tree "${NIGHTLY_DETERMINISM}" \
         "[ \"\$#\" -eq 0 ] || { printf 'nightly-determinism.sh: takes no arguments\\n' >&2; exit 2; }" \
