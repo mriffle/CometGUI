@@ -73,7 +73,10 @@
 #   3a  item 3 [NEW]: one Comet execution of a two-file run dropped from the
 #       record -- Percolator's argument array stays green
 #   4a  item 4 [NEW]: the engine recording a failed or cancelled stage's
-#       outputs as completed -- the REAL failed and cancelled runs
+#       outputs as completed -- the REAL failed and cancelled runs, each
+#       required to fail with its OWN words (assert_testcase_words), failedRun
+#       in either order of its two Comet searches: overlapping (eight cores or
+#       more) and one at a time (fewer, as on CI's runners; Phase 16 unit 16b)
 #   4b  item 4 [recorded, unit 3 K4]: the read model warning only of FAILED
 #       files, not PARTIAL or CANCELLED ones
 #   5a  item 5 [recorded, unit 4 M4]: the RST report printing a log's MD5
@@ -101,9 +104,10 @@
 #   H   the harness itself: an unchanged file, an anchor that matches nothing,
 #       an injection that reaches the source but not the bytecode, and a test
 #       method renamed in the sandbox so its selection runs zero tests must each
-#       be reported as a HARNESS ERROR; a green run graded as a red, and a red
-#       without its diagnostic, as a recorded failure -- never as a control that
-#       bit
+#       be reported as a HARNESS ERROR; a green run graded as a red, a red
+#       without its diagnostic, a testcase's own words given only by another
+#       testcase, and a testcase with no failure of its own, as a recorded
+#       failure -- never as a control that bit
 #   C   the clean sandbox passes every selection the dirty runs used, on the
 #       baseline's own bytecode
 #
@@ -1030,6 +1034,32 @@ grade_red() {
     printf '         %s\n' "$(log_first_match "${section}" "${expected}" "${mode}" | sed 's/^ *//' | cut -c1-240)"
 }
 
+# assert_testcase_words LABEL LOG CLASS METHOD REGEX -- the named testcase's
+# OWN failure, in the failure section the XML wrote into LOG, carries words
+# matching REGEX.  grade_red matches its words anywhere in the section, so a
+# control grading two testcases there is satisfied by whichever one carries
+# them; this reads one testcase's block alone -- from its "FAILED
+# <package>.CLASS#METHOD " line to the next FAILED line or the section's end --
+# so each target must give its own words (Phase 16 unit 16b, control 4a).
+assert_testcase_words() {
+    local label="$1" log="$2" class="$3" method="$4" expected="$5" block
+    block="$(sed -n '/^=== FAILED TESTCASES FROM SUREFIRE XML ===$/,/^=== [0-9][0-9]* FAILED TESTCASE(S) ===$/p' "${log}" \
+        | awk -v head="FAILED" -v want=".${class}#${method}" '
+            $1 == head { inside = (substr($2, length($2) - length(want) + 1) == want && length($2) > length(want)) ; if (inside) found = 1 }
+            /^=== [0-9]+ FAILED TESTCASE\(S\) ===$/ { inside = 0 }
+            inside { print }
+            END { if (!found) exit 3 }')" || {
+        record_fail "${label}: ${class}#${method} has no failure of its own in $(rel "${log}"), so its words cannot be read"
+        return
+    }
+    if printf '%s\n' "${block}" | grep -qE -- "${expected}"; then
+        record_pass "${label}: ${class}#${method} failed with its own words"
+        printf '         %s\n' "$(printf '%s\n' "${block}" | grep -E -- "${expected}" | head -1 | sed 's/^ *//' | cut -c1-240)"
+    else
+        record_fail "${label}: ${class}#${method} failed, but without its own expected words '${expected}' (log: $(rel "${log}"))"
+    fi
+}
+
 assert_log_contains() { graded_log fixed "$@"; }
 assert_log_matches() { graded_log regex "$@"; }
 
@@ -1421,6 +1451,17 @@ control_4a() {
         '                            ? ProvenanceStatus.COMPLETED'
     assert_testcase "the REAL failed run" failed "${T_GATE}" failedRun
     assert_testcase "the REAL cancelled run" failed "${T_GATE}" cancelledRun
+    # Each target gives its OWN words (tier 1, 2026-11-27, item 4).  The
+    # pattern above is met by cancelledRun alone; failedRun's words differ
+    # with the order its two Comet searches ran in -- k562_3 still searching
+    # and cancelled when they overlap (eight cores or more), k562_3 completed
+    # before the damaged file failed when they run one at a time (fewer than
+    # eight, as on CI's 2-4 core runners).  Both orders are matched in full,
+    # the step's state and every partial output with them.
+    assert_testcase_words "the REAL failed run, in either order" "${DIRTY_LOG}" "${T_GATE}" failedRun \
+        'partial in the record: \[k562_3 (completed|cancelled), damaged failed\]; run-comet FAILED ==> expected: <\[output pepxml k562_3\.pep\.xml, output pin k562_3\.pin, output pepxml damaged\.pep\.xml, output pin damaged\.pin\]> but was: <\[\]>'
+    assert_testcase_words "the REAL cancelled run" "${DIRTY_LOG}" "${T_GATE}" cancelledRun \
+        'partial in the record: \[k562_3 cancelled\]; run-comet CANCELLED ==> expected: <\[output pepxml k562_3\.pep\.xml, output pin k562_3\.pin\]> but was: <\[\]>'
     restore_pristine "${RUN_EXECUTION}"
     end_control
 }
@@ -1743,6 +1784,19 @@ control_H() {
     expect_recorded_failure "H6 a red WITHOUT the expected diagnostic is recorded as a failure, not a pass" \
         "failed, but without the expected diagnostic" \
         grade_red regex "H6 (deliberately graded against the wrong reason)" 1 "${log}" \
+        'expected: <0> but was: <1>'
+
+    # H9: a testcase's own words given only by ANOTHER failed testcase (as
+    # control 4a's pattern once was met by cancelledRun alone) is a failure.
+    log="${LOGS}/H9-words-of-another.log"
+    printf '=== FAILED TESTCASES FROM SUREFIRE XML ===\nFAILED org.cometgui.SomeTest#target [failure]\n  message: expected: <0> but was: <2>\nFAILED org.cometgui.SomeTest#sibling [failure]\n  message: expected: <0> but was: <1>\n=== 2 FAILED TESTCASE(S) ===\n' >"${log}"
+    expect_recorded_failure "H9 a testcase's own words given only by another testcase's failure are recorded as a failure, not a pass" \
+        "failed, but without its own expected words" \
+        assert_testcase_words "H9 (deliberately graded on the sibling's words)" "${log}" SomeTest target \
+        'expected: <0> but was: <1>'
+    expect_recorded_failure "H10 a testcase that has no failure of its own is recorded as a failure, not a pass" \
+        "has no failure of its own" \
+        assert_testcase_words "H10 (deliberately graded on a testcase that did not fail)" "${log}" SomeTest absent \
         'expected: <0> but was: <1>'
 
     expect_harness_error "H7 a run whose reports and Maven's summaries count zero tests is refused" \

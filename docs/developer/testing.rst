@@ -5562,7 +5562,16 @@ differences:
        [k562_3 cancelled]; run-comet CANCELLED ==> expected: <[output pepxml
        k562_3.pep.xml, output pin k562_3.pin]> but was: <[]>`` (the words since
        Phase 16's unit 4f, which added the step's state; ``failedRun`` the
-       same with all four Comet outputs).
+       same with all four Comet outputs). Since Phase 16's unit 16b each of
+       the two must fail with its *own* words, read from its own block of the
+       failure section: ``cancelledRun`` the words above in full, and
+       ``failedRun`` ``partial in the record: [k562_3 completed, damaged
+       failed]; run-comet FAILED`` when its two Comet searches run one at a
+       time (fewer than eight cores, as on CI's runners) or ``[k562_3
+       cancelled, damaged failed]`` when they overlap, each with all four
+       outputs expected and ``<[]>`` found. Before, the pattern was met by
+       ``cancelledRun`` alone, and by ``failedRun`` only when the searches
+       overlapped.
    * - 4b
      - 4
      - Recorded (unit 3, K4): the read model warning only of ``FAILED``
@@ -5645,8 +5654,10 @@ differences:
      - An unchanged file, a missing anchor, a comment-only injection (a real
        Maven run), a test method renamed so its selection runs zero tests, a
        run counted at zero tests and an XML report holding fewer testcases
-       than Maven ran are each a ``HARNESS ERROR``; a green run graded as red
-       and a red without its diagnostic are each a recorded failure.
+       than Maven ran are each a ``HARNESS ERROR``; a green run graded as red,
+       a red without its diagnostic, a testcase's own words given only by
+       another testcase's failure (H9) and a testcase with no failure of its
+       own (H10) are each a recorded failure.
 
 What it does not cover: Windows and macOS (P13-1's retry is exercised through
 its seam only, P13-6's macOS and Windows argv are not graded); a run killed
