@@ -73,8 +73,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 @EnabledOnOs(
         value = OS.LINUX,
-        disabledReason =
-                "only the linux/x86-64 Comet binary has ever been executed in this project")
+        disabledReason = "these tests run the pinned linux/x86-64 Comet binary")
 class CometAdapterRealBinaryTest {
 
     static final String BINARY = "v2026.03.0__comet.linux.exe";

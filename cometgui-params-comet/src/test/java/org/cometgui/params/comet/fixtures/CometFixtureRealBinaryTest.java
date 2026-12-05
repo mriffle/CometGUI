@@ -46,9 +46,8 @@ import org.junit.jupiter.api.io.TempDir;
 @EnabledOnOs(
         value = OS.LINUX,
         disabledReason =
-                "only the linux/x86-64 Comet binary has ever been executed in this project; the"
-                        + " Windows and macOS binaries have never been run here, so their -q/-p"
-                        + " output has never been captured or compared")
+                "the fixtures are the -q/-p output of the pinned linux/x86-64 Comet"
+                        + " binaries, which these tests run and compare")
 class CometFixtureRealBinaryTest {
 
     private static List<CometManifest.Row> executableRows() throws IOException {

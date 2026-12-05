@@ -59,11 +59,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * Comet's capability rules, including both halves of {@code R-TOOL-02}'s companion rule.
  *
- * <p>The Thermo half cannot be graded against a real run: {@code comet.win64.exe} is a Windows
- * executable and no Windows binary has ever been executed anywhere in this project. What is graded
- * here is the rule -- a Windows install with the three libraries beside it advertises the
- * capability, one missing any of them does not, and a Linux install never does -- with the run
- * itself scripted, and the run graded for real in {@code CometRealBinaryTest}.
+ * <p>The Thermo half cannot be graded against a real run here: {@code comet.win64.exe} is a Windows
+ * executable, which this Linux build does not run (the nightly Thermo RAW check runs it on
+ * Windows). What is graded here is the rule -- a Windows install with the three libraries beside it
+ * advertises the capability, one missing any of them does not, and a Linux install never does --
+ * with the run itself scripted, and the run graded for real in {@code CometRealBinaryTest}.
  */
 class CometCapabilityProbeTest {
 

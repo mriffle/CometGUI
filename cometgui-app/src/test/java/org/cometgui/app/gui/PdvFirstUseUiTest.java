@@ -140,8 +140,8 @@ import org.junit.jupiter.api.io.TempDir;
 @EnabledOnOs(
         value = OS.LINUX,
         disabledReason =
-                "only the linux/x86-64 Comet binary has ever been executed in this project, and the"
-                        + " project-local X11 stack PDV draws under is Linux-only")
+                "these tests run the pinned linux/x86-64 Comet binary, and the project-local X11"
+                        + " stack PDV draws under is Linux-only")
 class PdvFirstUseUiTest {
 
     private static final BuildIdentity BUILD =

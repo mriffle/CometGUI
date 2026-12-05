@@ -79,8 +79,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 @EnabledOnOs(
         value = OS.LINUX,
-        disabledReason =
-                "only the linux/x86-64 Comet binary has ever been executed in this project")
+        disabledReason = "these tests run the pinned linux/x86-64 Comet binary")
 class CometIndexRealBinaryTest {
 
     /** The subset with a reversed DECOY_ record after each record. */

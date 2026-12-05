@@ -94,8 +94,10 @@ import org.cometgui.domain.tools.ToolCapability;
  * library's locale to one whose decimal separator is a point, whatever the user's shell has, since
  * Percolator both parses {@code --testFDR 0.01} and prints the result tables' numbers through it;
  * and because Phase 03 measured that a process given no {@code LANG} cannot decode a non-ASCII
- * path. Nothing else is added: no {@code PATH}, {@code HOME} or {@code TMPDIR} has been needed.
- * Windows and macOS have not been run.
+ * path. Nothing else is added: no {@code PATH}, {@code HOME} or {@code TMPDIR} has been needed. On
+ * Windows the product's workflow has run Percolator 3.07.1 this way (the nightly Thermo RAW check,
+ * nightly run 47292791191); on macOS only its capability probe has run it, under Rosetta 2 (release
+ * run 13).
  *
  * <h2>{@code --no-analytics} ({@code D-013})</h2>
  *

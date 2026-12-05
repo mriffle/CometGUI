@@ -78,8 +78,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 @EnabledOnOs(
         value = OS.LINUX,
-        disabledReason =
-                "only the linux/x86-64 Comet binary has ever been executed in this project")
+        disabledReason = "these tests run the pinned linux/x86-64 Comet binary")
 class RealCometRunTest {
 
     /** A CONSTRUCTED user preset setting the threads the search always ran with. */

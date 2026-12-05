@@ -60,9 +60,9 @@ import org.junit.jupiter.api.io.TempDir;
 @EnabledOnOs(
         value = OS.LINUX,
         disabledReason =
-                "these are real Linux ELF binaries from this phase's artefact mirror; no Windows"
-                        + " or macOS Percolator binary has ever been executed anywhere in this"
-                        + " project, which is recorded as residue rather than covered here")
+                "these are real Linux ELF binaries from this phase's artefact mirror; the"
+                        + " Windows and macOS Percolator builds are run by the release checks, not"
+                        + " here")
 class RealBinaryProbeTest {
 
     /** Debian 12: glibc 2.36, GLIBCXX_3.4.30. */

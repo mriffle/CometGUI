@@ -98,8 +98,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 @EnabledOnOs(
         value = OS.LINUX,
-        disabledReason =
-                "only the linux/x86-64 Comet binary has ever been executed in this project")
+        disabledReason = "these tests run the pinned linux/x86-64 Comet binary")
 class IndexCompatibilityRealBinaryTest {
 
     private static final ToolVersion NEWER = ToolVersion.parse("2026.03.0");

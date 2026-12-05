@@ -42,10 +42,9 @@ import org.cometgui.domain.tools.HostArchitecture;
  * own complaint is not a fact about the binary.
  *
  * <p>So the architecture question is answered from the file's four-byte magic and its {@code
- * e_machine} field, which are facts, and only for ELF. A Mach-O or PE file answers empty:
- * <strong>no macOS or Windows binary has ever been executed anywhere in this project</strong>, so
- * this class makes no claim about one, and an empty answer costs an advance verdict rather than
- * producing a wrong one.
+ * e_machine} field, which are facts, and only for ELF. A Mach-O or PE file answers empty: this
+ * class was written before any macOS or Windows binary had been run in this project, and it makes
+ * no claim about one; an empty answer costs an advance verdict rather than producing a wrong one.
  */
 final class ExecutableFormat {
 

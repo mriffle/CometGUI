@@ -80,8 +80,8 @@ class ExecutableFormatTest {
                         assertEquals(
                                 Optional.empty(),
                                 ExecutableFormat.architectureOf(machO),
-                                "no macOS binary has ever been executed anywhere in this project,"
-                                        + " so this class claims nothing about a Mach-O file"),
+                                "this class reads only ELF and claims nothing about a Mach-O"
+                                        + " file"),
                 () ->
                         assertEquals(
                                 Optional.empty(),
