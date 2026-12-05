@@ -63,10 +63,12 @@
 # their own machine.  There is no setup-python: the wrapper finds an
 # interpreter by RUNNING each candidate (a Microsoft Store alias answers
 # `command -v` and then does nothing), and the windows-latest image ships one.
-# scripts/ci/check-workflows.py checks this file the same way it checks the
-# other three -- it discovers every workflow in this directory rather than
-# iterating a list of names -- and it permits actions/upload-artifact here and
-# in no other workflow.
+# scripts/ci/check-workflows.py checks this file the same way it checks every
+# other -- it discovers every workflow in this directory rather than iterating
+# a list of names -- and it permits actions/upload-artifact, at the one commit
+# pinned below, here, in macos-gatekeeper.yml and, since PHASE-16 unit 16e
+# (tier 1's ruling of 2026-12-05: the release job keeps its packages,
+# SHA256SUMS and SBOM), in release.yml, and in no other workflow.
 
 name: windows-percolator
 

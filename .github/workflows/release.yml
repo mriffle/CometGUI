@@ -17,7 +17,17 @@
 # GPL-3.0 source-availability obligation is Phase 16's to discharge.
 # scripts/ci/release-publish.sh is a stub that refuses; scripts/ci/
 # check-workflows.py fails this file if it ever grows a `secrets.` reference,
-# a `git push`, a write permission or an action other than checkout.
+# a token, a `git push`, a write permission, or an action other than the
+# pinned checkout and the one pinned artefact upload.
+#
+# WHAT THIS FILE KEEPS (tier 1's ruling of 2026-12-05, p16b-owner-1205, item 1;
+# PHASE-16 unit 16e): each runner's release directory -- its packages,
+# SHA256SUMS and SBOM -- as a run artefact, cometgui-release-<runner>, by
+# actions/upload-artifact at the commit the platform-verification workflows
+# pin.  An artefact is visible on the run's page; it is not a release, needs no
+# credential and publishes nothing.  Publishing the files on a public release
+# page is the owner's act at release time, after D-001
+# (docs/developer/releasing.rst says how).
 #
 # Every step that cannot be honest yet is a stub that exits 70 and names its
 # owning phase or what it waits for; none exits 0 having done nothing.
@@ -36,7 +46,13 @@
 #     receives;
 #   * the platform-independent checks next (manifest, documentation, SBOM),
 #     so they too run on every runner;
-#   * package, checksums, smoke: real on every runner -- Linux the archive,
+#   * package, checksums, then (unit 16e) the upload that keeps the release
+#     directory, the dependency scan (scripts/ci/dependency-scan.sh, OSV,
+#     public, no credential) over the SBOM the packages ship with, so that
+#     AC-REL-01 is graded on the release itself, and, on Windows, the built
+#     MSI's Binary and File tables printed (release-msi-tables.sh; Linux and
+#     macOS say "not run" and why);
+#   * smoke: real on every runner -- Linux the archive,
 #     Windows the MSI (installed with msiexec), macOS the .dmg (CometGUI.app
 #     copied out of it) -- each installed outside the checkout and started
 #     with an accented home, a java on PATH it must ignore (Linux S15, macOS
@@ -117,6 +133,35 @@ jobs:
 
       - name: Compute release checksums
         run: bash scripts/ci/release-checksums.sh
+
+      # Tier 1's ruling of 2026-12-05 (p16b-owner-1205, item 1; PHASE-16 unit
+      # 16e): the release job keeps what it builds.  This runner's release
+      # directory -- its package(s), SHA256SUMS and the SBOM, which
+      # release-package.sh and release-checksums.sh make hold nothing else --
+      # kept as this run's artefact cometgui-release-<runner>, on the run's
+      # page under "Artifacts", for the repository's default retention.  It is
+      # placed straight after the checksums and carries no `if:`: it runs only
+      # when every step above it passed, so a release directory whose checksums
+      # failed is never kept, and it changes no step's verdict -- the steps
+      # after it still decide the job.  actions/upload-artifact v7.0.1, pinned
+      # to the commit windows-percolator.yml and macos-gatekeeper.yml use;
+      # if-no-files-found: error, because an empty artefact would look like a
+      # kept release.  No credential: an artefact is not a release, and putting
+      # these files on a public release page is the owner's act
+      # (docs/developer/releasing.rst).  scripts/ci/check-workflows.py holds
+      # this step to exactly this.
+      - name: Keep this runner's packages, SHA256SUMS and SBOM as run artefacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: cometgui-release-${{ matrix.os }}
+          path: _build/release/
+          if-no-files-found: error
+
+      - name: Dependency and security scanning (OSV) of the SBOM the packages ship with
+        run: bash scripts/ci/dependency-scan.sh
+
+      - name: List the MSI's Binary and File tables (Windows; evidence for the WiX licence question)
+        run: bash scripts/ci/release-msi-tables.sh
 
       - name: Clean-home packaged smoke test
         run: bash scripts/ci/release-smoke.sh

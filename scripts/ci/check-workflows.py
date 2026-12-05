@@ -24,20 +24,30 @@ What it verifies
    the stage ids come out of ``build.sh``'s STAGES array, and each workflow
    step's script is read to see which stage it runs.  Add a stage to the local
    gate without adding it to CI and this fails.
-5. **No workflow can publish anything.**  No ``secrets.``, no ``GITHUB_TOKEN``,
-   no ``gh release``, no ``id-token``, no write permission, no ``git push`` and
-   no ``git remote`` -- in ANY workflow file.  That scan used to be applied to
-   ``release.yml`` alone, which made "the release pipeline cannot publish" a
-   property of one file while every other file was free to grow the same
-   credential.  ``release.yml`` additionally may use no action but the pinned
-   checkout.  Where CometGUI is published is not a decision a workflow may make
-   by accident.
+5. **No workflow can publish anything.**  No ``secrets.``, no ``GITHUB_TOKEN``
+   (nor ``github.token``, the same token by another name), no ``gh release``,
+   no ``id-token``, no write permission, no ``git push`` and no ``git remote``
+   -- in ANY workflow file.  That scan used to be applied to ``release.yml``
+   alone, which made "the release pipeline cannot publish" a property of one
+   file while every other file was free to grow the same credential.  Since
+   Phase 16 unit 16e every ``permissions:`` mapping, the workflow's and each
+   job's, is also read: a value other than ``read`` or ``none`` is refused,
+   whatever the scope (``packages: write`` passed the token scan).  Where
+   CometGUI is published is not a decision a workflow may make by accident.
 6. **Actions are pinned to a full 40-character commit SHA**, with no exception,
    for the same reason build plugins are pinned to a version -- and each
    workflow may use only the actions its own allowlist names.  Today that is
    ``actions/checkout`` everywhere and ``actions/upload-artifact`` in the two
    platform-verification workflows, ``windows-percolator.yml`` and
-   ``macos-gatekeeper.yml``, and nowhere else.
+   ``macos-gatekeeper.yml``, and in ``release.yml`` (Phase 16 unit 16e; tier
+   1's ruling ``p16b-owner-1205``, item 1), and nowhere else.  The upload is
+   pinned to ONE commit, ``UPLOAD_PIN`` (v7.0.1), wherever it is used: another
+   commit is another action.  In ``release.yml`` it is exactly one step,
+   straight after ``release-checksums.sh``, keeping ``_build/release/`` and
+   nothing else under a name that differs per runner, with
+   ``if-no-files-found: error`` and no ``if:`` -- it runs only when every step
+   above it passed, so a release directory whose checksums failed is never
+   kept, and it changes no step's verdict.
 7. **Windows and macOS matrix entries are present where the specification
    requires them**, and never in the pull-request pipeline.
 8. **Every file in ``.github/workflows/`` is checked**, discovered by listing
@@ -158,7 +168,7 @@ files themselves rather than from a hand-written copy of them.
 
 ``--self-test`` copies the workflows and scripts under ``_build/`` (and, for
 the PIT split, ``pom.xml`` and each module's POM and main sources), damages the
-copy fifty-four ways and requires each damaged copy to be rejected and the
+copy seventy-two ways and requires each damaged copy to be rejected and the
 undamaged one accepted.  Nine damages are the original ones: renaming a script,
 removing its executable bit, deleting a required step, adding
 ``continue-on-error``, adding ``|| true``, putting a stub in the pull-request
@@ -195,8 +205,18 @@ here-document with an apostrophe put back inside ``$( )``; round 2's case
 statement put back inside ``$( )``; a comment holding a quote inside ``$( )``;
 ``declare -A`` in a script the release job runs; a new script, started by
 one, using ``mapfile``; and an exemption left excusing nothing.  The two
-release-order damages and the Debian image's digest written twice make the
-other three of the fifty-four.  Since Phase 16 unit 16b each case is also
+release-order damages and the Debian image's digest written twice make three
+more.  Since Phase 16 unit 16e (tier 1's ruling ``p16b-owner-1205``, item 1:
+the release job keeps what it builds) the case that put the upload in
+``release.yml`` became two that put it in ``nightly.yml`` and in
+``pull-request.yml``, where it is still refused, and seventeen more hold the
+release job's one upload and its credential-free state: the upload at a tag,
+at a branch and at another full commit; removed; made twice; widened to
+``_build/``; its ``if-no-files-found`` dropped; given ``if: always()``; given
+one name for all three runners; moved before the checksums; ``GITHUB_TOKEN``,
+``github.token``, ``packages: write`` on the job and ``contents: write`` put
+in ``release.yml``; the dependency scan removed and moved before the SBOM;
+and the MSI table listing removed -- seventy-two in all.  Since Phase 16 unit 16b each case is also
 graded on its own words: the problem it must print for the defect it injects
 is required in what the check said, so a damaged copy red for another reason
 (a parse error, a missing file, another rule) is a HARNESS FAILURE, not a case
@@ -550,6 +570,10 @@ RELEASE_ALSO_REQUIRED = [
     ("python-env.sh", "the virtualenv the documentation build and the release scripts' Python need"),
     ("release-platform-checks.sh", "the product's replacing writes on this runner's file system and the "
                                    "pinned JDK's sun.jnu.encoding, measured on every runner"),
+    ("dependency-scan.sh", "AC-REL-01 graded on the release itself: the SBOM the packages ship with, "
+                           "queried against OSV with its canary (tier 1's ruling p16b-owner-1205, item 1)"),
+    ("release-msi-tables.sh", "the built MSI's Binary and File tables printed on the Windows runner, "
+                              "evidence for the owner's WiX (MS-RL) decision (docs/developer/licence_audit.rst)"),
 ]
 
 # The release job's order (PHASE-16 unit 9, approved by the orchestrator
@@ -557,11 +581,19 @@ RELEASE_ALSO_REQUIRED = [
 # runner with no package (macOS today) still reaches them; the end-to-end steps
 # after everything that is not end-to-end; signing after them; publish last.
 # The job stops at its first red step, so publish then runs only when every
-# other step has passed.
+# other step has passed.  Phase 16 unit 16e: the upload (a `uses:` step, so not
+# in this list; release_upload_problems() places it) straight after the
+# checksums, so the release directory is kept as soon as it is verified; then
+# the dependency scan, over _build/sbom/cometgui-sbom.json as release-package.sh
+# last generated it -- the release directory's CometGUI-<version>-sbom.cdx.json
+# is a copy release-package.sh checks byte for byte, so the document scanned
+# and the document shipped are the same bytes;
+# then the MSI's table listing (Windows only; the other runners say why not).
 RELEASE_ORDER = [
     "toolchain.sh", "python-env.sh", "release-platform-checks.sh",
     "nightly-manifest-verify.sh", "docs-build.sh", "sbom.sh",
-    "release-package.sh", "release-checksums.sh", "release-smoke.sh", "release-no-test-bridge.sh",
+    "release-package.sh", "release-checksums.sh", "dependency-scan.sh", "release-msi-tables.sh",
+    "release-smoke.sh", "release-no-test-bridge.sh",
     "release-e2e-canonical.sh", "release-e2e-limelight.sh", "release-e2e-noxml.sh",
     "release-sign-notarise.sh", "release-publish.sh",
 ]
@@ -589,6 +621,7 @@ FORBIDDEN_TOKENS = [
     ("secrets.", "a workflow with a credential can publish, and where CometGUI is "
                  "published is a decision for a person (D-008), not for a job"),
     ("GITHUB_TOKEN", "same"),
+    ("github.token", "same: the job's GITHUB_TOKEN by another name"),
     ("gh release", "same"),
     ("permissions: write", "same"),
     ("contents: write", "same"),
@@ -606,17 +639,42 @@ ACTION_PINNED_RE = re.compile(
 
 # Which actions a given workflow may use AT ALL, before pinning is considered.
 # The default is checkout and nothing else; a file gets more only by being
-# named here.  release.yml is deliberately absent: "checkout only, no secret,
-# no push" is what stops that pipeline publishing by accident, and the two
-# entries below must not become a precedent for relaxing it.  Both are
-# platform-verification jobs on a machine this project cannot otherwise reach,
-# and both exist to hand back a transcript -- which is what the upload is for
-# and the only reason it is allowed.
+# named here.  The two platform-verification jobs run on a machine this
+# project cannot otherwise reach and exist to hand back a transcript, which is
+# what the upload is for.  release.yml was deliberately absent until tier 1's
+# ruling of 2026-12-05 (p16b-owner-1205, item 1; Phase 16 unit 16e): the
+# release job keeps what it builds -- each runner's packages, SHA256SUMS and
+# SBOM -- as run artefacts.  An artefact upload holds no credential and
+# publishes nothing: the run's artefacts are visible only on its run page, and
+# putting them on a public release page stays the owner's act.  "No secret, no
+# token, no write permission, no push" still holds there (FORBIDDEN_TOKENS,
+# check_permissions), and release_upload_problems() keeps that one upload to
+# exactly what the ruling names.
 DEFAULT_ALLOWED_ACTIONS = (CHECKOUT_ACTION,)
 ALLOWED_ACTIONS = {
     "windows-percolator.yml": (CHECKOUT_ACTION, UPLOAD_ACTION),
     "macos-gatekeeper.yml": (CHECKOUT_ACTION, UPLOAD_ACTION),
+    "release.yml": (CHECKOUT_ACTION, UPLOAD_ACTION),
 }
+
+# actions/upload-artifact v7.0.1: the commit that tag resolved to on
+# 2026-08-30, the one commit every workflow uses it at.  A second commit,
+# even a full SHA, is another action, read by nobody.
+UPLOAD_PIN = "043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
+
+# The release job's one upload (tier 1's ruling p16b-owner-1205, item 1): this
+# runner's release directory -- its packages, SHA256SUMS and SBOM, which
+# scripts/ci/release-package.sh makes and release-checksums.sh verifies to
+# hold nothing else -- under a name that differs per runner, straight after
+# the checksums step.
+RELEASE_WORKFLOW = "release.yml"
+RELEASE_UPLOAD_PATH = "_build/release/"
+RELEASE_UPLOAD_WITH = ("name", "path", "if-no-files-found")
+RELEASE_UPLOAD_NAME_KEY = "${{ matrix.os }}"
+RELEASE_UPLOAD_AFTER = "scripts/ci/release-checksums.sh"
+
+# A permissions value no workflow and no job may give (check_permissions).
+PERMISSION_VALUES_ALLOWED = ("read", "none")
 
 # Step keys, and the one condition any step may carry.  `if` was not permitted
 # at all until 2026-08-30; it is permitted now with exactly one value, on
@@ -680,6 +738,89 @@ REQUIRED_CONTENT = {
 def is_upload(uses) -> bool:
     """True for a step that uses the artifact-upload action, pinned or not."""
     return uses is not None and str(uses).split("@")[0] == UPLOAD_ACTION
+
+
+def permission_problems(name: str, document) -> list[str]:
+    """Every permissions: mapping in a workflow -- its own and each job's --
+    may give read or none and nothing else.  The token scan caught
+    `contents: write` and `permissions: write`, but not `packages: write` or
+    `actions: write` on a job, each of which would hand the job's token a way
+    to publish."""
+    problems = []
+    places = [(name, (document or {}).get("permissions"))]
+    for job_id, job in ((document or {}).get("jobs") or {}).items():
+        if isinstance(job, dict) and "permissions" in job:
+            places.append((f"{name}/{job_id}", job.get("permissions")))
+    for where, permissions in places:
+        if permissions is None:
+            continue
+        if isinstance(permissions, dict):
+            for scope, value in permissions.items():
+                if str(value).strip() not in PERMISSION_VALUES_ALLOWED:
+                    problems.append(
+                        f"{where}: permissions gives {scope}: {value} -- a workflow or job may give "
+                        f"{' or '.join(PERMISSION_VALUES_ALLOWED)} and nothing else; a write "
+                        f"permission lets the job's token publish (D-008; the owner's answer of "
+                        f"2026-12-02: no credential in any workflow)")
+        else:
+            problems.append(
+                f"{where}: permissions is {permissions!r}, not a mapping of scopes to read or none; "
+                f"a write permission lets the job's token publish")
+    return problems
+
+
+def release_upload_problems(rows) -> list[str]:
+    """The release job keeps what it builds (tier 1's ruling of 2026-12-05,
+    p16b-owner-1205, item 1): exactly one upload step, straight after
+    release-checksums.sh, keeping _build/release/ -- this runner's packages,
+    SHA256SUMS and SBOM, which release-package.sh and release-checksums.sh
+    make hold nothing else -- under a name that differs per runner, with
+    if-no-files-found: error, and no `if:`.  With no condition it runs only
+    when every step above it passed, so a release directory whose checksums
+    failed is never kept as if it were a release; it changes no step's
+    verdict, and the steps after it still decide the job."""
+    problems = []
+    uploads = [i for i, row in enumerate(rows) if is_upload(row[4])]
+    if len(uploads) != 1:
+        return [f"{RELEASE_WORKFLOW}: {len(uploads)} step(s) use {UPLOAD_ACTION}; exactly one keeps "
+                f"this runner's packages, SHA256SUMS and SBOM as run artefacts, straight after "
+                f"{RELEASE_UPLOAD_AFTER} (tier 1's ruling p16b-owner-1205, item 1)"]
+    i = uploads[0]
+    job, _runner, step_name, _run, _uses, step = rows[i]
+    where = f"{RELEASE_WORKFLOW}/{job}/{step_name}"
+    if "if" in step:
+        problems.append(
+            f"{where}: the release upload carries if: {step['if']!r}. It carries no condition: "
+            f"it then runs only when every step above it passed, so a release directory whose "
+            f"checksums failed is never kept as if it were a release")
+    given = step.get("with") if isinstance(step.get("with"), dict) else {}
+    if sorted(given) != sorted(RELEASE_UPLOAD_WITH):
+        problems.append(
+            f"{where}: with: sets {sorted(given)}, not exactly {sorted(RELEASE_UPLOAD_WITH)} -- "
+            f"the release upload keeps what the ruling names and is not tuned in passing")
+    path = str(given.get("path") or "").strip()
+    if path != RELEASE_UPLOAD_PATH:
+        problems.append(
+            f"{where}: keeps {path!r}, not {RELEASE_UPLOAD_PATH!r}. The release upload keeps the "
+            f"release directory alone -- the packages, SHA256SUMS and SBOM -- never a log, a home "
+            f"folder or anything that could hold a secret or a spectrum file")
+    if str(given.get("if-no-files-found") or "").strip() != "error":
+        problems.append(
+            f"{where}: if-no-files-found is {given.get('if-no-files-found')!r}, not 'error'. An "
+            f"empty artefact would look like a kept release to anyone reading the run later")
+    if RELEASE_UPLOAD_NAME_KEY not in str(given.get("name") or ""):
+        problems.append(
+            f"{where}: the artefact's name {given.get('name')!r} does not carry "
+            f"{RELEASE_UPLOAD_NAME_KEY}: the three runners would upload under one name, and only "
+            f"one runner's release would be kept")
+    before = rows[i - 1] if i > 0 and rows[i - 1][0] == job else None
+    before_run = str(before[3] or "").split() if before else []
+    if len(before_run) < 2 or before_run[:2] != ["bash", RELEASE_UPLOAD_AFTER]:
+        problems.append(
+            f"{where}: follows {(before[2] if before else None)!r}; it comes straight after the step "
+            f"that runs {RELEASE_UPLOAD_AFTER}, so what it keeps is the release directory those "
+            f"checksums were just written and verified over")
+    return problems
 
 
 # ==========================================================================
@@ -939,8 +1080,14 @@ def check(root: Path, verbose: bool = True) -> int:
                         problems.append(
                             f"{name}/{job}/{step_name}: uses {pinned.group(1)}, which is not in this "
                             f"workflow's allowlist {list(allowed)}. Every action is a third party "
-                            f"with a shell in the job, and release.yml in particular may use nothing "
-                            f"but the pinned checkout."
+                            f"with a shell in the job; a workflow gets one only by being named in "
+                            f"ALLOWED_ACTIONS, deliberately."
+                        )
+                    elif pinned.group(1) == UPLOAD_ACTION and pinned.group(2) != UPLOAD_PIN:
+                        problems.append(
+                            f"{name}/{job}/{step_name}: uses {UPLOAD_ACTION} at commit "
+                            f"{pinned.group(2)}, not {UPLOAD_PIN} (v7.0.1), the one commit every "
+                            f"workflow uses it at. Another commit is another action, read by nobody."
                         )
                 continue
             if run is None:
@@ -1157,12 +1304,19 @@ def check(root: Path, verbose: bool = True) -> int:
         for token, why in FORBIDDEN_TOKENS:
             if token in body:
                 problems.append(f"{name}: contains {token!r} -- {why}")
+        problems.extend(permission_problems(name, documents[name]))
     if "release.yml" in documents:
         permissions = (documents.get("release.yml") or {}).get("permissions")
         if permissions != {"contents": "read"}:
             problems.append(f"release.yml: permissions is {permissions!r}, expected {{contents: read}}")
+        release_upload = release_upload_problems(all_steps.get("release.yml", []))
+        problems.extend(release_upload)
+        if not release_upload:
+            say(f"check-workflows: release.yml keeps {RELEASE_UPLOAD_PATH} (packages, SHA256SUMS, SBOM) "
+                f"in one upload per runner, straight after {RELEASE_UPLOAD_AFTER}, pinned to {UPLOAD_PIN[:12]}, "
+                f"if-no-files-found: error, no if:")
     say(f"check-workflows: {len(documents)} workflow(s) scanned for a credential, a token, a write "
-        f"permission or a publish command -- none carries one; release.yml is checkout-only")
+        f"permission or a publish command -- none carries one; every permissions: gives read or none")
 
     # --- the non-Linux runners are named where the specification wants them
     nightly_runners = {row[1] for row in all_steps.get("nightly.yml", [])}
@@ -1501,8 +1655,10 @@ def self_test(root: Path) -> int:
     rel = tree / ".github" / "workflows" / "release.yml"
     wp = tree / ".github" / "workflows" / "windows-percolator.yml"
     mg = tree / ".github" / "workflows" / "macos-gatekeeper.yml"
+    ni = tree / ".github" / "workflows" / "nightly.yml"
     unknown = tree / ".github" / "workflows" / "an-unknown-workflow.yml"
     pristine_pr = pr.read_text(encoding="utf-8")
+    pristine_ni = ni.read_text(encoding="utf-8")
     pristine_rel = rel.read_text(encoding="utf-8")
     pristine_wp = wp.read_text(encoding="utf-8")
     pristine_mg = mg.read_text(encoding="utf-8")
@@ -1536,9 +1692,55 @@ def self_test(root: Path) -> int:
         "unknown workflow, absent script": ("an-unknown-workflow.yml/extra/Run a script that does not "
                                             "exist: names scripts/ci/no-such-script-at-all.sh, which "
                                             "does not exist",),
-        "upload-artifact used in release.yml": ("release.yml/qualify/Upload the release artefacts: uses "
+        # Since Phase 16 unit 16e release.yml may use the upload (tier 1's ruling p16b-owner-1205,
+        # item 1), so the case that used it there now uses it where it is still not allowlisted.
+        "upload-artifact used in nightly.yml": ("nightly.yml/linux/Upload a log: uses "
                                                 "actions/upload-artifact, which is not in this "
                                                 "workflow's allowlist",),
+        "upload-artifact used in pull-request.yml": ("pull-request.yml/gate/Upload a log: uses "
+                                                     "actions/upload-artifact, which is not in this "
+                                                     "workflow's allowlist",),
+        "release upload pinned to a tag": ("release.yml/qualify/Keep this runner's packages, SHA256SUMS "
+                                           "and SBOM as run artefacts: uses 'actions/upload-artifact@v7', "
+                                           "which is not OWNER/REPO pinned to a full 40-character commit SHA",),
+        "release upload pinned to a branch": ("release.yml/qualify/Keep this runner's packages, SHA256SUMS "
+                                              "and SBOM as run artefacts: uses "
+                                              "'actions/upload-artifact@main', which is not OWNER/REPO "
+                                              "pinned to a full 40-character commit SHA",),
+        "release upload at another commit": ("release.yml/qualify/Keep this runner's packages, SHA256SUMS "
+                                             "and SBOM as run artefacts: uses actions/upload-artifact at "
+                                             "commit ea165f8d65b6e75b540449e92b4886f43607fa02, not "
+                                             "043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",),
+        "release upload removed": ("release.yml: 0 step(s) use actions/upload-artifact; exactly one keeps",),
+        "release upload made a second time": ("release.yml: 2 step(s) use actions/upload-artifact; exactly "
+                                              "one keeps",),
+        "release upload keeps _build/": ("as run artefacts: keeps '_build/', not '_build/release/'",),
+        "release upload: if-no-files-found dropped": ("as run artefacts: with: sets ['name', 'path'], not "
+                                                      "exactly",
+                                                      "as run artefacts: if-no-files-found is None, not "
+                                                      "'error'"),
+        "release upload: if: always() added": ("as run artefacts: the release upload carries if: 'always()'",),
+        "release upload: one name for all runners": ("as run artefacts: the artefact's name 'cometgui-release' "
+                                                     "does not carry ${{ matrix.os }}",),
+        "release upload moved before the checksums": ("as run artefacts: follows 'Build the native packaged "
+                                                      "application with its bundled runtime'; it comes "
+                                                      "straight after the step that runs "
+                                                      "scripts/ci/release-checksums.sh",),
+        "GITHUB_TOKEN added to release.yml": ("release.yml: contains 'GITHUB_TOKEN'",),
+        "github.token added to release.yml": ("release.yml: contains 'github.token'",),
+        "write permission on the release job": ("release.yml/qualify: permissions gives packages: write",),
+        "contents: write in release.yml": ("release.yml: contains 'contents: write'",
+                                           "release.yml: permissions gives contents: write"),
+        "dependency scan removed from release.yml": ("release pipeline: no step runs "
+                                                     "scripts/ci/dependency-scan.sh (AC-REL-01 graded on "
+                                                     "the release itself",),
+        "release: dependency scan before the SBOM": ("['toolchain.sh', 'python-env.sh', "
+                                                     "'release-platform-checks.sh', "
+                                                     "'nightly-manifest-verify.sh', 'docs-build.sh', "
+                                                     "'dependency-scan.sh', 'release-package.sh', "
+                                                     "'release-checksums.sh', 'sbom.sh'",),
+        "MSI table listing removed from release.yml": ("release pipeline: no step runs "
+                                                       "scripts/ci/release-msi-tables.sh",),
         "upload action pinned to a tag": ("uses 'actions/upload-artifact@v7', which is not OWNER/REPO "
                                           "pinned to a full 40-character commit SHA",),
         "if: with a value other than always()": ("if is 'false'. The only condition any step may carry "
@@ -1654,6 +1856,7 @@ def self_test(root: Path) -> int:
         rel.write_text(pristine_rel, encoding="utf-8")
         wp.write_text(pristine_wp, encoding="utf-8")
         mg.write_text(pristine_mg, encoding="utf-8")
+        ni.write_text(pristine_ni, encoding="utf-8")
         if unknown.exists():
             unknown.unlink()
 
@@ -1782,15 +1985,28 @@ def self_test(root: Path) -> int:
     # ------------------------------------------------------------------
     # The per-file action allowlist, and pinning with no exception.
     # ------------------------------------------------------------------
-    case("upload-artifact used in release.yml",
-         lambda: rel.write_text(
-             pristine_rel.replace(
-                 "      - name: Compute release checksums",
-                 "      - name: Upload the release artefacts\n"
-                 "        uses: actions/upload-artifact"
-                 "@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a\n"
-                 "\n"
-                 "      - name: Compute release checksums"),
+    # Until Phase 16 unit 16e the case here was "upload-artifact used in release.yml".  Tier 1's
+    # ruling of 2026-12-05 (p16b-owner-1205, item 1) admitted that one upload, so the allowlist is
+    # shown biting where the upload is still refused -- the nightly and the pull-request workflow
+    # -- at the very commit release.yml may use, so only the allowlist can make them red.
+    stray_upload = ("      - name: Upload a log\n"
+                    "        uses: actions/upload-artifact@" + UPLOAD_PIN + "\n"
+                    "        with:\n"
+                    "          name: a-log\n"
+                    "          path: _build/\n"
+                    "          if-no-files-found: error\n"
+                    "\n")
+    case("upload-artifact used in nightly.yml",
+         lambda: ni.write_text(
+             pristine_ni.replace("      - name: Documentation link check\n",
+                                 stray_upload + "      - name: Documentation link check\n", 1),
+             encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    case("upload-artifact used in pull-request.yml",
+         lambda: pr.write_text(
+             pristine_pr.replace("      - name: Dependency and security scanning (OSV)\n",
+                                 stray_upload + "      - name: Dependency and security scanning (OSV)\n", 1),
              encoding="utf-8"),
          restore, EXIT_PROBLEMS)
 
@@ -1800,6 +2016,95 @@ def self_test(root: Path) -> int:
                  "uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
                  "uses: actions/upload-artifact@v7"),
              encoding="utf-8"),
+         restore, EXIT_PROBLEMS)
+
+    # ------------------------------------------------------------------
+    # The release job keeps what it builds (Phase 16 unit 16e; tier 1's ruling
+    # p16b-owner-1205, item 1) -- and only that, only there, only at the one
+    # pinned commit, with no credential.
+    # ------------------------------------------------------------------
+    release_upload = ("      - name: Keep this runner's packages, SHA256SUMS and SBOM as run artefacts\n"
+                      "        uses: actions/upload-artifact@" + UPLOAD_PIN + "\n"
+                      "        with:\n"
+                      "          name: cometgui-release-${{ matrix.os }}\n"
+                      "          path: _build/release/\n"
+                      "          if-no-files-found: error\n")
+    release_upload_ok = release_upload in pristine_rel
+    print(f"  {'ok  ' if release_upload_ok else 'FAIL'} {'the release upload is there to damage':<38} "
+          f"{'found in release.yml' if release_upload_ok else 'NOT FOUND in release.yml as written here'}")
+    pinned_line = "uses: actions/upload-artifact@" + UPLOAD_PIN
+
+    def damaged_release(old, new, count=1):
+        return lambda: rel.write_text(pristine_rel.replace(old, new, count), encoding="utf-8")
+
+    case("release upload pinned to a tag",
+         damaged_release(pinned_line, "uses: actions/upload-artifact@v7"),
+         restore, EXIT_PROBLEMS)
+    case("release upload pinned to a branch",
+         damaged_release(pinned_line, "uses: actions/upload-artifact@main"),
+         restore, EXIT_PROBLEMS)
+    # A full-length 40-hex commit that is not the pin: pinned, and still another action.
+    case("release upload at another commit",
+         damaged_release(pinned_line, "uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"),
+         restore, EXIT_PROBLEMS)
+    case("release upload removed",
+         damaged_release(release_upload, ""),
+         restore, EXIT_PROBLEMS)
+    case("release upload made a second time",
+         damaged_release(release_upload, release_upload + "\n" + release_upload.replace(
+             "Keep this runner's", "Keep again this runner's")),
+         restore, EXIT_PROBLEMS)
+    case("release upload keeps _build/",
+         damaged_release("          path: _build/release/\n", "          path: _build/\n"),
+         restore, EXIT_PROBLEMS)
+    case("release upload: if-no-files-found dropped",
+         damaged_release("          if-no-files-found: error\n\n      - name: Dependency", "\n      - name: Dependency"),
+         restore, EXIT_PROBLEMS)
+    case("release upload: if: always() added",
+         damaged_release(pinned_line + "\n", pinned_line + "\n        if: always()\n"),
+         restore, EXIT_PROBLEMS)
+    case("release upload: one name for all runners",
+         damaged_release("name: cometgui-release-${{ matrix.os }}", "name: cometgui-release"),
+         restore, EXIT_PROBLEMS)
+
+    def upload_before_checksums():
+        moved = pristine_rel.replace(release_upload + "\n", "", 1).replace(
+            "      - name: Compute release checksums\n",
+            release_upload + "\n      - name: Compute release checksums\n", 1)
+        rel.write_text(moved, encoding="utf-8")
+    case("release upload moved before the checksums", upload_before_checksums, restore, EXIT_PROBLEMS)
+
+    case("GITHUB_TOKEN added to release.yml",
+         damaged_release("        run: bash scripts/ci/dependency-scan.sh\n",
+                         "        env:\n          GH_TOKEN: ${{ env.GITHUB_TOKEN }}\n"
+                         "        run: bash scripts/ci/dependency-scan.sh\n"),
+         restore, EXIT_PROBLEMS)
+    case("github.token added to release.yml",
+         damaged_release("        run: bash scripts/ci/dependency-scan.sh\n",
+                         "        env:\n          GH_TOKEN: ${{ github.token }}\n"
+                         "        run: bash scripts/ci/dependency-scan.sh\n"),
+         restore, EXIT_PROBLEMS)
+    case("write permission on the release job",
+         damaged_release("    runs-on: ${{ matrix.os }}\n",
+                         "    runs-on: ${{ matrix.os }}\n    permissions:\n      packages: write\n"),
+         restore, EXIT_PROBLEMS)
+    case("contents: write in release.yml",
+         damaged_release("permissions:\n  contents: read\n", "permissions:\n  contents: write\n"),
+         restore, EXIT_PROBLEMS)
+    case("dependency scan removed from release.yml",
+         damaged_release("      - name: Dependency and security scanning (OSV) of the SBOM the packages ship with\n"
+                         "        run: bash scripts/ci/dependency-scan.sh\n\n", ""),
+         restore, EXIT_PROBLEMS)
+
+    def scan_before_sbom():
+        rel.write_text(pristine_rel.replace("run: bash scripts/ci/sbom.sh", "run: bash scripts/ci/SWAP.sh")
+                       .replace("run: bash scripts/ci/dependency-scan.sh", "run: bash scripts/ci/sbom.sh")
+                       .replace("run: bash scripts/ci/SWAP.sh", "run: bash scripts/ci/dependency-scan.sh"),
+                       encoding="utf-8")
+    case("release: dependency scan before the SBOM", scan_before_sbom, restore, EXIT_PROBLEMS)
+    case("MSI table listing removed from release.yml",
+         damaged_release("        run: bash scripts/ci/release-msi-tables.sh\n",
+                         "        run: bash scripts/ci/docs-build.sh\n"),
          restore, EXIT_PROBLEMS)
 
     # ------------------------------------------------------------------
@@ -2190,7 +2495,7 @@ def self_test(root: Path) -> int:
     results.append(control_ok)
     print(f"  {'ok  ' if control_ok else 'FAIL'} {'control-undamaged-copy':<38} exit {control} (expected 0)")
 
-    if all(results) and specimen_is_stub and retry_damage_ok:
+    if all(results) and specimen_is_stub and retry_damage_ok and release_upload_ok:
         print(f"\ncheck-workflows: self-test OK -- {len(graded_labels)} damaged copies rejected, "
               f"each with its own words, the undamaged one accepted, and the grader's 2 controls "
               f"reported as HARNESS FAILURES.")
