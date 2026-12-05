@@ -1376,7 +1376,7 @@ control_P() {
     local rplog="${LOGS}/P-release-platform-checks-self-test.log" rprc=0
     ( cd -- "${SANDBOX}" && bash scripts/ci/release-platform-checks.sh --self-test ) >"${rplog}" 2>&1 || rprc=$?
     if [ "${rprc}" -eq 0 ] && grep -qxF -- "${rpc_ok}" "${rplog}" && grep -qxF -- "${rpc_ok2}" "${rplog}"; then
-        record_pass "  ... and scripts/ci/release-platform-checks.sh --self-test: $(printf '%s' "${rpc_ok}" | cut -c40-240); $(printf '%s' "${rpc_ok2}" | cut -c40-240)"
+        record_pass "  ... and scripts/ci/release-platform-checks.sh --self-test: $(printf '%s' "${rpc_ok}" | cut -c41-240); $(printf '%s' "${rpc_ok2}" | cut -c41-240)"
     else
         record_fail "scripts/ci/release-platform-checks.sh --self-test did not pass (exit ${rprc}): $( { grep -E '^  BAD|FAILED' "${rplog}" || tail -2 "${rplog}"; } | head -4 | tr '\n' ' ' | cut -c1-300)"
     fi

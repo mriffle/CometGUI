@@ -14,15 +14,31 @@ every gate -- the defect that proves the gate actually bites.
 
 .. note::
 
-   **This page describes the state on 2026-11-07, after Phase 15's work
+   **This page was written as the state on 2026-11-07, after Phase 15's work
    units** (*Version Matrix, Performance and Hardening*,
    ``phases/PHASE-15-hardening.rst``; the phase's own sign-off is tier 1's and
-   is recorded in ``STATUS.rst``, not here). Phase 01 wrote the page and
-   installed the gates before there was code to hide behind them; Phases 02-14
-   added a harness each; Phase 15 added the tool manifest verification, the
-   version matrix, determinism, performance, the flakiness policy, the
-   per-package mutation grading and its own harness. Only Linux x86-64 has run
-   any of it. What remains open is collected in `What is not tested yet`_.
+   is recorded in ``STATUS.rst``, not here), **and is kept up to date by
+   Phase 16** (*Documentation and Release Qualification*), whose sections say
+   what they changed and when. Phase 01 wrote the page and installed the
+   gates before there was code to hide behind them; Phases 02-14 added a
+   harness each; Phase 15 added the tool manifest verification, the version
+   matrix, determinism, performance, the flakiness policy, the per-package
+   mutation grading and its own harness.
+
+   Everything here runs on the development host, Linux x86-64. Since Phase 16
+   parts of it have also run on GitHub-hosted runners -- each run with its
+   URL, commit and conclusion in ``handoffs/PHASE-16-worklog.rst``, *Runner
+   runs relied on*: the pull-request job and its PIT pieces in a Debian 12
+   container on Linux runners (run 46590636892, 2026-12-01: all ten jobs
+   green, 47 packages at or above 80%); the release job on Linux, Windows and
+   macOS runners (release runs 1 to 16, 2026-12-01 to 2026-12-04; in the
+   last, run 47416184340, Linux reached its expected end with Tier B's 26
+   graded steps green, and Windows and macOS reached their Tier B step, which
+   stopped at a named remainder); the nightly once in full on a Linux runner
+   (run 46249984063, 2026-11-29); and the nightly's Windows Thermo RAW job,
+   green on the reviewed goldens (run 47292791191, 2026-12-04). A hosted
+   runner is not a user's machine. What remains open is collected in `What is
+   not tested yet`_.
 
    Every number on this page carries its date and where it came from: a run
    recorded in a phase work log's sign-off, ``STATUS.rst``, or a command run
@@ -76,14 +92,14 @@ Commands
 
    * - ``bash scripts/verify-all-gates.sh``
      - **Prove every gate still fails on the defect it exists to catch.** Runs
-       all twenty-five falsifiability controls and exits non-zero if any
+       all twenty-six falsifiability controls and exits non-zero if any
        control stops biting. The twenty-one before Phase 15 took 91 minutes
        four at a time on the 64-core development host (tier 1, ``c9d037c``,
        2026-11-05; ``tests`` 5454 s of it); Phase 15's three were measured
        alone -- ``manifest`` about 2 s, ``flakiness`` about 40 s,
        ``hardening`` 603 s -- and the twenty-four took 95 minutes together at
        the Phase 15 sign-off. Phase 16's ``proteome`` (unit 5e) takes about
-       3 s.
+       3 s, its ``checksums`` (unit 16c) about 1 s.
        Serial, at four cores or fewer, it is many hours. Run once per phase,
        at the exit gate, not as routine.
 
@@ -92,7 +108,7 @@ Commands
        four cores or fewer. ``COMETGUI_GATE_JOBS=N`` does the same.
 
    * - ``bash scripts/verify-all-gates.sh --list``
-     - The twenty-five controls, what each injects, and the command that
+     - The twenty-six controls, what each injects, and the command that
        proves it.
 
    * - ``bash scripts/verify-all-gates.sh --only NAME``
@@ -100,9 +116,9 @@ Commands
        ``traceability``, ``sbom``, ``depscan``, ``pipeline``, ``quality``,
        ``shell``, ``tests``, ``provenance``, ``install``, ``params``,
        ``paramui``, ``workflow``, ``percolator``, ``results``, ``pdv``,
-       ``limelight``, ``provenanceui``, ``e2e``, and since Phase 15
-       ``manifest``, ``flakiness`` and ``hardening`` (``--list`` has them
-       all). Repeatable, or comma-separated.
+       ``limelight``, ``provenanceui``, ``e2e``, since Phase 15
+       ``manifest``, ``flakiness`` and ``hardening``, and since Phase 16
+       ``proteome`` and ``checksums`` (``--list`` has them all). Repeatable, or comma-separated.
 
    * - ``bash scripts/verify-hardening-gates.sh``
      - Phase 15's own harness (the ``hardening`` control): the version matrix,
@@ -509,6 +525,22 @@ Mutation -- PIT
    the reactor and then grades the reports with ``gates_mutation_grading``.
    On GitHub, the pull-request workflow runs it as a job of its own, in
    parallel pieces (:ref:`dev-testing-pit-pieces`).
+
+**Deferred for this release (``D-016``, option C).** The owner decided on
+2026-11-29 (``DECISIONS.rst``, ``D-016``) that the command builders and stage
+invalidation of ``org.cometgui.workflow`` are not added to PIT's targets in
+this release, so ``R-TEST-02`` is met only in part. It was measured first, on
+the 64-core development host at the build's 16 threads
+(``handoffs/PHASE-16-worklog.rst``, *Unit 6* and *Unit 6, round 2*): PIT over
+the 19 command-builder and stage-invalidation classes with every test took
+1 h 52 min 24 s, about 105 minutes more than the build pays today; with the
+19 test classes that start a real tool left out, PIT over ``workflow.state``
+and those classes took 1 h 38 min 40 s against 18 min 41 s for the module's
+PIT today, about 80 minutes more, and left the cached index's checksum and
+size check (``SearchSteps$BuildIndex.verifyReusable``) with no covering test
+(it has a fast one now, ``CachedIndexReuseTest``). Both were far above the
+bound of about fifteen minutes set before option B could be adopted. No PIT
+target, threshold or mutator changed.
 
 What the gates stage prints and fails on, in order:
 
@@ -1732,7 +1764,15 @@ graded; the decoy count is held to a floor instead
 * *PDV and the Limelight converter*: installed and identified. Their functional
   runs are the ``pdv`` and ``limelight`` harnesses', not repeated.
 * *Every (Comet, Percolator) pair* over the fixture: the whole workflow through
-  the product's run port, Limelight enabled. Exact invariants are asserted
+  the product's run port, with Limelight conversion named as a downstream stage
+  when the Percolator build is resolved, so the run asks Percolator for XML
+  (``-X`` exactly when the build's probe observed ``XML_OUTPUT``); no
+  conversion is run and no Limelight XML is written or graded -- the
+  converter's real runs are the ``limelight`` harness's. Comet runs at
+  ``num_threads = 4`` on every host (``VersionMatrixPairs.COMET_THREADS``): a
+  fixed tool setting the goldens were taken under, not concurrency that grows
+  with the host's cores, so the rule that parallelism falls back to serial at
+  four cores or fewer does not apply to it. Exact invariants are asserted
   (success; one Comet invocation per spectrum file and one Percolator, each the
   installed executable at its digest, exit 0; ``-X`` exactly when probed; every
   output present; every recorded digest equal to the test's own; the merged
@@ -1895,7 +1935,8 @@ an empty cache through the product's Tool Manager, as the version matrix does.
 * *Fixture*: the whole Comet -> Percolator run through the product's run port
   (``RunWiring.port``, ``WorkflowRunPort``, ``CometWorkflow``), each run in a
   *fresh project* so that it is a new run in a new run directory and never the
-  session's retry of its last one; Limelight enabled, so a stage needs XML.
+  session's retry of its last one; Limelight conversion is named as a downstream
+  stage, so the run asks Percolator for XML, and no conversion is run.
 
 .. list-table:: The runs (``configurations`` in the data)
    :header-rows: 1
@@ -3587,7 +3628,7 @@ catch, requires the narrowest command that should catch it to exit non-zero
 once the defect is removed. Every harness damages a copy under ``_build/``;
 the working tree is never touched.
 
-``bash scripts/verify-all-gates.sh`` runs all twenty-four in one command. It injects
+``bash scripts/verify-all-gates.sh`` runs all twenty-six in one command. It injects
 nothing itself -- it delegates -- and it fails if a sub-harness is missing or
 not executable rather than skipping it, because a skipped control counted as a
 pass is worse than no aggregator at all.
@@ -3756,6 +3797,19 @@ pass is worse than no aggregator at all.
        v2.1.0``; and the server's request count where "never retried" is the
        claim.
 
+   * - Release checksums (Phase 16, ``checksums``)
+     - ``bash scripts/ci/release-checksums.sh --self-test``, in temporary
+       copies: a release directory with one byte of an artefact changed, the
+       artefact removed, a file added that ``SHA256SUMS`` does not name, a
+       line removed from ``SHA256SUMS``, ``SHA256SUMS`` emptied and
+       ``SHA256SUMS`` missing, each refused; the undamaged one accepted.
+       PHASE-16 gate item 4's checksums: the ``pipeline`` control writes and
+       verifies one real ``SHA256SUMS`` and nothing else showed the verifier
+       refusing. Floor 6, about 1 s.
+     - e.g. ``CometGUI-0.0.0-linux-x86_64.tar.gz: SHA-256 ..., but SHA256SUMS
+       says ... -- the file changed after its checksum was written``; with the
+       comparison disabled the control is red, ``MISSED one-byte-changed``.
+
    * - ``LICENSE``
      - Five damaged copies: truncated, altered title, CRLF-expanded, a wrong
        git blob sha, and absent.
@@ -3896,8 +3950,12 @@ pass is worse than no aggregator at all.
        rerun touching Comet's outputs, ``<=`` made ``<`` in the q-value
        filter, the FASTA dropped from provenance, the Limelight final submit
        skipped -- plus a control H on itself. 48 graded checks in 1084 s at
-       unit 9's sign-off; needs network to GitHub and the test fixture
-       directory (``fetch-fixture.sh``). See :ref:`dev-e2e-gate-harness`.
+       Phase 14 unit 9's sign-off; 53 in 1776 s in the Phase 16 orchestrator's
+       run of 2026-12-04 (``_build/all-gate-logs/e2e.log``, its ``SUMMARY``
+       line), control P alone 809 s of them (the archive built in the
+       sandbox, installed and smoke-tested, and the four self-tests). Needs
+       network to GitHub and the test fixture directory
+       (``fetch-fixture.sh``). See :ref:`dev-e2e-gate-harness`.
      - Each failing assertion's own words in the named step, e.g. ``the first
        run's Comet trees, unchanged ... mtime`` for the rerun, and ``...
        uniprot-human-2026_02-k562-subset.fasta: not declared as an input`` at
@@ -5990,7 +6048,8 @@ What is not tested yet
 ======================
 
 Stated plainly, because a documentation page that implies more coverage than
-exists is worse than no page. The state on 2026-11-07; each row's detail is in
+exists is worse than no page. The state on 2026-11-07, the macOS and Windows
+row brought up to date on 2026-12-05 (Phase 16 unit 16c); each row's detail is in
 the section it points to, and "owner" is whoever the record names -- where none
 is named, the row says so.
 
@@ -6004,19 +6063,24 @@ is named, the row says so.
 
    * - macOS and Windows, anywhere
      - Phase 16 (``AC-TST-07``); a runner of each platform
-     - This project has one Linux x86-64 host. Every macOS and Windows
-       combination the product offers is ``UNVERIFIED`` in the version matrix
-       (:doc:`../platform_support`), the
-       Comet ``-p``/``-q`` fixtures exist only for ``linux-x86-64``, and no
-       suite or GUI test has run on either. The only executions there are
-       hosted-runner jobs: Percolator 3.07.1 on Windows, the macOS
+     - This project has one Linux x86-64 host; macOS and Windows have run
+       only on GitHub-hosted runners, which are not users' machines (every
+       run with its URL and conclusion: ``handoffs/PHASE-16-worklog.rst``,
+       *Runner runs relied on*). Every macOS and Windows combination the
+       product offers is ``UNVERIFIED`` in the version matrix, which runs on
+       Linux (:doc:`../platform_support`); the Comet ``-p``/``-q`` fixtures
+       exist only for ``linux-x86-64``; no module's suite has run on either.
+       What has run there: Percolator 3.07.1 on Windows; the macOS
        Gatekeeper check, which left Gatekeeper's question open
-       (:doc:`tool_registry`, *What has been observed, and what has not*),
-       the release job's platform checks and smoke tests, and since Phase 16
-       unit 10c its packaged Tier B canonical step, which has not passed
-       there: release run 12 (2026-12-03, run 47070252643) went red inside
-       its ``install`` step on both, and unit 10c stopped there, graded
-       PARTIAL (:ref:`dev-e2e-gaps`).
+       (:doc:`tool_registry`, *What has been observed, and what has not*);
+       the release job's platform checks and smoke tests (release runs 7 to
+       16), the Windows checks including real Comet searches through the
+       product's own classes (checks 5b and 10); the packaged Tier B
+       canonical step since Phase 16 unit 10c, which has not passed there --
+       in release run 16 (2026-12-04, run 47416184340) it stopped on both at
+       the wait after the two installs, a named remainder
+       (:ref:`dev-e2e-gaps`); and the Windows Thermo RAW smoke test (the
+       *Thermo RAW* row below).
 
    * - The dedicated performance runner
      - none recorded; needs a machine
