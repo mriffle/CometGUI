@@ -1722,3 +1722,57 @@ supports it; it tests 10h's repair.
 **Order of work:** unit 10h first, then 13, 14a, 14b, 15 and 16a to 16d
 (P16-40), then the exit-gate preparation as the twenty-second
 orchestrator's dispatch describes.
+
+.. _p16b-owner-1205:
+
+The owner's answer and tier 1's rulings -- 2026-12-05, for the twenty-fourth orchestrator
+==========================================================================================
+
+The twenty-third orchestrator accepted units 10h (Comet's pepXML repaired
+on Windows), 13 (developer tree and release documents) and 14a (``D-009``'s
+copyright line), and stopped for context at a unit boundary with 14b next.
+Tier 1 re-read release run 16 (``47416184340``, ``88a4f05``) from each
+job's log: Windows checks 5d (6 of 6) and 10 (3 of 3, Cp1252 read at run
+time, both files with their digests) passed, and
+``release-platform-checks.sh`` passed on Windows. The job's red is Tier B's
+"two installs" wait on Windows and macOS (unit 10c's named remainder). The
+Linux job's red is ``release-sign-notarise.sh`` exiting 70 on purpose (no
+signing infrastructure; owner-only). Tier 1 ran ``docs-build.sh`` (0
+warnings) and pushed ``main`` at ``335e7f9c``.
+
+**The owner's answer (2026-12-05): accented spectrum file names stay
+refused on Windows.** This replaces the "spectrum names" words of
+condition 6 of :ref:`p16b-owner-1204d`. Measured (``e2e_harness.rst``,
+unit 10h), such a name reaches the PIN's ``SpecId``, Percolator's tables
+and its pout XML ``psm_id``. Those are not repaired. The user can avoid it
+by renaming the file or a copy. The refusal's message names the file and
+says to rename it, and ``known_limitations.rst`` lists it. Nothing is to
+be built for it.
+
+**Tier 1's rulings on the orchestrator's other two items:**
+
+#. **The release workflow keeps what it builds, and scans dependencies
+   (unit 16 or wherever the orchestrator places it, before the exit-gate
+   release run).** ``release.yml`` keeps each runner's packages,
+   ``SHA256SUMS`` and SBOM as run artefacts. It uses the same pinned
+   ``actions/upload-artifact`` commit ``windows-percolator.yml`` already
+   uses, and ``check-workflows.py`` must allow it there as it does there.
+   No credential, no ``secrets.``, no ``GITHUB_TOKEN`` and no write
+   permission (rule 5 and the owner's answer of 2026-12-02 stand). The
+   release job also runs ``scripts/ci/dependency-scan.sh`` (OSV, public),
+   so ``AC-REL-01`` is graded on the release itself. Proof: the exit-gate
+   release run lists the artefacts, and a downloaded ``SHA256SUMS``
+   verifies the downloaded packages. Publishing them on a public release
+   page is the owner's act at release time (``D-001`` comes first) and
+   goes on the owner-only list. ``releasing.rst`` says how. Gate item 4's
+   "published" half is graded PARTIAL until the owner does it.
+#. **``docs/conf.py``'s ``author``** becomes "Michael Riffle and the
+   University of Washington", matching ``copyright`` and ``D-009``
+   (unit 14b).
+
+**Order of work:** unit 14b from ``scratch/p16/orch/briefs/u14b.txt``,
+then 15 and 16a to 16d, then the exit-gate preparation as the
+twenty-second orchestrator's dispatch describes (a final release run and
+final pull-request pipeline run, proposed grades for the nine items, the
+owner-only list). Then stop. ``scripts/build.sh`` and the full
+``verify-all-gates.sh`` stay tier 1's, once, at the exit gate.

@@ -3,8 +3,12 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-12-04
-:Updated by: Main orchestrator, session 13 (2026-12-04, last: unit 12
+:Updated: 2026-12-05
+:Updated by: Main orchestrator, session 13 (2026-12-05, last: units 10h,
+   13 and 14a accepted by tier 2; release run 16 re-read by tier 1; the
+   owner kept the refusal of accented spectrum file names on Windows;
+   tier 1 ruled on the release artefacts and the docs author; a
+   twenty-fourth orchestrator dispatched. 2026-12-04: unit 12
    accepted; the owner chose to repair Comet's pepXML on Windows, after
    tier 1 corrected what it had told the owner; a twenty-third
    orchestrator dispatched. Earlier: units 11
@@ -114,9 +118,12 @@ Project Status
    without signing it off, and stopped for context. A twenty-first
    accepted units 11 and 10g and stopped for context. A twenty-second
    accepted unit 12 (the user documentation) and stopped on a product
-   problem, which the owner decided on 2026-12-04. **A twenty-third phase
-   orchestrator is running**; its first job is unit 10h (repairing Comet's
-   pepXML on Windows), then units 13 to 16.
+   problem, which the owner decided on 2026-12-04. A twenty-third accepted
+   units 10h (repairing Comet's pepXML on Windows), 13 and 14a and stopped
+   for context; the owner kept the refusal of accented spectrum file names
+   on Windows (2026-12-05, :ref:`p16b-owner-1205`). **A twenty-fourth phase
+   orchestrator is running**: units 14b, 15 and 16a to 16d, then the
+   exit-gate preparation.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5231,6 +5238,26 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-05
+     - 16
+     - **Units 10h, 13 and 14a accepted by tier 2.** Unit 10h: on Windows,
+       CometGUI repairs the folder paths in a copy of Comet's results file
+       and keeps Comet's original beside it. A real search now completes
+       from an accented Windows account folder and an accented spectra
+       folder (release run 16, check 10, re-read by tier 1). Unit 13: the
+       release checklist, release notes for 1.0.0, the security page.
+       Unit 14a: every source file names Michael Riffle and the University
+       of Washington (``D-009``).
+
+       **The owner's answer:** an accented spectrum *file name* stays
+       refused on Windows. The name also reaches Percolator's files,
+       which are not repaired, and the user can rename the file. **Tier
+       1's rulings:** the release workflow keeps its packages, checksums
+       and SBOM as run artefacts and runs the dependency scan, with no
+       credential; publishing them is the owner's. The documentation's
+       author line matches ``D-009``. See :ref:`p16b-owner-1205`. Tier 1
+       pushed ``main`` at ``335e7f9c``. A twenty-fourth orchestrator
+       dispatched.
    * - 2026-12-04
      - 16
      - **Unit 12 accepted by tier 2: the user documentation.** A new
