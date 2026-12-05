@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -29,6 +30,7 @@ import java.util.function.Supplier;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
@@ -42,6 +44,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.Toggle;
 import javafx.scene.input.KeyCode;
+import javafx.stage.Window;
 
 /**
  * Everything both drivers do the same way: marshalling onto the JavaFX application thread, and
@@ -266,6 +269,85 @@ abstract class AbstractFxUiDriver implements FxUiDriver {
                     }
                     return List.copyOf(headings);
                 });
+    }
+
+    @Override
+    public final String clickEvidence(String id) {
+        Node target = node(id);
+        return callOnFxThread(
+                () -> {
+                    StringBuilder text = new StringBuilder();
+                    Window window =
+                            target.getScene() == null ? null : target.getScene().getWindow();
+                    if (window == null) {
+                        text.append("no window");
+                    } else {
+                        text.append("window focused ")
+                                .append(window.isFocused())
+                                .append(", showing ")
+                                .append(window.isShowing())
+                                .append(", at ")
+                                .append(
+                                        rectangle(
+                                                window.getX(),
+                                                window.getY(),
+                                                window.getWidth(),
+                                                window.getHeight()));
+                    }
+                    Bounds bounds = target.localToScreen(target.getBoundsInLocal());
+                    text.append("; #")
+                            .append(id)
+                            .append(" on screen ")
+                            .append(
+                                    bounds == null
+                                            ? "nowhere"
+                                            : rectangle(
+                                                    bounds.getMinX(),
+                                                    bounds.getMinY(),
+                                                    bounds.getWidth(),
+                                                    bounds.getHeight()))
+                            .append(", visible ")
+                            .append(target.isVisible())
+                            .append(", disabled ")
+                            .append(target.isDisabled())
+                            .append("; screens");
+                    for (javafx.stage.Screen screen : javafx.stage.Screen.getScreens()) {
+                        Rectangle2D visual = screen.getVisualBounds();
+                        text.append(' ')
+                                .append(
+                                        rectangle(
+                                                visual.getMinX(),
+                                                visual.getMinY(),
+                                                visual.getWidth(),
+                                                visual.getHeight()));
+                    }
+                    text.append("; pointer ").append(pointer()).append("; ").append(mouseEvents());
+                    return text.toString();
+                });
+    }
+
+    /**
+     * Where the pointer is, for {@link #clickEvidence}. Called on the application thread.
+     *
+     * @return the pointer's screen position, or why this driver cannot say
+     */
+    String pointer() {
+        return "not read by this driver";
+    }
+
+    /**
+     * The mouse presses and releases the scene has received, for {@link #clickEvidence}. Called on
+     * the application thread.
+     *
+     * @return what was received, or why this driver cannot say
+     */
+    String mouseEvents() {
+        return "mouse events not recorded by this driver";
+    }
+
+    /** {@code x,y wxh}, to one decimal place. */
+    static String rectangle(double x, double y, double width, double height) {
+        return String.format(Locale.ROOT, "%.1f,%.1f %.1fx%.1f", x, y, width, height);
     }
 
     @Override

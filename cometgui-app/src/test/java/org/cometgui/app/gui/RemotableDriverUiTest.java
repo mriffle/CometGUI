@@ -28,11 +28,13 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import javafx.collections.FXCollections;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
@@ -512,6 +514,53 @@ class RemotableDriverUiTest {
         driver.clickOn("nav-results");
         assertTrue(driver.isSelected("nav-results"));
         assertFalse(driver.isSelected("nav-comet-parameters"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("drivers")
+    @Order(10)
+    @DisplayName(
+            "clickEvidence (unit 16d): the window's focus and place and the control's place on the"
+                    + " screen; from the robot driver, which records them, the pointer and the"
+                    + " mouse presses and releases the click delivered there")
+    void clickEvidence(FxUiDriver driver) {
+        driver.clickOn("nav-comet-parameters");
+        String evidence = driver.clickEvidence("nav-comet-parameters");
+        Node entry = driver.node("nav-comet-parameters");
+        Bounds bounds = driver.callOnFxThread(() -> entry.localToScreen(entry.getBoundsInLocal()));
+        String onScreen =
+                String.format(
+                        Locale.ROOT,
+                        "; #nav-comet-parameters on screen %.1f,%.1f %.1fx%.1f, visible true,"
+                                + " disabled false; screens ",
+                        bounds.getMinX(),
+                        bounds.getMinY(),
+                        bounds.getWidth(),
+                        bounds.getHeight());
+        String pointer = evidence.replaceFirst("^.*; pointer ([-0-9.]+,[-0-9.]+); .*$", "$1");
+        assertAll(
+                evidence,
+                () -> assertTrue(evidence.startsWith("window focused "), "the window's focus"),
+                () -> assertTrue(evidence.contains(", showing true, at "), "and its place"),
+                () -> assertTrue(evidence.contains(onScreen), "the control's place: " + onScreen),
+                () -> {
+                    if (driver instanceof RobotFxUiDriver) {
+                        assertTrue(
+                                evidence.matches(
+                                        ".*; mouse presses received [1-9][0-9]* \\(last on .* at "
+                                                + java.util.regex.Pattern.quote(pointer)
+                                                + "\\), releases [1-9][0-9]* \\(last on .* at "
+                                                + java.util.regex.Pattern.quote(pointer)
+                                                + "\\)$"),
+                                "the robot's press and release reached the scene where the"
+                                        + " pointer is");
+                    } else {
+                        assertTrue(
+                                evidence.endsWith(
+                                        "; pointer not read by this driver; mouse events not"
+                                                + " recorded by this driver"));
+                    }
+                });
     }
 
     /** A cell that shows its item upper-cased and numbered: not what {@code toString} says. */

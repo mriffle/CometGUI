@@ -60,12 +60,28 @@ public final class Screen {
     /**
      * Shows a section with a click on its navigation entry, and checks that it is the one shown.
      *
+     * <p>When the click did not select it, the failure carries evidence read <em>after</em> the
+     * verdict (Phase 16 unit 16d): the driver's {@link RemotableUiDriver#clickEvidence}, and
+     * whether the entry is selected when read once more after that. Neither changes the verdict --
+     * the step has already failed -- and nothing waits or clicks again; they only say, in the
+     * release log, which of an unfocused window, a click aimed elsewhere or a click that arrived
+     * after the driver's barrier it was.
+     *
      * @param section the entry's suffix, for example {@code tool-manager}
      */
     public void show(String section) {
-        ui.clickOn("nav-" + section);
-        if (!ui.isSelected("nav-" + section)) {
-            throw new AssertionError("a click on #nav-" + section + " did not select it");
+        String id = "nav-" + section;
+        ui.clickOn(id);
+        if (!ui.isSelected(id)) {
+            String evidence = ui.clickEvidence(id);
+            throw new AssertionError(
+                    "a click on #"
+                            + id
+                            + " did not select it [read after the failure: "
+                            + evidence
+                            + "; selected when read once more: "
+                            + ui.isSelected(id)
+                            + "]");
         }
     }
 

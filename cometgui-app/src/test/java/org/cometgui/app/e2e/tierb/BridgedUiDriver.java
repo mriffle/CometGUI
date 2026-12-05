@@ -136,6 +136,11 @@ public final class BridgedUiDriver implements RemotableUiDriver {
     }
 
     @Override
+    public String clickEvidence(String id) {
+        return bridge.text("clickEvidence", id);
+    }
+
+    @Override
     public String toString() {
         return "the packaged application's RobotFxUiDriver, over the bridge at "
                 + bridge.endpoint();

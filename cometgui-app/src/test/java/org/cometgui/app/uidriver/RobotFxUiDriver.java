@@ -18,11 +18,14 @@ package org.cometgui.app.uidriver;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import javafx.event.EventTarget;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.robot.Robot;
 
 /**
@@ -51,7 +54,17 @@ public final class RobotFxUiDriver extends AbstractFxUiDriver {
     private final Robot robot;
 
     /**
+     * The mouse presses and releases the scene has received, for {@link #clickEvidence} only: how
+     * many, and the last of each. Written and read on the application thread alone.
+     */
+    private final MouseRecord mouse = new MouseRecord();
+
+    /**
      * A driver over a running application, with a robot created on the application thread.
+     *
+     * <p>It also puts one event filter on the scene that records the mouse presses and releases
+     * reaching it, for {@link #clickEvidence} (Phase 16 unit 16d). The filter only reads: it
+     * consumes nothing, and no assertion reads what it records.
      *
      * @param application the application to drive
      * @throws NullPointerException if {@code application} is {@code null}
@@ -59,6 +72,67 @@ public final class RobotFxUiDriver extends AbstractFxUiDriver {
     public RobotFxUiDriver(RunningApplication application) {
         super(Objects.requireNonNull(application, "application"));
         this.robot = callOnFxThread(Robot::new);
+        onFxThread(
+                () -> {
+                    application.scene().addEventFilter(MouseEvent.MOUSE_PRESSED, mouse::pressed);
+                    application.scene().addEventFilter(MouseEvent.MOUSE_RELEASED, mouse::released);
+                });
+    }
+
+    /** What {@link #mouse} holds. Touched on the application thread alone. */
+    private static final class MouseRecord {
+
+        private int presses;
+
+        private int releases;
+
+        private String lastPress = "none";
+
+        private String lastRelease = "none";
+
+        void pressed(MouseEvent event) {
+            presses++;
+            lastPress = describe(event);
+        }
+
+        void released(MouseEvent event) {
+            releases++;
+            lastRelease = describe(event);
+        }
+
+        private static String describe(MouseEvent event) {
+            EventTarget target = event.getTarget();
+            String on =
+                    target instanceof Node node && node.getId() != null
+                            ? "#" + node.getId()
+                            : target.getClass().getSimpleName();
+            return String.format(
+                    Locale.ROOT, "on %s at %.1f,%.1f", on, event.getScreenX(), event.getScreenY());
+        }
+
+        @Override
+        public String toString() {
+            return "mouse presses received "
+                    + presses
+                    + " (last "
+                    + lastPress
+                    + "), releases "
+                    + releases
+                    + " (last "
+                    + lastRelease
+                    + ")";
+        }
+    }
+
+    @Override
+    String pointer() {
+        Point2D at = robot.getMousePosition();
+        return String.format(Locale.ROOT, "%.1f,%.1f", at.getX(), at.getY());
+    }
+
+    @Override
+    String mouseEvents() {
+        return mouse.toString();
     }
 
     @Override

@@ -73,6 +73,7 @@ class RemotableUiDriverShapeTest {
                 new TreeSet<>(
                         List.of(
                                 "accessibleTextOf",
+                                "clickEvidence",
                                 "clickOn",
                                 "columnsOf",
                                 "exists",

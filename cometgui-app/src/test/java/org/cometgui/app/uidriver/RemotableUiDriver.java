@@ -249,4 +249,21 @@ public interface RemotableUiDriver {
      *     toggle, or it is a check box in its indeterminate state
      */
     boolean isSelected(String id);
+
+    /**
+     * What the driver can say about a click on a control, for a failure message only: the window's
+     * focus and place, the control's place on the screen, where the pointer is, and the mouse
+     * presses and releases the scene has received. No scenario grades it.
+     *
+     * <p>Added by Phase 16 unit 16d for the release runs in which Tier B's first click on macOS did
+     * not select its navigation entry (release runs 14 and 15): a release log keeps a failure's
+     * message and nothing else, so this is what tells the next such failure apart -- a window that
+     * was not focused, a click that landed elsewhere, or a click that arrived after the driver's
+     * barrier.
+     *
+     * @param id the stable identifier of the control that was clicked
+     * @return one line of evidence
+     * @throws AssertionError if no node carries that identifier
+     */
+    String clickEvidence(String id);
 }
