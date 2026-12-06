@@ -108,6 +108,7 @@ class ViewModelIndependenceTest {
                         "StageStepperViewModel.java",
                         "ToolManagerViewModel.java",
                         "ToolRowViewModel.java",
+                        "ToolWords.java",
                         "limelight/LimelightOptions.java",
                         "limelight/LimelightPort.java",
                         "limelight/LimelightRerun.java",
