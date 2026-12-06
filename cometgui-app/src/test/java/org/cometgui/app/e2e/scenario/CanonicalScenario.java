@@ -1608,7 +1608,8 @@ public final class CanonicalScenario {
 
         screen.ui().clickOn("weights-sort-mean-absolute");
         screen.ui().clickOn("weights-sort-mean-absolute");
-        assertEquals("Mean absolute, descending", screen.ui().textOf("weights-sort-mean-absolute"));
+        // AR-07: the sort order is an arrow after the heading's name, the words in its help
+        assertEquals("Mean absolute \u25BC", screen.ui().textOf("weights-sort-mean-absolute"));
         List<String> byImportance = new ArrayList<>();
         for (String row : screen.ui().rowsOf("weights-table")) {
             String feature = row.substring(0, row.indexOf('\t'));
