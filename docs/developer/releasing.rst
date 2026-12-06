@@ -71,7 +71,9 @@ its first red step**, so a step runs only when every step above it exited 0:
        runner's file system; the pinned JDK's ``sun.jnu.encoding`` with an
        accented path; on Windows, what a native tool's narrow ``argv``
        receives, how Comet reads ``comet.params`` and the code-page checks
-       and repairs that follow from it. Described check by check in
+       and repairs that follow from it, and that a step run again over its
+       own read-only outputs clears the DOS read-only attribute and replaces
+       them (check 11, Phase 16 unit 16m). Described check by check in
        :ref:`dev-e2e-release-steps`.
    * - ``nightly-manifest-verify.sh``
      - Every pinned tool artefact in ``manifests/tools.json`` downloaded and

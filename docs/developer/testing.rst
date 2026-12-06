@@ -318,7 +318,15 @@ everything that needs spectra.
        and spectrum file name are refused the same way, and check 9, on
        every runner, that a FASTA folder holding "&" is refused
        (:ref:`dev-e2e-xml-path-characters`); neither has run on a hosted
-       runner yet.
+       runner yet. Since Phase 16 unit 16m check 11 grades, on Windows, that
+       a step run again through the application's retry clears the DOS
+       read-only attribute the product set on its outputs, deletes and
+       replaces them, and succeeds; a bare delete of such a file is shown
+       refused there as the control. It has not run on a hosted runner yet;
+       on Linux only its grade (``--self-test``) and its sequence under a
+       stand-in for Windows' delete
+       (``CometPepXmlRepairStageTest#theReleaseChecksRetryReplacesTheReadOnlyFiles``)
+       have run (:ref:`dev-e2e-release-steps`).
        The three end-to-end steps are real on Linux since Phase 16 unit 10a
        (green on a hosted runner in release run 7, 2026-12-02, run
        46819694076, and release run 12, 2026-12-03, run 47070252643); on

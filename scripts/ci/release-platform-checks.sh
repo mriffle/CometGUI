@@ -204,13 +204,47 @@
 #      active, so check 10 is not run there (it says so); the never-off-Windows
 #      behaviour is the workflow module's CometPepXmlRepairStageTest.
 #
+#  11. WINDOWS ONLY: A STEP RUN AGAIN OVER ITS OWN READ-ONLY OUTPUTS (PHASE-16
+#      unit 16m; tier 1's ruling p16b-owner-1206, item 4).  The product makes
+#      a step's raw outputs read-only (PercolatorSteps.makeReadOnly: on NTFS,
+#      which offers no POSIX view, the DOS read-only attribute), and a step that
+#      runs again first clears that flag and then deletes them
+#      (PercolatorSteps.deleteEarlierAttempt and clearReadOnly): Windows'
+#      DeleteFile refuses a read-only file.  PepXmlRepairRunProbe.java's case
+#      rerun-home-e-acute, on 5c's jars, runs check 10's home-e-acute search
+#      through the product's workflow engine -- run-comet repairs the pepXML
+#      and makes the original and the copy read-only -- and then the same run
+#      again as the application's retry starts it (WorkflowRunPort.retry): one
+#      byte appended to the run's k562_3.pin, so a recorded result no longer
+#      matches; the engine's reuse check refuses and offers the steps to run
+#      again; that attempt is started.  Graded: the probe saw Windows; the
+#      first attempt READY, COMPLETED and repaired; the original and the copy
+#      carrying the DOS read-only attribute, with no POSIX view (read through
+#      the DOS view, not assumed); the control -- a file of the probe's own,
+#      made read-only by the product's RunResultFiles.makeReadOnly, REFUSED by a
+#      bare Files.delete with AccessDeniedException, the delete a re-run would
+#      make without the fix, so this check can see the fix missing; the reuse
+#      check refused with run-comet among the steps to run again; the retry's
+#      attempt SUCCEEDED with no failure, every step run again succeeded and
+#      the rest reused, run-comet's last stage.finished in attempt 2,
+#      succeeded and repaired; both files replaced (modified later than the first
+#      attempt's) and carrying the DOS read-only attribute again; the probe's
+#      exit 0.  On Linux and macOS it is not run (it says so): there the flag
+#      is POSIX permissions, which never stop a delete; the Windows refusal is
+#      stood in by CometPepXmlRepairStageTest's WindowsDelete (check 11's own
+#      sequence: theReleaseChecksRetryReplacesTheReadOnlyFiles).
+#
 # --self-test grades fake check-6 transcripts (no Java, no Windows): release
 # run 9's own green one, and each way it can be wrong (a case missing,
 # WRONG, printed twice, unknown, one root, the count differing, exit 1); fake
 # pre-run transcripts by the grade checks 5d and 9 share (refused as wanted,
 # and each way a refusal can be wrong); check 5d's whole grade on unit 10h's
-# verdicts and on release run 15's (unit 10f's "é" refused: red); and check
-# 10's grade on a completed repair and on each way it can fail to show one.
+# verdicts and on release run 15's (unit 10f's "é" refused: red); check
+# 10's grade on a completed repair and on each way it can fail to show one;
+# and check 11's on a re-run that replaced the read-only files and on each way
+# it can fail to show one -- the transcript the probe prints when the flag is
+# not cleared (run-comet FAILED with AccessDeniedException, nothing replaced)
+# among them.
 #
 # Output under _build/release-platform-checks/ (gitignored); the transcript is
 # printed.  Exit status: 0 every graded check passed; 1 one failed (named);
@@ -224,7 +258,7 @@ PROBE="${SCRIPT_DIR}/platform-checks/PlatformProbe.java"
 WORK="${ROOT}/_build/release-platform-checks"
 TESTS="theMarkerIsWrittenAtomically aSecondMarkerReplacesTheFirst aSecondReasonReplacesTheFirst aFailureIsReplacedAndCleared"
 
-usage() { sed -n '7,217p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,250p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { printf 'release-platform-checks.sh: %s\n' "$*" >&2; exit 2; }
 FAILED=0
 pass() { printf '[PASS] %s\n' "$*"; }
@@ -633,10 +667,123 @@ CASES
     fi
 }
 
+# Check 11's case, by the name PepXmlRepairRunProbe.java knows.
+CASE_11="rerun-home-e-acute"
+
+# probe11 LOG KEY -- one value of check 11's transcript.
+probe11() { sed -n "s/^PROBE|run 2026.03.0 ${CASE_11}|$2|//p" "$1" | tr -d '\r' | head -1; }
+
+# grade_11 LOG EXIT_STATUS -- check 11's [PASS] or [FAIL] line, and a [FAIL] for a non-zero exit.
+grade_11() {
+    local log="$1" status="$2" host problems="" value f
+    host="$(sed -n "s/^PROBE|run 2026.03.0|host|//p" "${log}" | tr -d '\r' | head -1)"
+    case "${host}" in
+        os.name=Windows*) ;;
+        *) fail "11 the probe did not see Windows by the product's own os.name reading (${host:-no answer}), so it graded nothing"; return 0 ;;
+    esac
+    value="$(probe11 "${log}" readiness)"
+    [ "${value}" = "READY, 0 problem(s)" ] || problems="${problems}; readiness: ${value:-none}"
+    value="$(probe11 "${log}" first)"
+    case "${value}" in "COMPLETED: every stage succeeded ("*) ;; *) problems="${problems}; the first attempt: ${value:-none}" ;; esac
+    value="$(probe11 "${log}" first-repair)"
+    [ "${value}" = repaired ] || problems="${problems}; the first attempt's repair: ${value:-none} (nothing was made read-only)"
+    for f in original copy; do
+        value="$(probe11 "${log}" "before ${f}")"
+        case "${value}" in "DOS read-only yes; POSIX view absent; modified "?*) ;; *) problems="${problems}; the ${f} before the re-run: ${value:-none}" ;; esac
+    done
+    value="$(probe11 "${log}" bare-delete)"
+    case "${value}" in "REFUSED: java.nio.file.AccessDeniedException (the file: DOS read-only yes; POSIX view absent)") ;; *) problems="${problems}; the control's bare delete of a read-only file: ${value:-none} (this check could not see the fix missing)" ;; esac
+    value="$(probe11 "${log}" reuse)"
+    case "${value} " in "REFUSED; run again:"*" run-comet "*) ;; *) problems="${problems}; the reuse check: ${value:-none}" ;; esac
+    value="$(probe11 "${log}" rerun)"
+    case "${value}" in "SUCCEEDED; "[1-9]*" succeeded, "*" reused, 0 otherwise of "*"; failures {}") ;; *) problems="${problems}; the re-run: ${value:-none}" ;; esac
+    value="$(probe11 "${log}" rerun-step)"
+    [ "${value}" = "attempt 2, succeeded" ] || problems="${problems}; run-comet's last stage.finished: ${value:-none}"
+    value="$(probe11 "${log}" rerun-repair)"
+    [ "${value}" = repaired ] || problems="${problems}; the re-run's repair: ${value:-none}"
+    for f in original copy; do
+        value="$(probe11 "${log}" "after ${f}")"
+        case "${value}" in "DOS read-only yes; POSIX view absent; modified "?*"; replaced yes (was "?*")") ;; *) problems="${problems}; the ${f} after the re-run: ${value:-none}" ;; esac
+    done
+    if [ -z "${problems}" ]; then
+        pass "11 ${CASE_11}: run-comet's original and copy carried the DOS read-only attribute the product set (no POSIX view); a bare delete of such a file was refused (AccessDeniedException); the application's retry ran run-comet again (attempt 2), which cleared the flag, replaced both files and repaired again; the attempt succeeded and left both read-only"
+    else
+        fail "11 ${CASE_11}:${problems#;}"
+    fi
+    [ "${status}" = 0 ] || fail "11 the probe exited ${status} (the case could not be run; above)"
+}
+
+# --self-test, part 5: check 11's grade.  The green transcript is the shape the probe prints when the
+# re-run replaced the read-only files; each other one is a way it can fail to show that -- among
+# them the transcript of the fix removed (deleteEarlierAttempt not clearing the flag): Windows'
+# delete refuses the first attempt's read-only file, run-comet fails, nothing is replaced.
+grade_11_self_test() {
+    local dir name want edit status out fails problems=0 n=0 l
+    dir="$(mktemp -d)"
+    l="PROBE|run 2026.03.0 ${CASE_11}"
+    {
+        printf 'PROBE|run 2026.03.0|host|os.name=Windows Server 2025 sun.jnu.encoding=Cp1252\n'
+        printf '%s|project|D:\\a\\x\\prot\\u00E9omique run\\home\\AppData\\Roaming\\CometGUI\\projects\\default\\runs\n' "${l}"
+        printf '%s|readiness|READY, 0 problem(s)\n' "${l}"
+        printf '%s|first|COMPLETED: every stage succeeded (8 of 8)\n' "${l}"
+        printf '%s|first-repair|repaired\n' "${l}"
+        printf '%s|before original|DOS read-only yes; POSIX view absent; modified 2026-12-06T10:00:01.1234567Z\n' "${l}"
+        printf '%s|before copy|DOS read-only yes; POSIX view absent; modified 2026-12-06T10:00:01.2345678Z\n' "${l}"
+        printf '%s|bare-delete|REFUSED: java.nio.file.AccessDeniedException (the file: DOS read-only yes; POSIX view absent)\n' "${l}"
+        printf '%s|changed|D:\\a\\x\\k562_3.pin: one byte appended, so a recorded result no longer matches\n' "${l}"
+        printf '%s|reuse|REFUSED; run again: run-comet validate-comet-outputs merge-pin finalise-provenance\n' "${l}"
+        printf '%s|rerun|SUCCEEDED; 7 succeeded, 1 reused, 0 otherwise of 8; failures {}\n' "${l}"
+        printf '%s|rerun-states|validate-configuration=SUCCEEDED resolve-comet=SUCCEEDED serialise-comet-params=SKIPPED hash-inputs=SUCCEEDED run-comet=SUCCEEDED validate-comet-outputs=SUCCEEDED merge-pin=SUCCEEDED finalise-provenance=SUCCEEDED\n' "${l}"
+        printf '%s|rerun-step|attempt 2, succeeded\n' "${l}"
+        printf '%s|rerun-repair|repaired\n' "${l}"
+        printf '%s|after original|DOS read-only yes; POSIX view absent; modified 2026-12-06T10:00:05.1234567Z; replaced yes (was 2026-12-06T10:00:01.1234567Z)\n' "${l}"
+        printf '%s|after copy|DOS read-only yes; POSIX view absent; modified 2026-12-06T10:00:05.2345678Z; replaced yes (was 2026-12-06T10:00:01.2345678Z)\n' "${l}"
+    } > "${dir}/source.txt"
+    # name TAB exit TAB the number of [FAIL] lines wanted TAB the sed program
+    while IFS=$'\t' read -r name status want edit; do
+        n=$((n + 1))
+        sed "${edit}" "${dir}/source.txt" | sed 's/$/\r/' > "${dir}/${name}.txt"
+        out="$(grade_11 "${dir}/${name}.txt" "${status}")"
+        fails="$(printf '%s\n' "${out}" | grep -c '^\[FAIL\]' || true)"
+        if [ "${fails}" = "${want}" ] && { [ "${want}" != 0 ] || [ "$(printf '%s\n' "${out}" | grep -c '^\[PASS\] 11 ')" = 1 ]; }; then
+            printf '  ok   %-26s %s [FAIL] line(s)\n' "${name}" "${fails}"
+        else
+            printf '  BAD  %-26s want %s [FAIL] line(s); got:\n%s\n' "${name}" "${want}" "${out}"
+            problems=$((problems + 1))
+        fi
+    done <<'CASES'
+green	0	0	s/^//
+fix-removed	0	1	s/|rerun|.*/|rerun|FAILED; 3 succeeded, 1 reused, 4 otherwise of 8; failures {RUN_COMET=D:\\a\\x\\k562_3.pep.xml}/;s/|rerun-step|.*/|rerun-step|attempt 2, failed/;s/|rerun-repair|.*/|rerun-repair|null/;s/modified 2026-12-06T10:00:05\.\([0-9]*\)Z; replaced yes/modified 2026-12-06T10:00:01.\1Z; replaced no/
+not-read-only-before	0	1	s/|before copy|DOS read-only yes/|before copy|DOS read-only no/
+posix-branch	0	1	s/|before original|DOS read-only yes; POSIX view absent/|before original|DOS read-only no; POSIX view present/
+not-repaired-first	0	1	s/|first-repair|.*/|first-repair|not needed: already UTF-8 throughout/
+bare-delete-allowed	0	1	s/|bare-delete|.*/|bare-delete|DELETED (the file: DOS read-only yes; POSIX view absent)/
+reuse-accepted	0	1	s/|reuse|.*/|reuse|ACCEPTED; run again: none/;s/|rerun-step|.*/|rerun-step|attempt 1, succeeded/
+run-comet-not-offered	0	1	s/|reuse|.*/|reuse|REFUSED; run again: merge-pin finalise-provenance/
+run-comet-not-run-again	0	1	s/|rerun-step|.*/|rerun-step|attempt 1, succeeded/
+not-repaired-again	0	1	s/|rerun-repair|.*/|rerun-repair|not needed: already UTF-8 throughout/
+rerun-step-failed	0	1	s/|rerun|.*/|rerun|SUCCEEDED; 6 succeeded, 1 reused, 1 otherwise of 8; failures {}/
+rerun-failure-recorded	0	1	s/|rerun|.*/|rerun|SUCCEEDED; 7 succeeded, 1 reused, 0 otherwise of 8; failures {MERGE_PIN=x}/
+not-replaced	0	1	/|after original|/s/replaced yes/replaced no/
+not-read-only-after	0	1	s/|after copy|DOS read-only yes/|after copy|DOS read-only no/
+after-line-missing	0	1	/|after copy|/d
+not-windows	0	1	s/os.name=Windows Server 2025/os.name=Linux/
+exit-1	1	1	s/^//
+empty	0	1	d
+CASES
+    rm -rf -- "${dir}"
+    if [ "${problems}" -eq 0 ]; then
+        printf 'release-platform-checks.sh --self-test: PASSED -- %s check-11 transcripts graded as expected\n' "${n}"
+    else
+        printf 'release-platform-checks.sh --self-test: FAILED -- %s of %s check-11 transcript(s) not graded as expected\n' "${problems}" "${n}"
+        exit 1
+    fi
+}
+
 case "${1:-}" in
     "") ;;
     --help|-h) usage; exit 0 ;;
-    --self-test) lwd_self_test; prerun_self_test; grade_5d_self_test; grade_10_self_test; exit 0 ;;
+    --self-test) lwd_self_test; prerun_self_test; grade_5d_self_test; grade_10_self_test; grade_11_self_test; exit 0 ;;
     *) usage >&2; exit 2 ;;
 esac
 
@@ -1101,6 +1248,28 @@ else
         sed 's/^/  /' "${log}"
         grade_10 "${log}" "${run_status}"
         printf '  check 10 took %s s\n' "$(( $(date +%s) - T10 ))"
+    fi
+fi
+
+printf '\n== 11. Windows: a step run again over its own read-only outputs -- the DOS read-only attribute cleared before the delete (PHASE-16 unit 16m)\n'
+if [ "${PLATFORM}" != windows ]; then
+    printf '  not run on %s: here the product'"'"'s read-only flag is POSIX permissions, which never stop a delete, and the DOS read-only attribute this check exists for is Windows'"'"' (the workflow module'"'"'s CometPepXmlRepairStageTest runs check 11'"'"'s sequence under a stand-in for Windows'"'"' delete)\n' "${PLATFORM}"
+else
+    pcomet="$(sed -n 's/^PROBE|comet 2026.03.0|file|//p' "${tools_log}" | tr -d '\r' | head -1)"
+    if [ -z "${pcomet}" ]; then
+        fail "11 no fetched Comet 2026.03.0 (5a)"
+    elif [ "${jars_status}" -ne 0 ] || ! grep -q 'BUILD SUCCESS' "${WORK}/probe-maven.log" || [ ! -s "${SPECTRUM}" ]; then
+        fail "11 the product jars or the fixture spectrum are missing (5b), so no search was run"
+    else
+        T11="$(date +%s)"
+        log="${WORK}/read-only-rerun.txt"
+        run_status=0
+        "${JAVA}" -cp "${CLASSPATH_5C}" "$(native "${SCRIPT_DIR}/platform-checks/PepXmlRepairRunProbe.java")" \
+            "${pcomet}" 2026.03.0 "$(native "${WORK}/read-only-rerun")" "$(native "${SPECTRUM}")" "$(native "${FASTA}")" \
+            "${CASE_11}" > "${log}" 2>&1 || run_status=$?
+        sed 's/^/  /' "${log}"
+        grade_11 "${log}" "${run_status}"
+        printf '  check 11 took %s s\n' "$(( $(date +%s) - T11 ))"
     fi
 fi
 

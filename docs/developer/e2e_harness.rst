@@ -1642,6 +1642,40 @@ spectrum queries. Off Windows it prints why it is not run. Its grade and 5d's
 are exercised by ``--self-test`` on unit 10h's verdicts and on each way they
 can fail, release run 15's 5d verdicts among them.
 
+*A step run again over its read-only outputs* (check **11**, graded, Windows
+only; Phase 16 unit 16m, tier 1's ruling p16b-owner-1206, item 4). The
+product makes a step's raw outputs read-only -- ``PercolatorSteps.makeReadOnly``,
+which on a file system without POSIX permissions sets the DOS read-only
+attribute -- and a step that runs again first clears that flag and then
+deletes the earlier attempt's files (``deleteEarlierAttempt`` and
+``clearReadOnly``, unit 16d), because Windows' ``DeleteFile`` refuses a
+read-only file. On Linux every test of it uses a stand-in for that refusal
+(``WindowsDelete``). Check 11 runs ``PepXmlRepairRunProbe.java``'s case
+``rerun-home-e-acute``: check 10's ``home-e-acute`` search, after which
+``run-comet`` has repaired the pepXML and made the original and the copy
+read-only; then the same run again as the application's retry starts it
+(``WorkflowRunPort.retry``): one byte appended to the run's ``k562_3.pin`` so
+that a recorded result no longer matches, the engine's reuse check refusing
+and offering the steps to run again, and that attempt started. It passes only
+if the first attempt completed and repaired; both files carried the DOS
+read-only attribute with no POSIX view, read through the DOS view; the control
+-- a file of the probe's own made read-only by the product's
+``RunResultFiles.makeReadOnly`` -- was refused by a bare ``Files.delete`` with
+``AccessDeniedException`` (so the check can see the fix missing: without it,
+``run-comet``'s delete is that delete); the reuse check refused with
+``run-comet`` among the steps to run again; the retry's attempt succeeded with
+no failure (every step run again succeeded, the rest reused), ``run-comet``'s
+last ``stage.finished`` in attempt 2, succeeded and repaired;
+and both files were replaced (modified later than the first attempt's) and
+read-only again. A missing line is red. Off Windows it prints why it is not
+run. Its grade is exercised by ``--self-test`` on eighteen transcripts, among
+them the one the probe prints with the fix removed (``run-comet`` failed with
+``AccessDeniedException``, nothing replaced); its sequence runs on Linux in
+``CometPepXmlRepairStageTest#theReleaseChecksRetryReplacesTheReadOnlyFiles``
+under ``WindowsDelete``, which is red with ``clearReadOnly`` removed from
+``deleteEarlierAttempt``. Neither shows NTFS: the check's first run on NTFS is
+a release run's, and none has run it yet.
+
 .. _dev-e2e-failure-paths:
 
 The failure-path map
@@ -1728,7 +1762,9 @@ harness failure.
        unit 10c round 3 also ``release-platform-checks.sh --self-test``
        (check 6's grade by case name over twelve fake transcripts: release
        run 9's green one and eleven red), its ``PASSED`` line and count
-       matched whole.
+       matched whole; since unit 10f also its pre-run line (ten
+       transcripts), and since unit 16m its check-11 line (eighteen
+       transcripts), each matched whole.
    * - B
      - 2, 3
      - The three Tier B classes against that archive, every method run and

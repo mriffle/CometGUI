@@ -20,13 +20,17 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileTime;
 import java.nio.file.attribute.PosixFilePermission;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -59,6 +63,7 @@ import org.cometgui.tools.comet.PepXmlVisitor;
 import org.cometgui.tools.limelight.PepXmlSet;
 import org.cometgui.tools.percolator.SyntheticPin;
 import org.cometgui.workflow.engine.DeclaredFile;
+import org.cometgui.workflow.engine.ReuseCheck;
 import org.cometgui.workflow.engine.ReuseRefusedException;
 import org.cometgui.workflow.engine.RunRequest;
 import org.cometgui.workflow.engine.RunResult;
@@ -568,6 +573,24 @@ class CometPepXmlRepairStageTest {
                                 RunEvidence.listing(ran.comet())));
     }
 
+    /** An attempt's request for a prepared run, with these actions and these steps forced. */
+    private static RunRequest request(
+            RealProject project,
+            PreparedRun prepared,
+            Map<EngineStep, StepAction> actions,
+            Set<EngineStep> forced) {
+        return new RunRequest(
+                project.store(),
+                project.lock(),
+                prepared.layout(),
+                prepared.plan(),
+                prepared.inputs(),
+                forced,
+                actions,
+                RealProject.application(),
+                prepared.settings());
+    }
+
     /** One attempt of a prepared run, with these actions and these steps forced. */
     private static RunResult attempt(
             RealProject project,
@@ -576,18 +599,7 @@ class CometPepXmlRepairStageTest {
             Set<EngineStep> forced)
             throws IOException, InterruptedException, ReuseRefusedException {
         return project.engine()
-                .start(
-                        new RunRequest(
-                                project.store(),
-                                project.lock(),
-                                prepared.layout(),
-                                prepared.plan(),
-                                prepared.inputs(),
-                                forced,
-                                actions,
-                                RealProject.application(),
-                                prepared.settings()),
-                        StepStateListener.NONE)
+                .start(request(project, prepared, actions, forced), StepStateListener.NONE)
                 .await(RealProject.RUN_BOUND)
                 .orElseThrow();
     }
@@ -661,6 +673,103 @@ class CometPepXmlRepairStageTest {
                                     details,
                                     detail + ".original-sha256",
                                     RealComet.sha256(original)));
+        }
+    }
+
+    @Test
+    @DisplayName(
+            "Windows 1252, release-platform-checks.sh check 11's sequence under the stand-in: a"
+                    + " recorded result changed, the reuse check refuses and offers run-comet, and"
+                    + " the retry runs it again -- the first attempt's read-only original and copy"
+                    + " deleted under Windows' delete, replaced, and read-only again (Phase 16 unit"
+                    + " 16m)")
+    void theReleaseChecksRetryReplacesTheReadOnlyFiles(@TempDir Path directory)
+            throws IOException, InterruptedException, RunBlockedException, ReuseRefusedException {
+        FakeSearch fake = FakeSearch.create(Files.createDirectories(directory.resolve(ACCENTED)));
+        windowsComet(fake.executable(), "");
+        WindowsDelete windows = new WindowsDelete();
+        try (RealProject project = RealProject.create(fake.project(), WINDOWS_1252)) {
+            PreparedRun prepared =
+                    project.prepare(
+                            new org.cometgui.workflow.steps.SearchRequest(
+                                    fake.model(DecoySource.COMET_INTERNAL_CONCATENATED),
+                                    List.of(fake.spectra().get(0)),
+                                    fake.selection(),
+                                    IndexMode.NONE));
+            Map<EngineStep, StepAction> actions = new EnumMap<>(prepared.actions());
+            actions.put(
+                    EngineStep.RUN_COMET,
+                    ((SearchSteps.RunComet) actions.get(EngineStep.RUN_COMET))
+                            .deletingWith(windows));
+            RunResult first = attempt(project, prepared, actions, Set.of());
+            assertEquals(
+                    AttemptOutcome.SUCCEEDED, first.outcome(), () -> first.failures().toString());
+            Path comet = prepared.layout().cometOutputDirectory();
+            Path copy = comet.resolve("k562_3.pep.xml");
+            Path original = comet.resolve("k562_3.pep.comet-original.xml");
+            assertAll(
+                    "the first attempt left both read-only",
+                    () -> assertFalse(writable(original)),
+                    () -> assertFalse(writable(copy)));
+            // a mark on the first attempt's files that only a new file can lose: the owner may
+            // set a read-only file's times, and its digests do not change
+            FileTime marked = FileTime.from(Instant.parse("2001-02-03T04:05:06Z"));
+            Files.setLastModifiedTime(original, marked);
+            Files.setLastModifiedTime(copy, marked);
+
+            Files.write(
+                    prepared.layout().pinFile("k562_3"),
+                    new byte[] {'\n'},
+                    StandardOpenOption.APPEND);
+            RunRequest retry = request(project, prepared, actions, Set.of());
+            ReuseCheck own = project.engine().checkReuse(retry);
+            assertAll(
+                    "the reuse check, as the application's retry asks it",
+                    () -> assertFalse(own.accepted(), own::message),
+                    () ->
+                            assertTrue(
+                                    own.offeredForced().contains(EngineStep.RUN_COMET),
+                                    () -> own.offeredForced().toString()));
+            RunResult second =
+                    project.engine()
+                            .start(retry.withForced(own.offeredForced()), StepStateListener.NONE)
+                            .await(RealProject.RUN_BOUND)
+                            .orElseThrow();
+            Map<String, String> details =
+                    RunEvidence.finished(prepared.layout(), EngineStep.RUN_COMET);
+            String detail = "outputs." + STAGE + ".pepxml.repair";
+            assertAll(
+                    () ->
+                            assertEquals(
+                                    AttemptOutcome.SUCCEEDED,
+                                    second.outcome(),
+                                    () -> second.failures().toString()),
+                    () -> assertEquals(List.of(), windows.refused(), "nothing refused"),
+                    () -> assertEquals("2", details.get("attempt"), details::toString),
+                    () -> assertEquals("succeeded", details.get("state"), details::toString),
+                    () ->
+                            assertEquals(
+                                    2,
+                                    project.runner().launchesOf(fake.executable()).size(),
+                                    "Comet ran again in the retry"),
+                    () -> RunEvidence.assertDetail(details, detail, "repaired"),
+                    () ->
+                            assertNotEquals(
+                                    marked,
+                                    Files.getLastModifiedTime(original),
+                                    "the original replaced"),
+                    () ->
+                            assertNotEquals(
+                                    marked, Files.getLastModifiedTime(copy), "the copy replaced"),
+                    () -> assertFalse(writable(original), "read-only again"),
+                    () -> assertFalse(writable(copy), "read-only again"),
+                    () ->
+                            assertEquals(
+                                    List.of(
+                                            "k562_3.pep.comet-original.xml",
+                                            "k562_3.pep.xml",
+                                            "k562_3.pin"),
+                                    RunEvidence.listing(comet)));
         }
     }
 

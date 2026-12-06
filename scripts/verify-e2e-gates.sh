@@ -71,6 +71,8 @@
 #       grade by case name over twelve fake transcripts), its PASSED line and
 #       count matched exactly; since unit 10f also its second PASSED line (ten
 #       fake pre-run transcripts, the grade of checks 5c, 5d and 9), matched
+#       exactly; since unit 16m also its check-11 line (eighteen fake
+#       transcripts of a step run again over its read-only outputs), matched
 #       exactly.
 #   B   items 2 and 3 (Tier B) and the launched-process locale:
 #       TierBCanonicalScenarioTest, TierBNoXmlScenarioTest (cometNotRerun named)
@@ -1371,12 +1373,17 @@ control_P() {
     # Since PHASE-16 unit 10f its --self-test also grades ten fake pre-run
     # transcripts (checks 5c, 5d and 9's shared grade); both PASSED lines, with
     # their counts, are required, so a self-test half that stops running is red.
+    # Since PHASE-16 unit 16m also its check-11 line (eighteen fake transcripts
+    # of a step run again over its read-only outputs, the fix removed among
+    # them), matched exactly.
     local rpc_ok="release-platform-checks.sh --self-test: PASSED -- 12 check-6 transcripts graded as expected"
     local rpc_ok2="release-platform-checks.sh --self-test: PASSED -- 10 pre-run transcripts graded as expected"
+    local rpc_ok3="release-platform-checks.sh --self-test: PASSED -- 18 check-11 transcripts graded as expected"
     local rplog="${LOGS}/P-release-platform-checks-self-test.log" rprc=0
     ( cd -- "${SANDBOX}" && bash scripts/ci/release-platform-checks.sh --self-test ) >"${rplog}" 2>&1 || rprc=$?
-    if [ "${rprc}" -eq 0 ] && grep -qxF -- "${rpc_ok}" "${rplog}" && grep -qxF -- "${rpc_ok2}" "${rplog}"; then
-        record_pass "  ... and scripts/ci/release-platform-checks.sh --self-test: $(printf '%s' "${rpc_ok}" | cut -c41-240); $(printf '%s' "${rpc_ok2}" | cut -c41-240)"
+    if [ "${rprc}" -eq 0 ] && grep -qxF -- "${rpc_ok}" "${rplog}" && grep -qxF -- "${rpc_ok2}" "${rplog}" \
+        && grep -qxF -- "${rpc_ok3}" "${rplog}"; then
+        record_pass "  ... and scripts/ci/release-platform-checks.sh --self-test: $(printf '%s' "${rpc_ok}" | cut -c41-240); $(printf '%s' "${rpc_ok2}" | cut -c41-240); $(printf '%s' "${rpc_ok3}" | cut -c41-240)"
     else
         record_fail "scripts/ci/release-platform-checks.sh --self-test did not pass (exit ${rprc}): $( { grep -E '^  BAD|FAILED' "${rplog}" || tail -2 "${rplog}"; } | head -4 | tr '\n' ' ' | cut -c1-300)"
     fi
