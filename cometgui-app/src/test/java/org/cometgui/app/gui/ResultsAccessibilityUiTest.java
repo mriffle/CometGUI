@@ -458,7 +458,8 @@ class ResultsAccessibilityUiTest {
             if (!where.isEmpty()) {
                 moved.add(heading + " is out of view: " + where);
             }
-            if (tableScroll("results-table") != 0.0 || sectionScroll() != sectionAt) {
+            if (Double.compare(tableScroll("results-table"), 0.0) != 0
+                    || Double.compare(sectionScroll(), sectionAt) != 0) {
                 moved.add(
                         heading
                                 + " moved the view: table at "
