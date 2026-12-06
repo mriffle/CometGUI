@@ -130,6 +130,12 @@ descending, and a third time to return to **file order** -- the order
 Percolator wrote the rows, which is the default. The sort covers the whole
 table, not only the page you are looking at.
 
+With the keyboard, **Tab** moves from the table to each heading in turn. The
+PSM table can be wider than its space, so a heading beyond its right edge --
+**PEP** in the window CometGUI opens, 1280 by 800 -- is scrolled into view when
+it gets the focus; a heading already in view does not move the table. The
+learned feature weights table below does the same.
+
 * Numbers (score, q-value, PEP, scan, charge) sort as numbers; the q-value
   sorts by its value, never by its text.
 * Text (PSMId, source file, peptide, proteins) sorts character by character,

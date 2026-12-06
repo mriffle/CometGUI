@@ -264,6 +264,12 @@ Expert shows the parameter file itself.
     nothing depends on colour. The problems are also listed as entries you
     can reach with the keyboard; activating one moves the cursor to its line.
 
+    In the draft, **Tab** types a tab character, as it does in a text editor
+    (a parameter file may contain tabs). To leave the draft with the
+    keyboard, press **Ctrl+Tab** for the next control or **Ctrl+Shift+Tab**
+    for the previous one. The line just above the draft says so, and a
+    screen reader hears the same words.
+
 **Apply draft...**
     Reads the draft as the selected release and checks it.
 
@@ -365,8 +371,12 @@ like any other, but it is the Run section's pre-run check, not the parameters,
 that refuses the run for it: Run stays disabled, and the reason is listed under
 ``The workflow engine cannot start this search:`` -- for a new configuration,
 ``the database /some/path/db.fasta (database_name) does not exist or cannot be
-read``. It does not stop you saving a parameter file, which may be meant for
-another computer.
+read``. Above it, where the parameters' half would otherwise say ``The
+parameters do not block a run.``, the Run section says ``The run is refused
+until a database is chosen.`` (or, for a database that is named but not found
+or not readable, ``The run is refused until the database chosen is a file that
+exists and can be read.``). It does not stop you saving a parameter file, which
+may be meant for another computer.
 
 **Characters a tool cannot write.** On every platform, ``&``, ``<`` and ``"``
 are errors in ``decoy_prefix``, in ``pinfile_protein_delimiter`` and in the

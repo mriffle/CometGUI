@@ -100,6 +100,8 @@ AR-02 -- Tab in the Expert draft types a tab and stays; nothing says Ctrl+Tab
    interface's source). (H6; WCAG 2.1.2.) Severity 2. Evidence:
    ``review/levels.log``.
 
+   Fixed in Phase 16 unit 16j (``09a751c0``); see :doc:`triage`.
+
 AR-03 -- Focus on the PSM table's "PEP" sort control is off screen
    After a run, Results, at 1280 by 800: Tab stop 19 of the section,
    ``results-sort-pep``, lay outside its scroll area; the cropped
@@ -107,6 +109,8 @@ AR-03 -- Focus on the PSM table's "PEP" sort control is off screen
    (H1; WCAG 2.4.11.) Severity 2. Evidence: ``review/stops.tsv``
    (``after-run-results``, stop 19, in view ``false``);
    ``review/shots/after-run-results-019.png``.
+
+   Fixed in Phase 16 unit 16j (``dbdc1c58``); see :doc:`triage`.
 
 AR-04 -- Development notes shown to users, one of them false
    Every section's header shows a development note naming project phases,

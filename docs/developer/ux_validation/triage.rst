@@ -109,15 +109,15 @@ dealt with yet.
      - Expert draft: Tab types a tab character and keeps the focus; Ctrl+Tab
        leaves; nothing on screen says so.
      - 2
-     -
-     -
+     - Fix before release (owner, 2026-12-05)
+     - Phase 16 unit 16j, ``09a751c0``
    * - AR-03
      - agent review
      - Results: focus on the PSM table's "PEP" sort control is outside its
        scroll area at 1280 by 800.
      - 2
-     -
-     -
+     - Fix before release (owner, 2026-12-05)
+     - Phase 16 unit 16j, ``dbdc1c58``
    * - AR-04
      - agent review
      - Development notes naming project phases shown in every section; the
@@ -146,3 +146,34 @@ dealt with yet.
      - 1
      - Fix before release (owner, 2026-12-05)
      - Phase 16 unit 16i, ``adc1b4c6``
+
+.. _dev-ux-triage-observations:
+
+Observations for the owner's UX sessions
+========================================
+
+**Not findings, and not triaged.** An observation is something noticed while
+the product was being changed, recorded here so that the person who runs the
+named session looks at it after their own pass. No decision has been made on
+any row and no product change was made for it; a session that confirms one
+records its own finding in the first table.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 9 20 41 14 16
+
+   * - Id
+     - Source
+     - What was observed (short)
+     - Decision
+     - Session
+   * - OB-01
+     - Placed by tier 1's ruling of 2026-12-06 (``p16b-owner-1206``, item
+       6), from Phase 16 unit 16i
+     - Results: the PSM table's column headings say their sort order in words
+       ("Score, ascending", "Score, descending"), while the learned feature
+       weights table, since unit 16i, shows an arrow after the name
+       ("Mean absolute ▼"). The two tables of one section say the same thing
+       two ways.
+     - Not triaged: recorded for the owner's UX sessions, no change made
+     - :doc:`ux06_keyboard_accessibility` (K12)

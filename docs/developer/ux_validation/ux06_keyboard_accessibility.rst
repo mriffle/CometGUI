@@ -204,7 +204,8 @@ K12 -- Tables (2.1.1)
    In **Results**, from the keyboard: move through the PSM table's rows,
    select one, sort by a column, show and hide a column, change page, and
    copy the selected rows. In the learned feature weights, sort by each
-   column.
+   column. After your own pass, see observation ``OB-01`` on :doc:`triage`
+   (the two tables show their sort order differently).
 
 K13 -- Larger text (1.4.4 Resize Text; 1.4.10 Reflow)
    Set the operating system's display scaling to 150% (Windows: Settings,

@@ -170,6 +170,15 @@ Percolator once. Each entry gives:
   observed to do, never assumed from its version;
 * any **warnings** recorded against it.
 
+The section names each program and capability in the words the Tool Manager
+uses -- ``Comet 2026.03.0``, ``Capabilities: writes the PIN file Percolator
+reads, writes pepXML`` -- and so do the summary's tool versions, the
+**Timeline** and **Logs** entries and what **Copy** and **Open file location**
+say they did. The record itself, and its exports, keep CometGUI's fixed codes
+for them (``comet``, ``PIN_OUTPUT``): the words on screen can change without
+the record changing. Each run of a program keeps its own identifier, such as
+``comet-01``, which is also the name of its log file.
+
 Inputs and outputs
 ------------------
 
