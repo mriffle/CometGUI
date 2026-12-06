@@ -197,9 +197,10 @@ public final class CanonicalScenario {
 
     /**
      * The user guide's name for each tool the manifest names by its identifier, which is what the
-     * Tool Manager's row shows (agent review defect AR-05), typed out here.
+     * Tool Manager's row shows (agent review defect AR-05) and, since Phase 16 unit 16j, the
+     * Provenance section's tool rows (step 28), typed out here.
      */
-    private static final Map<String, String> TOOL_NAMES =
+    static final Map<String, String> TOOL_NAMES =
             Map.of(
                     "comet", "Comet",
                     "percolator", "Percolator",

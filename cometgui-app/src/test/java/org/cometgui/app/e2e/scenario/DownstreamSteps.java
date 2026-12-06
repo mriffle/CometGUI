@@ -965,14 +965,25 @@ final class DownstreamSteps {
             String path = "\nPath: " + text(tool, "executablePath") + "\n";
             String md5 = "\nMD5: " + text(tool, "md5") + "\n";
             String sha = "\nSHA-256: " + text(tool, "sha256") + "\n";
-            String heading = ". " + text(tool, "name") + " " + text(tool, "version") + " -- ";
+            // the section names the tool as the user guide does, the record by its identifier
+            // (tier 1's ruling of 2026-12-06, Phase 16 unit 16j); an identifier with no guide name
+            // here matches no row
+            String named =
+                    CanonicalScenario.TOOL_NAMES.getOrDefault(
+                            text(tool, "name"), "(no guide name for " + text(tool, "name") + ")");
+            String heading = ". " + named + " " + text(tool, "version") + " -- ";
+            List<String> codes = new ArrayList<>();
+            if (tool.get("capabilities") instanceof List<?> recorded) {
+                recorded.forEach(code -> codes.add(String.valueOf(code)));
+            }
             if (toolRows.stream()
                     .noneMatch(
                             row ->
                                     row.contains(heading)
                                             && row.contains(path)
                                             && row.contains(md5)
-                                            && row.contains(sha))) {
+                                            && row.contains(sha)
+                                            && capabilitiesInWords(row, codes))) {
                 unshown.add("tool " + text(tool, "name") + " " + text(tool, "executablePath"));
             }
         }
@@ -1523,5 +1534,26 @@ final class DownstreamSteps {
             texts.add(String.valueOf(item));
         }
         return texts;
+    }
+
+    /**
+     * Whether a Provenance tool row lists the record's capabilities one for one and in words: as
+     * many entries as the record holds, none of them a recorded code (Phase 16 unit 16j; the words
+     * themselves are ToolWords', checked in its own tests).
+     */
+    private static boolean capabilitiesInWords(String row, List<String> codes) {
+        String line =
+                Stream.of(row.split("\n"))
+                        .filter(shown -> shown.startsWith("Capabilities: "))
+                        .findFirst()
+                        .orElse("");
+        if (!line.startsWith("Capabilities: ")) {
+            return false;
+        }
+        if (codes.isEmpty()) {
+            return "Capabilities: none recorded".equals(line);
+        }
+        List<String> entries = List.of(line.substring("Capabilities: ".length()).split(", "));
+        return entries.size() == codes.size() && entries.stream().noneMatch(codes::contains);
     }
 }
