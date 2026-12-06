@@ -115,6 +115,13 @@ public final class NoXmlScenario {
      */
     public static final Duration RERUN_BOUND = Duration.ofMinutes(20);
 
+    /**
+     * The words the Percolator section uses for {@code XML_OUTPUT}, as the Tool Manager does (tier
+     * 1's ruling of 2026-12-06, Phase 16 unit 16j): its badge and registration status say what was
+     * observed in words, never in codes.
+     */
+    private static final String WRITES_XML = "writes Percolator XML";
+
     /** What the registration dialog is asked as, by the chooser's naming. */
     static final String REGISTRATION_DIALOG = "file:a Percolator executable to register";
 
@@ -392,8 +399,12 @@ public final class NoXmlScenario {
                                 registered),
                 () ->
                         assertFalse(
-                                registered.contains(ShippedManifest.XML_OUTPUT),
+                                registered.contains(WRITES_XML),
                                 () -> "3.09 is not observed to write XML: " + registered),
+                () ->
+                        assertFalse(
+                                registered.contains(ShippedManifest.XML_OUTPUT),
+                                () -> "the section says capabilities in words: " + registered),
                 () ->
                         assertEquals(
                                 name + " runs in the next search: the resolved default.",
@@ -413,8 +424,18 @@ public final class NoXmlScenario {
                                 badge),
                 () ->
                         assertFalse(
+                                badge.contains(WRITES_XML),
+                                () -> "no XML_OUTPUT observed: " + badge),
+                () ->
+                        assertTrue(
+                                badge.contains(" writes a table of PSM results"),
+                                () ->
+                                        "the badge says the capabilities observed, in words: "
+                                                + badge),
+                () ->
+                        assertFalse(
                                 badge.contains(ShippedManifest.XML_OUTPUT),
-                                () -> "no XML_OUTPUT observed: " + badge));
+                                () -> "and never as codes: " + badge));
         canonical.percolatorIs(VERSION_309, wrapper);
         canonical.theRunSectionKnowsBothTools();
         assertEquals(

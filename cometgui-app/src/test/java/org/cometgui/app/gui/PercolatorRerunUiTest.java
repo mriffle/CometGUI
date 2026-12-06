@@ -174,10 +174,11 @@ class PercolatorRerunUiTest {
         assertEquals(
                 "Registered Percolator 3.09.0 (registered local binary) from "
                         + wrapper309
-                        + ". Observed capabilities: PSM_TSV_OUTPUT, PEPTIDE_TSV_OUTPUT,"
-                        + " DECOY_OUTPUT, WEIGHTS_OUTPUT, THREAD_OPTION, SEED_OPTION,"
-                        + " TEST_FDR_OPTION, TRAIN_FDR_OPTION, MAX_ITERATIONS_OPTION,"
-                        + " NO_ANALYTICS_OPTION.",
+                        + ". Observed capabilities: writes a table of PSM results, writes a table"
+                        + " of peptide results, writes decoy results, writes its learned feature"
+                        + " weights, can use several threads, takes a random seed, takes a test"
+                        + " FDR threshold, takes a training FDR threshold, takes a limit on"
+                        + " training iterations, can be told not to send usage data.",
                 RunSection.awaitText(
                         driver,
                         "percolator-register-status",

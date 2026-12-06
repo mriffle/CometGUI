@@ -47,6 +47,7 @@ import org.cometgui.results.filtering.PsmQValueFilter;
 import org.cometgui.ui.testing.Editors.ScriptedChooser;
 import org.cometgui.ui.testing.Percolators;
 import org.cometgui.ui.testing.ScriptedEngine;
+import org.cometgui.ui.viewmodel.ToolWords;
 import org.cometgui.ui.viewmodel.params.PercolatorRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -319,10 +320,12 @@ class PercolatorViewModelTest {
                                             + " at "
                                             + P309
                                             + ". Capabilities observed by running it:"
-                                            + " PSM_TSV_OUTPUT, PEPTIDE_TSV_OUTPUT, DECOY_OUTPUT,"
-                                            + " WEIGHTS_OUTPUT, THREAD_OPTION, SEED_OPTION,"
-                                            + " TEST_FDR_OPTION, TRAIN_FDR_OPTION,"
-                                            + " MAX_ITERATIONS_OPTION.",
+                                            + " writes a table of PSM results, writes a table of"
+                                            + " peptide results, writes decoy results, writes its"
+                                            + " learned feature weights, can use several threads,"
+                                            + " takes a random seed, takes a test FDR threshold,"
+                                            + " takes a training FDR threshold, takes a limit on"
+                                            + " training iterations.",
                                     section.badgeProperty().get()),
                     () -> assertEquals(LOCAL_309, section.request().build().orElseThrow()),
                     () -> assertTrue(section.request().runnable()),
@@ -494,8 +497,8 @@ class PercolatorViewModelTest {
                             assertEquals(
                                     "Percolator 3.07.1: a managed build, not installed -- install"
                                             + " it from the Tool Manager section. Capabilities"
-                                            + " observed by running it: XML_OUTPUT,"
-                                            + " XML_DECOY_OUTPUT.",
+                                            + " observed by running it: writes Percolator XML,"
+                                            + " writes decoys into Percolator XML.",
                                     section.badgeProperty().get()),
                     () ->
                             assertEquals(
@@ -551,9 +554,50 @@ class PercolatorViewModelTest {
             assertEquals(
                     "Percolator 3.07.1: a managed build, not installed -- install it from the Tool"
                             + " Manager section. Capabilities observed by running it: none."
-                            + " Claimed but not observed, so not counted: XML_OUTPUT"
-                            + " (inferred-from-artefact-bytes).",
+                            + " Claimed but not observed, so not counted: writes Percolator XML"
+                            + " (inferred from the downloaded file without running it).",
                     section.badgeProperty().get());
+        }
+
+        /**
+         * Tier 1's ruling of 2026-12-06 (p16b-owner-1206 item 5, Phase 16 unit 16j): the badge uses
+         * the Tool Manager's words. For every capability a Percolator can declare, claimed with
+         * each kind of evidence, the badge holds the capability's words -- with the evidence's
+         * words in parentheses where the claim was not observed -- and no capability's or
+         * evidence's code.
+         */
+        @Test
+        @DisplayName(
+                "the badge says every capability, observed or only claimed, in words and never by"
+                        + " its code")
+        void theBadgeSaysNoCode() {
+            Set<ToolCapability> all = ToolCapability.declarableFor(ToolName.PERCOLATOR);
+            List<String> wrong = new ArrayList<>();
+            for (CapabilityEvidence evidence : CapabilityEvidence.values()) {
+                readWith(Percolators.notInstalled("3.07.1", all, evidence));
+                String badge = section.badgeProperty().get();
+                for (ToolCapability capability : all) {
+                    String words =
+                            ToolWords.capability(capability)
+                                    + (evidence.isObserved()
+                                            ? ""
+                                            : " (" + ToolWords.evidence(evidence) + ")");
+                    if (!badge.contains(words)) {
+                        wrong.add(evidence.id() + ": no \"" + words + "\" in " + badge);
+                    }
+                }
+                for (String word : badge.split("[^A-Za-z0-9_-]+")) {
+                    boolean code =
+                            java.util.Arrays.stream(ToolCapability.values())
+                                            .anyMatch(c -> c.id().equals(word))
+                                    || java.util.Arrays.stream(CapabilityEvidence.values())
+                                            .anyMatch(e -> e.id().equals(word));
+                    if (code) {
+                        wrong.add(evidence.id() + ": the code " + word + " in " + badge);
+                    }
+                }
+            }
+            assertEquals(List.of(), wrong);
         }
     }
 
@@ -669,10 +713,10 @@ class PercolatorViewModelTest {
                                             + " decides how results are split for"
                                             + " cross-validation. It is always recorded, so a"
                                             + " rerun of this run can reproduce it.\n"
-                                            + "Not supported by this build: Percolator 3.10"
-                                            + " (registered local binary) was not observed to"
-                                            + " accept SEED_OPTION, so this setting is not passed"
-                                            + " to it.",
+                                            + "Not supported by this build: running Percolator"
+                                            + " 3.10 (registered local binary) did not show that"
+                                            + " it takes a random seed, so this setting is not"
+                                            + " passed to it.",
                                     state(PercolatorSetting.RANDOM_SEED).state()),
                     () ->
                             assertEquals(
@@ -901,11 +945,14 @@ class PercolatorViewModelTest {
                             assertEquals(
                                     "Registered Percolator 3.07.1 from "
                                             + P3071
-                                            + ". Observed capabilities: XML_OUTPUT,"
-                                            + " XML_DECOY_OUTPUT, PSM_TSV_OUTPUT,"
-                                            + " PEPTIDE_TSV_OUTPUT, DECOY_OUTPUT, WEIGHTS_OUTPUT,"
-                                            + " THREAD_OPTION, SEED_OPTION, TEST_FDR_OPTION,"
-                                            + " TRAIN_FDR_OPTION, MAX_ITERATIONS_OPTION.",
+                                            + ". Observed capabilities: writes Percolator XML,"
+                                            + " writes decoys into Percolator XML, writes a table"
+                                            + " of PSM results, writes a table of peptide results,"
+                                            + " writes decoy results, writes its learned feature"
+                                            + " weights, can use several threads, takes a random"
+                                            + " seed, takes a test FDR threshold, takes a training"
+                                            + " FDR threshold, takes a limit on training"
+                                            + " iterations.",
                                     section.registrationStatusProperty().get()),
                     () -> assertEquals(List.of("tool manager"), refreshedElsewhere),
                     () -> assertEquals(reads + 1, port.reads(), "the builds read again"),

@@ -223,7 +223,7 @@ class ProvenancePaneTest {
         fire(UiIds.PROVENANCE_TOOL_COPY_SHA256);
         assertEquals(ProvenanceViews.COMET_SHA256, clipboard());
         assertEquals(
-                "Copied the SHA-256 of comet 2026.03.0's executable: "
+                "Copied the SHA-256 of Comet 2026.03.0's executable: "
                         + ProvenanceViews.COMET_SHA256,
                 this.<Label>node(UiIds.PROVENANCE_ACTION_STATUS).getText());
         select(UiIds.PROVENANCE_TOOLS, 1);

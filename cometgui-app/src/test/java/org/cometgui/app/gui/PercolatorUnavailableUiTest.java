@@ -207,9 +207,11 @@ class PercolatorUnavailableUiTest {
         assertEquals(
                 "Registered Percolator 3.10 (registered local binary) from "
                         + registered
-                        + ". Observed capabilities: XML_OUTPUT, XML_DECOY_OUTPUT, PSM_TSV_OUTPUT,"
-                        + " PEPTIDE_TSV_OUTPUT, DECOY_OUTPUT, WEIGHTS_OUTPUT, THREAD_OPTION,"
-                        + " TEST_FDR_OPTION, TRAIN_FDR_OPTION, MAX_ITERATIONS_OPTION.",
+                        + ". Observed capabilities: writes Percolator XML, writes decoys into"
+                        + " Percolator XML, writes a table of PSM results, writes a table of"
+                        + " peptide results, writes decoy results, writes its learned feature"
+                        + " weights, can use several threads, takes a test FDR threshold, takes a"
+                        + " training FDR threshold, takes a limit on training iterations.",
                 RunSection.awaitText(
                         driver,
                         "percolator-register-status",
@@ -264,9 +266,9 @@ class PercolatorUnavailableUiTest {
                                         + " how results are split for cross-validation. It is"
                                         + " always recorded, so a rerun of this run can reproduce"
                                         + " it.\n"
-                                        + "Not supported by this build: Percolator 3.10"
-                                        + " (registered local binary) was not observed to accept"
-                                        + " SEED_OPTION, so this setting is not passed to it.",
+                                        + "Not supported by this build: running Percolator 3.10"
+                                        + " (registered local binary) did not show that it takes"
+                                        + " a random seed, so this setting is not passed to it.",
                                 driver.textOf("percolator-random-seed-state")));
     }
 }

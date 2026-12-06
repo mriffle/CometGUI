@@ -22,6 +22,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import org.cometgui.domain.tools.ToolCapability;
+import org.cometgui.domain.tools.ToolName;
+import org.cometgui.ui.viewmodel.ToolWords;
 import org.cometgui.workflow.provenance.DiskOutcome;
 import org.cometgui.workflow.provenance.DiskVerification;
 import org.cometgui.workflow.provenance.ProvenanceView;
@@ -29,6 +32,7 @@ import org.cometgui.workflow.provenance.RecordState;
 import org.cometgui.workflow.provenance.RunCondition;
 import org.cometgui.workflow.provenance.RunListing;
 import org.cometgui.workflow.provenance.WarningSource;
+import org.cometgui.workflow.state.WorkflowStage;
 
 /**
  * The words the Provenance section shows, laid out from the read model's values.
@@ -38,6 +42,16 @@ import org.cometgui.workflow.provenance.WarningSource;
  * parsed, computed or judged: a status word, a digest, a duration is placed beside its caption
  * exactly as it was given. The one number formatted here, a file's size, is formatted with {@link
  * Locale#ROOT}.
+ *
+ * <p><strong>Words, not codes.</strong> The record names a tool, a capability and a workflow stage
+ * by its stable code -- {@code comet}, {@code PEPXML_OUTPUT}, {@code percolator} -- and keeps them:
+ * the record, its export and the manifest are unchanged. Where this section composes a label around
+ * such a name -- the summary's tool versions, a tool's heading and capabilities, an execution's or
+ * a log's heading, an action's status -- it shows the words the user guide and the Tool Manager use
+ * ({@link ToolWords}; a stage by its name on the Run section's stepper), as tier 1's ruling of
+ * 2026-12-06 (p16b-owner-1206 item 5) requires after agent review AR-05. A code this application
+ * does not know is shown as recorded, never guessed at. What the section shows verbatim from the
+ * record -- a path, a command, an event's payload, a setting -- is not a label and is not reworded.
  */
 final class ProvenanceTexts {
 
@@ -57,6 +71,75 @@ final class ProvenanceTexts {
                     + " run is shown from its run.json and events.log alone. The reader said: ";
 
     private ProvenanceTexts() {}
+
+    /**
+     * A tool the record names, as the user guide names it.
+     *
+     * @param recorded the record's tool name, such as {@code limelight-converter}
+     * @return such as {@code Limelight converter}; a name no tool has is returned as recorded
+     */
+    static String toolName(String recorded) {
+        for (ToolName tool : ToolName.values()) {
+            if (tool.id().equals(recorded)) {
+                return ToolWords.tool(tool);
+            }
+        }
+        return recorded;
+    }
+
+    /**
+     * A {@code name version} pair the record lists, with the name as the user guide writes it.
+     *
+     * @param recorded such as {@code comet 2026.03.0}
+     * @return such as {@code Comet 2026.03.0}
+     */
+    static String toolAndVersion(String recorded) {
+        int space = recorded.indexOf(' ');
+        return space < 0
+                ? toolName(recorded)
+                : toolName(recorded.substring(0, space)) + recorded.substring(space);
+    }
+
+    /**
+     * A capability the record lists, in the words the Tool Manager uses.
+     *
+     * @param recorded such as {@code PEPXML_OUTPUT}
+     * @return such as {@code writes pepXML}; a code no capability has is returned as recorded
+     */
+    static String capability(String recorded) {
+        for (ToolCapability capability : ToolCapability.values()) {
+            if (capability.id().equals(recorded)) {
+                return ToolWords.capability(capability);
+            }
+        }
+        return recorded;
+    }
+
+    /**
+     * A workflow stage the record names, as the Run section's stepper names it.
+     *
+     * @param recorded such as {@code limelight-xml}
+     * @return such as {@code Limelight XML}; an identifier no stage has is returned as recorded
+     */
+    static String stage(String recorded) {
+        for (WorkflowStage stage : WorkflowStage.values()) {
+            if (stage.id().equals(recorded)) {
+                return stage.displayName();
+            }
+        }
+        return recorded;
+    }
+
+    /**
+     * What an execution or a log is called in a status: its stage, or its tool when it has none.
+     *
+     * @param stageId the record's stage, if any
+     * @param tool the record's tool name
+     * @return the stage's or the tool's name, in words
+     */
+    static String stageOrTool(Optional<String> stageId, String tool) {
+        return stageId.map(ProvenanceTexts::stage).orElse(toolName(tool));
+    }
 
     /**
      * One run in the run list.
@@ -115,7 +198,11 @@ final class ProvenanceTexts {
                 "Tool versions: "
                         + (summary.toolVersions().isEmpty()
                                 ? "none recorded"
-                                : String.join(", ", summary.toolVersions())));
+                                : String.join(
+                                        ", ",
+                                        summary.toolVersions().stream()
+                                                .map(ProvenanceTexts::toolAndVersion)
+                                                .toList())));
         lines.add(
                 "Input files: "
                         + summary.inputCount()
@@ -157,13 +244,13 @@ final class ProvenanceTexts {
                 new StringBuilder()
                         .append(tool.order())
                         .append(". ")
-                        .append(tool.name())
+                        .append(toolName(tool.name()))
                         .append(' ')
                         .append(tool.version())
                         .append(" -- ")
                         .append(tool.origin());
         tool.releaseTag().ifPresent(tag -> heading.append(", release tag ").append(tag));
-        tool.stageId().ifPresent(stage -> heading.append(", stage ").append(stage));
+        tool.stageId().ifPresent(stage -> heading.append(", stage ").append(stage(stage)));
         lines.add(heading.toString());
         lines.add("Path: " + tool.path());
         lines.add("MD5: " + tool.md5());
@@ -172,7 +259,11 @@ final class ProvenanceTexts {
                 "Capabilities: "
                         + (tool.capabilities().isEmpty()
                                 ? "none recorded"
-                                : String.join(", ", tool.capabilities())));
+                                : String.join(
+                                        ", ",
+                                        tool.capabilities().stream()
+                                                .map(ProvenanceTexts::capability)
+                                                .toList())));
         tool.artefactIdentity().ifPresent(identity -> lines.add("Artefact: " + identity));
         if (!tool.warnings().isEmpty()) {
             lines.add("Warnings: " + String.join("; ", tool.warnings()));
@@ -339,9 +430,9 @@ final class ProvenanceTexts {
     static String execution(ProvenanceView.Execution execution) {
         List<String> lines = new ArrayList<>();
         lines.add(
-                execution.stageId().orElse(execution.tool())
+                stageOrTool(execution.stageId(), execution.tool())
                         + ": "
-                        + execution.tool()
+                        + toolName(execution.tool())
                         + " "
                         + execution.version()
                         + " -- "
@@ -392,8 +483,8 @@ final class ProvenanceTexts {
      * @return the tool and stage that wrote it, its streams, its path and both digests
      */
     static String log(ProvenanceView.Log log) {
-        return log.tool()
-                + log.stageId().map(stage -> ", stage " + stage).orElse("")
+        return toolName(log.tool())
+                + log.stageId().map(stage -> ", stage " + stage(stage)).orElse("")
                 + " ("
                 + log.streams()
                 + ")\nPath: "

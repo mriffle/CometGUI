@@ -305,7 +305,12 @@ public final class ProvenanceViewModel {
         return copy(
                 tool(index),
                 ProvenanceView.Tool::md5,
-                tool -> "the MD5 of " + tool.name() + " " + tool.version() + "'s executable");
+                tool ->
+                        "the MD5 of "
+                                + ProvenanceTexts.toolName(tool.name())
+                                + " "
+                                + tool.version()
+                                + "'s executable");
     }
 
     /**
@@ -318,7 +323,12 @@ public final class ProvenanceViewModel {
         return copy(
                 tool(index),
                 ProvenanceView.Tool::sha256,
-                tool -> "the SHA-256 of " + tool.name() + " " + tool.version() + "'s executable");
+                tool ->
+                        "the SHA-256 of "
+                                + ProvenanceTexts.toolName(tool.name())
+                                + " "
+                                + tool.version()
+                                + "'s executable");
     }
 
     /**
@@ -360,9 +370,9 @@ public final class ProvenanceViewModel {
                 ProvenanceView.Execution::command,
                 execution ->
                         "the command of "
-                                + execution.stageId().orElse(execution.tool())
+                                + ProvenanceTexts.stageOrTool(execution.stageId(), execution.tool())
                                 + " ("
-                                + execution.tool()
+                                + ProvenanceTexts.toolName(execution.tool())
                                 + " "
                                 + execution.version()
                                 + ")");
@@ -392,7 +402,9 @@ public final class ProvenanceViewModel {
             nothingAt("tool");
             return false;
         }
-        openLocation(tool.get().location(), tool.get().name() + "'s executable");
+        openLocation(
+                tool.get().location(),
+                ProvenanceTexts.toolName(tool.get().name()) + "'s executable");
         return true;
     }
 
@@ -427,7 +439,8 @@ public final class ProvenanceViewModel {
             return false;
         }
         openLocation(
-                log.get().location(), "the log of " + log.get().stageId().orElse(log.get().tool()));
+                log.get().location(),
+                "the log of " + ProvenanceTexts.stageOrTool(log.get().stageId(), log.get().tool()));
         return true;
     }
 

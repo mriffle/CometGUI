@@ -178,7 +178,7 @@ public final class ProvenanceViews {
                                 COMET_MD5,
                                 COMET_SHA256,
                                 Optional.of("https://example.org/comet sha256:" + COMET_SHA256),
-                                List.of("pin-output", "pepxml-output"),
+                                List.of("PIN_OUTPUT", "PEPXML_OUTPUT"),
                                 Optional.of("comet-01"),
                                 List.of("advisory one"),
                                 COMET_COMMAND),
@@ -194,7 +194,7 @@ public final class ProvenanceViews {
                                 PERCOLATOR_SHA256,
                                 Optional.empty(),
                                 List.of(),
-                                Optional.empty(),
+                                Optional.of("percolator"),
                                 List.of(),
                                 PERCOLATOR_COMMAND));
         List<ProvenanceView.File> files =

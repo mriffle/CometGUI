@@ -25,10 +25,13 @@ import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import org.cometgui.domain.tools.ToolCapability;
+import org.cometgui.domain.tools.ToolName;
 import org.cometgui.ui.testing.Editors;
 import org.cometgui.ui.testing.ProvenanceViews;
 import org.cometgui.ui.testing.ScriptedProvenance;
@@ -351,7 +354,7 @@ class ProvenanceViewModelTest {
                                             + "Started: 2026-10-14T08:00:00Z\n"
                                             + "Ended: 2026-10-14T08:00:05.250Z\n"
                                             + "Duration: 0:00:05.250\n"
-                                            + "Tool versions: comet 2026.03.0, percolator 3.07.1\n"
+                                            + "Tool versions: Comet 2026.03.0, Percolator 3.07.1\n"
                                             + "Input files: 1; output files: 1\n"
                                             + "Application: CometGUI 0.1.0 (build abc1234), Linux"
                                             + " 6.8, amd64, Java 25.0.1, locale en-GB, format"
@@ -360,18 +363,19 @@ class ProvenanceViewModelTest {
                     () ->
                             assertEquals(
                                     List.of(
-                                            "1. comet 2026.03.0 -- managed, release tag"
+                                            "1. Comet 2026.03.0 -- managed, release tag"
                                                     + " v2026.03.0, stage comet-01\n"
                                                     + "Path: /cache/comet\n"
                                                     + "MD5: 0123456789abcdef0123456789abcdef\n"
                                                     + "SHA-256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
                                                     + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
-                                                    + "Capabilities: pin-output, pepxml-output\n"
+                                                    + "Capabilities: writes the PIN file"
+                                                    + " Percolator reads, writes pepXML\n"
                                                     + "Artefact: https://example.org/comet"
                                                     + " sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
                                                     + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
                                                     + "Warnings: advisory one",
-                                            "2. percolator 3.07.1 -- local\n"
+                                            "2. Percolator 3.07.1 -- local, stage Percolator\n"
                                                     + "Path: /cache/percolator\n"
                                                     + "MD5: fedcba9876543210fedcba9876543210\n"
                                                     + "SHA-256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -434,14 +438,14 @@ class ProvenanceViewModelTest {
                     () ->
                             assertEquals(
                                     List.of(
-                                            "comet-01: comet 2026.03.0 -- failed, exit status 134\n"
+                                            "comet-01: Comet 2026.03.0 -- failed, exit status 134\n"
                                                     + "Started 2026-10-14T08:00:01Z, ended"
                                                     + " 2026-10-14T08:00:05Z, took 0:00:04.000\n"
                                                     + "Command: "
                                                     + ProvenanceViews.COMET_COMMAND
                                                     + "\nWorking directory: /run\n"
                                                     + "Environment: LANG=C.UTF-8",
-                                            "percolator: percolator 3.07.1 -- completed, exit"
+                                            "Percolator: Percolator 3.07.1 -- completed, exit"
                                                     + " status 0\n"
                                                     + "Started 2026-10-14T08:00:05Z, ended"
                                                     + " 2026-10-14T08:00:05Z, took 0:00:00.000\n"
@@ -459,7 +463,7 @@ class ProvenanceViewModelTest {
                     () ->
                             assertEquals(
                                     List.of(
-                                            "comet, stage comet-01 (stdout and stderr)\n"
+                                            "Comet, stage comet-01 (stdout and stderr)\n"
                                                     + "Path: /run/logs/comet-01.log\n"
                                                     + "MD5: 33333333333333333333333333333333\n"
                                                     + "SHA-256: 33333333333333333333333333333333"
@@ -478,6 +482,152 @@ class ProvenanceViewModelTest {
                     () -> assertTrue(section.exportEnabledProperty().get()),
                     () -> assertTrue(section.verifyEnabledProperty().get()),
                     () -> assertFalse(section.verifyingProperty().get()));
+        }
+
+        /**
+         * Tier 1's ruling of 2026-12-06 (p16b-owner-1206 item 5, Phase 16 unit 16j): the labels the
+         * section composes around a tool, a capability or a stage say it in words. No word of the
+         * summary, the tools, the executions' and logs' headings or an action's status is a tool's
+         * or a capability's code -- what the section shows verbatim from the record (a path, a
+         * command, an artefact's address) is data, not a label, and is not read here.
+         */
+        @Test
+        @DisplayName(
+                "the summary, the tools, the executions, the logs and the statuses name no tool or"
+                        + " capability by its code")
+        void wordsNotCodes() {
+            openSealed();
+            List<String> shown = new ArrayList<>();
+            shown.add(section.summaryTextProperty().get());
+            shown.addAll(section.toolsProperty().get());
+            shown.addAll(section.executionsProperty().get());
+            shown.addAll(section.logsProperty().get());
+            section.copyToolSha256(0);
+            shown.add(section.actionStatusProperty().get());
+            section.copyToolMd5(1);
+            shown.add(section.actionStatusProperty().get());
+            section.copyCommand(0);
+            shown.add(section.actionStatusProperty().get());
+            section.copyCommand(1);
+            shown.add(section.actionStatusProperty().get());
+            section.openToolLocation(0);
+            shown.add(section.actionStatusProperty().get());
+            List<String> codes = new ArrayList<>();
+            for (ToolName tool : ToolName.values()) {
+                codes.add(tool.id());
+            }
+            for (ToolCapability capability : ToolCapability.values()) {
+                codes.add(capability.id());
+            }
+            List<String> found = new ArrayList<>();
+            for (String text : shown) {
+                // what a copy copied follows the first ": " -- a digest or a command, data
+                String label =
+                        text.startsWith("Copied ") ? text.substring(0, text.indexOf(": ")) : text;
+                for (String line : label.split("\n")) {
+                    if (line.startsWith("Path: ")
+                            || line.startsWith("Command: ")
+                            || line.startsWith("Artefact: ")) {
+                        continue;
+                    }
+                    for (String word : line.split("[^A-Za-z0-9_-]+")) {
+                        if (codes.contains(word)) {
+                            found.add(word + " in \"" + line + "\"");
+                        }
+                    }
+                }
+            }
+            assertAll(
+                    () -> assertEquals(List.of(), found, "codes shown as words of a label"),
+                    () ->
+                            assertTrue(
+                                    section.toolsProperty()
+                                            .get()
+                                            .get(0)
+                                            .contains(
+                                                    "\nCapabilities: writes the PIN file"
+                                                            + " Percolator reads, writes pepXML\n"),
+                                    "the record's PIN_OUTPUT and PEPXML_OUTPUT, in words"));
+        }
+
+        /**
+         * The same ruling's other half: a tool, capability or stage the record names that this
+         * application does not know -- a record written by another version, say -- is shown as
+         * recorded, never guessed at; the ones it knows, beside them, are in words.
+         */
+        @Test
+        @DisplayName(
+                "a tool, capability or stage this application does not know is shown as recorded,"
+                        + " never guessed at; one it knows is said in words")
+        void anUnknownCodeIsShownAsRecorded() {
+            ProvenanceView.Tool tool =
+                    new ProvenanceView.Tool(
+                            3,
+                            "crux",
+                            "4.1",
+                            Optional.empty(),
+                            "local",
+                            "/opt/crux",
+                            Path.of("opt/crux"),
+                            ProvenanceViews.COMET_MD5,
+                            ProvenanceViews.COMET_SHA256,
+                            Optional.empty(),
+                            List.of("DECOY_OUTPUT", "decoy_output", "WEIGHTS_OUTPUT"),
+                            Optional.of("limelight-xml"),
+                            List.of(),
+                            "[\"/opt/crux\"]");
+            ProvenanceView.Execution unknown =
+                    new ProvenanceView.Execution(
+                            "crux",
+                            "4.1",
+                            Optional.of("crux-01"),
+                            "[\"/opt/crux\"]",
+                            "/run",
+                            "",
+                            "2026-10-14T08:00:01Z",
+                            "2026-10-14T08:00:02Z",
+                            "0:00:01.000",
+                            1000,
+                            0,
+                            "completed");
+            ProvenanceView.Execution known =
+                    new ProvenanceView.Execution(
+                            "limelight-converter",
+                            "2.8.1",
+                            Optional.empty(),
+                            "[\"/opt/converter\"]",
+                            "/run",
+                            "",
+                            "2026-10-14T08:00:01Z",
+                            "2026-10-14T08:00:02Z",
+                            "0:00:01.000",
+                            1000,
+                            0,
+                            "completed");
+            assertAll(
+                    () ->
+                            assertEquals(
+                                    "3. crux 4.1 -- local, stage Limelight XML\n"
+                                            + "Path: /opt/crux\n"
+                                            + "MD5: "
+                                            + ProvenanceViews.COMET_MD5
+                                            + "\nSHA-256: "
+                                            + ProvenanceViews.COMET_SHA256
+                                            + "\nCapabilities: writes decoy results, decoy_output,"
+                                            + " writes its learned feature weights",
+                                    ProvenanceTexts.tool(tool)),
+                    () ->
+                            assertTrue(
+                                    ProvenanceTexts.execution(unknown)
+                                            .startsWith("crux-01: crux 4.1 -- completed,"),
+                                    () -> ProvenanceTexts.execution(unknown)),
+                    () ->
+                            assertTrue(
+                                    ProvenanceTexts.execution(known)
+                                            .startsWith(
+                                                    "Limelight converter: Limelight converter"
+                                                            + " 2.8.1 -- completed,"),
+                                    () -> ProvenanceTexts.execution(known)));
         }
 
         @Test
@@ -643,7 +793,7 @@ class ProvenanceViewModelTest {
                                     section.copyToolSha256(0)),
                     () ->
                             assertEquals(
-                                    "Copied the SHA-256 of comet 2026.03.0's executable: "
+                                    "Copied the SHA-256 of Comet 2026.03.0's executable: "
                                             + ProvenanceViews.COMET_SHA256,
                                     section.actionStatusProperty().get()),
                     () ->
@@ -652,7 +802,7 @@ class ProvenanceViewModelTest {
                                     section.copyToolMd5(1)),
                     () ->
                             assertEquals(
-                                    "Copied the MD5 of percolator 3.07.1's executable: "
+                                    "Copied the MD5 of Percolator 3.07.1's executable: "
                                             + ProvenanceViews.PERCOLATOR_MD5,
                                     section.actionStatusProperty().get()),
                     () ->
@@ -679,7 +829,7 @@ class ProvenanceViewModelTest {
                                     section.copyCommand(0)),
                     () ->
                             assertEquals(
-                                    "Copied the command of comet-01 (comet 2026.03.0): "
+                                    "Copied the command of comet-01 (Comet 2026.03.0): "
                                             + ProvenanceViews.COMET_COMMAND,
                                     section.actionStatusProperty().get()),
                     () ->
@@ -688,7 +838,7 @@ class ProvenanceViewModelTest {
                                     section.copyCommand(1)),
                     () ->
                             assertEquals(
-                                    "Copied the command of percolator (percolator 3.07.1): "
+                                    "Copied the command of Percolator (Percolator 3.07.1): "
                                             + ProvenanceViews.PERCOLATOR_COMMAND,
                                     section.actionStatusProperty().get()),
                     () ->
@@ -738,11 +888,11 @@ class ProvenanceViewModelTest {
             port.locates(() -> "Started xdg-open /cache to show comet.");
             assertTrue(section.openToolLocation(0));
             assertEquals(
-                    "Starting the file manager to show comet's executable.",
+                    "Starting the file manager to show Comet's executable.",
                     section.actionStatusProperty().get());
             background.drain();
             assertEquals(
-                    "Starting the file manager to show comet's executable.",
+                    "Starting the file manager to show Comet's executable.",
                     section.actionStatusProperty().get(),
                     "not before the ui queue runs");
             ui.drain();

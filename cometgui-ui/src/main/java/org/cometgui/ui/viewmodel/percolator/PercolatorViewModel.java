@@ -50,6 +50,7 @@ import org.cometgui.params.percolator.validation.TestFdr;
 import org.cometgui.params.percolator.validation.TrainFdr;
 import org.cometgui.results.filtering.DisplayFilters;
 import org.cometgui.ui.viewmodel.NonNullProperty;
+import org.cometgui.ui.viewmodel.ToolWords;
 import org.cometgui.ui.viewmodel.params.FileChooserPort;
 import org.cometgui.ui.viewmodel.params.PercolatorRequest;
 import org.cometgui.ui.viewmodel.results.DisplayFiltersViewModel;
@@ -883,10 +884,10 @@ public final class PercolatorViewModel {
                 state.append("\nNot valid: ").append(refusal);
             }
             if (!supported) {
-                state.append("\nNot supported by this build: ")
+                state.append("\nNot supported by this build: running ")
                         .append(name(build.orElseThrow()))
-                        .append(" was not observed to accept ")
-                        .append(setting.requiredCapability().id())
+                        .append(" did not show that it ")
+                        .append(ToolWords.capability(setting.requiredCapability()))
                         .append(", so this setting is not passed to it.");
             } else if (applicability.isEmpty()) {
                 state.append(
@@ -1008,7 +1009,11 @@ public final class PercolatorViewModel {
         List<String> unobserved = new ArrayList<>();
         for (DeclaredCapability declared : offer.capabilities()) {
             if (!declared.isObserved()) {
-                unobserved.add(declared.capability().id() + " (" + declared.evidence().id() + ")");
+                unobserved.add(
+                        ToolWords.capability(declared.capability())
+                                + " ("
+                                + ToolWords.evidence(declared.evidence())
+                                + ")");
             }
         }
         if (!unobserved.isEmpty()) {
@@ -1019,11 +1024,16 @@ public final class PercolatorViewModel {
         return text.toString();
     }
 
+    /**
+     * The capabilities a build was observed to have, each in the words {@link ToolWords} gives it
+     * -- the words the Tool Manager uses -- never the manifest's codes (tier 1's ruling of
+     * 2026-12-06, p16b-owner-1206 item 5, after agent review AR-05).
+     */
     private static String observedText(ToolOffer offer) {
-        List<String> ids = new ArrayList<>();
+        List<String> words = new ArrayList<>();
         for (ToolCapability capability : PercolatorResolver.observedCapabilities(offer)) {
-            ids.add(capability.id());
+            words.add(ToolWords.capability(capability));
         }
-        return ids.isEmpty() ? "none" : String.join(", ", ids);
+        return words.isEmpty() ? "none" : String.join(", ", words);
     }
 }

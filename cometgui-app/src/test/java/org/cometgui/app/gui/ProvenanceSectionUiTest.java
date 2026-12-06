@@ -44,6 +44,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -358,6 +359,14 @@ class ProvenanceSectionUiTest {
 
     // -------------------------------------------------------------------------------- tests --
 
+    /** A tool row's capabilities line. */
+    private static String capabilitiesOf(String row) {
+        return Stream.of(row.split("\n"))
+                .filter(line -> line.startsWith("Capabilities: "))
+                .findFirst()
+                .orElse("(no capabilities line)");
+    }
+
     @Test
     @Order(1)
     @DisplayName(
@@ -378,18 +387,40 @@ class ProvenanceSectionUiTest {
         int cometRow =
                 rowWhere(
                         UiIds.PROVENANCE_TOOLS,
-                        row -> row.contains(". comet 2026.03.0 -- "),
+                        row -> row.contains(". Comet 2026.03.0 -- "),
                         "for Comet");
         int percolatorRow =
                 rowWhere(
                         UiIds.PROVENANCE_TOOLS,
-                        row -> row.contains(" percolator 3.07.1 -- "),
+                        row -> row.contains(" Percolator 3.07.1 -- "),
                         "for Percolator");
         String cometShown = rows(UiIds.PROVENANCE_TOOLS).get(cometRow);
         String percolatorShown = rows(UiIds.PROVENANCE_TOOLS).get(percolatorRow);
         assertAll(
                 "the tool rows against this test's own digests of the staged executables",
                 () -> assertTrue(cometShown.contains("\nPath: " + comet + "\n"), cometShown),
+                () ->
+                        assertTrue(
+                                List.of(
+                                                capabilitiesOf(percolatorShown)
+                                                        .substring("Capabilities: ".length())
+                                                        .split(", "))
+                                        .containsAll(
+                                                List.of(
+                                                        "writes Percolator XML",
+                                                        "writes decoys into Percolator XML",
+                                                        "writes a table of PSM results")),
+                                () ->
+                                        "the probed Percolator's capabilities in the Tool"
+                                                + " Manager's words (Phase 16 unit 16j): "
+                                                + percolatorShown),
+                () ->
+                        assertEquals(
+                                List.of(),
+                                Stream.of(capabilitiesOf(percolatorShown).split("[^A-Za-z0-9_]+"))
+                                        .filter(word -> word.matches("[A-Z]+(_[A-Z]+)+"))
+                                        .toList(),
+                                "and no capability's code"),
                 () -> assertTrue(cometShown.contains("\nMD5: " + cometDigests.md5() + "\n")),
                 () ->
                         assertTrue(
