@@ -200,7 +200,8 @@ Each runner's release directory, ``_build/release/<platform>/``, holds:
 **Where they appear: as the run's artefacts** (tier 1's ruling of
 2026-12-05, Phase 16 unit 16e). Straight after the checksums each runner
 keeps its release directory with ``actions/upload-artifact`` at the commit
-the platform-verification workflows pin, ``if-no-files-found: error``, as:
+the platform-verification workflows pin, ``retention-days: 7`` (the owner's
+answer of 2026-12-06, unit 16l), ``if-no-files-found: error``, as:
 
 .. list-table::
    :header-rows: 1
@@ -223,13 +224,14 @@ the platform-verification workflows pin, ``if-no-files-found: error``, as:
 
 Nothing else is kept -- no log, no home folder, nothing that could hold a
 secret or a spectrum file -- and ``check-workflows.py`` holds the step to
-exactly that path. An artefact is not a release page: the job needs no
-credential to keep it and publishes nothing. It is listed on the run's page,
-and whoever can see the repository's Actions and is signed in to GitHub can
-download it -- on a public repository, anyone with a GitHub account -- for
-the repository's artefact retention (GitHub's default is 90 days; the
-repository's settings may shorten it), so a release is published from a
-recent run, or the workflow is run again. The Linux archive measured 61 MB on
+exactly that path and to ``retention-days: 7``. An artefact is not a
+release page: the job needs no credential to keep it and publishes nothing.
+It is listed on the run's page, and whoever can see the repository's Actions
+and is signed in to GitHub can download it -- on a public repository, anyone
+with a GitHub account -- **for 7 days after the run**. After that GitHub
+deletes it and the run's page no longer offers it, so a release is published
+from a run at most 7 days old, or the workflow is run again at the
+publishing commit first. The Linux archive measured 61 MB on
 this host; the ``.msi`` and ``.dmg`` carry the same application image and
 runtime and are expected to be of that order, unmeasured until a run lists
 them; the SBOM is about 60 KB a format. A runner whose job stops before the
@@ -303,6 +305,17 @@ How the owner publishes a release, by hand
 Publishing is the owner's act, at release time, and ``D-001`` comes first:
 it must be confirmed before any public redistribution (``AC-REL-02``). Then,
 for the one qualified release run (every job to its expected end above):
+
+.. important::
+
+   **Download within 7 days of the run.** GitHub keeps the release run's
+   artefacts for 7 days and then deletes them. If the qualified run is older
+   than that, or its artefacts are no longer listed, run the *release*
+   workflow again on the same publishing commit first (*Actions*,
+   *release*, *Run workflow*, on a branch whose newest commit is still that
+   commit), read that new run as above, and download from it. The packages are not byte-identical
+   from run to run, so publish only the files of the one run whose
+   ``SHA256SUMS`` you check.
 
 #. **Find the artefacts.** On GitHub, open the repository's *Actions* tab,
    the *release* workflow, and that run. Its summary page lists, under
@@ -523,10 +536,11 @@ Follow it in order; a step that is not green stops the release.
    quarantined (``scripts/ci/quarantine.toml``).
 #. **Decide signing**: either obtain the certificates and add the signing
    step deliberately, or release unsigned, as the user pages already say.
-#. **Download the artefacts** of that one qualified run -- the three
-   ``cometgui-release-*`` artefacts, each a release directory with its
-   ``SHA256SUMS`` and SBOM -- and check each against its ``SHA256SUMS``
-   (:ref:`dev-releasing-publish`, steps 1-3).
+#. **Download the artefacts** of that one qualified run, within 7 days of
+   it (after that they are deleted: run the release workflow again at the
+   same commit first) -- the three ``cometgui-release-*`` artefacts, each a
+   release directory with its ``SHA256SUMS`` and SBOM -- and check each
+   against its ``SHA256SUMS`` (:ref:`dev-releasing-publish`, steps 1-3).
 #. **Create the tag and the GitHub release** from that commit, attach the
    packages, the ``SHA256SUMS`` files and the SBOM, and paste the release
    notes (:ref:`dev-releasing-publish`, steps 4-6). The release page and the

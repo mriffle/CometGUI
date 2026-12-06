@@ -13,7 +13,7 @@
 #   bash scripts/ci/check-workflows.sh --help
 #
 # --self-test copies .github/ and scripts/ under _build/, damages the copy
-# fifty-four ways -- among them renaming a script the workflow names, using
+# seventy-five ways -- among them renaming a script the workflow names, using
 # an action outside a workflow's allowlist, dropping, from each of the two
 # platform-verification workflows, the `if: always()` that makes a FAILING run
 # still upload its evidence, and naming the pull-request job's container image
@@ -21,7 +21,7 @@
 # package from the PIT job's pieces or putting one in two, or removing or
 # widening or shortening Maven's download retry on 429 and 503 in .mvn/maven.config, or
 # putting back inside $( ) a here-document or case that macOS's bash 3.2 reads
-# differently (scripts/ci/bash32_compat.py) -- and
+# differently (scripts/ci/bash32_compat.py), or the release upload's retention-days: 7 dropped -- and
 # requires every damaged copy to be rejected
 # and the undamaged one accepted, each red with its own words.  The count is a
 # floor, not a fixture: scripts/verify-all-gates.sh fails if it ever goes down.

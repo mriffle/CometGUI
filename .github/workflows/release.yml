@@ -24,7 +24,8 @@
 # PHASE-16 unit 16e): each runner's release directory -- its packages,
 # SHA256SUMS and SBOM -- as a run artefact, cometgui-release-<runner>, by
 # actions/upload-artifact at the commit the platform-verification workflows
-# pin.  An artefact is visible on the run's page; it is not a release, needs no
+# pin, kept for 7 days (the owner's answer of 2026-12-06; unit 16l).  An
+# artefact is visible on the run's page; it is not a release, needs no
 # credential and publishes nothing.  Publishing the files on a public release
 # page is the owner's act at release time, after D-001
 # (docs/developer/releasing.rst says how).
@@ -142,7 +143,10 @@ jobs:
       # directory -- its package(s), SHA256SUMS and the SBOM, which
       # release-package.sh and release-checksums.sh make hold nothing else --
       # kept as this run's artefact cometgui-release-<runner>, on the run's
-      # page under "Artifacts", for the repository's default retention.  It is
+      # page under "Artifacts", for 7 days (retention-days: 7, the owner's
+      # answer of 2026-12-06, p16b-owner-1206; PHASE-16 unit 16l): the owner
+      # downloads within 7 days of the run, or re-runs this workflow at the
+      # publishing commit first (docs/developer/releasing.rst).  It is
       # placed straight after the checksums and carries no `if:`: it runs only
       # when every step above it passed, so a release directory whose checksums
       # failed is never kept, and it changes no step's verdict -- the steps
@@ -158,6 +162,7 @@ jobs:
         with:
           name: cometgui-release-${{ matrix.os }}
           path: _build/release/
+          retention-days: 7
           if-no-files-found: error
 
       - name: Dependency and security scanning (OSV) of the SBOM the packages ship with

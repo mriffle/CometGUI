@@ -168,7 +168,7 @@ files themselves rather than from a hand-written copy of them.
 
 ``--self-test`` copies the workflows and scripts under ``_build/`` (and, for
 the PIT split, ``pom.xml`` and each module's POM and main sources), damages the
-copy seventy-three ways and requires each damaged copy to be rejected and the
+copy seventy-five ways and requires each damaged copy to be rejected and the
 undamaged one accepted.  Nine damages are the original ones: renaming a script,
 removing its executable bit, deleting a required step, adding
 ``continue-on-error``, adding ``|| true``, putting a stub in the pull-request
@@ -217,7 +217,9 @@ one name for all three runners; moved before the checksums; ``GITHUB_TOKEN``,
 ``github.token``, ``packages: write`` on the job and ``contents: write`` put
 in ``release.yml``; the dependency scan removed and moved before the SBOM;
 and the MSI table listing removed.  Since Phase 16 unit 16f the licence notices check removed
-from ``release.yml`` makes seventy-three in all.  Since Phase 16 unit 16b each case is also
+from ``release.yml`` makes seventy-three.  Since Phase 16 unit 16l (the owner's answer of
+2026-12-06: the release artefacts are kept for 7 days) the upload's ``retention-days: 7``
+dropped and set to 90 make seventy-five in all.  Since Phase 16 unit 16b each case is also
 graded on its own words: the problem it must print for the defect it injects
 is required in what the check said, so a damaged copy red for another reason
 (a parse error, a missing file, another rule) is a HARNESS FAILURE, not a case
@@ -674,10 +676,16 @@ UPLOAD_PIN = "043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
 # runner's release directory -- its packages, SHA256SUMS and SBOM, which
 # scripts/ci/release-package.sh makes and release-checksums.sh verifies to
 # hold nothing else -- under a name that differs per runner, straight after
-# the checksums step.
+# the checksums step.  Kept for 7 days (the owner's answer of 2026-12-06,
+# p16b-owner-1206; PHASE-16 unit 16l): retention-days is "7" exactly.  The
+# parser does not type scalars, so `retention-days: 7` and `retention-days:
+# "7"` are the same string here -- and the same to the action, which receives
+# every `with:` value as a string -- and both are accepted; any other value,
+# or none (the repository's default, up to 90 days), is refused.
 RELEASE_WORKFLOW = "release.yml"
 RELEASE_UPLOAD_PATH = "_build/release/"
-RELEASE_UPLOAD_WITH = ("name", "path", "if-no-files-found")
+RELEASE_UPLOAD_RETENTION_DAYS = "7"
+RELEASE_UPLOAD_WITH = ("name", "path", "retention-days", "if-no-files-found")
 RELEASE_UPLOAD_NAME_KEY = "${{ matrix.os }}"
 RELEASE_UPLOAD_AFTER = "scripts/ci/release-checksums.sh"
 
@@ -783,6 +791,7 @@ def release_upload_problems(rows) -> list[str]:
     release-checksums.sh, keeping _build/release/ -- this runner's packages,
     SHA256SUMS and SBOM, which release-package.sh and release-checksums.sh
     make hold nothing else -- under a name that differs per runner, with
+    retention-days: 7 (the owner's answer of 2026-12-06, p16b-owner-1206),
     if-no-files-found: error, and no `if:`.  With no condition it runs only
     when every step above it passed, so a release directory whose checksums
     failed is never kept as if it were a release; it changes no step's
@@ -812,6 +821,12 @@ def release_upload_problems(rows) -> list[str]:
             f"{where}: keeps {path!r}, not {RELEASE_UPLOAD_PATH!r}. The release upload keeps the "
             f"release directory alone -- the packages, SHA256SUMS and SBOM -- never a log, a home "
             f"folder or anything that could hold a secret or a spectrum file")
+    retention = given.get("retention-days")
+    if str(retention or "").strip() != RELEASE_UPLOAD_RETENTION_DAYS:
+        problems.append(
+            f"{where}: retention-days is {retention!r}, not {RELEASE_UPLOAD_RETENTION_DAYS!r}. "
+            f"The release artefacts are kept for 7 days (the owner's answer of 2026-12-06, "
+            f"p16b-owner-1206), and docs/developer/releasing.rst tells the owner so")
     if str(given.get("if-no-files-found") or "").strip() != "error":
         problems.append(
             f"{where}: if-no-files-found is {given.get('if-no-files-found')!r}, not 'error'. An "
@@ -1322,7 +1337,7 @@ def check(root: Path, verbose: bool = True) -> int:
         if not release_upload:
             say(f"check-workflows: release.yml keeps {RELEASE_UPLOAD_PATH} (packages, SHA256SUMS, SBOM) "
                 f"in one upload per runner, straight after {RELEASE_UPLOAD_AFTER}, pinned to {UPLOAD_PIN[:12]}, "
-                f"if-no-files-found: error, no if:")
+                f"retention-days: {RELEASE_UPLOAD_RETENTION_DAYS}, if-no-files-found: error, no if:")
     say(f"check-workflows: {len(documents)} workflow(s) scanned for a credential, a token, a write "
         f"permission or a publish command -- none carries one; every permissions: gives read or none")
 
@@ -1723,10 +1738,14 @@ def self_test(root: Path) -> int:
         "release upload made a second time": ("release.yml: 2 step(s) use actions/upload-artifact; exactly "
                                               "one keeps",),
         "release upload keeps _build/": ("as run artefacts: keeps '_build/', not '_build/release/'",),
-        "release upload: if-no-files-found dropped": ("as run artefacts: with: sets ['name', 'path'], not "
-                                                      "exactly",
+        "release upload: if-no-files-found dropped": ("as run artefacts: with: sets ['name', 'path', "
+                                                      "'retention-days'], not exactly",
                                                       "as run artefacts: if-no-files-found is None, not "
                                                       "'error'"),
+        "release upload: retention-days dropped": ("as run artefacts: with: sets ['if-no-files-found', "
+                                                   "'name', 'path'], not exactly",
+                                                   "as run artefacts: retention-days is None, not '7'"),
+        "release upload: retention-days 90": ("as run artefacts: retention-days is '90', not '7'",),
         "release upload: if: always() added": ("as run artefacts: the release upload carries if: 'always()'",),
         "release upload: one name for all runners": ("as run artefacts: the artefact's name 'cometgui-release' "
                                                      "does not carry ${{ matrix.os }}",),
@@ -2039,6 +2058,7 @@ def self_test(root: Path) -> int:
                       "        with:\n"
                       "          name: cometgui-release-${{ matrix.os }}\n"
                       "          path: _build/release/\n"
+                      "          retention-days: 7\n"
                       "          if-no-files-found: error\n")
     release_upload_ok = release_upload in pristine_rel
     print(f"  {'ok  ' if release_upload_ok else 'FAIL'} {'the release upload is there to damage':<38} "
@@ -2070,6 +2090,12 @@ def self_test(root: Path) -> int:
          restore, EXIT_PROBLEMS)
     case("release upload: if-no-files-found dropped",
          damaged_release("          if-no-files-found: error\n\n      - name: Dependency", "\n      - name: Dependency"),
+         restore, EXIT_PROBLEMS)
+    case("release upload: retention-days dropped",
+         damaged_release("          retention-days: 7\n", ""),
+         restore, EXIT_PROBLEMS)
+    case("release upload: retention-days 90",
+         damaged_release("          retention-days: 7\n", "          retention-days: 90\n"),
          restore, EXIT_PROBLEMS)
     case("release upload: if: always() added",
          damaged_release(pinned_line + "\n", pinned_line + "\n        if: always()\n"),
