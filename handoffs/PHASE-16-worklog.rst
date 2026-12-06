@@ -358,6 +358,10 @@ dispatch). Serial, one agent at a time, in this order:
 *Sign-offs*): ``c241ccca`` .. ``64885bb0``. Its agent wrote its report
 before its last (comment-only) commit; recorded there.
 
+**Unit 16l accepted** (2026-12-06 ~22:10, by me; *Unit 16l* under
+*Sign-offs*): ``d380776b`` .. ``ab9fc524``. One judgement put to tier 1
+(``unmet`` accepted against a phase IN PROGRESS, as ruling 2 needs).
+
 Why 16k, 16l and 16m are separate units: 16k changes the test-side UI
 driver (GUI gates), 16l only Python and shell harnesses and ``.rst``
 (``workflows``, ``traceability``, ``docs`` gates), 16m the Windows
@@ -4304,7 +4308,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; **16i accepted 2026-12-06** at ``686f5563``; **16j accepted 2026-12-06** at ``66cbe3cb`` (twenty-sixth orchestrator; ruling 5 of ``p16b-owner-1206`` with it); **16k accepted 2026-12-06** at ``64885bb0`` (ruling 1); 16l, 16m placed by P16-48; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; **16i accepted 2026-12-06** at ``686f5563``; **16j accepted 2026-12-06** at ``66cbe3cb`` (twenty-sixth orchestrator; ruling 5 of ``p16b-owner-1206`` with it); **16k accepted 2026-12-06** at ``64885bb0`` (ruling 1); **16l accepted 2026-12-06** at ``ab9fc524`` (rulings 2, 3, retention); 16m placed by P16-48; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
@@ -8840,6 +8844,70 @@ shown only by the final release run's macOS job: read
 end-to-end on that exact artefact*; if red, its message says whether the
 release never arrived in 5 s or arrived and the entry was still not
 selected.
+
+Unit 16l -- rulings 2 and 3, and the retention line (accepted 2026-12-06, twenty-sixth orchestrator)
+----------------------------------------------------------------------------------------------------
+
+Dispatched ~21:08 from ``scratch/p16/orch/briefs/u16l.txt`` (P16-48);
+one agent, no hang. Commits ``d380776b`` (retention), ``08cc61d6`` (the
+``planned`` rule and the eleven entries), ``fc53fd2b`` (503s),
+``ab9fc524`` (``testing.rst`` records the live link check).
+
+**What it did.** A: ``release.yml``'s upload ``retention-days: 7``;
+``check-workflows.py`` requires exactly the four ``with:`` keys and the
+value 7 (cases "retention-days dropped" and "retention-days 90"; floor
+73 to 75); ``releasing.rst`` in three places (the artefacts section, the
+publishing steps, the checklist): download within 7 days of the run, or
+re-run the release workflow at the publishing commit first. B:
+``planned`` refused against PASSED or PARTIAL (``PLAN-PHASE-RUN``); unit
+tests 62 to 68 (4 red on the old rule), self-test 14 to 15 cases (the
+new one "THE GATE DID NOT FAIL" on the old rule). The eleven:
+``AC-REL-02``, ``AC-REL-03``, ``AC-UX-01`` .. ``06`` human (sign-off to
+come, each note saying what the person does and where the material is);
+``AC-TST-07`` (Tier B passed only on Linux), ``AC-DOC-01`` (no Read the
+Docs build seen) and ``AC-DOC-02`` (not every criterion tested or human)
+unmet against phase 16; none made tested. Map: 61 automated, 0 partial,
+0 planned, 8 human, 11 unmet. **A judgement, accepted by me and put to
+tier 1:** to write "unmet" against phase 16 as ruling 2 orders, the
+``unmet`` kind (16g) is now accepted against a phase IN PROGRESS as well
+as one run; still refused against NOT STARTED or a phase not on the
+board. Unmet never counts as met, so it can add no pass. C: a link Sphinx
+reports ignored for a 503 goes through the 429's own bounded wait with
+the 503's Retry-After (over 600 s: broken at once; within: asked again;
+no further wait: broken naming the 503); the shell grader also grades any
+row still "ignored" as broken; self-test 7 to 10 cases (clears, never
+clears, an hour), red with the branch removed and with the old grader.
+Live link check once at ``fc53fd2b``: exit 0, 268 links, no 503, five
+429s waited out.
+
+**Exit lines, checked by me before reading the report**
+(``_build/p16u16l/``), all at ``ab9fc524``: ``--only
+workflows,traceability,docs`` "3 control(s) passed, 0 failed, in 133
+seconds" (workflows 75, traceability 15); ``docs-build.sh`` PASSED;
+``nightly-linkcheck.sh --self-test`` "10 case(s)" PASSED;
+``traceability.sh --self-test`` "15 case(s)" OK; ``check-workflows.sh
+--self-test`` "75 damaged copies rejected"; the live check "PASSED --
+268 external link(s) resolved, none broken".
+
+**My own checks.** Diff read (``_check_planned`` and ``_check_unmet``'s
+phase tests, the ``with:`` keys and value check, ``release.yml``'s one
+added line ``retention-days: 7``). **My injection**
+(``_build/p16-orch/u16l/``): ``check-workflows.py`` line 825, the
+retention value test made ``if False and ...`` -- ``check-workflows.sh
+--self-test`` exit 4, "FAIL release upload: retention-days 90 exit 0
+(expected 1) HARNESS FAILURE -- the check PASSED with the defect present"
+(and the "dropped" case red for another reason); restored, ``sha256sum
+-c`` OK. ``--only workflows,traceability,docs,pipeline`` at
+``ab9fc524``: "4 control(s) passed, 0 failed, in 1824 seconds"
+(pipeline 41 steps in 1691 s, its link-check step through the changed
+wrapper). No Java changed. Tree clean.
+
+**For tier 1.** (1) The ``unmet``-against-IN-PROGRESS acceptance above.
+(2) A 429 or 503 answered for ever with a Retry-After within 600 s is
+retried with no cap on the count (Sphinx's ``limit_rate``); only the
+job's timeout ends it -- predates this unit. (3) Sphinx reports a checked
+anchor on a page it cannot decode as "ignored", and that link passes; not
+a 503, recorded in ``testing.rst``, left.
 
 Runner runs relied on
 =====================
