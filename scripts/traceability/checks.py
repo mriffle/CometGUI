@@ -26,10 +26,10 @@ MAP_UNKNOWN_ID = "MAP-UNKNOWN-ID"
 MAP_MISSING_ID = "MAP-MISSING-ID"
 PLAN_UNKNOWN_PHASE = "PLAN-UNKNOWN-PHASE"
 PLAN_NOT_PROVEN = "PLAN-NOT-PROVEN"
-PLAN_PHASE_PASSED = "PLAN-PHASE-PASSED"
+PLAN_PHASE_RUN = "PLAN-PHASE-RUN"
 UNMET_UNKNOWN_PHASE = "UNMET-UNKNOWN-PHASE"
 UNMET_NOT_PROVEN = "UNMET-NOT-PROVEN"
-UNMET_PHASE_NOT_RUN = "UNMET-PHASE-NOT-RUN"
+UNMET_PHASE_NOT_STARTED = "UNMET-PHASE-NOT-STARTED"
 PHASE_UNKNOWN_ID = "PHASE-UNKNOWN-ID"
 EVIDENCE_INVALID = "EVIDENCE-INVALID"
 
@@ -221,7 +221,16 @@ def _check_gate(project, criterion, item):
 
 
 def _check_planned(project, criterion, item):
-    """"Planned in phase nn" is checked, not taken on trust."""
+    """"Planned in phase nn" is checked, not taken on trust.
+
+    The named phase must exist, must claim the criterion in :Proves:, and must
+    not be one the phase board records as run (PASSED or PARTIAL): a phase
+    that has run its exit gate is not still to come, and a criterion it did
+    not prove is tested, human (its sign-off to come) or unmet (with what is
+    missing) -- never planned. Until 2026-12-06 only PASSED was refused, which
+    is how eight criteria sat "planned" against PARTIAL phases (tier 1's
+    ruling p16b-owner-1206, item 2; PHASE-16 unit 16l).
+    """
     number = item.data["phase"]
     phase = project.phase(number)
     if phase is None:
@@ -244,38 +253,60 @@ def _check_planned(project, criterion, item):
                 "phase document is wrong.",
             )
         )
-    status = project.phase_status.get(number, "")
-    if status.upper().startswith("PASSED"):
+    if phase_has_run(project, number):
+        status = project.phase_status.get(number, "")
         problems.append(
             Problem(
                 criterion.identifier,
-                PLAN_PHASE_PASSED,
+                PLAN_PHASE_RUN,
                 f"is planned in phase {number}, which the STATUS.rst phase "
                 f"board already records as {status!r}. A criterion cannot still "
-                "be waiting for a phase that has passed its gate.",
+                "be waiting for a phase that has run its exit gate (PASSED or "
+                "PARTIAL): record it as tested, as human with its sign-off to "
+                "come, or as unmet with what is missing.",
             )
         )
     return problems
 
 
-#: Phase board states that mean a phase has run its exit gate. Anything else
-#: (IN PROGRESS, NOT STARTED, ...) has not, and its criteria are "planned".
+#: Phase board states that mean a phase has run its exit gate. A criterion may
+#: not be "planned" against one (tier 1's ruling p16b-owner-1206, item 2).
 RUN_STATES = ("PASSED", "PARTIAL")
+
+#: Phase board states that mean a phase has started: it has run, or it is
+#: running. A criterion may be "unmet" against one. Tier 1's ruling
+#: p16b-owner-1206, item 2, orders the phase-16 entries made tested, human or
+#: unmet *before* phase 16's final runs, while the board records it IN
+#: PROGRESS; "unmet" against a phase that has not started (NOT STARTED, or not
+#: on the board) is still refused -- that is what "planned" is for.
+STARTED_STATES = RUN_STATES + ("IN PROGRESS",)
+
+
+def _board_says(project, number, states):
+    status = project.phase_status.get(number, "").upper()
+    return any(status.startswith(state) for state in states)
 
 
 def phase_has_run(project, number):
     """True when the STATUS.rst phase board records phase ``number`` as run."""
-    status = project.phase_status.get(number, "").upper()
-    return any(status.startswith(state) for state in RUN_STATES)
+    return _board_says(project, number, RUN_STATES)
+
+
+def phase_has_started(project, number):
+    """True when the phase board records phase ``number`` as run or running."""
+    return _board_says(project, number, STARTED_STATES)
 
 
 def _check_unmet(project, criterion, item):
     """"Unmet in phase nn" is placed, not just admitted.
 
     The named phase must exist, must claim the criterion in :Proves:, and must
-    be one the phase board records as run: a criterion whose phase has not run
-    yet is "planned", not "unmet". The note saying what is missing is required
-    by the schema (sources.parse_map), not here.
+    be one the phase board records as started -- run (PASSED or PARTIAL) or IN
+    PROGRESS (tier 1's ruling p16b-owner-1206, item 2: a running phase's
+    criteria are made tested, human or unmet before its final runs): a
+    criterion whose phase has not started is "planned", not "unmet". The note
+    saying what is missing is required by the schema (sources.parse_map), not
+    here.
     """
     number = item.data["phase"]
     phase = project.phase(number)
@@ -299,16 +330,16 @@ def _check_unmet(project, criterion, item):
                 "phase document is wrong.",
             )
         )
-    if not phase_has_run(project, number):
+    if not phase_has_started(project, number):
         status = project.phase_status.get(number, "not on the phase board")
         problems.append(
             Problem(
                 criterion.identifier,
-                UNMET_PHASE_NOT_RUN,
+                UNMET_PHASE_NOT_STARTED,
                 f"is recorded as unmet in phase {number}, which the STATUS.rst "
-                f"phase board records as {status!r}, not as run (PASSED or "
-                "PARTIAL). A criterion whose phase has not run is planned, not "
-                "unmet.",
+                f"phase board records as {status!r}, not as started (IN "
+                "PROGRESS, PARTIAL or PASSED). A criterion whose phase has not "
+                "started is planned, not unmet.",
             )
         )
     return problems

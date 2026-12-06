@@ -24,11 +24,12 @@
 #     defines that is missing here
 #   * a "planned" entry naming a phase that does not exist, a phase whose
 #     :Proves: field does not claim the criterion, or a phase the STATUS.rst
-#     phase board already records as PASSED
+#     phase board already records as run (PASSED or PARTIAL; PARTIAL since
+#     Phase 16 unit 16l)
 #   * an "unmet" entry with no note or an empty one, or naming a phase that
 #     does not exist, a phase whose :Proves: field does not claim the
-#     criterion, or a phase the phase board does not record as run (PASSED or
-#     PARTIAL)
+#     criterion, or a phase the phase board does not record as started (IN
+#     PROGRESS, PASSED or PARTIAL; IN PROGRESS accepted since unit 16l)
 #
 # EVIDENCE KINDS
 # --------------
@@ -39,10 +40,10 @@
 #   kind = "unmet"    phase = "nn"  note = "<what is missing>"
 #
 # A criterion may carry several entries. One with a "check" today and a
-# "planned" for the phase that finishes the job is reported as "partial", which
-# is the honest description of, for example, AC-DOC-01: the strict Sphinx build
-# runs now, but Read the Docs cannot build anything until there is a remote
-# (D-008).
+# "planned" for a phase that has not run yet, which finishes the job, is
+# reported as "partial". (AC-DOC-01 was the example here -- the strict Sphinx
+# build runs, Read the Docs had not built -- until Phase 16 unit 16l: phase 16
+# is running, so its Read the Docs half is now "unmet", not "planned".)
 #
 # A criterion with an "unmet" entry is reported as "unmet" -- not met in this
 # release -- whatever else it names: tests and checks beside it show what is
@@ -83,6 +84,17 @@
 # gained the "unmet" kind, and those eight entries moved from "planned" to
 # "unmet" against the same phases with the same notes. Every "planned" entry
 # left names phase 16, which has not run its exit gate.
+#
+# 2026-12-06 (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2):
+# "planned" is refused against a phase the board records PARTIAL as well as
+# PASSED, and, before phase 16's final runs, its eleven "planned" entries were
+# each made honest. AC-REL-02, AC-REL-03 and AC-UX-01..06 keep their "human"
+# entries (the sign-off still to come; each note says what the person does
+# and where the prepared material is) and lost the "planned" one. AC-TST-07
+# (Windows and macOS), AC-DOC-01 (Read the Docs) and AC-DOC-02 (every AC-
+# tested or human) are "unmet" against phase 16, with what is missing; an
+# "unmet" entry is accepted against a phase IN PROGRESS since this unit. No
+# entry is "planned"; none was made "test" or "check" that is not.
 #
 # Keep entries in specification order. Run `bash scripts/ci/traceability.sh`
 # after editing.
@@ -1497,9 +1509,9 @@ contains = "TierBCanonicalScenarioTest"
 note = "Phase 16 unit 10a, LINUX: the release job's canonical, Limelight and no-XML steps run TierBCanonicalScenarioTest, TierBLocaleControlTest and TierBNoXmlScenarioTest against the exact archive the job built and checksummed (byte for byte the one SHA256SUMS names), in the pull-request job's Debian 12 container on a runner, every @Test method counted from the run's surefire XML (scripts/ci/release_e2e_grade.py); the Limelight step grades steps 26-27 by name from the canonical run. Green on this host from a working-tree sandbox, each red on a planted production defect. Release run 7 (2026-12-02, run 46819694076, Linux job 143250041755) ran all three green on a fresh hosted Linux runner, in the Debian 12 container, on the archive that job built and checksummed: canonical 24 of 24 and 2 of 2 locale-control methods (3 min 19 s), Limelight steps 26-27 (0 s), no-XML 16 of 16 (1 min 18 s). Not a desktop with a real display; not Windows or macOS, where the step exited 70 naming unit 10b."
 
 [[ac."AC-TST-07".evidence]]
-kind = "planned"
+kind = "unmet"
 phase = "16"
-note = "NOT MET on macOS or Windows; Phase 16 unit 10c stopped PARTIAL at tier 1's limit of two more release runs (2026-12-03). Their packaging, checksums, smoke test and no-test-bridge check are green on the release runners (release runs 6, 11 and 12). Since unit 10c the Tier B harness is platform-general and the release job's canonical and Limelight steps run TierBCanonicalScenarioTest on the runner against the .msi or .dmg the job built (byte for byte the one SHA256SUMS names). Release run 11 (2026-12-03, run 47044604396) was the first past the test bridge on both. Release run 12 (2026-12-03, run 47070252643), the last for unit 10c, reached this far. WINDOWS (job 144127524112): the .msi installed; the packaged application launched with the test bridge (freshHome and launch passed: the bridge's port file, jpackage's launcher PATH, sun.jnu.encoding Cp1252); Comet 2026.03.0 windows-x86-64 installed and probed, every claimed capability observed, THERMO_RAW_WINDOWS among them; RED at step 15: Percolator 3.07.1 windows-x86-64 downloaded, verified and probed, but the product's probe did not observe XML_OUTPUT or XML_DECOY_OUTPUT (cause not established); 21 methods skipped. A product finding for tier 1: Limelight out of the box on Windows is not shown. MACOS arm64 (job 144127524130): the .dmg installed; launched with the bridge (freshHome and launch passed); Comet 2026.03.0 macos-aarch64 NATIVE and Percolator 3.07.1 macos-x86-64 TRANSLATED_ROSETTA_2 installed and probed, XML_OUTPUT and XML_DECOY_OUTPUT observed (the hosted runner has Rosetta 2); RED at the install step's 10-minute wait on the Run section, which said Percolator 3.09, the default Percolator for the enabled downstream stages, is not installed: on macOS and Windows the manifest has a managed 3.09 without XML, the product's default before Limelight is enabled, and the scenario expected the two installs to be enough, which holds only on Linux (a harness expectation); 21 methods skipped. A product finding for tier 1 (round 3b): D-004 requires the application to detect Apple silicon and verify and explain Rosetta 2 before the Percolator stage; it does not, and without Rosetta 2 the probe fails as EXECUTION_FAILED with no mention of Rosetta. Unit 10d (2026-12-03) added that check (AC-INS-08's D-004 evidence); the next macOS release run records the product's PRESENT answer at the Percolator 3.07.1 row. Named remainders, graded PARTIAL and never counted as passes (tier 1, 2026-12-03): the canonical scenario beyond those points on Windows and macOS (its remaining steps, Limelight among them); the no-XML scenario off Linux, not in this release (no Percolator 3.09 is pinned for Windows or macOS; the step exits 70 there); the locale control, Linux's only; U+0142 through the Windows interface, on runner evidence only (release smoke and platform checks)."
+note = "NOT MET on macOS or Windows (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned): what is missing is a release run in which the Tier B canonical scenario passes against the .msi on Windows and the .dmg on macOS; only Linux has passed (the check above). The exit-gate release run has not run; this entry is re-read when it has. Phase 16 unit 10c stopped PARTIAL at tier 1's limit of two more release runs (2026-12-03). Their packaging, checksums, smoke test and no-test-bridge check are green on the release runners (release runs 6, 11 and 12). Since unit 10c the Tier B harness is platform-general and the release job's canonical and Limelight steps run TierBCanonicalScenarioTest on the runner against the .msi or .dmg the job built (byte for byte the one SHA256SUMS names). Release run 11 (2026-12-03, run 47044604396) was the first past the test bridge on both. Release run 12 (2026-12-03, run 47070252643), the last for unit 10c, reached this far. WINDOWS (job 144127524112): the .msi installed; the packaged application launched with the test bridge (freshHome and launch passed: the bridge's port file, jpackage's launcher PATH, sun.jnu.encoding Cp1252); Comet 2026.03.0 windows-x86-64 installed and probed, every claimed capability observed, THERMO_RAW_WINDOWS among them; RED at step 15: Percolator 3.07.1 windows-x86-64 downloaded, verified and probed, but the product's probe did not observe XML_OUTPUT or XML_DECOY_OUTPUT (cause not established); 21 methods skipped. A product finding for tier 1: Limelight out of the box on Windows is not shown. MACOS arm64 (job 144127524130): the .dmg installed; launched with the bridge (freshHome and launch passed); Comet 2026.03.0 macos-aarch64 NATIVE and Percolator 3.07.1 macos-x86-64 TRANSLATED_ROSETTA_2 installed and probed, XML_OUTPUT and XML_DECOY_OUTPUT observed (the hosted runner has Rosetta 2); RED at the install step's 10-minute wait on the Run section, which said Percolator 3.09, the default Percolator for the enabled downstream stages, is not installed: on macOS and Windows the manifest has a managed 3.09 without XML, the product's default before Limelight is enabled, and the scenario expected the two installs to be enough, which holds only on Linux (a harness expectation); 21 methods skipped. A product finding for tier 1 (round 3b): D-004 requires the application to detect Apple silicon and verify and explain Rosetta 2 before the Percolator stage; it does not, and without Rosetta 2 the probe fails as EXECUTION_FAILED with no mention of Rosetta. Unit 10d (2026-12-03) added that check (AC-INS-08's D-004 evidence); the next macOS release run records the product's PRESENT answer at the Percolator 3.07.1 row. Named remainders, graded PARTIAL and never counted as passes (tier 1, 2026-12-03): the canonical scenario beyond those points on Windows and macOS (its remaining steps, Limelight among them); the no-XML scenario off Linux, not in this release (no Percolator 3.09 is pinned for Windows or macOS; the step exits 70 there); the locale control, Linux's only; U+0142 through the Windows interface, on runner evidence only (release smoke and platform checks)."
 
 [[ac."AC-TST-08".evidence]]
 kind = "test"
@@ -1609,9 +1621,9 @@ contains = "-n -W -b html docs docs/_build/html"
 note = "The documentation gate. It runs R-DOC-05's exact command line over docs/ and a second strict build over the project documents outside it, and verifies the HTML exists rather than trusting the exit code."
 
 [[ac."AC-DOC-01".evidence]]
-kind = "planned"
+kind = "unmet"
 phase = "16"
-note = "The Read the Docs half is unproved: the repository has its remote (D-008), but no Read the Docs project is connected to it, and connecting one is the owner's step. The build .readthedocs.yaml describes passes locally from a fresh clone in a Python 3.11 virtualenv holding exactly docs/requirements.txt (docs/developer/releasing.rst, The documentation build Read the Docs runs); the hosted build stays unverified until it is seen."
+note = "NOT MET: the Read the Docs half (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned). What is missing is a successful build on Read the Docs, seen in its log. The Read the Docs half is unproved: the repository has its remote (D-008), but no Read the Docs project is connected to it, and connecting one is the owner's step. The build .readthedocs.yaml describes passes locally from a fresh clone in a Python 3.11 virtualenv holding exactly docs/requirements.txt (docs/developer/releasing.rst, The documentation build Read the Docs runs); the hosted build stays unverified until it is seen."
 
 [[ac."AC-DOC-02".evidence]]
 kind = "check"
@@ -1621,9 +1633,9 @@ contains = "--check"
 note = "This report. It already shows every R- with exactly one owning phase and every AC- with evidence, and fails the documentation build otherwise."
 
 [[ac."AC-DOC-02".evidence]]
-kind = "planned"
+kind = "unmet"
 phase = "16"
-note = "Phase 16 signs the criterion off when \"evidence\" means a passing test or a recorded sign-off for every criterion, not a planned phase."
+note = "NOT MET while any other criterion is unmet (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned). The report shows every R- implemented by exactly one phase and every AC- with verified evidence, and since unit 16l no criterion is planned; but AC-DOC-02 asks for every AC- tested or marked for human sign-off, and the criteria this report counts as unmet are neither. What is missing is those criteria met; each unmet entry's note says what that takes."
 
 # --- AC-REL -----------------------------------------------------------------
 
@@ -1652,21 +1664,13 @@ note = "Phase 15 unit 5, R-TEST-08 (listed here because the map has no R- half):
 kind = "human"
 reference = "DECISIONS.rst, D-001 -- CasanovoGUI derivative-source licensing"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test."
-
-[[ac."AC-REL-02".evidence]]
-kind = "planned"
-phase = "16"
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT signed off: the owner's sign-off is still to come (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned). D-001 was decided on 2026-08-29 (DECISIONS.rst); what the owner does is confirm, before any public redistribution, that it is resolved -- docs/developer/releasing.rst, the owner-only list (dev-releasing-people) and the release checklist's step 2 (dev-release-checklist)."
 
 [[ac."AC-REL-03".evidence]]
 kind = "human"
 reference = "docs/developer/licence_audit.rst (dev-licence-audit) -- licence audit of all bundled and transitive components, PREPARED, not signed"
 record = "docs/developer/licence_audit.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT signed off: Phase 16 unit 14b compiled the audit in docs/developer/licence_audit.rst (every bundled and transitive component, every managed tool, every data file, with source, licence and attribution, and the questions for the owner); its sign-off block is the owner's and is empty. Compiling it completes nothing."
-
-[[ac."AC-REL-03".evidence]]
-kind = "planned"
-phase = "16"
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT signed off: Phase 16 unit 14b compiled the audit in docs/developer/licence_audit.rst (every bundled and transitive component, every managed tool, every data file, with source, licence and attribution, and the questions for the owner); its sign-off block is the owner's and is empty. Compiling it completes nothing. The owner's sign-off is still to come (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned): the owner answers the audit's questions (What the owner must do, dev-licence-audit-owner) and signs its sign-off block."
 
 # --- AC-UX ------------------------------------------------------------------
 
@@ -1674,58 +1678,34 @@ phase = "16"
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: domain and task analysis"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux01_task_analysis.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
-
-[[ac."AC-UX-01".evidence]]
-kind = "planned"
-phase = "16"
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux01_task_analysis.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing. Its sign-off is still to come (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned): the owner schedules the session and finds the participant its page's protocol describes, the person running it follows the page, the findings are triaged (docs/developer/ux_validation/triage.rst), and that person signs the page's sign-off block."
 
 [[ac."AC-UX-02".evidence]]
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: heuristic evaluation"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux02_heuristic_evaluation.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
-
-[[ac."AC-UX-02".evidence]]
-kind = "planned"
-phase = "16"
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux02_heuristic_evaluation.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing. Its sign-off is still to come (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned): the owner schedules the session and finds the participant its page's protocol describes, the person running it follows the page, the findings are triaged (docs/developer/ux_validation/triage.rst), and that person signs the page's sign-off block."
 
 [[ac."AC-UX-03".evidence]]
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: cognitive walkthrough"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux03_cognitive_walkthrough.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
-
-[[ac."AC-UX-03".evidence]]
-kind = "planned"
-phase = "16"
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux03_cognitive_walkthrough.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing. Its sign-off is still to come (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned): the owner schedules the session and finds the participant its page's protocol describes, the person running it follows the page, the findings are triaged (docs/developer/ux_validation/triage.rst), and that person signs the page's sign-off block."
 
 [[ac."AC-UX-04".evidence]]
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: usability test, routine user"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux04_usability_routine.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
-
-[[ac."AC-UX-04".evidence]]
-kind = "planned"
-phase = "16"
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux04_usability_routine.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing. Its sign-off is still to come (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned): the owner schedules the session and finds the participant its page's protocol describes, the person running it follows the page, the findings are triaged (docs/developer/ux_validation/triage.rst), and that person signs the page's sign-off block."
 
 [[ac."AC-UX-05".evidence]]
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: usability test, advanced Comet user"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux05_usability_advanced.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
-
-[[ac."AC-UX-05".evidence]]
-kind = "planned"
-phase = "16"
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux05_usability_advanced.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing. Its sign-off is still to come (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned): the owner schedules the session and finds the participant its page's protocol describes, the person running it follows the page, the findings are triaged (docs/developer/ux_validation/triage.rst), and that person signs the page's sign-off block."
 
 [[ac."AC-UX-06".evidence]]
 kind = "human"
 reference = "DECISIONS.rst -- UX validation: keyboard-only and accessibility review"
 record = "DECISIONS.rst"
-note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux06_keyboard_accessibility.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing."
-
-[[ac."AC-UX-06".evidence]]
-kind = "planned"
-phase = "16"
+note = "specification.rst marks this criterion [human]; it cannot be discharged by an automated test. NOT RUN and not signed off: Phase 16 unit 15 prepared the material for the person who runs it -- docs/developer/ux_validation/ux06_keyboard_accessibility.rst (protocol, task script, checklist, recording template, triage route, empty sign-off block). Preparing it completes nothing. Its sign-off is still to come (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 2: no longer planned): the owner schedules the session and finds the participant its page's protocol describes, the person running it follows the page, the findings are triaged (docs/developer/ux_validation/triage.rst), and that person signs the page's sign-off block."

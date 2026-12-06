@@ -18,7 +18,12 @@ Every case below does exactly that, in a copy of the project under ``_build/``:
 
 Since PHASE-16 unit 16g the "unmet" kind has cases of both shapes. Four are
 injections as above (an unmet entry with an empty note, with none, against a
-phase that has not run, and an evidence kind the map does not know). Two are
+phase that has not started -- not run, until unit 16l -- and an evidence kind
+the map does not know). Since unit 16l (tier 1's ruling p16b-owner-1206,
+item 2) a fifth is a planned entry against a phase the board records
+PARTIAL, which the old rule (PASSED only) accepted. The map then holds no
+planned entry at all, so no case borrows one: a case that needs a criterion
+takes one with a check. Two are
 *tally* cases (``TALLY_CASES``): a defect in the map is not what they guard
 against, the generator counting an unmet criterion as met is. Each injects a
 legitimate unmet entry into a copy, requires the copy still to validate, and
@@ -45,14 +50,16 @@ from .checks import (
     HUMAN_SET_MISMATCH,
     MAP_MISSING_ID,
     MAP_UNKNOWN_ID,
+    PLAN_PHASE_RUN,
     R_MULTI_OWNER,
     R_UNOWNED,
     STATUS_AUTOMATED,
     STATUS_UNMET,
     TEST_MISSING,
-    UNMET_PHASE_NOT_RUN,
+    UNMET_PHASE_NOT_STARTED,
     counts,
     phase_has_run,
+    phase_has_started,
     status_of,
 )
 from .model import SourceError
@@ -206,7 +213,7 @@ def _strip_criterion(text, identifier):
 
 
 def inject_criterion_without_evidence(root):
-    identifier = _first_criterion(root, "planned")
+    identifier = _first_criterion(root, "check")
 
     def transform(text):
         stripped = _strip_criterion(text, identifier)
@@ -259,7 +266,7 @@ def inject_human_mark_missing(root):
 
 def inject_human_mark_invented(root):
     """Claim human sign-off for a criterion the specification does not mark."""
-    identifier = _first_criterion(root, "planned")
+    identifier = _first_criterion(root, "check")
 
     def transform(text):
         return text.rstrip("\n") + (
@@ -286,7 +293,7 @@ def inject_unknown_identifier(root):
 
 
 def inject_omitted_identifier(root):
-    identifier = _first_criterion(root, "planned")
+    identifier = _first_criterion(root, "check")
 
     def transform(text):
         return _strip_criterion(text, identifier), (
@@ -332,33 +339,66 @@ def inject_unmet_note_missing(root):
     return _replace_unmet_note(root, "", "deleted the note")
 
 
-def inject_unmet_phase_not_run(root):
-    """Turn a planned entry against a phase that has not run into unmet."""
-    project, _invalid = load_project(root)
-    text = _map(root).read_text(encoding="utf-8")
-    for match in re.finditer(
-        r'\[\[ac\."([A-Z-]+-\d+)"\.evidence\]\]\nkind = "planned"\nphase = "(\d+)"\n',
-        text,
-    ):
-        identifier, number = match.group(1), match.group(2)
-        if not phase_has_run(project, number):
-            break
-    else:
-        raise HarnessError("no planned entry in the map names a phase that has not run")
-    status = project.phase_status.get(number, "not on the phase board")
+def _board_row(number):
+    return re.compile(r"(?m)^(   \* - %s\n     - [^\n]*\n     - )([^\n]*)$" % re.escape(number))
+
+
+def inject_unmet_phase_not_started(root):
+    """Record, on the copy's phase board, the phase of the map's first unmet
+    entry as NOT STARTED: an unmet entry against a phase that has not started.
+
+    Every phase on the real board has started (since unit 16l, unmet is
+    accepted against one IN PROGRESS), so no unmet entry in the real map can
+    be pointed at a phase that has not; the board's row is what changes.
+    """
+    identifier, block = _unmet_block(root)
+    number = re.search(r'(?m)^phase = "(\d+)"$', block).group(1)
+    status_path = root / "STATUS.rst"
 
     def transform(text):
-        old = match.group(0)
-        new = old.replace('kind = "planned"', 'kind = "unmet"', 1) + (
-            'note = "self-test: recorded as unmet before its phase has run"\n'
+        changed, count = _board_row(number).subn(r"\1NOT STARTED", text, count=1)
+        if not count:
+            raise HarnessError(f"no row for phase {number} on the copy's phase board")
+        return changed, (
+            f"recorded phase {number}, which {identifier}'s unmet entry names, as "
+            "NOT STARTED on the copy's phase board"
         )
-        # The entry may already carry a note: keep exactly one.
-        start = match.start()
-        tail = text[match.end():]
-        tail = re.sub(r'\Anote = ".*"\n', "", tail, count=1)
-        return text[:start] + new + tail, (
-            f"turned {identifier}'s planned entry for phase {number} ({status!r}) "
-            "into an unmet one"
+
+    description = _edit(status_path, transform)
+    project, _invalid = load_project(root)
+    if phase_has_started(project, number):
+        raise HarnessError(
+            f"the copy's board still records phase {number} as started: "
+            f"{project.phase_status.get(number)!r}"
+        )
+    return description, identifier
+
+
+def inject_planned_phase_run(root):
+    """A planned entry against a phase the board records PARTIAL (unit 16l).
+
+    The rule refused only PASSED until tier 1's ruling p16b-owner-1206, item 2;
+    PARTIAL is the case the old rule let through, so it is the one injected.
+    """
+    project, _invalid = load_project(root)
+    for criterion in project.criteria:
+        for phase in project.phases:
+            status = project.phase_status.get(phase.number, "").upper()
+            if criterion.identifier in phase.proves and status.startswith("PARTIAL"):
+                identifier, number = criterion.identifier, phase.number
+                break
+        else:
+            continue
+        break
+    else:
+        raise HarnessError("no criterion is claimed by a phase the board records PARTIAL")
+
+    def transform(text):
+        return text.rstrip("\n") + (
+            f'\n\n[[ac."{identifier}".evidence]]\nkind = "planned"\nphase = "{number}"\n'
+        ), (
+            f"added a planned entry for phase {number} "
+            f"({project.phase_status[number]!r}) to {identifier}"
         )
 
     return _edit(_map(root), transform), identifier
@@ -451,11 +491,19 @@ CASES = (
         "(kind 'unmet') is missing 'note'",
     ),
     (
-        "unmet-before-its-phase-ran",
-        "an unmet entry against a phase that has not run (that is what planned is for)",
-        inject_unmet_phase_not_run,
-        UNMET_PHASE_NOT_RUN,
-        "A criterion whose phase has not run is planned, not unmet",
+        "unmet-before-its-phase-started",
+        "an unmet entry against a phase that has not started (that is what planned is for)",
+        inject_unmet_phase_not_started,
+        UNMET_PHASE_NOT_STARTED,
+        "A criterion whose phase has not started is planned, not unmet",
+    ),
+    (
+        "planned-after-its-phase-ran",
+        "a planned entry against a phase the board records PARTIAL (tier 1's ruling "
+        "p16b-owner-1206, item 2: refused, as PASSED is)",
+        inject_planned_phase_run,
+        PLAN_PHASE_RUN,
+        "cannot still be waiting for a phase that has run its exit gate (PASSED or PARTIAL)",
     ),
     (
         "evidence-of-unknown-kind",

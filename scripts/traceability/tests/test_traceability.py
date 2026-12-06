@@ -31,7 +31,7 @@ from traceability.checks import (
     MAP_UNKNOWN_ID,
     PHASE_UNKNOWN_ID,
     PLAN_NOT_PROVEN,
-    PLAN_PHASE_PASSED,
+    PLAN_PHASE_RUN,
     PLAN_UNKNOWN_PHASE,
     R_MULTI_OWNER,
     R_UNOWNED,
@@ -42,7 +42,7 @@ from traceability.checks import (
     STATUS_UNMET,
     TEST_MISSING,
     UNMET_NOT_PROVEN,
-    UNMET_PHASE_NOT_RUN,
+    UNMET_PHASE_NOT_STARTED,
     UNMET_UNKNOWN_PHASE,
     counts,
     status_of,
@@ -512,9 +512,42 @@ class PlannedEvidenceTests(FixtureCase):
 
     def test_planned_in_a_phase_that_already_passed_fails(self):
         self.fixture.board["02"] = "PASSED 2026-08-29"
-        problem = self.only_problem(PLAN_PHASE_PASSED)
+        problem = self.only_problem(PLAN_PHASE_RUN)
         self.assertEqual(problem.identifier, "AC-BETA-01")
         self.assertIn("already records as 'PASSED 2026-08-29'", problem.message)
+
+    # Tier 1's ruling p16b-owner-1206, item 2 (PHASE-16 unit 16l): a PARTIAL
+    # phase has run its exit gate too. Until then only PASSED was refused.
+    def test_planned_in_a_phase_recorded_partial_fails(self):
+        self.fixture.board["02"] = "PARTIAL 2026-12-06"
+        problem = self.only_problem(PLAN_PHASE_RUN)
+        self.assertEqual(problem.identifier, "AC-BETA-01")
+        self.assertIn("already records as 'PARTIAL 2026-12-06'", problem.message)
+        self.assertIn("run its exit gate (PASSED or PARTIAL)", problem.message)
+        self.assertIn("as unmet with what is missing", problem.message)
+
+    def test_planned_in_a_phase_recorded_partial_in_lower_case_fails(self):
+        self.fixture.board["02"] = "partial"
+        self.assertEqual(self.only_problem(PLAN_PHASE_RUN).identifier, "AC-BETA-01")
+
+    def test_planned_in_a_phase_in_progress_validates(self):
+        self.fixture.board["02"] = "IN PROGRESS"
+        self.assertEqual([str(p) for p in self.run_check()], [])
+
+    def test_planned_with_a_check_beside_it_is_still_refused_once_partial(self):
+        # A "partial" criterion -- a check today, the rest planned -- is not
+        # excused by the check: the planned half names a phase that has run.
+        self.fixture.mapping["AC-BETA-01"].insert(
+            0,
+            {
+                "kind": "check",
+                "command": "bash scripts/ci/demo-gate.sh",
+                "file": "scripts/ci/demo-gate.sh",
+                "contains": "REJECTS-THE-BAD-THING",
+            },
+        )
+        self.fixture.board["02"] = "PARTIAL"
+        self.assertEqual(self.only_problem(PLAN_PHASE_RUN).identifier, "AC-BETA-01")
 
     def test_a_status_document_without_a_phase_board_is_refused(self):
         self.fixture.board_heading = "Where we are"
@@ -623,12 +656,32 @@ class UnmetEvidenceTests(FixtureCase):
         invalid = next(p for p in problems if p.code == EVIDENCE_INVALID)
         self.assertIn("(kind 'unmet') is missing 'phase'", invalid.message)
 
-    def test_unmet_against_a_phase_that_has_not_run_fails(self):
-        self.fixture.board["02"] = "IN PROGRESS"
-        problem = self.only_problem(UNMET_PHASE_NOT_RUN)
+    def test_unmet_against_a_phase_that_has_not_started_fails(self):
+        self.fixture.board["02"] = "NOT STARTED"
+        problem = self.only_problem(UNMET_PHASE_NOT_STARTED)
         self.assertEqual(problem.identifier, "AC-BETA-01")
-        self.assertIn("records as 'IN PROGRESS', not as run", problem.message)
+        self.assertIn("records as 'NOT STARTED', not as started", problem.message)
         self.assertIn("planned, not unmet", problem.message)
+
+    def test_unmet_against_a_phase_not_on_the_board_fails(self):
+        del self.fixture.board["02"]
+        problems = self.run_check()
+        refused = [p for p in problems if p.code == UNMET_PHASE_NOT_STARTED]
+        self.assertEqual([p.identifier for p in refused], ["AC-BETA-01"])
+        self.assertIn("records as 'not on the phase board'", refused[0].message)
+
+    # Tier 1's ruling p16b-owner-1206, item 2 (PHASE-16 unit 16l): a running
+    # phase's planned entries are made tested, human or unmet before its final
+    # runs, so unmet is accepted against a phase IN PROGRESS -- and still
+    # reported as not met.
+    def test_unmet_against_a_phase_in_progress_validates_and_is_not_met(self):
+        self.fixture.board["02"] = "IN PROGRESS"
+        self.assertEqual([str(p) for p in self.run_check()], [])
+        project, _ = check(self.root)
+        self.assertEqual(status_of(project.mapping["AC-BETA-01"]), STATUS_UNMET)
+        tally = counts(project)
+        self.assertEqual(tally[STATUS_UNMET], 1)
+        self.assertEqual(tally[STATUS_AUTOMATED], 2)
 
     def test_unmet_against_a_phase_that_passed_validates(self):
         self.fixture.board["02"] = "PASSED 2026-12-01"

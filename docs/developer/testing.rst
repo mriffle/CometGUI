@@ -1341,7 +1341,7 @@ naming 172 JUnit tests and 13 check files; 48 generator unit tests pass
 (Phase 01's first run: 94 rules, 78 criteria, 0 automated). "Partial" means a
 check exists and a ``planned`` entry names what is still missing; the
 generator refuses a ``planned`` entry for a phase ``STATUS.rst`` records as
-PASSED. The map has only an ``AC-`` half: an ``R-`` rule's owner is the phase
+run -- ``PASSED`` or, since Phase 16 unit 16l, ``PARTIAL``. The map has only an ``AC-`` half: an ``R-`` rule's owner is the phase
 whose ``:Delivers:`` names it. The generated page is :doc:`traceability`; it
 is produced during the documentation build so it cannot silently diverge from the code. Fix the
 generator or its input, never the generated page.
@@ -1369,6 +1369,39 @@ and two copies in which a criterion given an ``unmet`` entry -- alone, and
 beside its tests -- must be reported ``unmet`` by its status, its row and
 the summary. Made to count ``unmet`` as tested, the generator fails both of
 those with "AN UNMET CRITERION WAS COUNTED AS MET".
+
+**No criterion is planned once its phase has run** (PHASE-16 unit 16l,
+tier 1's ruling of 2026-12-06, item 2). A ``planned`` entry is refused
+against a phase the phase board records as ``PARTIAL``, as it always was
+against one ``PASSED`` (until this unit, ``PARTIAL`` was let through, which
+is how eight criteria had sat ``planned`` against phases that had run). An
+``unmet`` entry is accepted against a phase ``IN PROGRESS`` as well as one
+that has run, and still refused against one that has not started, because
+the ruling has the running phase's ``planned`` entries made honest before
+its final runs. Phase 16's eleven ``planned`` entries were each made
+``human`` or ``unmet``; none was made ``test`` or ``check``:
+
+* ``human``, the sign-off still to come: ``AC-REL-02`` (the owner confirms
+  ``D-001`` before any public redistribution), ``AC-REL-03`` (the owner
+  signs the prepared licence audit, :doc:`licence_audit`) and ``AC-UX-01``
+  to ``AC-UX-06`` (the six activities prepared under
+  :doc:`ux_validation/index`, each run by a person and signed on its page).
+  Each kept its ``human`` entry, whose note says this, and lost the
+  ``planned`` one.
+* ``unmet``, with what is missing: ``AC-TST-07`` (Tier B packaged
+  end-to-end has passed on Linux only; Windows and macOS have not passed),
+  ``AC-DOC-01`` (no Read the Docs build has been seen) and ``AC-DOC-02``
+  (every ``AC-`` tested or marked for human sign-off, which is untrue while
+  any other criterion is unmet).
+
+On 2026-12-06 the map read ``61 automated, 0 partial, 0 planned, 8 human
+sign-off, 11 unmet`` (before: ``61 automated, 3 partial, 0 planned, 8 human
+sign-off, 8 unmet``). The self-test has fifteen cases: the ``unmet`` case
+now records the entry's phase as ``NOT STARTED`` on the copy's board, since
+every phase on the real one has started, and a new case adds a ``planned``
+entry against a ``PARTIAL`` phase, which the old rule accepted (the case
+reports "THE GATE DID NOT FAIL" with the old rule put back). The cases that
+used to borrow a ``planned`` criterion take one with a check.
 
 Supply chain -- SBOM and dependency scan
 ----------------------------------------

@@ -23,14 +23,17 @@ from pathlib import Path
 #   human    a criterion the specification marks |human|; cross-checked against
 #            the specification in both directions
 #   planned  the criterion's phase has not run yet -- verified against the
-#            phase's :Proves: field and against the phase board in STATUS.rst
-#   unmet    the criterion's phase has run and the criterion is NOT met in this
-#            release, in whole or in part; the note says what is missing.
-#            Never counted as met: a criterion with an unmet entry is reported
-#            as not met, whatever else it names (PHASE-16 unit 16g, tier 1's
-#            ruling of 2026-12-05). The phase must be one the phase board
-#            records as run (PASSED or PARTIAL) and must claim the criterion
-#            in :Proves: -- a phase that has not run is what planned is for.
+#            phase's :Proves: field and against the phase board in STATUS.rst,
+#            which must not record the phase as run, PASSED or PARTIAL
+#            (PHASE-16 unit 16l, tier 1's ruling p16b-owner-1206, item 2)
+#   unmet    the criterion is NOT met in this release, in whole or in part;
+#            the note says what is missing. Never counted as met: a criterion
+#            with an unmet entry is reported as not met, whatever else it
+#            names (PHASE-16 unit 16g, tier 1's ruling of 2026-12-05). The
+#            phase must be one the phase board records as started (IN
+#            PROGRESS, PARTIAL or PASSED; IN PROGRESS since unit 16l) and must
+#            claim the criterion in :Proves: -- a phase that has not started
+#            is what planned is for.
 EVIDENCE_KINDS = ("test", "check", "human", "planned", "unmet")
 
 # Required and optional keys per kind. Unknown keys are rejected: a typo such as
