@@ -551,9 +551,11 @@ class RemotableDriverUiTest {
                                                 + java.util.regex.Pattern.quote(pointer)
                                                 + "\\), releases [1-9][0-9]* \\(last on .* at "
                                                 + java.util.regex.Pattern.quote(pointer)
-                                                + "\\)$"),
+                                                + "\\); the last click's release received"
+                                                + " [0-9]+\\.[0-9] ms after it was posted$"),
                                 "the robot's press and release reached the scene where the"
-                                        + " pointer is");
+                                        + " pointer is, and the click waited for that release"
+                                        + " (unit 16k)");
                     } else {
                         assertTrue(
                                 evidence.endsWith(

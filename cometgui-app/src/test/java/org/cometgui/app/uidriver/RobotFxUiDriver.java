@@ -16,10 +16,13 @@
 
 package org.cometgui.app.uidriver;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import javafx.event.EventTarget;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
@@ -48,14 +51,36 @@ import javafx.scene.robot.Robot;
  * <p><strong>Everything happens on the application thread.</strong> {@code Robot} may only be used
  * there. The synthetic events it posts are then processed by the same thread, so each input method
  * ends with a barrier and an assertion on the next line sees the result -- no sleep, no retry.
+ *
+ * <p><strong>A click is event-ordered</strong> (Phase 16 unit 16k, ruling 1 of tier 1's {@code
+ * p16b-owner-1206}). Where the robot's input goes through a window server -- macOS -- the press and
+ * release reach the application's event queue whenever that server delivers them, so the barrier
+ * alone does not order them before the next read: release runs 14 and 15 read the navigation entry
+ * unselected at Tier B's {@code #launch}. So {@link #clickOn}, after posting the click, waits until
+ * the scene's own event filter has received the release that click produced, at most {@link
+ * #CLICK_RELEASE_BOUND}, and only then takes the barrier. If the bound runs out the click fails,
+ * naming the release never received, with the evidence of {@link #clickEvidence}. This orders the
+ * harness's own input; it is never a second click and never a wait for the product's response to
+ * the click. It applies on every platform: under Monocle the release is delivered while the robot
+ * is still posting, so the wait returns at once.
  */
 public final class RobotFxUiDriver extends AbstractFxUiDriver {
+
+    /**
+     * The longest {@link #clickOn} waits for the scene to receive the release of the click it
+     * posted: five seconds, the bound ruling 1 of {@code p16b-owner-1206} sets ("no more than 5
+     * s"). It bounds the delivery of the harness's own input event, which takes milliseconds when
+     * it happens at all; it is not a wait for anything the application does in response, and when
+     * it runs out the click fails rather than being made again.
+     */
+    static final Duration CLICK_RELEASE_BOUND = Duration.ofSeconds(5);
 
     private final Robot robot;
 
     /**
-     * The mouse presses and releases the scene has received, for {@link #clickEvidence} only: how
-     * many, and the last of each. Written and read on the application thread alone.
+     * The mouse presses and releases the scene has received: how many, and the last of each, for
+     * {@link #clickEvidence}; and the release {@link #clickOn} is waiting for. Written and read on
+     * the application thread alone, except the latch, which the clicking thread awaits.
      */
     private final MouseRecord mouse = new MouseRecord();
 
@@ -63,8 +88,8 @@ public final class RobotFxUiDriver extends AbstractFxUiDriver {
      * A driver over a running application, with a robot created on the application thread.
      *
      * <p>It also puts one event filter on the scene that records the mouse presses and releases
-     * reaching it, for {@link #clickEvidence} (Phase 16 unit 16d). The filter only reads: it
-     * consumes nothing, and no assertion reads what it records.
+     * reaching it, for {@link #clickEvidence} (Phase 16 unit 16d) and for the release a click waits
+     * for (unit 16k). The filter only reads: it consumes nothing.
      *
      * @param application the application to drive
      * @throws NullPointerException if {@code application} is {@code null}
@@ -90,6 +115,31 @@ public final class RobotFxUiDriver extends AbstractFxUiDriver {
 
         private String lastRelease = "none";
 
+        /** Counted down by the first release received after a click was posted; else null. */
+        private CountDownLatch awaited;
+
+        /** The release count when the click now awaited was posted. */
+        private int releasesBeforeClick;
+
+        /** When the click now awaited was posted, by {@link System#nanoTime}. */
+        private long clickPosted;
+
+        private String lastWait = "no click has waited for its release";
+
+        /**
+         * Called just before the robot posts a click: from now on the next release the scene
+         * receives -- one more than it has received so far -- is that click's.
+         *
+         * @return the latch that release counts down
+         */
+        CountDownLatch expectRelease() {
+            releasesBeforeClick = releases;
+            clickPosted = System.nanoTime();
+            awaited = new CountDownLatch(1);
+            lastWait = "the last click's release not received";
+            return awaited;
+        }
+
         void pressed(MouseEvent event) {
             presses++;
             lastPress = describe(event);
@@ -98,6 +148,15 @@ public final class RobotFxUiDriver extends AbstractFxUiDriver {
         void released(MouseEvent event) {
             releases++;
             lastRelease = describe(event);
+            if (awaited != null && releases > releasesBeforeClick) {
+                lastWait =
+                        String.format(
+                                Locale.ROOT,
+                                "the last click's release received %.1f ms after it was posted",
+                                (System.nanoTime() - clickPosted) / 1e6);
+                awaited.countDown();
+                awaited = null;
+            }
         }
 
         private static String describe(MouseEvent event) {
@@ -120,7 +179,8 @@ public final class RobotFxUiDriver extends AbstractFxUiDriver {
                     + releases
                     + " (last "
                     + lastRelease
-                    + ")";
+                    + "); "
+                    + lastWait;
         }
     }
 
@@ -140,17 +200,55 @@ public final class RobotFxUiDriver extends AbstractFxUiDriver {
         return application().scene().lookup("#" + id);
     }
 
+    /**
+     * Clicks the node: aims and posts the click on the application thread, waits until the scene
+     * has received that click's release (at most {@link #CLICK_RELEASE_BOUND}), then takes the
+     * barrier, so that a read on the next line sees what the click did.
+     *
+     * @throws AssertionError if the node does not exist or is not on screen, or if the scene did
+     *     not receive the click's release within the bound -- the message names that release and
+     *     carries {@link #clickEvidence}; the click is not made again
+     */
     @Override
     public void clickOn(String id) {
         Node target = node(id);
-        onFxThread(
-                () -> {
-                    reveal(target);
-                    Point2D centre = centreOf(target);
-                    robot.mouseMove(centre);
-                    robot.mouseClick(MouseButton.PRIMARY);
-                });
+        CountDownLatch released =
+                callOnFxThread(
+                        () -> {
+                            reveal(target);
+                            Point2D centre = centreOf(target);
+                            robot.mouseMove(centre);
+                            CountDownLatch release = mouse.expectRelease();
+                            robot.mouseClick(MouseButton.PRIMARY);
+                            return release;
+                        });
+        awaitRelease(id, released);
         barrier();
+    }
+
+    /**
+     * Waits, at most {@link #CLICK_RELEASE_BOUND}, for the scene to receive the release of the
+     * click on {@code id}; nothing is posted or clicked here.
+     */
+    private void awaitRelease(String id, CountDownLatch released) {
+        boolean received;
+        try {
+            received = released.await(CLICK_RELEASE_BOUND.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(
+                    "interrupted waiting for the release of the click on #" + id, interrupted);
+        }
+        if (!received) {
+            throw new AssertionError(
+                    "the release of the click on #"
+                            + id
+                            + " was not received by the scene within "
+                            + CLICK_RELEASE_BOUND.toSeconds()
+                            + " s [read after the failure: "
+                            + clickEvidence(id)
+                            + "]");
+        }
     }
 
     @Override
