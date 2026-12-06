@@ -39,8 +39,10 @@
 # damaged copies of the Comet parameter metadata must each be refused with
 # their own diagnostic, by the generator and through the builder-inited hook.
 # And then the documentation's link check's own self-test (Phase 16 unit 16b):
-# scripts/ci/nightly-linkcheck.sh --self-test, seven cases (two since unit 16g:
-# a Retry-After of an hour, as seconds and as an HTTP-date) against a loopback
+# scripts/ci/nightly-linkcheck.sh --self-test, ten cases (two since unit 16g:
+# a Retry-After of an hour, as seconds and as an HTTP-date; three since unit
+# 16l: a 503 that clears, one that never clears and one whose Retry-After asks
+# for an hour) against a loopback
 # server, no network, each bounded in wall-clock time; its PASSED line is
 # required.  The nightly runs the link check itself, over the network; this is
 # where the check is shown able to go red, beside the build it checks.
@@ -78,7 +80,7 @@ SELF_TEST=0
 die() { printf 'docs-build.sh: %s\n' "$1" >&2; exit "${2:-2}"; }
 
 usage() {
-    sed -n '3,50p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,60p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 while [ "$#" -gt 0 ]; do
@@ -281,7 +283,7 @@ if [ "${SELF_TEST}" -eq 1 ]; then
             "${linkcheck_status}" "${LINKCHECK_LOG}" >&2
         exit 4
     fi
-    grep -q '^nightly-linkcheck.sh: self-test PASSED -- 7 case(s), each within its ' -- "${LINKCHECK_LOG}" \
+    grep -q '^nightly-linkcheck.sh: self-test PASSED -- 10 case(s), each within its ' -- "${LINKCHECK_LOG}" \
         || die "self-test: the link check's self-test exited 0 without its PASSED line; see ${LINKCHECK_LOG}" 3
     printf '\ndocs-build.sh: link check self-test OK -- %s\n' \
         "$(sed -n 's/^nightly-linkcheck.sh: self-test PASSED -- //p' -- "${LINKCHECK_LOG}")"

@@ -20,6 +20,12 @@
 # limit (linkcheck_rate_limit_timeout): Sphinx would wait for it with no cap, so
 # linkcheck_once reports that link broken at once, naming the header and the
 # wait, and the other links are checked without waiting (Phase 16 unit 16g).
+# A 503 is red unless the bounded retry recovers it, as a 429 is (Phase 16
+# unit 16l, tier 1's ruling p16b-owner-1206, item 3): Sphinx reports a 503
+# "ignored", which was graded a pass; linkcheck_once now puts it through the
+# 429's rules, and a row still "ignored" as 'service unavailable' is graded
+# broken here.  "Ignored" is never a pass for a 503.  The 600 s limit is
+# unchanged.
 #
 # Each distinct request is sent once (scripts/linkcheck_once.py, loaded by
 # docs/conf.py): links to one page that differ only in an anchor Sphinx does not
@@ -41,7 +47,9 @@
 # and grading over small projects under _build/linkcheck-selftest/ against a
 # loopback server and proves the check red on a dead link, on a 429 that never
 # clears and on a 429 whose Retry-After asks for an hour (as seconds, and as an
-# HTTP-date), green on a 429 that clears, and each target asked once.
+# HTTP-date), green on a 429 that clears, and each target asked once; and
+# (unit 16l) green on a 503 that clears, red on a 503 that never clears and on
+# a 503 whose Retry-After asks for an hour.
 # Each case is bounded in wall-clock time (CASE_BOUND, 60 s; green, every case
 # takes under 5 s here): a case over its bound is a FAIL naming the case, its
 # Sphinx killed, and the loopback server killed when the self-test ends.
@@ -74,7 +82,7 @@ readonly CASE_BOUND=60
 LINKCHECK_BOUND=""
 
 die() { printf 'nightly-linkcheck.sh: %s\n' "$1" >&2; exit "${2:-2}"; }
-usage() { sed -n '3,51p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,69p' -- "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 MODE=check
 case "${1:-}" in
@@ -145,7 +153,16 @@ for row in rows:
         print(f"    redirect  {row.get('uri')} -> {row.get('info')}"
               f"  ({row.get('filename')}:{row.get('lineno')})")
 
-broken = [row for row in rows if row.get("status") in ("broken", "timeout")]
+# A 503 is never a pass (tier 1's ruling p16b-owner-1206, item 3; unit 16l).
+# linkcheck_once grades it as a 429 and leaves no row "ignored" for it; a row
+# Sphinx still reports ignored as 'service unavailable' means that did not
+# happen, and it is red here all the same.
+unavailable = [row for row in rows
+               if row.get("status") == "ignored" and row.get("info") == "service unavailable"]
+for row in unavailable:
+    row["info"] = ("a 503 Sphinx reported 'ignored' (service unavailable) and linkcheck_once "
+                   "did not grade; never a pass")
+broken = [row for row in rows if row.get("status") in ("broken", "timeout")] + unavailable
 for row in broken:
     print(f"    BROKEN    {row.get('uri')}  {row.get('info')}"
           f"  ({row.get('filename')}:{row.get('lineno')})", file=sys.stderr)
@@ -208,6 +225,9 @@ fi
 #   /blob/once.html                     429 with Retry-After: 1 the first time, then 200
 #   /blob/hour-seconds.html             429 with Retry-After: 3600, for ever
 #   /blob/hour-date.html                429 with Retry-After an HTTP-date an hour ahead, for ever
+#   /blob/busy-once.html                503 with Retry-After: 1 the first time, then 200
+#   /blob/busy.html                     503, no Retry-After, for ever
+#   /blob/busy-hour.html                503 with Retry-After: 3600, for ever
 # Paths under /blob/ stand for GitHub's source views: each project's conf.py
 # tells Sphinx not to check their anchors, as docs/conf.py does for github.com.
 
@@ -245,6 +265,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/blob/hour-date.html":
             status = 429
             headers["Retry-After"] = email.utils.formatdate(time.time() + 3600, usegmt=True)
+        elif path == "/blob/busy-once.html":
+            status = 503 if first else 200
+            if first:
+                headers["Retry-After"] = "1"
+        elif path == "/blob/busy.html":
+            status = 503
+        elif path == "/blob/busy-hour.html":
+            status = 503
+            headers["Retry-After"] = "3600"
         else:
             status = 404
         with lock, open(log, "a", encoding="utf-8") as handle:
@@ -425,6 +454,68 @@ hour_case() {
 hour_case hour-seconds hour-seconds.html '3600'
 hour_case hour-date hour-date.html '[A-Z][a-z][a-z], [0-9][0-9] [A-Z][a-z][a-z] [0-9]\{4\} [0-9:]\{8\} GMT'
 
+# 8-10. A 503 (Phase 16 unit 16l, tier 1's ruling p16b-owner-1206, item 3): red
+#    unless the bounded retry recovers it, as a 429 is.  Sphinx alone reports a
+#    503 "ignored", which used to pass.
+
+# 8. A 503 that clears: the Retry-After is honoured, the links waiting on the
+#    page wait with it, the page is asked twice (the 503, then the answer), and
+#    every link is working.
+project busy-clears "${BASE}/blob/busy-once.html#L1" "${BASE}/blob/busy-once.html#L2" \
+    "${BASE}/blob/busy-once.html#L3"
+sed -i 's/^linkcheck_rate_limit_timeout = .*/linkcheck_rate_limit_timeout = 600.0/' "${SELFTEST_DIR}/busy-clears/src/conf.py"
+run_case busy-clears; rc="${RC}"
+working="$(rows "${SELFTEST_DIR}/busy-clears/out" working)"; ignored="$(rows "${SELFTEST_DIR}/busy-clears/out" ignored)"
+busy_once="$(requests /blob/busy-once.html)"
+if over_bound busy-clears; then :
+elif [ "${rc}" = 0 ] && [ "${working}" = 3 ] && [ "${ignored}" = 0 ] && [ "${busy_once}" = 2 ] \
+    && grep -q ' /blob/busy-once.html 503$' "${REQUESTS}" \
+    && grep -q '; 1 503(s): 1 waited out as a 429 is, 0 reported broken' "${SELFTEST_DIR}/busy-clears/check.log" \
+    && grep -q 'PASSED -- 3 external link(s) resolved' "${SELFTEST_DIR}/busy-clears/check.log"; then
+    case_result busy-clears ok "exit 0, 3 rows working, none ignored; /blob/busy-once.html asked ${busy_once} times (one 503 with Retry-After: 1, then 200)"
+else
+    case_result busy-clears fail "exit ${rc}, ${working} working, ${ignored} ignored (want 0, 3, 0), /blob/busy-once.html asked ${busy_once} time(s) (want 2); see ${SELFTEST_DIR}/busy-clears/check.log"
+fi
+
+# 9. A 503 that never clears is never a pass: with no Retry-After Sphinx's own
+#    wait (60 s, past this case's 1 s limit) is declined, and every link to the
+#    page is BROKEN with the 503 named; the other link working.
+project busy-never "${BASE}/blob/busy.html#L1" "${BASE}/blob/busy.html#L2" "${BASE}/blob/other.html"
+run_case busy-never; rc="${RC}"
+broken="$(rows "${SELFTEST_DIR}/busy-never/out" broken)"; working="$(rows "${SELFTEST_DIR}/busy-never/out" working)"
+ignored="$(rows "${SELFTEST_DIR}/busy-never/out" ignored)"
+log="${SELFTEST_DIR}/busy-never/check.log" still='503 Server Error: Service Unavailable for url: .* -- still unavailable when the bounded wait ran out (1 s limit, linkcheck_rate_limit_timeout); never a pass'
+if over_bound busy-never; then :
+elif [ "${rc}" = 1 ] && [ "${broken}" = 2 ] && [ "${working}" = 1 ] && [ "${ignored}" = 0 ] \
+    && grep -q "BROKEN    .*/blob/busy.html#L1  ${still}" "${log}" \
+    && grep -q "BROKEN    .*/blob/busy.html#L2  ${still}" "${log}" \
+    && grep -q '; 1 503(s): 0 waited out as a 429 is, 1 reported broken' "${log}" \
+    && ! grep -q 'PASSED' "${log}"; then
+    case_result busy-never ok "exit 1, both links to the page that answers 503 for ever BROKEN with the 503 named; the other link working"
+else
+    case_result busy-never fail "exit ${rc}, ${broken} broken, ${working} working, ${ignored} ignored (want 1, 2, 1, 0; each BROKEN row naming the 503); see ${log}"
+fi
+
+# 10. A 503 whose Retry-After asks for an hour, under the real 600 s limit: not
+#    waited for -- both links BROKEN at once naming the 503, the header and the
+#    wait; the page asked once; the other link working.
+project busy-hour "${BASE}/blob/busy-hour.html#L1" "${BASE}/blob/busy-hour.html#L2" "${BASE}/blob/other.html"
+sed -i 's/^linkcheck_rate_limit_timeout = .*/linkcheck_rate_limit_timeout = 600.0/' "${SELFTEST_DIR}/busy-hour/src/conf.py"
+run_case busy-hour; rc="${RC}"
+broken="$(rows "${SELFTEST_DIR}/busy-hour/out" broken)"; working="$(rows "${SELFTEST_DIR}/busy-hour/out" working)"
+ignored="$(rows "${SELFTEST_DIR}/busy-hour/out" ignored)"; asked="$(requests /blob/busy-hour.html)"
+log="${SELFTEST_DIR}/busy-hour/check.log" wait='503 Server Error: Service Unavailable for url: .* -- Retry-After: 3600 asks for a wait of 3600 s, beyond the 600 s limit (linkcheck_rate_limit_timeout); not waited for'
+if over_bound busy-hour; then :
+elif [ "${rc}" = 1 ] && [ "${broken}" = 2 ] && [ "${working}" = 1 ] && [ "${ignored}" = 0 ] && [ "${asked}" = 1 ] \
+    && grep -q "BROKEN    .*/blob/busy-hour.html#L1  ${wait}" "${log}" \
+    && grep -q "BROKEN    .*/blob/busy-hour.html#L2  ${wait}" "${log}" \
+    && grep -q '; 1 503(s): 0 waited out as a 429 is, 1 reported broken' "${log}" \
+    && ! grep -q 'PASSED' "${log}"; then
+    case_result busy-hour ok "exit 1, both links to the page whose 503 asks for an hour BROKEN, each naming the 503, its Retry-After and the wait; asked once; the other link working"
+else
+    case_result busy-hour fail "exit ${rc}, ${broken} broken, ${working} working, ${ignored} ignored, /blob/busy-hour.html asked ${asked} time(s) (want 1, 2, 1, 0, 1; each BROKEN row naming the 503, the Retry-After and the wait); see ${log}"
+fi
+
 # 7. Without linkcheck_once the check refuses to grade (exit 3), so a
 #    configuration that stops loading it cannot pass unnoticed.
 project no-once "${BASE}/blob/other.html"
@@ -441,5 +532,5 @@ if [ "${FAILED}" -ne 0 ]; then
     printf '\nnightly-linkcheck.sh: self-test FAILED -- %d case(s) did not behave.\n' "${FAILED}" >&2
     exit 1
 fi
-printf '\nnightly-linkcheck.sh: self-test PASSED -- 7 case(s), each within its %d s bound; the server was asked %s time(s) in all.\n' \
+printf '\nnightly-linkcheck.sh: self-test PASSED -- 10 case(s), each within its %d s bound; the server was asked %s time(s) in all.\n' \
     "${CASE_BOUND}" "$(wc -l <"${REQUESTS}" | tr -d ' ')"

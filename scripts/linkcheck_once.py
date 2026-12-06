@@ -22,10 +22,10 @@ authentication and headers), the request is sent once and its answer is
 reported for every one of those links.  Every link still has its own row in
 output.json with that answer; no link is skipped, ignored or added to
 ``linkcheck_ignore``.  An answer is shared only once it is final -- working,
-redirected, broken, timeout, or Sphinx's own ignored (a 503); a 429 is never
-shared and never a pass: the link that met it is re-queued by Sphinx as
-before, and every other link waiting on the same target is re-queued behind
-the same per-host wait.  Where an anchor IS checked (any page outside
+redirected, broken or timeout; a 429 (or, since unit 16l, a 503) is never
+shared and never a pass: the link that met it is re-queued behind the
+host's wait, and every other link waiting on the same target is re-queued
+behind the same per-host wait.  Where an anchor IS checked (any page outside
 ``linkcheck_anchors_ignore_for_url``) the anchor is part of the request's
 identity, so each such link is still fetched and its anchor looked for.
 
@@ -39,10 +39,29 @@ that cannot be compared with it -- is not waited for: that link is reported
 broken, its row naming the header and the wait asked, and the check goes on
 with the other links.  The bound is the limit itself, the same bound Sphinx
 puts on one wait of its own choosing; a wait within it is honoured as before.
-A 503 is not touched: Sphinx waits for no 503 and reports it "ignored".
+A 503 is red unless the bounded retry recovers it, as a 429 is (PHASE-16 unit
+16l, tier 1's ruling p16b-owner-1206, item 3).  Sphinx 9.0.4 does not retry a
+503 and reports it "ignored" ('service unavailable'), which the grading
+passed: a link whose host was down was never a failure.  "Ignored" is never a
+pass.  So a link Sphinx reports ignored for a 503 is put through the 429's
+rules here, with the 503's own Retry-After: a wait asked for past the limit,
+or one that cannot be compared with it, is not waited for -- the link is
+reported broken at once, its row naming the 503, the header and the wait; a
+wait within it is taken by Sphinx's own ``limit_rate`` (the header's, or
+Sphinx's own 60 s doubling, each wait at most the limit) and the link asked
+again; and when ``limit_rate`` will wait no longer (no Retry-After and the
+next doubling past the limit) the link is reported broken, its row naming
+the 503.  A 503 that a wait turns into an answer is that answer.  To read the
+503's status, Retry-After and final URL, which Sphinx's ``_check_uri`` does
+not return, each worker's own session's ``request`` is wrapped to note the
+last response it returned on that thread; nothing else about the request
+changes.  nightly-linkcheck.sh also grades any row still "ignored" with
+'service unavailable' broken, so a Sphinx release that changed the words
+would not turn a 503 back into a pass.
 
 This wraps two methods of Sphinx's linkcheck worker
-(``HyperlinkAvailabilityCheckWorker._check_uri`` and ``limit_rate``).  Sphinx is pinned
+(``HyperlinkAvailabilityCheckWorker._check_uri`` and ``limit_rate``) and, per
+worker, its session's ``request``.  Sphinx is pinned
 (requirements-dev.txt, docs/requirements.txt); if a Sphinx release changes the
 pieces relied on here, the build fails at start-up naming what is missing
 rather than checking links some other way.  ``bash
@@ -68,13 +87,19 @@ _state_lock = threading.Lock()
 _state = {}
 #: Per worker thread: why the last limit_rate call refused to wait, if it did.
 _refusal = threading.local()
+#: Per worker thread: (status, final URL, Retry-After) of the last response
+#: the worker's session returned (unit 16l; read for a 503).
+_last = threading.local()
+
+#: What Sphinx 9.0.4's _check_uri reports for a 503: (_Status.IGNORED, this, 0).
+SERVICE_UNAVAILABLE = "service unavailable"
 
 
 def _reset_state():
     with _state_lock:
         _state.clear()
         _state.update(results={}, inflight={}, asked=0, own=0, shared=0, requeued=0,
-                      refused=0)
+                      refused=0, s503=0, s503_waited=0, s503_broken=0)
 
 
 def _request_key(worker, linkcheck, uri):
@@ -121,6 +146,25 @@ def _asked_wait(linkcheck, retry_after):
         return None
 
 
+def _watch_session(worker):
+    """Note, per thread, the status, final URL and Retry-After of each
+    response the worker's own session returns (``requests.Session.head`` and
+    ``get`` both go through ``request``).  The response itself is untouched."""
+    session = worker._session
+    if getattr(session, "_linkcheck_once_watched", False):
+        return
+    inner = session.request
+
+    def request(method, url, **kwargs):
+        response = inner(method, url, **kwargs)
+        _last.response = (response.status_code, f"{response.url}",
+                          response.headers.get("Retry-After", ""))
+        return response
+
+    session.request = request
+    session._linkcheck_once_watched = True
+
+
 def _install(linkcheck):
     worker_class = linkcheck.HyperlinkAvailabilityCheckWorker
     if getattr(worker_class._check_uri, "_linkcheck_once", False):
@@ -134,6 +178,13 @@ def _install(linkcheck):
             ("_get_request_headers", hasattr(linkcheck, "_get_request_headers")),
             ("rfc1123_to_epoch", hasattr(linkcheck, "rfc1123_to_epoch")),
             ("HyperlinkAvailabilityCheckWorker.limit_rate", hasattr(worker_class, "limit_rate")),
+            ("_Status.IGNORED", hasattr(getattr(linkcheck, "_Status", None), "IGNORED")),
+            ("_Status.BROKEN", hasattr(getattr(linkcheck, "_Status", None), "BROKEN")),
+            ("HyperlinkAvailabilityCheckWorker.__init__ setting self._session",
+             "self._session = " in inspect.getsource(worker_class.__init__)),
+            ("_check_uri reporting a 503 as (IGNORED, 'service unavailable')",
+             f"return _Status.IGNORED, '{SERVICE_UNAVAILABLE}', 0"
+             in inspect.getsource(worker_class._check_uri)),
         )
         if not present
     ]
@@ -156,10 +207,13 @@ def _install(linkcheck):
     original_limit_rate = worker_class.limit_rate
     rate_limited = linkcheck._Status.RATE_LIMITED
     broken = linkcheck._Status.BROKEN
+    ignored = linkcheck._Status.IGNORED
 
     def limit_rate(self, response_url, retry_after):
-        # Called by Sphinx's _check_uri on a 429 only.  None tells it not to
-        # wait: it then reports the link broken with the 429's own message.
+        # Called by Sphinx's _check_uri on a 429 only, and by on_503 below for
+        # a 503 (unit 16l).  None tells the caller not to wait: Sphinx then
+        # reports the link broken with the 429's own message, on_503 with the
+        # 503's.
         asked = _asked_wait(linkcheck, retry_after)
         bound = float(self.rate_limit_timeout)
         if asked is not None and not asked <= bound:
@@ -170,7 +224,44 @@ def _install(linkcheck):
             return None
         return original_limit_rate(self, response_url, retry_after)
 
+    def on_503(self, uri, hyperlink):
+        # Sphinx reported this link ignored for a 503.  Grade it as a 429 is
+        # graded (tier 1's ruling p16b-owner-1206, item 3): red unless the
+        # bounded retry recovers it.
+        seen = getattr(_last, "response", None)
+        with _state_lock:
+            _state["s503"] += 1
+        if seen is None or seen[0] != 503:
+            with _state_lock:
+                _state["s503_broken"] += 1
+            return (broken, "Sphinx reported 'service unavailable' (a 503), but linkcheck_once "
+                    f"saw no 503 response (last: {seen!r}); never a pass", 0)
+        _status, response_url, retry_after = seen
+        said = f"503 Server Error: Service Unavailable for url: {response_url}"
+        # The 429's own rule, word for word: the wrapped limit_rate above
+        # refuses a Retry-After past the limit, else Sphinx's limit_rate waits
+        # (the header's wait, or its own doubling, each at most the limit) or
+        # declines to wait any longer.
+        _refusal.text = None
+        next_check = self.limit_rate(response_url or uri, retry_after)
+        refused, _refusal.text = _refusal.text, None
+        if refused is not None:
+            with _state_lock:
+                _state["s503_broken"] += 1
+            return broken, f"{said} -- {refused}", 0
+        if next_check:
+            self.wqueue.put(linkcheck.CheckRequest(next_check, hyperlink), False)
+            with _state_lock:
+                _state["s503_waited"] += 1
+            return rate_limited, "", 0
+        with _state_lock:
+            _state["s503_broken"] += 1
+        return (broken, f"{said} -- still unavailable when the bounded wait ran out "
+                f"({float(self.rate_limit_timeout):g} s limit, linkcheck_rate_limit_timeout); "
+                "never a pass", 0)
+
     def _check_uri(self, uri, hyperlink):
+        _watch_session(self)
         key = _request_key(self, linkcheck, uri)
         while True:
             with _state_lock:
@@ -187,12 +278,15 @@ def _install(linkcheck):
                 result = None
                 try:
                     _refusal.text = None
+                    _last.response = None
                     result = original(self, uri, hyperlink)
                     refused, _refusal.text = _refusal.text, None
                     if refused is not None and result[0] == broken:
                         with _state_lock:
                             _state["refused"] += 1
                         result = (broken, f"{result[1]} -- {refused}", result[2])
+                    elif result[0] == ignored and result[1] == SERVICE_UNAVAILABLE:
+                        result = on_503(self, uri, hyperlink)
                     return result
                 finally:
                     with _state_lock:
@@ -202,8 +296,8 @@ def _install(linkcheck):
                         del _state["inflight"][key]
                     event.set()
             event.wait()
-            # The request in flight ended without a final answer (a 429, or an
-            # exception).  Wait out the host's rate limit as Sphinx's own
+            # The request in flight ended without a final answer (a 429 or a
+            # 503 being waited out, or an exception).  Wait out the host's rate limit as Sphinx's own
             # worker loop would, or, if there is none, ask again ourselves.
             limit = self.rate_limits.get(urlsplit(uri).netloc)
             if limit is not None and limit.next_check > time.time():
@@ -234,13 +328,15 @@ def _build_finished(app, exception):
     with _state_lock:
         own, shared, targets = _state["own"], _state["shared"], len(_state["results"])
         asked, requeued, refused = _state["asked"], _state["requeued"], _state["refused"]
+        s503, s503_waited, s503_broken = _state["s503"], _state["s503_waited"], _state["s503_broken"]
     _LOGGER.info(
         "%s %d link(s) answered over the network: %d by their own request, %d by an "
         "earlier identical request; %d distinct target(s); %d request(s) sent, %d of "
-        "them without a final answer (a 429); %d link(s) re-queued behind a host's wait; "
-        "%d 429(s) reported broken for a Retry-After past the %g s limit",
+        "them without a final answer (a 429 or a 503); %d link(s) re-queued behind a host's wait; "
+        "%d 429(s) reported broken for a Retry-After past the %g s limit; "
+        "%d 503(s): %d waited out as a 429 is, %d reported broken",
         SUMMARY_PREFIX, own + shared, own, shared, targets, asked, asked - own, requeued,
-        refused, float(app.config.linkcheck_rate_limit_timeout),
+        refused, float(app.config.linkcheck_rate_limit_timeout), s503, s503_waited, s503_broken,
     )
 
 

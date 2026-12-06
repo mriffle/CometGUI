@@ -1231,8 +1231,8 @@ and that acts only under the ``linkcheck`` builder, wraps the worker's check
 of one link: links that would send the same request -- the same URL once the
 unchecked anchor is removed, the same authentication and headers -- are asked
 once, and the answer is reported for each of them, each in its own row. An
-answer is shared only when it is final (working, redirected, broken, timed
-out, or Sphinx's own "ignored" for a 503); a 429 is never shared, and links
+answer is shared only when it is final (working, redirected, broken or timed
+out); a 429 -- and, since unit 16l, a 503 -- is never shared, and links
 waiting on the page that drew it are queued again behind the same wait.
 Where an anchor *is* checked, the anchor is part of the request, so each such
 link is still fetched. Nothing is skipped, ignored or shortened, and the 600 s
@@ -1283,26 +1283,68 @@ share its request share that answer, and the other links are checked without
 waiting. The bound is the limit itself, the same bound Sphinx puts on any one
 wait it chooses: a ``Retry-After`` of 600 s or less is honoured as before. A
 header Sphinx cannot read as either form is left to its own backoff, which the
-limit already bounds. A 503 is not affected: Sphinx waits for no 503 whatever
-its ``Retry-After``, and reports it "ignored". The ``[linkcheck-once]`` line
-ends with how many 429s were reported broken this way.
+limit already bounds. The ``[linkcheck-once]`` line says how many 429s were
+reported broken this way.
+
+**A 503 is red unless the bounded retry recovers it** (PHASE-16 unit 16l,
+tier 1's ruling of 2026-12-06, item 3). Sphinx 9.0.4 does not retry a 503:
+it reports the link "ignored" ("service unavailable") whatever its
+``Retry-After``, and the grading counted only broken and timed-out rows, so
+a link whose host was down passed. "Ignored" is never a pass. Now
+``linkcheck_once.py`` puts a 503 through exactly the 429's rules, with the
+503's own ``Retry-After``: past the 600 s limit, it is not waited for and the
+link is **broken** at once, its row reading "503 Server Error: Service
+Unavailable for url: ... -- Retry-After: *value* asks for a wait of *N* s,
+beyond the 600 s limit (linkcheck_rate_limit_timeout); not waited for";
+within it, Sphinx's own ``limit_rate`` waits (the header's wait, or its 60 s
+doubling, each at most 600 s) and the link is asked again, and an answer
+after the wait is that answer; when ``limit_rate`` will wait no longer the
+link is **broken**, "... -- still unavailable when the bounded wait ran out
+(600 s limit, linkcheck_rate_limit_timeout); never a pass". A 503 that never
+clears with no ``Retry-After`` therefore takes the 429's 1500 s (60 + 120 +
+240 + 480 + 600) to go red. To read the 503's status, ``Retry-After`` and
+final URL, which Sphinx's check does not return, the extension wraps each
+worker's own session's ``request`` to note the last response on that thread;
+the request is unchanged. The script also grades any row still "ignored" as
+"service unavailable" **broken**, so a Sphinx that changed its words would
+not turn a 503 back into a pass. The ``[linkcheck-once]`` line ends with how
+many 503s there were, how many were waited out and how many reported broken.
+The 600 s limit is unchanged and no link was removed, skipped or added to
+``linkcheck_ignore``.
+
+What else Sphinx 9.0.4 reports "ignored", read for this unit: a URI matching
+``linkcheck_ignore``, a document in ``linkcheck_exclude_documents`` and a
+redirect to an ignored URI -- configuration, and ``docs/conf.py`` sets
+neither list, so none occurs -- and, where an anchor is checked, a page whose
+content cannot be decoded ("unable to decode response content"): that anchor
+is not verified and the row still passes. That last is not a 503 and is left
+as it is; it is reported to the phase orchestrator.
 
 ``bash scripts/ci/nightly-linkcheck.sh --self-test`` needs no network: it runs
-the same build and grading over seven one-page projects against a loopback
-server, in about 5 s. Each target asked once (three anchors of one source view,
+the same build and grading over ten one-page projects against a loopback
+server, in about 7 s. Each target asked once (three anchors of one source view,
 one request; two checked anchors of another page, two); a planted 404 red,
 named, with the other links reported; a 429 that never clears red, never a
 pass; a 429 with ``Retry-After: 1`` waited out, green, the page asked twice;
 a 429 with ``Retry-After: 3600``, and one with an HTTP-date an hour ahead,
 each red in under a second under the real 600 s limit -- both links to the
 page broken, each naming the header and the wait, the page asked once and the
-other link working (since unit 16g); and a project without the extension
-refused (exit 3). Red when the extension
+other link working (since unit 16g); a 503 with ``Retry-After: 1`` waited
+out, green, the page asked twice and no row ignored; a 503 that never clears
+red, both links broken naming the 503, the other link working; a 503 with
+``Retry-After: 3600`` red at once under the real 600 s limit, naming the 503,
+the header and the wait, the page asked once (since unit 16l); and a project
+without the extension refused (exit 3). Red when the extension
 does not wrap Sphinx's check (the page asked 3 times; exit 3 in four cases)
 and when it reports a 429 as working (the page asked once, not twice). With
 the ``Retry-After`` refusal disabled in ``linkcheck_once.py`` the two
 hour-long cases each run to the 60 s bound and FAIL naming the case (unit
-16g, 2026-12-05: 60.012 s each, the self-test red in 123 s).
+16g, 2026-12-05: 60.012 s each, the self-test red in 123 s). With the
+extension's 503 handling removed the three 503 cases FAIL (the rows
+"ignored", the script's own grading red on them); with the script's grading
+of a leftover "ignored" 503 removed as well -- the behaviour before unit
+16l -- the two red 503 cases exit 0, "PASSED -- 1 external link(s)
+resolved": a 503 that never clears passed (unit 16l, 2026-12-06).
 
 Since Phase 16 unit 16b each case is bounded at 60 s of wall clock (every case
 takes under 2 s green): a case past its bound is a FAIL naming the case, its
