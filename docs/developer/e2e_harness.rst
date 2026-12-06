@@ -476,7 +476,7 @@ timed-delay equivalents (``Timer.schedule``, a scheduled executor,
 ``CompletableFuture.delayedExecutor``, ``PauseTransition``), permitting the
 one call in ``Await.pause`` by class *and* method, never by file. It needs
 compiled test classes (``mvn -B -o -pl cometgui-app test-compile``); missing
-or stale ones are exit 2, not a pass. On the current tree it scans 153
+or stale ones are exit 2, not a pass. At Phase 16 unit 16k it scanned 171
 classes in about 3 s. ``--self-test`` injects each form into a copy and
 requires it rejected.
 
