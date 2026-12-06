@@ -87,7 +87,8 @@ import org.cometgui.ui.viewmodel.results.WeightsViewModel;
  * ResultTableViewModel#sortBy}, which asks the store for the first page of the new order: every
  * column is made unsortable for the {@code TableView} itself, so it never sorts the page it holds,
  * which would order 200 rows of a million and call it sorted. Each heading is a button, so that a
- * sort can be reached and announced like any other action.
+ * sort can be reached and announced like any other action, and a heading that takes the focus is
+ * scrolled into the table's visible width ({@link HeadingInView}).
  *
  * <h2>Selection is the view-model's</h2>
  *
@@ -511,6 +512,7 @@ public final class ResultsPane extends ScrollPane {
             heading.parentProperty()
                     .addListener((observable, before, after) -> headingMoved(column, after));
             shown.setGraphic(heading);
+            HeadingInView.follow(rows, shown, heading);
             columns.put(column, shown);
             sortButtons.put(column, heading);
             rows.getColumns().add(shown);

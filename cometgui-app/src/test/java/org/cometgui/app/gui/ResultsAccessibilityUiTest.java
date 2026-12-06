@@ -32,9 +32,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Control;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.Region;
+import javafx.stage.Stage;
 import org.cometgui.app.config.RunWiring;
 import org.cometgui.app.testing.InstalledComet;
 import org.cometgui.app.testing.ResultRuns;
@@ -387,5 +396,266 @@ class ResultsAccessibilityUiTest {
         ResultsSection.settle(driver, ResultsSection.QUERY_BOUND);
         assertEquals("Score", driver.textOf("results-sort-score"), "back to file order");
         ResultsSection.assertNoListenerFailed(listenerFailures);
+    }
+
+    /**
+     * Agent review defect AR-03 (owner, 2026-12-05: fix before release): after a run, at 1280 by
+     * 800, Tab stop 19 of the Results section, the PSM table's PEP heading, lay outside the table's
+     * visible width -- only the edge of its focus ring showed. The table, not the section, scrolls
+     * sideways, and the toolkit does not move it when a heading takes the focus.
+     *
+     * <p>Every heading is reached by Tab, as a user would, from the text filter. Each one up to
+     * q-value is already in view, and reaching it moves neither the table sideways nor the section
+     * up or down; Tab from q-value reaches PEP, which is then wholly inside the table's visible
+     * width, the section's viewport and the window; Shift+Tab back to q-value, still in view, moves
+     * nothing either.
+     */
+    @Test
+    @Order(5)
+    @DisplayName(
+            "AR-03: at 1280 by 800, Tab from the q-value heading to the PEP heading brings PEP into"
+                    + " view; a heading already in view moves nothing")
+    void focusOnTheLastHeadingIsBroughtIntoView() {
+        driver.clickOn("nav-results");
+        assertEquals(
+                List.of(1280.0, 800.0),
+                driver.callOnFxThread(
+                        () -> {
+                            var scene = driver.node("results-pane").getScene();
+                            return List.of(scene.getWidth(), scene.getHeight());
+                        }),
+                "the window the agent review saw: CometGuiApplication's initial size");
+        driver.clickOn("results-text-filter");
+        assertEquals("results-text-filter", driver.focusedNodeId());
+        List<String> walk = new ArrayList<>();
+        for (int press = 0;
+                press < 30 && !"results-sort-psm-id".equals(driver.focusedNodeId());
+                press++) {
+            driver.tab();
+            walk.add(driver.focusedNodeId());
+        }
+        assertEquals(
+                "results-sort-psm-id",
+                driver.focusedNodeId(),
+                () -> "Tab never reached the first heading: " + walk);
+        double sectionAt = sectionScroll();
+        List<String> moved = new ArrayList<>();
+        for (String heading :
+                List.of(
+                        "results-sort-psm-id",
+                        "results-sort-source-file",
+                        "results-sort-scan",
+                        "results-sort-charge",
+                        "results-sort-peptide",
+                        "results-sort-proteins",
+                        "results-sort-score",
+                        "results-sort-q-value")) {
+            if (!heading.equals(driver.focusedNodeId())) {
+                driver.tab();
+            }
+            assertEquals(heading, driver.focusedNodeId(), "the headings in column order");
+            String where = whereIs(heading, "results-table");
+            if (!where.isEmpty()) {
+                moved.add(heading + " is out of view: " + where);
+            }
+            if (tableScroll("results-table") != 0.0 || sectionScroll() != sectionAt) {
+                moved.add(
+                        heading
+                                + " moved the view: table at "
+                                + tableScroll("results-table")
+                                + ", section at "
+                                + sectionScroll()
+                                + " (was "
+                                + sectionAt
+                                + ")");
+            }
+        }
+        assertEquals(List.of(), moved, "the headings already in view, reached by Tab");
+
+        driver.tab();
+        assertEquals("results-sort-pep", driver.focusedNodeId(), "Tab stop 19 of the review");
+        assertAll(
+                "the PEP heading, reached by Tab from q-value",
+                () ->
+                        assertEquals(
+                                "",
+                                whereIs("results-sort-pep", "results-table"),
+                                "the PEP heading lies wholly in view"),
+                () ->
+                        assertTrue(
+                                tableScroll("results-table") > 0.0,
+                                "the table moved sideways to show it"));
+
+        double tableAt = tableScroll("results-table");
+        double sectionNow = sectionScroll();
+        driver.shiftTab();
+        assertAll(
+                "back to q-value, still in view",
+                () -> assertEquals("results-sort-q-value", driver.focusedNodeId()),
+                () -> assertEquals("", whereIs("results-sort-q-value", "results-table")),
+                () -> assertEquals(tableAt, tableScroll("results-table"), "no sideways jump"),
+                () -> assertEquals(sectionNow, sectionScroll(), "no jump up or down"));
+        ResultsSection.assertNoListenerFailed(listenerFailures);
+    }
+
+    /**
+     * The same defect in the section's other table: the learned feature weights' headings fit the
+     * 1280-wide window (unit 16i), but not a narrower one. With the window 1000 pixels wide, Tab
+     * from the weights table to its first heading and on to the last reaches each, and each lies
+     * wholly in view once it has the focus.
+     */
+    @Test
+    @Order(6)
+    @DisplayName(
+            "AR-03: in a window 1000 pixels wide, every weights heading reached by Tab is brought"
+                    + " into view")
+    void focusOnAWeightsHeadingIsBroughtIntoView() {
+        driver.clickOn("nav-results");
+        resize(1000.0);
+        try {
+            driver.clickOn("weights-table");
+            List<String> walk = new ArrayList<>();
+            for (int press = 0;
+                    press < 30 && !"weights-sort-feature".equals(driver.focusedNodeId());
+                    press++) {
+                driver.tab();
+                walk.add(driver.focusedNodeId());
+            }
+            assertEquals(
+                    "weights-sort-feature",
+                    driver.focusedNodeId(),
+                    () -> "Tab never reached the first weights heading: " + walk);
+            List<String> headings =
+                    List.of(
+                            "weights-sort-feature",
+                            "weights-sort-split-1",
+                            "weights-sort-split-2",
+                            "weights-sort-split-3",
+                            "weights-sort-mean-signed",
+                            "weights-sort-mean-absolute",
+                            "weights-sort-standard-deviation",
+                            "weights-sort-sign-consistency",
+                            "weights-sort-rank");
+            List<String> hidden = new ArrayList<>();
+            for (String heading : headings) {
+                if (!heading.equals(driver.focusedNodeId())) {
+                    driver.tab();
+                }
+                assertEquals(heading, driver.focusedNodeId(), "the headings in column order");
+                String where = whereIs(heading, "weights-table");
+                if (!where.isEmpty()) {
+                    hidden.add(heading + ": " + where);
+                }
+            }
+            assertAll(
+                    () ->
+                            assertEquals(
+                                    List.of(),
+                                    hidden,
+                                    "weights headings out of view when they had the focus"),
+                    () ->
+                            assertTrue(
+                                    tableScroll("weights-table") > 0.0,
+                                    "the narrower window does hide a heading: the table moved"));
+        } finally {
+            resize(1280.0);
+        }
+        ResultsSection.assertNoListenerFailed(listenerFailures);
+    }
+
+    /**
+     * Where a heading lies, measured here rather than asked of the product: its bounds after a
+     * layout, against the table's visible width (inside its insets, less its vertical scroll bar
+     * when that shows), the Results section's viewport and the window.
+     *
+     * @return empty when it lies wholly inside all three; otherwise what it crosses
+     */
+    private static String whereIs(String id, String tableId) {
+        Node heading = driver.node(id);
+        Node table = driver.node(tableId);
+        Node pane = driver.node("results-pane");
+        return driver.callOnFxThread(
+                () -> {
+                    Scene scene = heading.getScene();
+                    scene.getRoot().applyCss();
+                    scene.getRoot().layout();
+                    Bounds shown = heading.localToScene(heading.getLayoutBounds());
+                    Bounds area = table.localToScene(table.getLayoutBounds());
+                    Insets insets = ((Region) table).getInsets();
+                    double bar = 0;
+                    for (Node node : table.lookupAll(".scroll-bar")) {
+                        if (node instanceof ScrollBar scroll
+                                && scroll.getOrientation() == Orientation.VERTICAL
+                                && scroll.isVisible()) {
+                            bar = scroll.getWidth();
+                        }
+                    }
+                    Bounds viewport =
+                            pane.lookup(".viewport")
+                                    .localToScene(pane.lookup(".viewport").getLayoutBounds());
+                    List<String> crossed = new ArrayList<>();
+                    if (shown.getMinX() < area.getMinX() + insets.getLeft() - 0.5
+                            || shown.getMaxX() > area.getMaxX() - insets.getRight() - bar + 0.5) {
+                        crossed.add(
+                                "x "
+                                        + shown.getMinX()
+                                        + ".."
+                                        + shown.getMaxX()
+                                        + " outside the table's visible "
+                                        + (area.getMinX() + insets.getLeft())
+                                        + ".."
+                                        + (area.getMaxX() - insets.getRight() - bar));
+                    }
+                    if (shown.getMinX() < viewport.getMinX() - 0.5
+                            || shown.getMaxX() > viewport.getMaxX() + 0.5
+                            || shown.getMinY() < viewport.getMinY() - 0.5
+                            || shown.getMaxY() > viewport.getMaxY() + 0.5) {
+                        crossed.add("outside the section's viewport " + viewport);
+                    }
+                    if (shown.getMinX() < 0
+                            || shown.getMinY() < 0
+                            || shown.getMaxX() > scene.getWidth()
+                            || shown.getMaxY() > scene.getHeight()) {
+                        crossed.add("outside the window");
+                    }
+                    return String.join("; ", crossed);
+                });
+    }
+
+    /** How far a table has been moved sideways: its horizontal scroll bar's value. */
+    private static double tableScroll(String tableId) {
+        Node table = driver.node(tableId);
+        return driver.callOnFxThread(
+                () -> {
+                    for (Node node : table.lookupAll(".scroll-bar")) {
+                        if (node instanceof ScrollBar scroll
+                                && scroll.getOrientation() == Orientation.HORIZONTAL) {
+                            return scroll.getValue();
+                        }
+                    }
+                    throw new AssertionError(tableId + " has no horizontal scroll bar");
+                });
+    }
+
+    /** How far the Results section has been scrolled down. */
+    private static double sectionScroll() {
+        ScrollPane pane = (ScrollPane) driver.node("results-pane");
+        return driver.callOnFxThread(pane::getVvalue);
+    }
+
+    /** Sets the window's width, keeping its height, and lays the scene out again. */
+    private static void resize(double width) {
+        Node pane = driver.node("results-pane");
+        driver.onFxThread(
+                () -> {
+                    Stage stage = (Stage) pane.getScene().getWindow();
+                    stage.setWidth(width + stage.getWidth() - pane.getScene().getWidth());
+                    pane.getScene().getRoot().applyCss();
+                    pane.getScene().getRoot().layout();
+                });
+        assertEquals(
+                width,
+                driver.callOnFxThread(() -> pane.getScene().getWidth()),
+                "the window's content width");
     }
 }

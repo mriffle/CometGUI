@@ -228,6 +228,7 @@ public final class WeightsPane extends VBox {
         named(heading, "Sort the learned feature weights by " + label);
         heading.setOnAction(event -> weights.sortBy(sortedBy));
         column.setGraphic(heading);
+        HeadingInView.follow(table, column, heading);
         headings.put(sortedBy, heading);
         return column;
     }
@@ -250,6 +251,7 @@ public final class WeightsPane extends VBox {
             named(heading, "Sort the learned feature weights by the weight of " + label);
             heading.setOnAction(event -> weights.sortBySplit(split));
             column.setGraphic(heading);
+            HeadingInView.follow(table, column, heading);
             splitHeadings.add(heading);
             all.add(column);
         }
