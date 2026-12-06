@@ -9597,6 +9597,20 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        smoke PASSED; **Tier B passed ``#launch``** this time and stopped
        at the "two installs" wait (named remainder). Logs
        ``_build/p16-orch/rel16/``
+   * - ``phase16/release-17``
+     - ``9945d0bc`` (units 16j to 16m and the orchestrator's records;
+       nothing else) plus trigger commit, tip ``706c03f4``, pushed by the
+       twenty-sixth orchestrator 2026-12-06 23:50 UTC; the exit-gate
+       release run (P16-49). Purpose stated before the push
+     - https://github.com/mriffle/CometGUI/actions/runs/47718563739 --
+       running (being read)
+   * - ``phase16/pr-pipeline-10``
+     - ``9945d0bc`` plus trigger commit (``pull-request.yml``), tip
+       ``059b71fa``, pushed by the twenty-sixth orchestrator 2026-12-06
+       23:50 UTC; the exit-gate pull-request run (P16-49). Purpose stated
+       before the push
+     - https://github.com/mriffle/CometGUI/actions/runs/47718564357 --
+       running (being read)
    * - ``phase16/windows-raw-1``, ``-2``, ``-red-1`` (nightly)
      - ``586843e`` (unit 11 round 1) and ``434e514`` (round 2, the
        goldens) plus a three-line ``push`` trigger in ``nightly.yml``;
