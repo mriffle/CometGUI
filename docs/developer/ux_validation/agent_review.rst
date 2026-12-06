@@ -133,6 +133,8 @@ AR-05 -- Tool Manager names tools by internal identifiers and codes
    ``review/shots/010-10-installed.png``; ``review/stops.tsv``
    (``fresh-tool-manager``).
 
+   Fixed in Phase 16 unit 16i (``a1ad2d9b``); see :doc:`triage`.
+
 AR-06 -- The FASTA field shows Comet's placeholder path with "No problems."
    A fresh Essentials shows **Sequence database (FASTA)** filled with
    ``/some/path/db.fasta`` ("Value from: Comet 2026.03.0 default"), then
@@ -151,6 +153,8 @@ AR-07 -- Learned-feature-weights headers truncated
    "Sign co..."; the three split columns cannot be told apart by sight.
    (Their accessible names are complete.) (H6, H8.) Severity 1. Evidence:
    ``review/shots/017-after-run-results.png``.
+
+   Fixed in Phase 16 unit 16i (``adc1b4c6``); see :doc:`triage`.
 
 Placed for a person, not judged here
 ====================================

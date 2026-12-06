@@ -130,8 +130,8 @@ dealt with yet.
      - Tool Manager shows internal tool identifiers ("pdv 2.7.0",
        "limelight-converter 2.8.1") and raw capability codes.
      - 1
-     -
-     -
+     - Fix before release (owner, 2026-12-05)
+     - Phase 16 unit 16i, ``a1ad2d9b``
    * - AR-06
      - agent review
      - FASTA field shows Comet's placeholder ``/some/path/db.fasta`` with
@@ -144,5 +144,5 @@ dealt with yet.
      - Learned-feature-weights column headers truncated ("Spli...",
        "Standar...") at 1280 by 800.
      - 1
-     -
-     -
+     - Fix before release (owner, 2026-12-05)
+     - Phase 16 unit 16i, ``adc1b4c6``
