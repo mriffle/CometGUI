@@ -47,6 +47,14 @@ import org.cometgui.ui.viewmodel.NonNullProperty;
  * </ul>
  *
  * <p>The Run control is enabled only when neither half has a reason.
+ *
+ * <p><strong>The database.</strong> A database that is not chosen, not found or cannot be read is
+ * not one of the parameters' reasons -- a parameter file can still be saved, perhaps for another
+ * computer -- and it is the workflow engine's pre-run check that refuses the run for it. But the
+ * parameters' half must not then say that nothing in the parameters stands in the way: {@link
+ * #databaseRefusal()} says, in one sentence, that the run is refused until a database is chosen
+ * (tier 1's ruling of 2026-12-06, p16b-owner-1206 item 5). It follows the database's field ({@link
+ * ParameterSession#fileProblems()}, said by {@link SpectrumInputsViewModel}).
  */
 public final class RunReadinessViewModel {
 
@@ -54,6 +62,14 @@ public final class RunReadinessViewModel {
     public static final String ENGINE_NOT_CHECKED =
             "The pre-run check has not run yet, so the workflow engine has not said whether it"
                     + " can run this search.";
+
+    /** What the parameters' half says while no database is chosen. */
+    public static final String DATABASE_NOT_CHOSEN =
+            "The run is refused until a database is chosen.";
+
+    /** What the parameters' half says while the database chosen is not found or unreadable. */
+    public static final String DATABASE_NOT_READABLE =
+            "The run is refused until the database chosen is a file that exists and can be read.";
 
     private final ParameterSession session;
 
@@ -66,6 +82,8 @@ public final class RunReadinessViewModel {
     private final ReadOnlyBooleanWrapper runEnabled;
 
     private final NonNullProperty<String> reasonsText;
+
+    private final NonNullProperty<String> databaseRefusal;
 
     /**
      * Run readiness following a session's report, with the engine's half saying the pre-run check
@@ -81,10 +99,40 @@ public final class RunReadinessViewModel {
                 new NonNullProperty<>(this, "engineReasons", List.of(ENGINE_NOT_CHECKED));
         this.runEnabled = new ReadOnlyBooleanWrapper(this, "runEnabled", false);
         this.reasonsText = new NonNullProperty<>(this, "reasonsText", "");
+        this.databaseRefusal = new NonNullProperty<>(this, "databaseRefusal", "");
         show(session.report());
         session.reportProperty().addListener((observable, before, after) -> show(after));
         session.pendingRefusalsProperty()
                 .addListener((observable, before, after) -> show(session.report()));
+        /*
+         * An invalidation listener, not a change listener: the database's field stays in the list
+         * when its problem changes from "not chosen" to "not found", and a change listener is told
+         * only when the list is no longer equal. Every collection is a new list, and show() reads
+         * it, so each one is seen.
+         */
+        session.fileProblemsProperty().addListener(observable -> show(session.report()));
+    }
+
+    /**
+     * While the database is not chosen, not found or cannot be read: that the run is refused until
+     * one is chosen ({@link #DATABASE_NOT_CHOSEN}) or until the one chosen can be read ({@link
+     * #DATABASE_NOT_READABLE}). It is not a parameter's reason -- the engine's pre-run check
+     * refuses the run, and saving is not stopped -- but the parameters' half says it rather than
+     * that the parameters do not stand in the way.
+     *
+     * @return the read-only property; empty while the database is a readable file
+     */
+    public ReadOnlyObjectProperty<String> databaseRefusalProperty() {
+        return databaseRefusal.getReadOnlyProperty();
+    }
+
+    /**
+     * That the run is refused until a database is chosen, or until the one chosen can be read.
+     *
+     * @return the sentence, or empty while the database is a readable file
+     */
+    public String databaseRefusal() {
+        return databaseRefusal.get();
     }
 
     /**
@@ -210,6 +258,7 @@ public final class RunReadinessViewModel {
             }
         }
         boolean blocked = !reasons.isEmpty();
+        databaseRefusal.set(databaseSentence());
         parametersBlockRun.set(blocked);
         blockingReasons.set(List.copyOf(reasons));
         List<String> engine = engineReasons.get();
@@ -217,5 +266,17 @@ public final class RunReadinessViewModel {
         all.addAll(engine);
         reasonsText.set(all.isEmpty() ? "Ready to run." : String.join("\n", all));
         runEnabled.set(!blocked && engine.isEmpty());
+    }
+
+    private String databaseSentence() {
+        for (FieldViewModel field : session.fileProblems()) {
+            if (field.name().equals(SpectrumInputsViewModel.DATABASE_PARAMETER)) {
+                return field.fileProblem()
+                        .filter(SpectrumInputsViewModel.NOT_CHOSEN::equals)
+                        .map(notChosen -> DATABASE_NOT_CHOSEN)
+                        .orElse(DATABASE_NOT_READABLE);
+            }
+        }
+        return "";
     }
 }

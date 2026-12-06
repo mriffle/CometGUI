@@ -62,10 +62,11 @@ import java.util.Objects;
  *
  * <p>{@link #title()} is the accessible name the navigation entry and the section header carry, and
  * {@link #description()} is one sentence of accessible help describing what the section holds,
- * taken from what the specification says about it. The specification's <em>Accessibility</em>
- * principle requires every interactive control to have an accessible label; carrying the text on
- * the model rather than composing it in a view is what lets a test enumerate the sections and
- * assert that none is missing one.
+ * taken from what the specification says about it -- except {@link #RUN}'s, which says what that
+ * section shows rather than everything the specification recommends for it. The specification's
+ * <em>Accessibility</em> principle requires every interactive control to have an accessible label;
+ * carrying the text on the model rather than composing it in a view is what lets a test enumerate
+ * the sections and assert that none is missing one.
  *
  * <h2>Spelling</h2>
  *
@@ -75,12 +76,19 @@ import java.util.Objects;
  */
 public enum SectionId {
 
-    /** The Run screen: the workflow's inputs, its stage stepper, and Run/Cancel. */
+    /**
+     * The Run screen: the stage stepper, Run and Cancel, what stands in the way of a run, the last
+     * run's outcome and the rerun preview. Its description says what the section shows, not the
+     * specification's list of recommended contents (inputs, tool versions and a parameter summary
+     * are shown in the Comet Parameters, Percolator and Tool Manager sections): tier 1's ruling of
+     * 2026-12-06, p16b-owner-1206 item 5.
+     */
     RUN(
             "run",
             "Run",
-            "Inputs, workflow summary, selected tool versions, high-level parameter summary,"
-                    + " validation, and Run and Cancel controls.",
+            "The workflow's stages and the state of each, the Run and Cancel buttons, whether the"
+                    + " parameters and the workflow engine let a run start, the outcome of the last"
+                    + " run, and the rerun preview.",
             true),
 
     /** The typed Comet parameter editor. */

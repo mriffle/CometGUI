@@ -41,8 +41,8 @@ import org.cometgui.ui.viewmodel.SectionId;
  * near-identical classes would be nine places for the heading and the description to drift apart.
  *
  * <p>The heading and the description are the section's own {@link SectionId#title()} and {@link
- * SectionId#description()}: the specification's information architecture, read from the model
- * rather than retyped into a view.
+ * SectionId#description()}: what the section holds, after the specification's information
+ * architecture, read from the model rather than retyped into a view.
  *
  * <p><strong>No development note.</strong> Until Phase 16 each pane also carried a note naming the
  * project phase that built it ("This section is live: phase 08 ..."), one of them false; a user has

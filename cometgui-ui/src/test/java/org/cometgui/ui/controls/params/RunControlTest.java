@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import javafx.scene.Scene;
@@ -58,6 +59,9 @@ class RunControlTest {
     private final ScriptedEngine engine =
             new ScriptedEngine(model -> EngineCheck.unavailable("Comet 2026.03.0 is missing."));
 
+    /** The one database the scripted file system holds, readable. */
+    private static final String FASTA = "/data/human.fasta";
+
     private Scene scene;
 
     private ParameterSession session;
@@ -71,7 +75,8 @@ class RunControlTest {
     void build() throws InterruptedException {
         session = Editors.session();
         ScriptedChooser chooser = new ScriptedChooser();
-        SpectrumInputsViewModel inputs = Editors.inputs(session, chooser, new KnownFiles());
+        SpectrumInputsViewModel inputs =
+                Editors.inputs(session, chooser, new KnownFiles().with(Path.of(FASTA)));
         ParameterEditorViewModel editor = Editors.editor(session, inputs, chooser);
         RunViewModel run =
                 Editors.run(session, inputs, editor, new StageStepperViewModel(), engine);
@@ -126,7 +131,13 @@ class RunControlTest {
                                 "The workflow engine cannot start this search:\n"
                                         + "Comet 2026.03.0 is missing.",
                                 text("run-engine")),
-                () -> assertEquals("The parameters do not block a run.", text("run-parameters")),
+                () ->
+                        assertEquals(
+                                "The run is refused until a database is chosen.",
+                                text("run-parameters"),
+                                "a fresh set holds Comet's placeholder database: the parameters'"
+                                        + " half says the run is refused for it, never that the"
+                                        + " parameters do not block it (Phase 16 unit 16j)"),
                 () ->
                         assertEquals(
                                 "Comet 2026.03.0 is missing.",
@@ -178,5 +189,62 @@ class RunControlTest {
         settle();
         assertEquals(1, engine.cancels());
         assertEquals("Cancelling the run: run run-1 in /p/runs/run-1.", text("run-outcome"));
+    }
+
+    /**
+     * Tier 1's ruling of 2026-12-06 (p16b-owner-1206 item 5, Phase 16 unit 16j): while the database
+     * is not chosen, not found or unreadable -- which the engine's pre-run check refuses, and which
+     * does not stop saving -- the parameters' half never says that the parameters do not block a
+     * run. It says the run is refused until a database is chosen, after any parameter reasons; with
+     * a readable database the old sentence returns.
+     */
+    @Test
+    @DisplayName(
+            "the parameters' half says the run is refused until a database is chosen, or until the"
+                    + " one chosen can be read, and \"do not block\" only with a readable one")
+    void theDatabaseIsSaidInTheParametersHalf() throws InterruptedException {
+        settle();
+        String notChosen = "The run is refused until a database is chosen.";
+        String notReadable =
+                "The run is refused until the database chosen is a file that exists and can be"
+                        + " read.";
+        assertEquals(notChosen, text("run-parameters"), "a fresh set: Comet's placeholder");
+
+        FxToolkit.onFxThread(() -> session.edit("database_name", "/data/gone.fasta"));
+        settle();
+        assertEquals(notReadable, text("run-parameters"), "named, but not found");
+
+        FxToolkit.onFxThread(() -> session.edit("database_name", FASTA));
+        settle();
+        assertEquals(
+                "The parameters do not block a run.",
+                text("run-parameters"),
+                "a readable database: the parameters do not block a run, and say so");
+
+        FxToolkit.onFxThread(() -> session.field("database_name").reset());
+        settle();
+        assertEquals(notChosen, text("run-parameters"), "the placeholder back by a reset");
+
+        FxToolkit.onFxThread(
+                () -> {
+                    session.edit("peptide_mass_tolerance_upper", "-10");
+                    session.edit("peptide_mass_tolerance_lower", "10");
+                });
+        settle();
+        String blocked = text("run-parameters");
+        assertAll(
+                "a parameter error and the placeholder",
+                () -> assertTrue(blocked.startsWith("The parameters block a run:\n"), blocked),
+                () -> assertTrue(blocked.endsWith("\n" + notChosen), blocked),
+                () -> assertEquals(3, blocked.split("\n").length, blocked));
+
+        FxToolkit.onFxThread(() -> session.edit("database_name", ""));
+        settle();
+        String empty = text("run-parameters");
+        assertAll(
+                "an empty database_name: the validator's error, said once, as a parameter's",
+                () -> assertTrue(empty.startsWith("The parameters block a run:\n"), empty),
+                () -> assertTrue(empty.contains("database_name is empty"), empty),
+                () -> assertFalse(empty.contains("refused until"), empty));
     }
 }

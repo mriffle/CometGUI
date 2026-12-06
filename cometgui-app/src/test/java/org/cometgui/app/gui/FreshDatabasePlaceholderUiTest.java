@@ -28,8 +28,10 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import javafx.scene.Node;
 import javafx.scene.control.TextField;
 import org.cometgui.app.config.RunWiring;
 import org.cometgui.app.testing.InstalledComet;
@@ -66,11 +68,17 @@ import org.junit.jupiter.api.io.TempDir;
  *       missing as an error, and the summary counts it.
  *   <li>Run, with that fresh set and nothing chosen: the Run control is disabled with the workflow
  *       engine's reasons in words -- no spectrum file, and the placeholder database that does not
- *       exist -- and pressing it starts nothing: no process is launched and no run is created.
+ *       exist -- and pressing it starts nothing: no process is launched and no run is created. The
+ *       parameters' half says that the run is refused until a database is chosen, never that the
+ *       parameters do not block it (tier 1's ruling of 2026-12-06, p16b-owner-1206 item 5, Phase 16
+ *       unit 16j); and the fresh set can still be saved.
  *   <li>Spectrum files chosen and Comet's decoys switched on, the database still the placeholder:
  *       the database is the one reason left, and Run is still refused before anything starts.
- *   <li>A FASTA chosen: the field says "No problems.", the summary "No errors or warnings.", and
- *       Run is enabled.
+ *   <li>A FASTA chosen: the field says "No problems.", the summary "No errors or warnings.", the
+ *       parameters' half "The parameters do not block a run." again, and Run is enabled.
+ *   <li>The Run section's description says what the section shows (the same ruling), and each thing
+ *       it names is there, with its value: the stages and their states, Run and Cancel, the
+ *       parameters' and the engine's halves, the outcome and the rerun preview.
  * </ol>
  *
  * <p>The tools are stand-ins that are never run: a Comet registered for 2026.03.0 and a Percolator
@@ -90,6 +98,16 @@ class FreshDatabasePlaceholderUiTest {
     private static final String PLACEHOLDER_REFUSED =
             "the database /some/path/db.fasta (database_name) does not exist or cannot be read";
 
+    /** The parameters' half of Run while no database is chosen. */
+    private static final String REFUSED_UNTIL_CHOSEN =
+            "The run is refused until a database is chosen.";
+
+    /** The Run section's description: what the section shows. */
+    private static final String RUN_SHOWS =
+            "The workflow's stages and the state of each, the Run and Cancel buttons, whether the"
+                    + " parameters and the workflow engine let a run start, the outcome of the last"
+                    + " run, and the rerun preview.";
+
     @TempDir private static Path scratch;
 
     private static ParameterEditorApp app;
@@ -105,6 +123,8 @@ class FreshDatabasePlaceholderUiTest {
     private static Path fasta;
 
     private static Path project;
+
+    private static Path saved;
 
     @BeforeAll
     static void launch() throws IOException {
@@ -133,6 +153,7 @@ class FreshDatabasePlaceholderUiTest {
                         ">sp|P00001|ONE first\nPEPTIDEK\n>sp|P00002|TWO second\nSAMPLERK\n",
                         StandardCharsets.US_ASCII);
         project = root.resolve("project");
+        saved = Files.createDirectories(root.resolve("saved")).resolve("comet.params");
         launches = new LaunchRecorder(new ProcessService(Clock.systemUTC()));
         app =
                 ParameterEditorApp.launch(
@@ -219,10 +240,15 @@ class FreshDatabasePlaceholderUiTest {
                 "pressing the disabled Run starts nothing",
                 () ->
                         assertEquals(
-                                "The parameters do not block a run.",
+                                REFUSED_UNTIL_CHOSEN,
                                 driver.textOf("run-parameters"),
                                 "the workflow engine's pre-run check refuses the placeholder;"
-                                        + " the parameters' half does not list it"),
+                                        + " the parameters' half says the run is refused until a"
+                                        + " database is chosen"),
+                () ->
+                        assertFalse(
+                                driver.textOf("run-parameters").contains("do not block"),
+                                "never that the parameters do not block a refused run"),
                 () ->
                         assertEquals(
                                 "No run has started in this session.",
@@ -230,6 +256,24 @@ class FreshDatabasePlaceholderUiTest {
                 () -> assertEquals("Not started", driver.textOf("stage-comet-state")),
                 () -> assertEquals(List.of(), launches.launches(), "nothing was launched"),
                 () -> assertEquals(List.of(), runs(), "and no run was created"));
+
+        // Saving is not stopped: the parameter file may be meant for another computer.
+        ParameterEditorApp.openEditor(driver);
+        assertFalse(RunSection.isDisabled(driver, "param-save"), "Save is enabled");
+        app.chooser().saveTo(saved);
+        driver.clickOn("param-save");
+        String status = driver.textOf("param-save-status");
+        assertAll(
+                "the fresh set saved",
+                () ->
+                        assertTrue(
+                                status.startsWith("Saved " + saved + " ("),
+                                () -> "the save status names the file written: " + status),
+                () ->
+                        assertTrue(
+                                Files.readAllLines(saved, StandardCharsets.UTF_8)
+                                        .contains("database_name = /some/path/db.fasta"),
+                                "with Comet's placeholder, as a comet.params file holds it"));
     }
 
     @Test
@@ -252,6 +296,7 @@ class FreshDatabasePlaceholderUiTest {
                 "The workflow engine cannot start this search:\n" + PLACEHOLDER_REFUSED,
                 RunSection.awaitEngineAnswer(driver));
         assertTrue(RunSection.isDisabled(driver, "run-start"), "Run is disabled");
+        assertEquals(REFUSED_UNTIL_CHOSEN, driver.textOf("run-parameters"));
         driver.clickOn("run-start");
         assertAll(
                 "pressing the disabled Run starts nothing",
@@ -291,7 +336,119 @@ class FreshDatabasePlaceholderUiTest {
         assertEquals(
                 "The workflow engine can run this search.", RunSection.awaitEngineAnswer(driver));
         assertFalse(RunSection.isDisabled(driver, "run-start"), "Run is enabled");
+        assertEquals(
+                "The parameters do not block a run.",
+                driver.textOf("run-parameters"),
+                "with a database chosen the parameters' half says so again");
         assertEquals(List.of(), launches.launches(), "and still nothing was launched");
+    }
+
+    @Test
+    @Order(5)
+    @DisplayName(
+            "the Run section's description says what the section shows, and each thing it names is"
+                    + " there with its value")
+    void theRunSectionShowsWhatItsDescriptionSays() {
+        driver.clickOn("nav-run");
+        assertEquals(
+                "The workflow engine can run this search.", RunSection.awaitEngineAnswer(driver));
+        Node section = driver.node("section-run");
+        List<String> stages =
+                List.of(
+                        "inputs:Inputs",
+                        "validate:Validate",
+                        "comet:Comet",
+                        "percolator:Percolator",
+                        "results:Results",
+                        "pdv:PDV",
+                        "limelight-xml:Limelight XML",
+                        "limelight-upload:Limelight Upload");
+        List<String> shownStages = new ArrayList<>();
+        for (String stage : stages) {
+            String id = "stage-" + stage.substring(0, stage.indexOf(':'));
+            shownStages.add(
+                    stage.substring(stage.indexOf(':') + 1)
+                            + " "
+                            + driver.textOf(id + "-name")
+                            + " / "
+                            + driver.textOf(id + "-state"));
+        }
+        assertAll(
+                "the Run section",
+                () -> assertEquals(RUN_SHOWS, driver.textOf("section-run-description")),
+                () -> assertEquals(RUN_SHOWS, driver.accessibleTextOf("section-run-description")),
+                // "the workflow's stages and the state of each"
+                () ->
+                        assertEquals(
+                                List.of(
+                                        "Inputs Inputs / Not started",
+                                        "Validate Validate / Not started",
+                                        "Comet Comet / Not started",
+                                        "Percolator Percolator / Not started",
+                                        "Results Results / Not started",
+                                        "PDV PDV / Not started",
+                                        "Limelight XML Limelight XML / Not started",
+                                        "Limelight Upload Limelight Upload / Not started"),
+                                shownStages),
+                () ->
+                        assertEquals(
+                                "Run state: Not started", driver.textOf("stage-stepper-run-state")),
+                // "the Run and Cancel buttons"
+                () -> assertEquals("Run", driver.textOf("run-start")),
+                () -> assertEquals("Cancel", driver.textOf("run-cancel")),
+                () -> assertFalse(RunSection.isDisabled(driver, "run-start"), "Run can start"),
+                () -> assertTrue(RunSection.isDisabled(driver, "run-cancel"), "nothing to cancel"),
+                // "whether the parameters and the workflow engine let a run start"
+                () ->
+                        assertEquals(
+                                "The parameters do not block a run.",
+                                driver.textOf("run-parameters")),
+                () ->
+                        assertEquals(
+                                "The workflow engine can run this search.",
+                                driver.textOf("run-engine")),
+                // "the outcome of the last run"
+                () ->
+                        assertEquals(
+                                "No run has started in this session.",
+                                driver.textOf("run-outcome")),
+                // "and the rerun preview"
+                () ->
+                        assertEquals(
+                                "No earlier run in this session: Run starts a new run, and every"
+                                        + " step executes.",
+                                driver.textOf("run-preview")),
+                () ->
+                        assertEquals(
+                                List.of(),
+                                Stream.of(
+                                                "stage-stepper",
+                                                "run-start",
+                                                "run-cancel",
+                                                "run-parameters",
+                                                "run-engine",
+                                                "run-outcome",
+                                                "run-preview")
+                                        .filter(
+                                                id ->
+                                                        !driver.isVisible(id)
+                                                                || !driver.callOnFxThread(
+                                                                        () ->
+                                                                                isInside(
+                                                                                        driver.node(
+                                                                                                id),
+                                                                                        section)))
+                                        .toList(),
+                                "each is shown, inside the Run section"));
+    }
+
+    private static boolean isInside(Node node, Node section) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at == section) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static List<String> runs() {

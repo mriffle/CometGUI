@@ -28,9 +28,11 @@ import org.cometgui.ui.viewmodel.params.RunViewModel;
 /**
  * The Run section's Run and Cancel controls (decisions P7-6, P8-16): Run is enabled only when
  * neither the parameters nor the workflow engine has a reason against it, with every reason shown
- * as text beside it -- the parameters' first, then the engine's; Cancel is enabled only while a
- * started run can be cancelled. Below them, the outcome of the last run in words and the rerun
- * preview of the next one ({@code R-RUN-01}).
+ * as text beside it -- the parameters' first, then the engine's; a database not chosen or not
+ * readable is said in the parameters' half too ({@link RunReadinessViewModel#databaseRefusal()}),
+ * which therefore never says the parameters do not block a run that is refused for it; Cancel is
+ * enabled only while a started run can be cancelled. Below them, the outcome of the last run in
+ * words and the rerun preview of the next one ({@code R-RUN-01}).
  *
  * <p>Both actions only call the view-model, which does the engine's work off the JavaFX thread.
  */
@@ -71,6 +73,7 @@ public final class RunControl extends VBox {
         readiness.blockingReasonsProperty().addListener((observable, before, after) -> refresh());
         readiness.engineReasonsProperty().addListener((observable, before, after) -> refresh());
         readiness.reasonsTextProperty().addListener((observable, before, after) -> refresh());
+        readiness.databaseRefusalProperty().addListener((observable, before, after) -> refresh());
         engine.cancelEnabledProperty().addListener((observable, before, after) -> refresh());
         engine.outcomeProperty().addListener((observable, before, after) -> outcome.setText(after));
         engine.previewProperty().addListener((observable, before, after) -> preview.setText(after));
@@ -80,11 +83,13 @@ public final class RunControl extends VBox {
     private void refresh() {
         run.setDisable(!readiness.runEnabled());
         cancel.setDisable(!engine.cancelEnabled());
+        String database = readiness.databaseRefusal();
         parameters.setText(
                 readiness.parametersBlockRun()
                         ? "The parameters block a run:\n"
                                 + String.join("\n", readiness.blockingReasons())
-                        : "The parameters do not block a run.");
+                                + (database.isEmpty() ? "" : "\n" + database)
+                        : database.isEmpty() ? "The parameters do not block a run." : database);
         engineReasons.setText(
                 readiness.engineReasons().isEmpty()
                         ? "The workflow engine can run this search."

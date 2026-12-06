@@ -1319,7 +1319,10 @@ control_6b() {
     # control H6): "the parameters' readiness text forced to 'do not block' --
     # red: CrossParameterValidationUiTest 4/4".  The same text is how an
     # unresolved migration entry blocks Run (decision P7-3), so the migration
-    # test must name it too.
+    # test must name it too.  Its imported file holds Comet's placeholder
+    # database, so since Phase 16 unit 16j the forced branch says that the run
+    # is refused until a database is chosen, not that the parameters do not
+    # block it (p16b-owner-1206 item 5).
     inject_and_run "readiness text forced" "${RUN_CONTROL}" "${SEL_6B}" fixed \
         'the Run section (2 failures)' \
         '                readiness.parametersBlockRun()
@@ -1330,7 +1333,7 @@ control_6b() {
     assert_testcase "the migrated NEEDS_ATTENTION entry no longer blocks Run in words" failed \
         "${T6M}" aMigratedEntryNeedingAttentionBlocksRun
     assert_log_contains "and the migration test names the text it was given instead" \
-        "${DIRTY_LOG}" 'but was: <The parameters do not block a run.>'
+        "${DIRTY_LOG}" 'but was: <The run is refused until a database is chosen.>'
     restore_pristine "${RUN_CONTROL}"
     end_control
 }

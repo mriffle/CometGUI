@@ -78,7 +78,13 @@ class CrossParameterValidationUiTest {
                     + " Percolator binary in the Percolator section, or choose an installed build"
                     + " there.";
 
-    private static final String READY = "The parameters do not block a run.";
+    /**
+     * The parameters' half of Run with nothing wrong in the parameters but Comet's placeholder
+     * database, which this test never replaces: since tier 1's ruling of 2026-12-06 (Phase 16 unit
+     * 16j) it says the run is refused until a database is chosen, never that the parameters do not
+     * block it.
+     */
+    private static final String READY = "The run is refused until a database is chosen.";
 
     /**
      * The summary's entry for the database this test never chooses: Comet's placeholder, counted as

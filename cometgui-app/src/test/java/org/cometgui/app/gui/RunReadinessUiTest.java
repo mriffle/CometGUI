@@ -201,8 +201,9 @@ class RunReadinessUiTest {
         driver.press(KeyCode.UP);
         assertEquals("nav-run", driver.focusedNodeId());
         assertEquals(
-                "Inputs, workflow summary, selected tool versions, high-level parameter summary,"
-                        + " validation, and Run and Cancel controls. "
+                "The workflow's stages and the state of each, the Run and Cancel buttons, whether"
+                        + " the parameters and the workflow engine let a run start, the outcome of"
+                        + " the last run, and the rerun preview. "
                         + block,
                 driver.callOnFxThread(() -> driver.node("nav-run").getAccessibleHelp()),
                 "the Run entry's accessible help: the section, then why Run is disabled");

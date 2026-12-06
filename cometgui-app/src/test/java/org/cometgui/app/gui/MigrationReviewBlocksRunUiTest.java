@@ -235,7 +235,8 @@ class MigrationReviewBlocksRunUiTest {
         // The summary lists it at variable_mod01, and Run is blocked with that reason. The
         // imported file names Comet's placeholder database, which the summary also counts as an
         // error since agent review AR-06 (Phase 16 unit 16h) -- listed after the report's
-        // findings, and not among the parameters' reasons in the Run section.
+        // findings, and not among the parameters' reasons in the Run section, which say after them
+        // that the run is refused until a database is chosen (Phase 16 unit 16j).
         assertEquals(
                 "Validation: 2 errors and 0 warnings.", driver.textOf("param-summary-headline"));
         assertEquals(SUMMARY_ENTRY, driver.textOf("param-summary-entry-0"));
@@ -247,7 +248,9 @@ class MigrationReviewBlocksRunUiTest {
                 () -> assertTrue(isDisabled("run-start"), "Run is disabled"),
                 () ->
                         assertEquals(
-                                "The parameters block a run:\n" + SUMMARY_ENTRY,
+                                "The parameters block a run:\n"
+                                        + SUMMARY_ENTRY
+                                        + "\nThe run is refused until a database is chosen.",
                                 driver.textOf("run-parameters")));
 
         // The keyboard reaches the entry, and Enter moves to the slot's field.
@@ -289,7 +292,11 @@ class MigrationReviewBlocksRunUiTest {
                 () -> assertFalse(ParameterEditorApp.exists(driver, "param-summary-entry-1")),
                 () -> assertTrue(driver.isVisible("param-migration"), "the review stays"));
         driver.clickOn("nav-run");
-        assertEquals("The parameters do not block a run.", driver.textOf("run-parameters"));
+        assertEquals(
+                "The run is refused until a database is chosen.",
+                driver.textOf("run-parameters"),
+                "the migration entry no longer blocks; the placeholder database still refuses the"
+                        + " run, and the parameters' half says so");
     }
 
     private static byte[] fixture() throws IOException {

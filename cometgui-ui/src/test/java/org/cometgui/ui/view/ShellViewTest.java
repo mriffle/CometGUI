@@ -518,10 +518,10 @@ class ShellViewTest {
                     + " disabled; the other entries keep their description")
     void theRunEntryCarriesTheReasons() throws InterruptedException {
         assertEquals(
-                "Inputs, workflow summary, selected tool versions, high-level parameter summary,"
-                        + " validation, and Run and Cancel controls. The pre-run check has not run"
-                        + " yet, so the workflow engine has not said whether it can run this"
-                        + " search.",
+                "The workflow's stages and the state of each, the Run and Cancel buttons, whether"
+                        + " the parameters and the workflow engine let a run start, the outcome of"
+                        + " the last run, and the rerun preview. The pre-run check has not run yet,"
+                        + " so the workflow engine has not said whether it can run this search.",
                 FxToolkit.callOnFxThread(
                         () -> shell.navigationEntryFor(SectionId.RUN).getAccessibleHelp()));
         assertEquals(
