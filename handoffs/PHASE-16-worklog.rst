@@ -364,8 +364,29 @@ placed in 16f, 16g, 16h (briefs amended before dispatch).
 
 **Unit 16h accepted** (2026-12-06 ~03:10, by me; *Unit 16h* under
 *Sign-offs*): ``f4b350d3`` .. ``6c8fe723``. The user guide's own
-development notes added to 16i's brief. **Next: 16i** from
-``scratch/p16/orch/briefs/u16i.txt``.
+development notes added to 16i's brief.
+
+**Unit 16i accepted** (2026-12-06 ~07:05, by me; *Unit 16i* under
+*Sign-offs*): ``adc1b4c6`` .. ``686f5563``.
+
+**STOPPED for context** (2026-12-06 ~07:10, the twenty-fifth
+orchestrator), at a unit boundary, as tier 1's dispatch requires.
+Nothing running; no injection in place; no unit agent live (none hung
+this session); tree clean after this commit; **nothing pushed** (no
+runner run this session). **Next, for a successor:** (1) unit 16j from
+``scratch/p16/orch/briefs/u16j.txt`` (AR-03 and AR-02; ready, not
+dispatched); (2) the exit-gate preparation: one final release run (it
+must show 16e's three artefacts kept, a downloaded ``SHA256SUMS``
+verifying the downloaded packages -- ``_build/p16-orch/ghart.py list
+RUN`` and ``get ART OUT.zip`` list and download them; 16f's notices step
+green on all three runners with the lines its sign-off quotes; the OSV
+scan step; the MSI listing on Windows, never yet run) and one final
+pull-request pipeline run, each at the final commit with its purpose
+stated; then the nine items graded and the owner-only list. Two steps
+have never executed anywhere -- the MSI listing (PowerShell) and the
+notices check's Windows and macOS halves -- so the release run may need
+one repair round. **For tier 1:** *Blockers escalated*, the
+twenty-fifth entry.
 
 Briefs for 16f onward are drafted under ``_build/p16-orch/briefs/`` while
 another unit's gates read ``scratch/`` and copied into
@@ -4208,7 +4229,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; **16i accepted 2026-12-06** at ``686f5563``; 16j not started; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
@@ -8548,6 +8569,59 @@ what the Run section does not show; a missing database counts as an
 error in the editor while Run's parameter half says it does not block
 (the engine half refuses; Save still allowed) -- a product choice left
 as it was.
+
+Unit 16i -- UX fixes AR-05 and AR-07; the user guide's development notes (accepted 2026-12-06, twenty-fifth orchestrator)
+-------------------------------------------------------------------------------------------------------------------------
+
+Dispatched ~03:07 from ``scratch/p16/orch/briefs/u16i.txt`` (P16-47, the
+user-guide sweep added after 16h); one agent, no hang. Commits
+``adc1b4c6`` (AR-07), ``a1ad2d9b`` (AR-05), ``4aa08f91`` (the sweep, 13
+pages), ``03964066`` (triage and agent review lines), ``01f6a8bb`` (a
+view-model census gap found by its first module verify), ``686f5563``
+(the e2e scenario's step 24 asserting the new heading text, found by its
+first ``--only e2e``).
+
+**What it did.** AR-07: the weights table's headings wrap to two lines,
+narrower padding, per-column widths, sort order as an arrow (the words
+kept in accessible help); ``ResultsWeightsUiTest`` checks every heading's
+rendered text whole and distinct at 1280 by 800 in 19 sort states (red
+on old code, all 19). AR-05: ``ToolWords``, one mapping from tool,
+capability and evidence to the user guide's names and plain phrases;
+visible text and accessible names in the Tool Manager use it; ids,
+manifest, cache and provenance unchanged; ``ToolWordsTest`` reads every
+domain constant (a new code without words is red). Sweep of ``docs/`` and
+``docs/reference/`` (not ``docs/developer/``): phase, unit and "to come"
+notes 0 on every page after; five false sentences corrected against the
+code.
+
+**Exit lines, checked by me before reading the report**
+(``_build/p16u16i/``): ``-pl cometgui-ui,cometgui-app,cometgui-archtests
+-am verify`` #2 at ``01f6a8bb`` BUILD SUCCESS (#1 red, fixed); nine
+section harnesses at ``01f6a8bb`` "9 control(s) passed, 0 failed, in 2641
+seconds"; ``--only e2e`` #1 red (the opt-in scenario's old text), #2 at
+``686f5563`` "1 control(s) passed, 0 failed, in 1778 seconds"; ``--only
+docs`` "... 110 seconds"; ``--only flakiness,quality,traceability`` at
+``686f5563`` "3 control(s) passed ... 143 seconds". The last commit
+touches only the opt-in scenario class, which ``e2e`` #2 ran.
+
+**My own checks.** Diff read (``ToolWords``, the heading layout). **My
+injection** (``_build/p16-orch/u16i/``): ``ToolWords`` line 78,
+``XML_OUTPUT`` worded as the code itself -- ``ToolWordsTest`` "Tests run:
+4, Failures: 2" ("XML_OUTPUT: expected \"writes Percolator XML\" but the
+product says \"XML_OUTPUT\""), ``ToolRowViewModelTest`` 22 run, 1 failed;
+restored, ``sha256sum -c`` OK. ``-pl cometgui-ui -am verify`` BUILD
+SUCCESS, 23:04 min (ui 861, 0 failures). ``--only results,docs`` "2
+control(s) passed, 0 failed, in 690 seconds". Tree clean;
+``/tmp/cometgui-*-probe-*`` 0.
+
+**For tier 1 (not ordered, not changed).** Codes and ids still shown
+outside the Tool Manager: the Percolator section's build badge
+("Capabilities observed by running it: XML_OUTPUT, ...",
+``PercolatorViewModel``), the Provenance section's "the SHA-256 of comet
+2026.03.0's executable", and two domain sentences shown verbatim in a
+Tool Manager row only when a build cannot run or an install failed. The
+PSM table's headings still say ", ascending" while the weights table
+shows arrows. ``ToolWords`` can word them all if wanted.
 
 Runner runs relied on
 =====================

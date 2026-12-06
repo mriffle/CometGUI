@@ -24,16 +24,17 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-06 ~03:10, the twenty-fifth orchestrator,
-   running.** **Accepted:** as below, plus **16d** (``0543c67e``),
-   **16e** (``1c1cd153``), **16f** (``a9c7309a``), **16g**
-   (``7e0fcba3``) and **16h** (``6c8fe723``). **In progress:** unit 16i
-   (UX fixes AR-05, AR-07; the user guide's development notes),
-   dispatched from ``scratch/p16/orch/briefs/u16i.txt``; if this session ends with it
-   unsigned, it is not accepted. **Then** (P16-47 in the work log):
-   16j, the last UX fixes, then the
-   exit-gate preparation. The briefs are ``scratch/p16/orch/briefs/u16f.txt`` ..
-   ``u16j.txt``.
+   **True now -- 2026-12-06 ~07:10, the twenty-fifth orchestrator,
+   STOPPED for context** at a unit boundary. **Accepted:** as below,
+   plus **16d** (``0543c67e``), **16e** (``1c1cd153``), **16f**
+   (``a9c7309a``), **16g** (``7e0fcba3``), **16h** (``6c8fe723``) and
+   **16i** (``686f5563``). **First thing a successor does:** unit 16j
+   from ``scratch/p16/orch/briefs/u16j.txt`` (AR-03, AR-02), then the
+   exit-gate preparation as the work log's *Current state* (twenty-fifth
+   block, "STOPPED for context") says. Nothing running, no injection in
+   place, no unit agent live, tree clean, nothing pushed this session.
+   Items for tier 1 are in the work log's *Blockers escalated*
+   (twenty-fifth entry).
 
    **Earlier -- 2026-12-05 ~10:10, the twenty-fourth orchestrator,
    STOPPED for context** at a unit boundary. **Accepted:** units 1 to
