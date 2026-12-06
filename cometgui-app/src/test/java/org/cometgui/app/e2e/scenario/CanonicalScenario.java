@@ -195,6 +195,32 @@ public final class CanonicalScenario {
     public static final String CONCATENATED_DECOYS =
             "Concatenated: targets and decoys compete, one result per spectrum";
 
+    /**
+     * The user guide's name for each tool the manifest names by its identifier, which is what the
+     * Tool Manager's row shows (agent review defect AR-05), typed out here.
+     */
+    private static final Map<String, String> TOOL_NAMES =
+            Map.of(
+                    "comet", "Comet",
+                    "percolator", "Percolator",
+                    "pdv", "PDV",
+                    "limelight-converter", "Limelight converter");
+
+    /**
+     * What the Tool Manager's row says for each capability the shipped manifest claims, typed out
+     * here rather than asked of the product (agent review defect AR-05: the row says these words,
+     * never the manifest's codes). A claim the manifest adds without words here fails step 15 by
+     * name.
+     */
+    private static final Map<String, String> CAPABILITY_WORDS =
+            Map.of(
+                    "PEPXML_OUTPUT", "writes pepXML",
+                    "PIN_OUTPUT", "writes the PIN file Percolator reads",
+                    "COMPLETE_PARAMS_QUERY", "lists all of its parameters",
+                    "THERMO_RAW_WINDOWS", "reads Thermo RAW files on Windows",
+                    "XML_OUTPUT", "writes Percolator XML",
+                    "XML_DECOY_OUTPUT", "writes decoys into Percolator XML");
+
     private static final Pattern SUCCEEDED =
             Pattern.compile("The run succeeded: run (\\S+) in (.+)\\.");
 
@@ -856,6 +882,7 @@ public final class CanonicalScenario {
     private Path install(Artefact artefact) throws IOException {
         String row = rowOf(artefact);
         String name = artefact.tool() + " " + artefact.version();
+        String shownName = TOOL_NAMES.get(artefact.tool()) + " " + artefact.version();
         String download =
                 "Download: "
                         + String.format(Locale.ROOT, "%,d", artefact.transferBytes())
@@ -863,7 +890,7 @@ public final class CanonicalScenario {
         rosetta2AnsweredPresent(artefact, row, name);
         assertAll(
                 "the " + name + " row before the install",
-                () -> assertEquals(name, screen.ui().textOf(row + "-name")),
+                () -> assertEquals(shownName, screen.ui().textOf(row + "-name")),
                 () ->
                         assertEquals(
                                 "CometGUI-managed: not installed",
@@ -905,7 +932,16 @@ public final class CanonicalScenario {
                 progress.stream().map(text -> text.split(":", 2)[0]).distinct().toList();
         List<String> capabilities = new ArrayList<>();
         for (Claim claim : artefact.claims()) {
-            capabilities.add(claim.capability() + " (observed-by-execution)");
+            String words = CAPABILITY_WORDS.get(claim.capability());
+            if (words == null) {
+                throw new AssertionError(
+                        "step 15: the shipped manifest claims "
+                                + claim.capability()
+                                + " for "
+                                + name
+                                + ", and this scenario has no words typed out for it");
+            }
+            capabilities.add(words + " (observed by running it)");
         }
         String shownCapabilities = screen.ui().textOf(row + "-capabilities");
         /*

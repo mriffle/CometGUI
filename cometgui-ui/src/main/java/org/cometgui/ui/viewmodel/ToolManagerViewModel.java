@@ -460,7 +460,7 @@ public final class ToolManagerViewModel {
         }
         Path executable = chosen.get().toAbsolutePath();
         ToolName tool = gap.tool();
-        String name = NoManagedBuildViewModel.toolWords(tool);
+        String name = ToolWords.tool(tool);
         gap.started(
                 "Registering "
                         + executable

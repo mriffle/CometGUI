@@ -175,17 +175,20 @@ public final class ToolRowViewModel {
     }
 
     /**
-     * The tool and the version, as upstream spells the version.
+     * The tool, as the user guide names it, and the version, as upstream spells it.
      *
-     * <p>{@link org.cometgui.domain.tools.ToolVersion#text()} and never the cache directory name,
-     * which is normalised: Percolator 3.07.1 installs under {@code percolator/3.7.1/} and calls
-     * itself 3.07.1 everywhere a person reads it.
+     * <p>The tool's name is {@link ToolWords#tool}'s -- "Limelight converter", never the identifier
+     * {@code limelight-converter} the manifest and the tool cache use (agent review defect AR-05).
+     * The version is {@link org.cometgui.domain.tools.ToolVersion#text()} and never the cache
+     * directory name, which is normalised: Percolator 3.07.1 installs under {@code
+     * percolator/3.7.1/} and calls itself 3.07.1 everywhere a person reads it. Every accessible
+     * name in the row is built on this text, so what a screen reader announces is what is shown.
      *
-     * @return for example {@code "percolator 3.07.1"}
+     * @return for example {@code "Percolator 3.07.1"}
      */
     public String nameText() {
         ToolOffer current = offer.get();
-        return current.tool().id() + " " + current.version().text();
+        return ToolWords.tool(current.tool()) + " " + current.version().text();
     }
 
     /**
@@ -203,7 +206,8 @@ public final class ToolRowViewModel {
      *
      * <p>The evidence is rendered because it is the difference between a capability this project
      * watched a binary perform and one inferred from its bytes, and a user choosing a tool for a
-     * run needs to know which they are being offered.
+     * run needs to know which they are being offered. Both are said in {@link ToolWords}'s plain
+     * words, never as the manifest's codes (agent review defect AR-05).
      *
      * <p>An installed Percolator whose path holds {@code &} or {@code <} and whose probe did not
      * observe {@code XML_OUTPUT} adds, on a line of its own, why Limelight export is unavailable
@@ -211,8 +215,8 @@ public final class ToolRowViewModel {
      * when its manifest claims {@code XML_OUTPUT}, so a build that writes no XML anywhere (3.09)
      * says nothing more than its capabilities.
      *
-     * @return for example {@code "Capabilities: XML_OUTPUT (observed-by-execution),
-     *     XML_DECOY_OUTPUT (observed-by-execution)"}, or {@link #NO_CAPABILITIES}
+     * @return for example {@code "Capabilities: writes Percolator XML (observed by running it),
+     *     writes decoys into Percolator XML (observed by running it)"}, or {@link #NO_CAPABILITIES}
      */
     public String capabilitiesText() {
         List<DeclaredCapability> declared = offer.get().capabilities();
@@ -225,7 +229,11 @@ public final class ToolRowViewModel {
         }
         List<String> claims = new ArrayList<>(declared.size());
         for (DeclaredCapability capability : declared) {
-            claims.add(capability.capability().id() + " (" + capability.evidence().id() + ")");
+            claims.add(
+                    ToolWords.capability(capability.capability())
+                            + " ("
+                            + ToolWords.evidence(capability.evidence())
+                            + ")");
         }
         return "Capabilities: " + String.join(", ", claims) + folder;
     }

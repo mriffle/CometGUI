@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -103,6 +104,14 @@ class ToolManagerSectionUiTest {
                     "\"tool\"\\s*:\\s*\"([^\"]+)\".*?\"version\"\\s*:\\s*\"([^\"]+)\"",
                     Pattern.DOTALL);
 
+    /** The user guide's name for each tool identifier the manifest uses, typed out. */
+    private static final Map<String, String> GUIDE_NAMES =
+            Map.of(
+                    "comet", "Comet",
+                    "percolator", "Percolator",
+                    "pdv", "PDV",
+                    "limelight-converter", "Limelight converter");
+
     @TempDir private Path temporary;
 
     private ToolManagerViewModel toolManager;
@@ -173,7 +182,7 @@ class ToolManagerSectionUiTest {
         assertAll(
                 () ->
                         assertEquals(
-                                "percolator 3.07.1",
+                                "Percolator 3.07.1",
                                 textOf(UiIds.toolRowName("percolator-3_07_1-1")),
                                 "ToolVersion.text(), not the normalised cache directory name"
                                         + " percolator/3.7.1"),
@@ -190,8 +199,9 @@ class ToolManagerSectionUiTest {
                                         + " one file"),
                 () ->
                         assertEquals(
-                                "Capabilities: XML_OUTPUT (observed-by-execution), XML_DECOY_OUTPUT"
-                                        + " (observed-by-execution)",
+                                "Capabilities: writes Percolator XML (observed by running it),"
+                                        + " writes decoys into Percolator XML (observed by running"
+                                        + " it)",
                                 textOf(UiIds.toolRowCapabilities("percolator-3_07_1-1"))),
                 () ->
                         assertEquals(
@@ -284,7 +294,9 @@ class ToolManagerSectionUiTest {
     }
 
     /**
-     * Every {@code "<tool> <version>"} the manifest file names, read from the file itself.
+     * Every {@code "<tool> <version>"} the manifest file names, read from the file itself, with the
+     * tool's identifier put into the name the user guide gives it -- which is what a row shows
+     * (agent review defect AR-05).
      *
      * @return the releases, de-duplicated, in a set so that the platform rows of one release count
      *     once
@@ -295,7 +307,14 @@ class ToolManagerSectionUiTest {
         TreeSet<String> releases = new TreeSet<>();
         int from = 0;
         while (records.find(from)) {
-            releases.add(records.group(1) + " " + records.group(2));
+            releases.add(
+                    GUIDE_NAMES.getOrDefault(
+                                    records.group(1),
+                                    "<no name typed out for the manifest's tool "
+                                            + records.group(1)
+                                            + ">")
+                            + " "
+                            + records.group(2));
             from = records.end(2);
         }
         assertTrue(

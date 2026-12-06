@@ -296,15 +296,17 @@ class UpstreamInstallUiTest {
                                     ui.textOf(UiIds.toolRowState(COMET_ROW))),
                     () ->
                             assertEquals(
-                                    "Capabilities: PEPXML_OUTPUT (observed-by-execution),"
-                                            + " PIN_OUTPUT (observed-by-execution),"
-                                            + " COMPLETE_PARAMS_QUERY (observed-by-execution)",
+                                    "Capabilities: writes pepXML (observed by running it), writes"
+                                            + " the PIN file Percolator reads (observed by running"
+                                            + " it), lists all of its parameters (observed by"
+                                            + " running it)",
                                     ui.textOf(UiIds.toolRowCapabilities(COMET_ROW))),
                     () ->
                             assertEquals(
-                                    "Capabilities: PEPXML_OUTPUT (observed-by-execution),"
-                                            + " PIN_OUTPUT (observed-by-execution),"
-                                            + " COMPLETE_PARAMS_QUERY (observed-by-execution)",
+                                    "Capabilities: writes pepXML (observed by running it), writes"
+                                            + " the PIN file Percolator reads (observed by running"
+                                            + " it), lists all of its parameters (observed by"
+                                            + " running it)",
                                     ui.textOf(UiIds.toolRowCapabilities(OLDER_COMET_ROW))),
                     () ->
                             assertTrue(
@@ -320,18 +322,20 @@ class UpstreamInstallUiTest {
                                     "and so is the release it superseded"),
                     () ->
                             assertEquals(
-                                    "Capabilities: XML_OUTPUT (observed-by-execution),"
-                                            + " XML_DECOY_OUTPUT (observed-by-execution),"
-                                            + " PSM_TSV_OUTPUT (observed-by-execution),"
-                                            + " PEPTIDE_TSV_OUTPUT (observed-by-execution),"
-                                            + " DECOY_OUTPUT (observed-by-execution),"
-                                            + " WEIGHTS_OUTPUT (observed-by-execution),"
-                                            + " THREAD_OPTION (observed-by-execution),"
-                                            + " SEED_OPTION (observed-by-execution),"
-                                            + " TEST_FDR_OPTION (observed-by-execution),"
-                                            + " TRAIN_FDR_OPTION (observed-by-execution),"
-                                            + " MAX_ITERATIONS_OPTION (observed-by-execution),"
-                                            + " NO_ANALYTICS_OPTION (observed-by-execution)",
+                                    "Capabilities: writes Percolator XML (observed by running it),"
+                                            + " writes decoys into Percolator XML (observed by"
+                                            + " running it), writes a table of PSM results"
+                                            + " (observed by running it), writes a table of"
+                                            + " peptide results (observed by running it), writes"
+                                            + " decoy results (observed by running it), writes its"
+                                            + " learned feature weights (observed by running it),"
+                                            + " can use several threads (observed by running it),"
+                                            + " takes a random seed (observed by running it),"
+                                            + " takes a test FDR threshold (observed by running"
+                                            + " it), takes a training FDR threshold (observed by"
+                                            + " running it), takes a limit on training iterations"
+                                            + " (observed by running it), can be told not to send"
+                                            + " usage data (observed by running it)",
                                     ui.textOf(UiIds.toolRowCapabilities(PERCOLATOR_ROW)),
                                     "the binary GitHub is serving today is still the XML-capable"
                                             + " one, established by running it"),

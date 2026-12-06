@@ -310,9 +310,10 @@ class ToolManagerInstallUiTest {
                 claims.add(
                         () ->
                                 assertEquals(
-                                        "percolator 3.07.1",
+                                        "Percolator 3.07.1",
                                         ui.textOf(UiIds.toolRowName(PERCOLATOR_ROW)),
-                                        "upstream's spelling, not the normalised directory name"));
+                                        "the user guide's name, and upstream's spelling, not the"
+                                                + " normalised directory name"));
                 claims.add(() -> assertCometWasProbedByRunningIt(processes));
                 claims.add(() -> assertPercolatorWasProbedFunctionally(processes));
                 claims.add(() -> assertTheTwoJarsWereIdentifiedFromTheArtefact(processes));
@@ -498,7 +499,7 @@ class ToolManagerInstallUiTest {
                                                 + driver),
                         () ->
                                 assertEquals(
-                                        "Install comet 2026.02.2",
+                                        "Install Comet 2026.02.2",
                                         driver.accessibleTextOf(
                                                 UiIds.toolRowInstall(OLDER_COMET_ROW)),
                                         "and a screen reader user reaches the same control"));
@@ -537,20 +538,22 @@ class ToolManagerInstallUiTest {
 
     /** What Comet's own capability probe established, in the order the row renders it. */
     private static String capabilitiesOfComet() {
-        return "Capabilities: PEPXML_OUTPUT (observed-by-execution), PIN_OUTPUT"
-                + " (observed-by-execution), COMPLETE_PARAMS_QUERY (observed-by-execution)";
+        return "Capabilities: writes pepXML (observed by running it), writes the PIN file"
+                + " Percolator reads (observed by running it), lists all of its parameters"
+                + " (observed by running it)";
     }
 
     /** What Percolator's functional probe established, in the order the row renders it. */
     private static String capabilitiesOfPercolator() {
-        return "Capabilities: XML_OUTPUT (observed-by-execution), XML_DECOY_OUTPUT"
-                + " (observed-by-execution), PSM_TSV_OUTPUT (observed-by-execution),"
-                + " PEPTIDE_TSV_OUTPUT (observed-by-execution), DECOY_OUTPUT"
-                + " (observed-by-execution), WEIGHTS_OUTPUT (observed-by-execution),"
-                + " THREAD_OPTION (observed-by-execution), SEED_OPTION (observed-by-execution),"
-                + " TEST_FDR_OPTION (observed-by-execution), TRAIN_FDR_OPTION"
-                + " (observed-by-execution), MAX_ITERATIONS_OPTION (observed-by-execution),"
-                + " NO_ANALYTICS_OPTION (observed-by-execution)";
+        return "Capabilities: writes Percolator XML (observed by running it), writes decoys into"
+                + " Percolator XML (observed by running it), writes a table of PSM results"
+                + " (observed by running it), writes a table of peptide results (observed by"
+                + " running it), writes decoy results (observed by running it), writes its learned"
+                + " feature weights (observed by running it), can use several threads (observed by"
+                + " running it), takes a random seed (observed by running it), takes a test FDR"
+                + " threshold (observed by running it), takes a training FDR threshold (observed"
+                + " by running it), takes a limit on training iterations (observed by running it),"
+                + " can be told not to send usage data (observed by running it)";
     }
 
     private void assertRowIsInstalled(ShownToolManager ui, Path cacheRoot, String row)

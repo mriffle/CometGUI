@@ -134,10 +134,10 @@ class NoManagedBuildViewModelTest {
                 () ->
                         assertEquals(
                                 List.of(
-                                        "comet 2026.03.0 MANAGED",
-                                        "comet 2026.02.2 MANAGED",
-                                        "percolator 3.07.1 MANAGED",
-                                        "comet 2026.03.0 LOCAL"),
+                                        "Comet 2026.03.0 MANAGED",
+                                        "Comet 2026.02.2 MANAGED",
+                                        "Percolator 3.07.1 MANAGED",
+                                        "Comet 2026.03.0 LOCAL"),
                                 rowsOf(viewModel),
                                 "the registered Comet is a row after the refresh"));
     }
@@ -368,9 +368,7 @@ class NoManagedBuildViewModelTest {
                 () ->
                         assertEquals(
                                 List.of("Comet", "Percolator", "PDV", "Limelight converter"),
-                                List.of(ToolName.values()).stream()
-                                        .map(NoManagedBuildViewModel::toolWords)
-                                        .toList()),
+                                List.of(ToolName.values()).stream().map(ToolWords::tool).toList()),
                 () ->
                         assertThrows(
                                 NullPointerException.class,
@@ -380,7 +378,7 @@ class NoManagedBuildViewModelTest {
                 () ->
                         assertThrows(
                                 NullPointerException.class,
-                                () -> NoManagedBuildViewModel.toolWords(Nulls.of(ToolName.class))),
+                                () -> ToolWords.tool(Nulls.of(ToolName.class))),
                 () ->
                         assertEquals(
                                 "NoManagedBuildViewModel[comet on macos-x86-64]",

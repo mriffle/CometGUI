@@ -16,9 +16,9 @@ started are both offered here, and the difference matters.
 
 .. note::
 
-   **This page describes what the Tool Manager does today.** It is complete
-   about its own limits: :ref:`tool-manager-limits` lists the things it cannot
-   do yet, rather than leaving you to find them. What each tool is *for* is in
+   **This page describes what the Tool Manager does.** It is complete about
+   its own limits: :ref:`tool-manager-limits` lists the things it cannot do,
+   rather than leaving you to find them. What each tool is *for* is in
    the pages for :doc:`percolator`, :doc:`pdv` and :doc:`limelight`; which
    builds exist for your platform is in :doc:`platform_support`.
 
@@ -39,17 +39,20 @@ row of its own after the releases CometGUI can install.
 Each row carries:
 
 **The tool and the version**
-    ``percolator 3.07.1`` -- the version as upstream spells it, always. (The
-    directory it installs into uses a normalised form, so you may see
-    ``percolator/3.7.1/`` on disk. Same release.)
+    ``Percolator 3.07.1`` -- the tool by the name this guide uses (Comet,
+    Percolator, PDV, Limelight converter), and the version as upstream spells
+    it, always. (The directory it installs into uses a lower-case name and a
+    normalised version, so you may see ``percolator/3.7.1/`` on disk. Same
+    release.) A screen reader hears the same name: the row's **Install** is
+    announced as "Install Percolator 3.07.1".
 
 **Where it came from and what state it is in**
     ``CometGUI-managed: not installed``. See :ref:`tool-manager-row-states`.
 
 **What the build can do, and how that is known**
-    ``Capabilities: XML_OUTPUT (observed-by-execution), XML_DECOY_OUTPUT
-    (observed-by-execution)``, or ``Capabilities: none declared``. See
-    :ref:`tool-manager-capabilities`.
+    ``Capabilities: writes Percolator XML (observed by running it), writes
+    decoys into Percolator XML (observed by running it)``, or ``Capabilities:
+    none declared``. See :ref:`tool-manager-capabilities`.
 
 **Advisories**
     The caveats that come with this version, each on its own line, or
@@ -197,22 +200,76 @@ There is no download figure on the row, because there was no download.
 Capabilities, and the evidence behind them
 ==========================================
 
-Every capability is shown with how it was established. There are three values
-and they mean different things.
+Every capability is shown in a few plain words, with how it was established
+in brackets after it. There are three kinds of evidence and they mean
+different things. (The tool list itself, and the table in
+:doc:`platform_support`, record each one by a code, given here in brackets.)
 
-``observed-by-execution``
+*observed by running it* (``observed-by-execution``)
     This project ran **that build on that platform** and watched it do this.
     For Percolator's XML output that means: the binary was run over a synthetic
     input of 64 target and 64 decoy rows, and the file it wrote was opened and
     inspected -- the root element, the namespace and the exact number of PSM
     entries.
 
-``inferred-from-artefact-bytes``
+*inferred from the downloaded file without running it* (``inferred-from-artefact-bytes``)
     The claim comes from markers found inside the downloaded artefact, not from
     running it.
 
-``unverified``
+*claimed but not checked* (``unverified``)
     The claim comes from upstream's release material alone.
+
+The capabilities a row can show, with the code the tool list records each one
+by:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 50
+
+   * - What the row says
+     - Code in the tool list
+   * - writes pepXML
+     - ``PEPXML_OUTPUT``
+   * - writes the PIN file Percolator reads
+     - ``PIN_OUTPUT``
+   * - lists all of its parameters
+     - ``COMPLETE_PARAMS_QUERY``
+   * - reads Thermo RAW files on Windows
+     - ``THERMO_RAW_WINDOWS``
+   * - can search with a fragment ion index
+     - ``FRAGMENT_ION_INDEX``
+   * - can search with a peptide index
+     - ``PEPTIDE_INDEX``
+   * - can search a range of scans
+     - ``SCAN_RANGE``
+   * - can name its output files
+     - ``OUTPUT_BASENAME``
+   * - writes Percolator XML
+     - ``XML_OUTPUT``
+   * - writes decoys into Percolator XML
+     - ``XML_DECOY_OUTPUT``
+   * - writes a table of PSM results
+     - ``PSM_TSV_OUTPUT``
+   * - writes a table of peptide results
+     - ``PEPTIDE_TSV_OUTPUT``
+   * - writes decoy results
+     - ``DECOY_OUTPUT``
+   * - writes its learned feature weights
+     - ``WEIGHTS_OUTPUT``
+   * - can use several threads
+     - ``THREAD_OPTION``
+   * - takes a random seed
+     - ``SEED_OPTION``
+   * - takes a test FDR threshold
+     - ``TEST_FDR_OPTION``
+   * - takes a training FDR threshold
+     - ``TRAIN_FDR_OPTION``
+   * - takes a limit on training iterations
+     - ``MAX_ITERATIONS_OPTION``
+   * - can be told not to send usage data
+     - ``NO_ANALYTICS_OPTION``
+
+The first eight are Comet's, the rest Percolator's.
 
 Two things follow from this that are worth knowing.
 
@@ -227,7 +284,7 @@ capability of the kind this list describes. It does not mean the probe failed.
 
 The words *verified*, *confirmed*, *proven* and *tested* are not used anywhere
 in the registry of a build nobody has run -- so if a row does not say
-``observed-by-execution``, nobody in this project had started that binary when
+*observed by running it*, nobody in this project had started that binary when
 the tool list was written. Some have been run since, on hosted Windows and
 Mac machines, without the list being changed; :doc:`platform_support` says
 which. Either way, once a build is installed on your computer, what counts is
@@ -370,15 +427,15 @@ its row says nothing about the folder. What to do:
 
 .. _tool-manager-limits:
 
-What this section cannot do yet
-===============================
+What this section cannot do
+===========================
 
 Stated plainly, because finding these out by trying is worse.
 
 **A registered local binary lasts the session.** A Percolator or Comet you
 register yourself is checksummed, probed and shown as ``Your own binary``, and
-it is forgotten when the application exits. Persisting it needs a settings
-store that no phase has built yet.
+it is forgotten when the application exits: CometGUI does not remember
+registrations between sessions.
 
 **This screen registers a binary only for a tool it has no build of.** The
 register action appears only in the sentence described in

@@ -38,18 +38,20 @@ import javafx.scene.layout.VBox;
 import org.cometgui.ui.viewmodel.NoManagedBuildViewModel;
 import org.cometgui.ui.viewmodel.ToolManagerViewModel;
 import org.cometgui.ui.viewmodel.ToolRowViewModel;
+import org.cometgui.ui.viewmodel.ToolWords;
 
 /**
  * The Tool Manager section's content: one row per tool build the port offered.
  *
  * <h2>What a row says, and where every word comes from</h2>
  *
- * <p>The tool and the version, the state, what the build can do with the evidence behind each
- * claim, its advisories, how many bytes installing it would move, the {@code R-PLAT-03} loader
- * diagnostic where there is one, why the last install attempt failed where it did, and where it is
- * installed where it is. Every one of those strings is produced by {@link ToolRowViewModel} and
- * asserted there; this class places them and gives each one a stable identifier. There is no logic
- * here beyond showing and hiding.
+ * <p>The tool and the version, the state, what the build can do with the evidence behind each claim
+ * (the tool by the user guide's name and the claims in plain words, never the manifest's
+ * identifiers and codes: {@link ToolWords}), its advisories, how many bytes installing it would
+ * move, the {@code R-PLAT-03} loader diagnostic where there is one, why the last install attempt
+ * failed where it did, and where it is installed where it is. Every one of those strings is
+ * produced by {@link ToolRowViewModel} and asserted there; this class places them and gives each
+ * one a stable identifier. There is no logic here beyond showing and hiding.
  *
  * <h2>A build that cannot run here is shown, not hidden</h2>
  *
@@ -216,6 +218,7 @@ public final class ToolManagerPane extends VBox {
         NoManagedBuildView(ToolManagerViewModel viewModel, NoManagedBuildViewModel gap) {
             this.gap = gap;
             String tool = gap.tool().id();
+            String name = ToolWords.tool(gap.tool());
             setId(UiIds.noManagedBuild(tool));
             setSpacing(4);
             setPadding(new Insets(4));
@@ -223,7 +226,7 @@ public final class ToolManagerPane extends VBox {
             Label explanation = new Label(gap.explanationText());
             explanation.setId(UiIds.noManagedBuildText(tool));
             explanation.setWrapText(true);
-            named(explanation, "why CometGUI cannot install " + tool + " here");
+            named(explanation, "why CometGUI cannot install " + name + " here");
 
             register.setText(gap.registerActionText());
             register.setId(UiIds.noManagedBuildRegister(tool));
@@ -234,7 +237,7 @@ public final class ToolManagerPane extends VBox {
 
             status.setId(UiIds.noManagedBuildStatus(tool));
             status.setWrapText(true);
-            named(status, "what registering your own " + tool + " did");
+            named(status, "what registering your own " + name + " did");
 
             getChildren().addAll(explanation, register, status);
 
@@ -405,7 +408,7 @@ public final class ToolManagerPane extends VBox {
          *
          * <p>The accessible name says what the control is and which build it belongs to, and does
          * not change when the value does -- so a screen reader user who has moved to "capabilities
-         * of percolator 3.07.1" is still there after the row is read again, and a label that is
+         * of Percolator 3.07.1" is still there after the row is read again, and a label that is
          * empty because there is nothing to say still has a name.
          *
          * @param label the label to prepare

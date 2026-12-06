@@ -253,7 +253,7 @@ class FailedInstallReasonTest {
                             .resolve("artefact-percolator-noxml-ubuntu-portable.zip");
             saidEverywhere(
                     said,
-                    "percolator 3.07.1",
+                    "Percolator 3.07.1",
                     "Install step 1 of 8, DOWNLOAD_TO_TEMPORARY_FILE, failed: SHA-256 mismatch, so"
                             + " the artefact is rejected and is never executed (R-SEC-02):"
                             + " expected "
@@ -285,7 +285,7 @@ class FailedInstallReasonTest {
 
             saidEverywhere(
                     said,
-                    "percolator 3.07.1",
+                    "Percolator 3.07.1",
                     "Install step 3 of 8, EXTRACT_WITH_GUARDS, failed: the artefact"
                             + " \"artefact-percolator-noxml-ubuntu-portable.zip\" was rejected"
                             + " because its container structure is not readable -- it has no"
@@ -309,7 +309,7 @@ class FailedInstallReasonTest {
 
             saidEverywhere(
                     said,
-                    "comet 2026.03.0",
+                    "Comet 2026.03.0",
                     "Install step 6 of 8, PROBE, failed: comet 2026.03.0 linux-x86-64 was not"
                             + " installed: the installed build was not accepted by the probe:"
                             + " comet 2026.03.0 linux-x86-64 printed no version this build"
@@ -359,7 +359,7 @@ class FailedInstallReasonTest {
                         + " line(s) of output were searched, standard error first; it exited with"
                         + " status 3 (install step 6, PROBE)";
         assertAll(
-                () -> saidEverywhere(before, "comet 2026.03.0", reason),
+                () -> saidEverywhere(before, "Comet 2026.03.0", reason),
                 () -> assertEquals(ToolInstallState.FAILED, after.offer().state()),
                 () -> assertEquals(Optional.of(reason), after.offer().failureReason(), "the port"),
                 () -> assertEquals(Optional.of(reason), after.row(), "the Tool Manager's row"),
@@ -423,7 +423,7 @@ class FailedInstallReasonTest {
                             + " https://licence.invalid/check?token=[REDACTED] (install step 6,"
                             + " PROBE)";
             assertAll(
-                    () -> saidEverywhere(said, "comet 2026.03.0", reason),
+                    () -> saidEverywhere(said, "Comet 2026.03.0", reason),
                     () -> assertEquals(opening, reason.substring(0, opening.length()), reason),
                     () ->
                             assertEquals(
@@ -459,7 +459,7 @@ class FailedInstallReasonTest {
                             + " download and not a probe failure: the release asset has been"
                             + " removed or re-tagged.";
             assertAll(
-                    () -> saidEverywhere(said, "percolator 3.07.1", reason),
+                    () -> saidEverywhere(said, "Percolator 3.07.1", reason),
                     () -> assertFalse(reason.contains("mismatch")),
                     () -> assertFalse(reason.contains("PROBE")));
         }
@@ -481,7 +481,7 @@ class FailedInstallReasonTest {
 
         saidEverywhere(
                 said,
-                "percolator 3.07.1",
+                "Percolator 3.07.1",
                 "Install step 1 of 8, DOWNLOAD_TO_TEMPORARY_FILE, failed: the request to"
                         + " https://mirror.invalid/percolator.zip?token=[REDACTED] was refused");
         assertFalse(

@@ -104,11 +104,11 @@ class ToolManagerViewModelTest {
                 () ->
                         assertEquals(
                                 List.of(
-                                        "comet 2026.02.2",
-                                        "percolator 3.09",
-                                        "percolator 3.07.1",
-                                        "pdv 2.7.0",
-                                        "percolator 3.05"),
+                                        "Comet 2026.02.2",
+                                        "Percolator 3.09",
+                                        "Percolator 3.07.1",
+                                        "PDV 2.7.0",
+                                        "Percolator 3.05"),
                                 viewModel.rows().stream().map(ToolRowViewModel::nameText).toList()),
                 () -> assertEquals("5 tool builds on this host.", viewModel.summary()));
     }
@@ -261,7 +261,7 @@ class ToolManagerViewModelTest {
                 () ->
                         assertEquals(
                                 List.of(
-                                        "The install of percolator 3.07.1 did not succeed. "
+                                        "The install of Percolator 3.07.1 did not succeed. "
                                                 + STEP_ONE_REFUSED),
                                 afterTheFailure),
                 () -> assertEquals(Optional.of(STEP_ONE_REFUSED), row.failureText()),
@@ -286,7 +286,7 @@ class ToolManagerViewModelTest {
         viewModel.refresh();
         failOnce(manager, viewModel, STEP_ONE_REFUSED);
 
-        String line = "The install of percolator 3.07.1 did not succeed. " + STEP_ONE_REFUSED;
+        String line = "The install of Percolator 3.07.1 did not succeed. " + STEP_ONE_REFUSED;
         assertEquals(List.of(line, line), logged);
     }
 
@@ -353,7 +353,7 @@ class ToolManagerViewModelTest {
                 () ->
                         assertEquals(
                                 List.of(
-                                        "The install of percolator 3.07.1 did not succeed. "
+                                        "The install of Percolator 3.07.1 did not succeed. "
                                                 + redacted),
                                 logged),
                 () -> assertFalse(String.join("\n", logged).contains(token), "the token itself"));

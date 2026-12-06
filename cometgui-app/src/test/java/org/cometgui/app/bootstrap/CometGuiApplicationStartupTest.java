@@ -257,9 +257,10 @@ class CometGuiApplicationStartupTest {
                                         + " for it"),
                 () ->
                         assertEquals(
-                                "percolator 3.07.1",
+                                "Percolator 3.07.1",
                                 ((Label) percolator).getText(),
-                                "the row names the release as upstream spells it"));
+                                "the row names the tool as the user guide does and the release as"
+                                        + " upstream spells it"));
     }
 
     @Test

@@ -83,11 +83,13 @@ class ToolRowViewModelTest {
                     + " local binary.";
 
     @Test
-    @DisplayName("a row names the tool and the version as upstream spells it")
+    @DisplayName(
+            "a row names the tool as the user guide does (AR-05) and the version as upstream spells"
+                    + " it")
     void aRowNamesTheToolAndTheVersion() {
         ToolRowViewModel row = row(ToolOffers.percolatorAvailable());
 
-        assertEquals("percolator 3.07.1", row.nameText());
+        assertEquals("Percolator 3.07.1", row.nameText());
     }
 
     @Test
@@ -196,12 +198,14 @@ class ToolRowViewModelTest {
         assertAll(
                 () ->
                         assertEquals(
-                                "Capabilities: XML_OUTPUT (observed-by-execution),"
-                                        + " XML_DECOY_OUTPUT (observed-by-execution)",
+                                "Capabilities: writes Percolator XML (observed by running it),"
+                                        + " writes decoys into Percolator XML (observed by running"
+                                        + " it)",
                                 row(ToolOffers.percolatorAvailable()).capabilitiesText()),
                 () ->
                         assertEquals(
-                                "Capabilities: PSM_TSV_OUTPUT (unverified)",
+                                "Capabilities: writes a table of PSM results (claimed but not"
+                                        + " checked)",
                                 row(ToolOffers.localPercolator(INSTALLED_AT)).capabilitiesText(),
                                 "an unprobed local binary must not look like a probed one"),
                 () ->
@@ -475,7 +479,7 @@ class ToolRowViewModelTest {
     @DisplayName("a row describes itself by its key, its build and its state")
     void aRowDescribesItself() {
         assertEquals(
-                "ToolRowViewModel[percolator-3_07_1-1, percolator 3.07.1 NOT_INSTALLED]",
+                "ToolRowViewModel[percolator-3_07_1-1, Percolator 3.07.1 NOT_INSTALLED]",
                 row(ToolOffers.percolatorAvailable()).toString());
     }
 
@@ -561,7 +565,7 @@ class ToolRowViewModelTest {
             Path folder = ROOT.resolve("home/R" + character + "D/tools/bin");
             Path executable = folder.resolve("percolator");
             assertEquals(
-                    "Capabilities: PSM_TSV_OUTPUT (observed-by-execution)\n"
+                    "Capabilities: writes a table of PSM results (observed by running it)\n"
                             + LimelightFolderWords.managed("3.07.1", folder, character),
                     new ToolRowViewModel(
                                     "managed",
@@ -569,7 +573,7 @@ class ToolRowViewModelTest {
                                             executable, "3.07.1", true))
                             .capabilitiesText());
             assertEquals(
-                    "Capabilities: PSM_TSV_OUTPUT (observed-by-execution)",
+                    "Capabilities: writes a table of PSM results (observed by running it)",
                     new ToolRowViewModel(
                                     "managed",
                                     ToolOffers.managedPercolatorWithoutXml(
@@ -577,7 +581,7 @@ class ToolRowViewModelTest {
                             .capabilitiesText());
         }
         assertEquals(
-                "Capabilities: PSM_TSV_OUTPUT (observed-by-execution)",
+                "Capabilities: writes a table of PSM results (observed by running it)",
                 new ToolRowViewModel(
                                 "managed",
                                 ToolOffers.managedPercolatorWithoutXml(
@@ -595,7 +599,7 @@ class ToolRowViewModelTest {
         for (char character : new char[] {'&', '<'}) {
             Path folder = ROOT.resolve("home/R" + character + "D/bin");
             assertEquals(
-                    "Capabilities: PSM_TSV_OUTPUT (unverified)\n"
+                    "Capabilities: writes a table of PSM results (claimed but not checked)\n"
                             + LimelightFolderWords.registered("3.05", folder, character),
                     new ToolRowViewModel(
                                     "local",
@@ -604,7 +608,7 @@ class ToolRowViewModelTest {
         }
         for (String folder : List.of("home/a>b/bin", "home/user/bin")) {
             assertEquals(
-                    "Capabilities: PSM_TSV_OUTPUT (unverified)",
+                    "Capabilities: writes a table of PSM results (claimed but not checked)",
                     new ToolRowViewModel(
                                     "local",
                                     ToolOffers.localPercolator(

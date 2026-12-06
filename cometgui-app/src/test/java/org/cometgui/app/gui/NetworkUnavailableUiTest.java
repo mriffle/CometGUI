@@ -269,7 +269,7 @@ class NetworkUnavailableUiTest {
                                         + " the refused connection"),
                 () ->
                         assertEquals(
-                                List.of("The install of comet 2026.03.0 did not succeed. " + why),
+                                List.of("The install of Comet 2026.03.0 did not succeed. " + why),
                                 logged,
                                 "and the console's log says the same, once"),
                 () ->

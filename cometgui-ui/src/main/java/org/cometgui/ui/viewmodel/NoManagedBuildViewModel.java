@@ -86,7 +86,7 @@ public final class NoManagedBuildViewModel {
      *     ..."}
      */
     public String explanationText() {
-        String tool = toolWords(fact.tool());
+        String tool = ToolWords.tool(fact.tool());
         String said =
                 "No CometGUI-managed "
                         + tool
@@ -119,7 +119,7 @@ public final class NoManagedBuildViewModel {
      * @return for example {@code "Register your own Comet..."}
      */
     public String registerActionText() {
-        return "Register your own " + toolWords(fact.tool()) + "...";
+        return "Register your own " + ToolWords.tool(fact.tool()) + "...";
     }
 
     /**
@@ -128,7 +128,7 @@ public final class NoManagedBuildViewModel {
      * @return for example {@code "a Comet executable to register"}
      */
     public String chooserText() {
-        return "a " + toolWords(fact.tool()) + " executable to register";
+        return "a " + ToolWords.tool(fact.tool()) + " executable to register";
     }
 
     /**
@@ -180,22 +180,6 @@ public final class NoManagedBuildViewModel {
 
     void said(String said) {
         status.set(Objects.requireNonNull(said, "said"));
-    }
-
-    /**
-     * A tool's name as a scientist reads it.
-     *
-     * @param tool the tool
-     * @return the words
-     */
-    public static String toolWords(ToolName tool) {
-        Objects.requireNonNull(tool, "tool");
-        return switch (tool) {
-            case COMET -> "Comet";
-            case PERCOLATOR -> "Percolator";
-            case PDV -> "PDV";
-            case LIMELIGHT_CONVERTER -> "Limelight converter";
-        };
     }
 
     /**

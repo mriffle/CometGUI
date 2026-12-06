@@ -26,18 +26,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import org.cometgui.domain.tools.CapabilityEvidence;
 import org.cometgui.domain.tools.HostArchitecture;
 import org.cometgui.domain.tools.HostOperatingSystem;
 import org.cometgui.domain.tools.HostPlatform;
 import org.cometgui.domain.tools.InstallPhase;
 import org.cometgui.domain.tools.InstallProgress;
 import org.cometgui.domain.tools.NoManagedBuild;
+import org.cometgui.domain.tools.ToolCapability;
 import org.cometgui.domain.tools.ToolName;
 import org.cometgui.domain.tools.ToolOffer;
 import org.cometgui.domain.tools.ToolVersion;
@@ -122,14 +125,15 @@ class ToolManagerPaneTest {
         Fixture fixture = shown(everyKindOfOffer());
 
         assertAll(
-                () -> assertEquals("comet 2026.02.2", fixture.textOf(UiIds.toolRowName(COMET))),
+                () -> assertEquals("Comet 2026.02.2", fixture.textOf(UiIds.toolRowName(COMET))),
                 () ->
                         assertEquals(
                                 "CometGUI-managed: installed",
                                 fixture.textOf(UiIds.toolRowState(COMET))),
                 () ->
                         assertEquals(
-                                "Capabilities: PIN_OUTPUT (observed-by-execution)",
+                                "Capabilities: writes the PIN file Percolator reads (observed by"
+                                        + " running it)",
                                 fixture.textOf(UiIds.toolRowCapabilities(COMET))),
                 () ->
                         assertEquals(
@@ -154,7 +158,7 @@ class ToolManagerPaneTest {
         assertAll(
                 () ->
                         assertEquals(
-                                "percolator 3.07.1",
+                                "Percolator 3.07.1",
                                 fixture.textOf(UiIds.toolRowName(PERCOLATOR_3_07_1))),
                 () ->
                         assertEquals(
@@ -162,8 +166,9 @@ class ToolManagerPaneTest {
                                 fixture.textOf(UiIds.toolRowState(PERCOLATOR_3_07_1))),
                 () ->
                         assertEquals(
-                                "Capabilities: XML_OUTPUT (observed-by-execution), XML_DECOY_OUTPUT"
-                                        + " (observed-by-execution)",
+                                "Capabilities: writes Percolator XML (observed by running it),"
+                                        + " writes decoys into Percolator XML (observed by running"
+                                        + " it)",
                                 fixture.textOf(UiIds.toolRowCapabilities(PERCOLATOR_3_07_1))),
                 () ->
                         assertEquals(
@@ -279,14 +284,15 @@ class ToolManagerPaneTest {
         Fixture fixture = shown(everyKindOfOffer());
 
         assertAll(
-                () -> assertEquals("percolator 3.05", fixture.textOf(UiIds.toolRowName(LOCAL))),
+                () -> assertEquals("Percolator 3.05", fixture.textOf(UiIds.toolRowName(LOCAL))),
                 () ->
                         assertEquals(
                                 "Your own binary: installed",
                                 fixture.textOf(UiIds.toolRowState(LOCAL))),
                 () ->
                         assertEquals(
-                                "Capabilities: PSM_TSV_OUTPUT (unverified)",
+                                "Capabilities: writes a table of PSM results (claimed but not"
+                                        + " checked)",
                                 fixture.textOf(UiIds.toolRowCapabilities(LOCAL)),
                                 "R-TOOL-08: absent positive evidence, and the screen says so"),
                 () ->
@@ -369,7 +375,7 @@ class ToolManagerPaneTest {
                 () -> assertEquals(2, fixture.rowIds().size()),
                 () ->
                         assertEquals(
-                                "comet 2026.02.2",
+                                "Comet 2026.02.2",
                                 fixture.textOf(UiIds.toolRowName("comet-2026_02_2-2")),
                                 "the second build renders as itself rather than being hidden by"
                                         + " the first"));
@@ -423,6 +429,99 @@ class ToolManagerPaneTest {
 
     @Test
     @DisplayName(
+            "AR-05: a row and its buttons are named, to the eye and to a screen reader, by the"
+                    + " user guide's name for the tool")
+    void aRowIsNamedByTheGuidesName() throws InterruptedException {
+        Fixture fixture = shown(everyKindOfOffer());
+        List<String> ids =
+                List.of(
+                        UiIds.toolRowName(PDV),
+                        UiIds.toolRowState(PDV),
+                        UiIds.toolRowCapabilities(PDV),
+                        UiIds.toolRowAdvisories(PDV),
+                        UiIds.toolRowDownload(PDV),
+                        UiIds.toolRowDiagnostic(PDV),
+                        UiIds.toolRowFailure(PDV),
+                        UiIds.toolRowPath(PDV),
+                        UiIds.toolRowProgress(PDV),
+                        UiIds.toolRowInstall(PDV),
+                        UiIds.toolRowCancel(PDV));
+        List<String> names = new ArrayList<>();
+        for (String id : ids) {
+            Node found = fixture.node(id);
+            assertNotNull(found, "no control with id " + id);
+            names.add(((Control) found).getAccessibleText());
+        }
+
+        assertAll(
+                () -> assertEquals("PDV 2.7.0", fixture.textOf(UiIds.toolRowName(PDV))),
+                () ->
+                        assertEquals(
+                                List.of(
+                                        "PDV 2.7.0",
+                                        "state of PDV 2.7.0",
+                                        "capabilities of PDV 2.7.0",
+                                        "advisories for PDV 2.7.0",
+                                        "download size of PDV 2.7.0",
+                                        "loader diagnostic for PDV 2.7.0",
+                                        "why the install of PDV 2.7.0 failed",
+                                        "installed location of PDV 2.7.0",
+                                        "install progress for PDV 2.7.0",
+                                        "Install PDV 2.7.0",
+                                        "Cancel the install of PDV 2.7.0"),
+                                names));
+    }
+
+    @Test
+    @DisplayName(
+            "AR-05: nothing the section shows or names says a tool's identifier, a capability's"
+                    + " code or an evidence's code -- except the verbatim domain sentences")
+    void noIdentifierOrCodeIsShownOrNamed() throws InterruptedException {
+        Fixture fixture = shown(everyKindOfOffer());
+        Pattern identifier = Pattern.compile("\\b(comet|percolator|pdv|limelight-converter) \\d");
+        List<String> codes = new ArrayList<>();
+        for (ToolCapability capability : ToolCapability.values()) {
+            codes.add(capability.id());
+        }
+        for (CapabilityEvidence evidence : CapabilityEvidence.values()) {
+            codes.add(evidence.id());
+        }
+        /*
+         * The loader diagnostic, a failed install's reason and the advisories are the domain's own
+         * sentences, shown verbatim by design (ToolRowViewModel); their accessible names are
+         * still this section's and are checked.
+         */
+        List<String> verbatim = List.of("-diagnostic", "-failure", "-advisories");
+        List<String> said = new ArrayList<>();
+        for (Control control : fixture.controls()) {
+            String id = control.getId() == null ? "" : control.getId();
+            said.add(id + " named: " + control.getAccessibleText());
+            said.add(id + " helped: " + control.getAccessibleHelp());
+            if (control instanceof javafx.scene.control.Labeled labeled
+                    && verbatim.stream().noneMatch(id::endsWith)) {
+                said.add(id + " shows: " + labeled.getText());
+            }
+        }
+        List<String> wrong = new ArrayList<>();
+        for (String line : said) {
+            String words = line.substring(line.indexOf(": ") + 2);
+            if (identifier.matcher(words).find()
+                    || codes.stream()
+                            .anyMatch(code -> words.matches("(?s).*\\b" + code + "\\b.*"))) {
+                wrong.add(line);
+            }
+        }
+
+        assertAll(
+                () -> assertEquals(List.of(), wrong),
+                () ->
+                        assertTrue(
+                                said.size() > 6 * 10,
+                                () -> "the walk read only " + said.size() + " strings"));
+    }
+
+    @Test
+    @DisplayName(
             "D-011: on an Intel Mac the section says plainly that no managed Comet exists and"
                     + " offers the user's own")
     void anIntelMacIsToldAndOfferedRegistration() throws InterruptedException {
@@ -450,6 +549,13 @@ class ToolManagerPaneTest {
         boolean buttonShown = fixture.isShowing(register);
         boolean buttonEnabled = !fixture.isDisabled(register);
         String buttonText = ((Button) fixture.node(register)).getText();
+        List<String> accessibleNames =
+                List.of(
+                        ((Control) fixture.node(UiIds.noManagedBuildText("comet")))
+                                .getAccessibleText(),
+                        ((Control) fixture.node(register)).getAccessibleText(),
+                        ((Control) fixture.node(UiIds.noManagedBuildStatus("comet")))
+                                .getAccessibleText());
         boolean installOffered = !fixture.isDisabled(UiIds.toolRowInstall("comet-2026_03_0-1"));
         fixture.press(register);
 
@@ -468,6 +574,14 @@ class ToolManagerPaneTest {
                 () -> assertTrue(buttonShown),
                 () -> assertTrue(buttonEnabled),
                 () -> assertEquals("Register your own Comet...", buttonText),
+                () ->
+                        assertEquals(
+                                List.of(
+                                        "why CometGUI cannot install Comet here",
+                                        "Register your own Comet...",
+                                        "what registering your own Comet did"),
+                                accessibleNames,
+                                "AR-05: the user guide's name, not the identifier \"comet\""),
                 () -> assertFalse(installOffered, "no install that cannot work is offered"),
                 () -> assertEquals(List.of("comet " + own), manager.registrationsAsked()),
                 () ->
