@@ -1268,6 +1268,9 @@ So there are two implementations, and **both are exercised on every build**:
 * ``RobotFxUiDriver`` -- on ``javafx.scene.robot.Robot`` alone, finding nodes
   with ``Scene.lookup`` and computing a pointer target from the node's own
   screen bounds. **There is no TestFX on this class's code path.**
+  Its click waits, at most 5 s, for the scene to receive that click's
+  release before its barrier, and never clicks again (Phase 16 unit 16k;
+  :ref:`dev-e2e-one-driver`).
 
 ``SectionNavigationUiTest`` and ``KeyboardOnlyNavigationUiTest`` are
 ``@ParameterizedTest``\ s over ``Stream.of(new TestFxUiDriver(application), new

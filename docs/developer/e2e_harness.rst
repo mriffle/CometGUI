@@ -284,6 +284,38 @@ means. File dialogs are answered through ``ChooserScript``: a
 ``ScriptedChooserScript`` over the composition root's file-chooser seam in
 Tier A, a ``BridgedChooserScript`` over the bridge in Tier B.
 
+**What a click waits for** (Phase 16 unit 16k, ruling 1 of tier 1's
+``p16b-owner-1206``). ``RobotFxUiDriver.clickOn`` aims on the application
+thread, posts the robot's click, and then waits until the scene's own event
+filter -- the one that records presses and releases for ``clickEvidence``
+(unit 16d) -- has received the release that click produced: one more release
+than the scene had received when the click was posted. Only then does it take
+its barrier, so a read on the next line sees what the click did. The wait is
+bounded by ``RobotFxUiDriver.CLICK_RELEASE_BOUND``, 5 s; when it runs out the
+click fails with ``the release of the click on #ID was not received by the
+scene within 5 s``, followed by 16d's evidence. It is **never a retry**: the
+click is not made again, and no other wait is lengthened. It waits on the
+harness's own input event, never on the product's response to it. It applies
+on every platform. Under Monocle (Tier A and the GUI tests) the release
+arrives while the robot is still posting, so the wait returns at once. Where
+the robot's input goes through a display or window server (Tier B: Xvfb,
+the Windows desktop, macOS's window server) the release arrives when that
+server delivers it, and the wait is however long that takes. It exists for
+macOS: release runs 14 and 15 read ``#nav-tool-manager`` unselected
+at Tier B's ``#launch``, and 16d's evidence was added to tell which cause it
+was. 16d's evidence now ends with how long after the click was posted its
+release was received. A latch carries the wait, not a poll, so it has no sleep
+for ``check-no-fixed-sleep.sh`` to find. ``BridgedUiDriver`` adds nothing:
+Tier B's click is this same method, run inside the packaged application.
+``TestFxUiDriver`` does not wait this way. It runs only in the in-process GUI
+tests under Monocle, never through a window server, and TestFX's own robot
+waits for the application thread after each press and each release.
+``ClickReleaseUiTest`` proves the wait with a stand-in for a late window
+server: a filter on the window holds the release and hands it on 30 pulses
+later. With the wait taken out of ``clickOn``, the toggle reads unselected,
+which is the shape of the macOS red. A release that never arrives fails the
+click in 5 s plus at most 2 s, after one press.
+
 **Adding a step.** Write it in ``e2e.scenario`` against ``RemotableUiDriver``
 and ``ChooserScript`` only. If it needs a driver operation that does not
 exist, add it to ``RemotableUiDriver`` under the rules in that interface's
@@ -447,6 +479,14 @@ compiled test classes (``mvn -B -o -pl cometgui-app test-compile``); missing
 or stale ones are exit 2, not a pass. On the current tree it scans 153
 classes in about 3 s. ``--self-test`` injects each form into a copy and
 requires it rejected.
+
+The robot driver's click waits on a latch for its own release (see
+:ref:`dev-e2e-one-driver`), so it has no pause for the check to find.
+``ClickReleaseUiTest`` contains one timed thing, and it is not a wait. Its
+stand-in for a late window server hands a held release on 30 pulses later,
+through an ``AnimationTimer``. That timer models the server's lateness: no
+thread waits on it. The test passes at any pulse rate at which 30 pulses take
+less than the 5 s bound, because the click waits for the release itself.
 
 .. _dev-e2e-bridge:
 
