@@ -194,6 +194,9 @@ public final class UiIds {
     /** The Expert level's editable draft. */
     public static final String EXPERT_DRAFT = "param-expert-draft";
 
+    /** The hint beside the draft: Tab types a tab there, Ctrl+Tab leaves it. */
+    public static final String EXPERT_DRAFT_KEYS = "param-expert-draft-keys";
+
     /** The draft's lines, each with its kind and diagnostics in words beside its colours. */
     public static final String EXPERT_LINES = "param-expert-lines";
 

@@ -213,8 +213,12 @@ class StableIdentifierPinTest {
      * <p>Lowered from 611 to 602 by phase 16 unit 16h: the nine section notes ({@code sectionNote},
      * "section-run-note" and the rest) are gone with the labels they named, which told a user which
      * project phase had built each section (agent review AR-04).
+     *
+     * <p>Raised from 602 to 603 by phase 16 unit 16j: the hint beside the Expert draft, {@code
+     * EXPERT_DRAFT_KEYS}, which says that Tab types a tab there and Ctrl+Tab leaves (agent review
+     * AR-02).
      */
-    private static final int PINNED_IDENTIFIER_COUNT = 602;
+    private static final int PINNED_IDENTIFIER_COUNT = 603;
 
     // -----------------------------------------------------------------------------------------
     // The pinned table. Every string below is typed out. Nothing here is derived from anything.
@@ -269,6 +273,7 @@ class StableIdentifierPinTest {
                     Map.entry("EXPERT_CANONICAL", "param-expert-canonical"),
                     Map.entry("EXPERT_CANONICAL_STATUS", "param-expert-canonical-status"),
                     Map.entry("EXPERT_DRAFT", "param-expert-draft"),
+                    Map.entry("EXPERT_DRAFT_KEYS", "param-expert-draft-keys"),
                     Map.entry("EXPERT_LINES", "param-expert-lines"),
                     Map.entry("EXPERT_DIAGNOSTICS_HEADLINE", "param-expert-diagnostics-headline"),
                     Map.entry("EXPERT_APPLY", "param-expert-apply"),

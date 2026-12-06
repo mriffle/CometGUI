@@ -26,6 +26,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.TextArea;
@@ -40,9 +41,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.testfx.api.FxRobot;
+import org.testfx.util.WaitForAsyncUtils;
 
 /**
  * Phase 07 exit-gate item 4 ({@code AC-PAR-07}, {@code R-PARAM-08}): "A raw Expert edit that fails
@@ -89,6 +93,14 @@ class ExpertRawEditUiTest {
 
     private static final String NOT_APPLIED =
             "The draft was not applied; the configuration is unchanged.\n";
+
+    /** The hint beside the Expert draft, typed out (AR-02). */
+    private static final String DRAFT_KEYS =
+            "In the draft, Tab types a tab character. To leave it, press Ctrl+Tab for the next"
+                    + " control or Ctrl+Shift+Tab for the previous one.";
+
+    /** The tab stop before the draft. */
+    private static final String PREVIOUS_STOP = "param-search-filter-unsupported";
 
     private static ParameterEditorApp app;
 
@@ -275,6 +287,109 @@ class ExpertRawEditUiTest {
         driver.clickOn("param-reset-all");
         driver.clickOn("param-reset-all-confirm");
         driver.clickOn("param-mode-essentials");
+    }
+
+    /**
+     * Agent review defect AR-02 (owner, 2026-12-05: fix before release): on the Expert level, Tab
+     * in the draft types a tab character and keeps the focus, Ctrl+Tab leaves, and nothing on the
+     * screen said so. The hint is shown with the draft -- and hidden with it -- in exactly these
+     * words, which are also the start of the draft's accessible help; and it is true in the real
+     * text area: Tab adds a tab and stays, Ctrl+Tab moves to the next control (Apply draft...) and
+     * Ctrl+Shift+Tab to the previous one, and neither changes the draft's text.
+     */
+    @Test
+    @Order(3)
+    @DisplayName(
+            "AR-02: the Expert draft says that Tab types a tab and Ctrl+Tab or Ctrl+Shift+Tab"
+                    + " leaves it, and it is so")
+    void theDraftSaysHowToLeaveIt() {
+        FxUiDriver driver = new TestFxUiDriver(app.application());
+        ParameterEditorApp.openEditor(driver);
+        driver.clickOn("param-mode-expert");
+        Node hint = driver.node("param-expert-draft-keys");
+        Node area = driver.node("param-expert-draft");
+        assertAll(
+                "the hint, with the draft shown",
+                () -> assertTrue(driver.isVisible("param-expert-draft"), "the draft is shown"),
+                () -> assertTrue(driver.isVisible("param-expert-draft-keys"), "so is the hint"),
+                () -> assertEquals(DRAFT_KEYS, driver.textOf("param-expert-draft-keys")),
+                () -> assertEquals(DRAFT_KEYS, driver.accessibleTextOf("param-expert-draft-keys")),
+                () ->
+                        assertTrue(
+                                driver.callOnFxThread(area::getAccessibleHelp)
+                                        .startsWith(DRAFT_KEYS + " "),
+                                () ->
+                                        "the draft's accessible help starts with the hint: "
+                                                + driver.callOnFxThread(area::getAccessibleHelp)),
+                () ->
+                        assertEquals(
+                                "",
+                                driver.callOnFxThread(
+                                        () -> {
+                                            area.getScene().getRoot().applyCss();
+                                            area.getScene().getRoot().layout();
+                                            Bounds said = hint.localToScene(hint.getLayoutBounds());
+                                            Bounds box = area.localToScene(area.getLayoutBounds());
+                                            double gap = box.getMinY() - said.getMaxY();
+                                            return said.getWidth() > 0
+                                                            && said.getHeight() > 0
+                                                            && gap >= 0
+                                                            && gap <= 12
+                                                    ? ""
+                                                    : "hint " + said + ", draft " + box;
+                                        }),
+                                "the hint lies just above the draft"));
+
+        driver.clickOn("param-expert-draft");
+        assertEquals("param-expert-draft", driver.focusedNodeId());
+        String before = driver.textOf("param-expert-draft");
+        driver.tab();
+        assertAll(
+                "Tab in the draft",
+                () -> assertEquals("param-expert-draft", driver.focusedNodeId(), "stays"),
+                () ->
+                        assertEquals(
+                                before.length() + 1,
+                                driver.textOf("param-expert-draft").length(),
+                                "one character more"),
+                () ->
+                        assertEquals(
+                                before.chars().filter(c -> c == '\t').count() + 1,
+                                driver.textOf("param-expert-draft")
+                                        .chars()
+                                        .filter(c -> c == '\t')
+                                        .count(),
+                                "and it is a tab"));
+        driver.press(KeyCode.BACK_SPACE);
+        assertEquals(before, driver.textOf("param-expert-draft"), "the tab removed again");
+
+        driver.pressWith(KeyCode.CONTROL, KeyCode.TAB);
+        assertAll(
+                "Ctrl+Tab from the draft",
+                () ->
+                        assertEquals(
+                                "param-expert-apply", driver.focusedNodeId(), "the next control"),
+                () -> assertEquals(before, driver.textOf("param-expert-draft"), "text unchanged"));
+        driver.shiftTab();
+        assertEquals("param-expert-draft", driver.focusedNodeId(), "back in the draft");
+        new FxRobot().push(KeyCode.CONTROL, KeyCode.SHIFT, KeyCode.TAB);
+        WaitForAsyncUtils.waitForFxEvents();
+        String previous = driver.focusedNodeId();
+        assertAll(
+                "Ctrl+Shift+Tab from the draft",
+                () -> assertEquals(PREVIOUS_STOP, previous, "the previous control"),
+                () -> assertEquals(before, driver.textOf("param-expert-draft"), "text unchanged"));
+        driver.tab();
+        assertEquals(
+                "param-expert-draft",
+                driver.focusedNodeId(),
+                "the draft is the stop after " + previous);
+
+        driver.clickOn("param-mode-essentials");
+        assertAll(
+                "the Essentials level shown",
+                () -> assertFalse(driver.isVisible("param-expert-draft")),
+                () -> assertFalse(driver.isVisible("param-expert-draft-keys"), "hidden with it"));
     }
 
     /**

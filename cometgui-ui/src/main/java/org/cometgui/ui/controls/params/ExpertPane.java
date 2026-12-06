@@ -66,6 +66,18 @@ import org.cometgui.ui.viewmodel.params.RawApplyProposal;
  */
 public final class ExpertPane extends VBox {
 
+    /**
+     * How to leave the draft by keyboard (agent review defect AR-02, Phase 16), shown just above it
+     * and also the start of its accessible help. A tab is legal in a {@code comet.params} file --
+     * the reader ({@code ParamsLineReader}) takes one between an enzyme row's columns as it takes a
+     * space -- so Tab keeps typing one, as the toolkit's text area does; Ctrl+Tab and
+     * Ctrl+Shift+Tab are the toolkit's own keys for leaving a text area, and nothing on the screen
+     * said so.
+     */
+    static final String DRAFT_KEYS =
+            "In the draft, Tab types a tab character. To leave it, press Ctrl+Tab for the next"
+                    + " control or Ctrl+Shift+Tab for the previous one.";
+
     /** One thing the configuration can be compared with: the defaults, or a preset. */
     private record CompareChoice(String words, Optional<Preset> preset) {}
 
@@ -133,11 +145,13 @@ public final class ExpertPane extends VBox {
         canonicalStatus = Texts.label(UiIds.EXPERT_CANONICAL_STATUS, "", "canonical text status");
 
         Label draftTitle = heading("Draft: edit the raw text, then apply it");
+        Label draftKeys = Texts.label(UiIds.EXPERT_DRAFT_KEYS, DRAFT_KEYS, DRAFT_KEYS);
         draft.setId(UiIds.EXPERT_DRAFT);
         named(draft, "Raw comet.params draft");
         draft.setAccessibleHelp(
-                "Editing the draft changes nothing. Apply checks it; a draft that reads is applied"
-                        + " only after you confirm what it changes.");
+                DRAFT_KEYS
+                        + " Editing the draft changes nothing. Apply checks it; a draft that reads"
+                        + " is applied only after you confirm what it changes.");
         draft.setWrapText(false);
         draft.setPrefRowCount(14);
         draft.textProperty()
@@ -239,6 +253,7 @@ public final class ExpertPane extends VBox {
         getChildren()
                 .addAll(
                         draftTitle,
+                        draftKeys,
                         draft,
                         actions,
                         applyStatus,
