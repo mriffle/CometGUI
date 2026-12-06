@@ -20,11 +20,10 @@ The short version:
 
 .. note::
 
-   **This page describes the editor as it is built today.** The Run section
-   can now run Comet on the spectrum files you chose, once per file, and merge
-   its results for Percolator; Percolator itself, and the results it gives,
-   are still to come. :ref:`user-comet-parameters-limits` lists what the
-   editor does not do yet.
+   **This page describes the Comet Parameters section.** What a run does
+   with these settings -- Comet on each spectrum file, then Percolator, then
+   the results -- is on :doc:`workflow`. :ref:`user-comet-parameters-limits`
+   lists what the editor does not do.
 
    Variable modifications have their own page, :doc:`variable_modifications`,
    and so do the instrument presets, :doc:`comet_parameter_presets`. Every
@@ -435,15 +434,15 @@ Until you choose, the configuration you had is untouched.
 
 .. _user-comet-parameters-limits:
 
-What the editor does not do yet
-===============================
+What the editor does not do
+===========================
 
 Stated plainly, so that you do not have to find them by trying.
 
-**A run stops after Comet.** Run searches each spectrum file with the
-installed Comet of the selected release and merges the results into one file
-for Percolator; Percolator and the results arrive later. The Run section lists
-every reason Run is disabled in words -- first the parameters', then the
+**The editor does not start a search; the Run section does.** Run searches
+each spectrum file with the installed Comet of the selected release, merges
+the results into one file for Percolator and runs Percolator
+(:doc:`workflow`). The Run section lists every reason Run is disabled in words -- first the parameters', then the
 workflow's, such as the decoy checks on :doc:`decoys` or a file that cannot be
 read. Before a rerun it says which steps would execute again, and why.
 
@@ -468,12 +467,12 @@ The same check applies to every setting that names a file.
 **There is no comparison with a previous run** in Expert; the comparison with
 the last saved file is there.
 
-**The outputs are always locked.** The pepXML and PIN outputs would be
-unlocked if the stage needing them were switched off, but no stage can be
-switched off yet, so both are locked on in every configuration.
+**The outputs are always locked.** The pepXML and PIN outputs are read by the
+stages after Comet, and CometGUI has no way to switch those stages off, so
+both are locked on in every configuration.
 
 **Presets are applied from Essentials only**, and there are no presets of your
-own yet; see :doc:`comet_parameter_presets`.
+own; see :doc:`comet_parameter_presets`.
 
 **The editor checks only that the spectrum and database files exist and can
 be read.** The rest is checked when the Run section asks whether the search can

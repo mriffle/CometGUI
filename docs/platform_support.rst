@@ -240,7 +240,7 @@ What has been run, and where: the version matrix
 ================================================
 
 The table above says what upstream publishes. This one says what has actually
-been **run**: the result of the version matrix (Phase 15), first run on
+been **run**: the result of the version matrix, first run on
 2026-11-06 and last on **2026-11-07** (at ``91fc9a7``, over the local test
 data), on Linux x86-64, the only kind of machine this project has. Every
 combination is one of four things:
@@ -306,8 +306,10 @@ combination is one of four things:
 
 In all: 11 run, 14 unavailable, 36 unverified. "Run" is
 one Linux machine, a developer's, not a clean computer of the kind a scientist
-would install on, and no automatic nightly job has run the search half yet: it
-needs a shared test data set that has not been chosen (``D-006``). The full
+would install on. The search half -- every Comet and Percolator pair run over
+spectra -- has since been run by a nightly job of its own on a hosted Linux
+machine, over the project's test data set (``D-006``); this table predates
+it. The full
 list -- one row per tool, version and platform, 61 rows, with the reason for
 each -- is the matrix's own report, which the developer
 documentation explains at :ref:`dev-testing-version-matrix`. Where the

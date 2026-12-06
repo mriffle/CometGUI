@@ -149,8 +149,8 @@ configuring, and the result is stated under **Compatibility**:
   ...`` or ``This release cannot hold the value -- ...``) and is never offered
   as a row, so it can never be applied.
 
-Presets you do not get (yet)
-============================
+Presets you do not get
+======================
 
 **No project presets.** The specification suggests a small set of clearly
 named project presets besides the instrument ones. None is shipped: every
@@ -160,7 +160,7 @@ own documentation does not give. The reasoning is recorded in
 :ref:`dev-comet-parameter-builtin-presets`.
 
 **No presets of your own.** Saving your own preset, and applying it later, is
-not offered yet. A saved parameter file, imported again, is the way to reuse a
+not offered. A saved parameter file, imported again, is the way to reuse a
 configuration today; see :doc:`comet_parameters`.
 
 **Only from Essentials.** The preset choice and its preview are on the

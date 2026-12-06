@@ -32,7 +32,7 @@ A project holds mutable user intent and immutable run records
     MyProject/
         project.json                 the project's identity (written once)
         project.lock                 who has the project open (R-RUN-05)
-        presets/                     parameter presets (a later phase)
+        presets/                     reserved: CometGUI writes nothing here
         index-cache/<key>/           cached Comet indexes (see `The index cache`_)
         runs/
             20260828T231500Z-run-0001/
@@ -72,7 +72,7 @@ A project holds mutable user intent and immutable run records
                     window/          PDV's working directory and home
                     figures/0001/    one numbered directory per drawn figure
 
-**Where a project is.** In Phase 08 the application has exactly one project
+**Where a project is.** The application has exactly one project
 per session and no way to choose another: ``projects/default`` under the
 application data directory -- ``%APPDATA%\CometGUI`` on Windows (else
 ``<home>\AppData\Roaming\CometGUI``), ``<home>/Library/Application
@@ -121,17 +121,17 @@ path; such a run is read as it is and is never rewritten.)
 
 Each spectrum entry of ``run.json`` records the base name it was given.
 
-The provenance event log is ``provenance/events.log``. Phase 04 left that name
-to its callers; it is now a constant of the run layout.
+The provenance event log is ``provenance/events.log``, a constant of the run
+layout.
 
-Where the logs differ from the specification
---------------------------------------------
+Comet's logs
+------------
 
-**This is a divergence from the specification, stated rather than hidden.**
-The specification's *Project model* shows a Comet invocation's logs as
-``logs/comet.<spectrum-basename>.{stdout,stderr}.log``. CometGUI writes one log
-per invocation instead, ``logs/comet-<nn>.log``, where ``nn`` is the spectrum
-file's 1-based position with at least two digits:
+CometGUI writes one log per Comet invocation, ``logs/comet-<nn>.log``, where
+``nn`` is the spectrum file's 1-based position with at least two digits, rather
+than separate ``stdout`` and ``stderr`` files named after the spectrum file
+(the specification's *Project model* has said the same since its revision
+14):
 
 * the process service writes **one** timestamped log per process, each line
   tagged with the stream it came from, because two separate files lose the
@@ -142,15 +142,13 @@ file's 1-based position with at least two digits:
   because the process service never overwrites a log.
 
 ``run.json`` maps each ``nn`` back to its spectrum file and base name (the
-``stageId`` member of each spectrum entry). The divergence is design decision
-P8-3 of the Phase 08 work log, escalated there as a proposed specification
-amendment; until that amendment is made, this paragraph is the record of it.
+``stageId`` member of each spectrum entry).
 
 Percolator's files
 ------------------
 
-A run whose request carries a Percolator half (``SearchRequest.percolator``,
-Phase 09) adds three things to its directory; a Comet-only run has none of
+A run whose request carries a Percolator half (``SearchRequest.percolator``)
+adds three things to its directory; a Comet-only run has none of
 them.
 
 ``parameters/percolator-settings.json`` -- the Percolator scientific
@@ -222,7 +220,7 @@ exception on Windows, below.
 
 ``outputs/comet/<base>.pep.comet-original.xml`` (and
 ``<base>.decoy.pep.comet-original.xml``) -- **Windows only, and only when
-needed** (Phase 16 unit 10h). Comet's own pepXML, kept byte for byte when
+needed**. Comet's own pepXML, kept byte for byte when
 ``run-comet`` repaired the three path attributes Comet writes in the code
 page; ``<base>.pep.xml`` is then CometGUI's copy, which every reader reads. The
 name does not end in ``.pep.xml``, so no reader takes it for a pepXML and no
@@ -230,7 +228,7 @@ input's own output can carry it. Both files are read-only. See
 :ref:`ref-provenance-format-comet-pepxml-repair`.
 
 ``outputs/percolator/pout.percolator-original.xml`` -- **Windows only, and
-only when needed** (Phase 16 unit 10e; the owner's option B of 2026-12-03).
+only when needed**.
 Percolator 3.07.1 copies its own command line into the ``<command_line>``
 element of ``pout.xml`` in the Windows code page, although the file declares
 UTF-8; an accented letter in any path it was given makes the file unreadable.
@@ -251,14 +249,15 @@ runs. Both files are made read-only. Provenance records both:
 
 ``logs/percolator.log`` -- the one stream-tagged log of the Percolator
 invocation, whose stage identifier is ``percolator``; a retried invocation's is
-``percolator.1.log``. This is the same divergence from the specification's
-``percolator.{stdout,stderr}.log`` as Comet's logs above (design decision P9-9).
+``percolator.1.log``. Like Comet's logs above, it is one log rather than
+separate ``stdout`` and ``stderr`` files (the specification's *Project model*
+since its revision 16).
 
 A derived run
 -------------
 
-A **derived run** is the compatible-version Percolator rerun (Phase 09, design
-decision P9-11; the specification's *Stage reruns*): a new run that reruns
+A **derived run** is the compatible-version Percolator rerun (the
+specification's *Stage reruns*): a new run that reruns
 Percolator -- with another build, other settings or other downstream stages --
 from the merged PIN an earlier run of the same project preserved, and runs no
 Comet. It is always a new run, never an attempt of the earlier one, because a
@@ -298,7 +297,7 @@ What CometGUI derives: ``results/`` and ``exports/``
 
 ``outputs/`` holds what the tools wrote and **nothing CometGUI derives**
 (``R-PERC-07``). Everything derived from a run's results has a directory of its
-own (design decision P10-6), and neither directory is made when the run is
+own, and neither directory is made when the run is
 created: each is made by what first writes into it, so a run that never reaches
 its results has neither.
 
@@ -368,7 +367,7 @@ state of the file means:**
 directory"). Each export is a new file; none is ever overwritten. The formats
 are below, in `Exports and their sidecars`_.
 
-``pdv/`` -- what the Visualisation section and PDV write (phase 11), made
+``pdv/`` -- what the Visualisation section and PDV write, made
 only when PDV is first used for the run, and never beside the scientist's
 spectrum files, because PDV writes beside its own inputs:
 
@@ -390,7 +389,7 @@ Every PDV launch is recorded in ``provenance/events.log`` as a
 ``pdv.launched`` event before PDV starts. The formats and the rules are in
 :ref:`user-pdv` and :ref:`dev-pdv-integration`.
 
-What the Limelight section writes (phase 12), only when the scientist converts
+What the Limelight section writes, only when the scientist converts
 or uploads a finished run:
 
 * ``outputs/limelight/limelight-<n>.xml`` -- one new file per conversion,
@@ -421,7 +420,7 @@ Exports and their sidecars
 --------------------------
 
 An export is two files in ``exports/`` and one line in the run's provenance
-event log (``R-RES-04``, ``R-RES-01``, design decision P10-7). They are
+event log (``R-RES-04``, ``R-RES-01``). They are
 written by ``org.cometgui.results.export.ResultExporter``.
 
 **A filtered table** is named
@@ -578,8 +577,7 @@ The index cache
 
 A search that builds a Comet index (``comet -i``, fragment-ion, or ``comet
 -j``, peptide) builds it into the **project**, not the run, so that later runs
-with the same database and options reuse it (``R-CMT-07``, design decision
-P8-8). Comet writes an index *beside the database it is given*, so the build is
+with the same database and options reuse it (``R-CMT-07``). Comet writes an index *beside the database it is given*, so the build is
 given a symbolic link to the FASTA inside the cache entry rather than the FASTA
 itself, and nothing is ever written beside the user's file. Each entry is one
 directory::
@@ -616,8 +614,8 @@ digests.
 A run that used the cache records the key in its provenance settings
 (``comet.index-cache-key``), ``databaseDelivery`` ``command-line`` in its
 ``run.json``, and the index as an input file of role ``comet-index``. The
-application does not offer an index mode yet, so only the workflow's own tests
-create entries today. The engine side is described in
+application does not offer an index mode, so only the workflow's own tests
+create entries. The engine side is described in
 :ref:`dev-workflow-engine`.
 
 .. _ref-project-format-versions:
@@ -670,7 +668,7 @@ while reading, and nothing is written.
 **How version 2 of** ``run.json`` **relates to version 1.** A run is written at
 the *lowest* version that can express it, decided by its identity alone, so a
 run keeps its version for life. A run that executes its own search is version 1
--- byte for byte what Phase 08 wrote -- so every build that reads version 1
+-- byte for byte what the first release of this format wrote -- so every build that reads version 1
 still reads every such run, and an older version-1 file needs no migration: it
 *is* a version-2 run with no ``derivedFrom``. A derived run is version 2, not a
 version-1 document with one more member, on purpose: a build that knows only
@@ -762,11 +760,10 @@ that already holds one is refused.
      - timestamp
      - When the project was created.
 
-**What later phases add.** Version 1 holds only what Phase 08 needs: an
-identity runs can name. The specification's "mutable user intent" -- the
-prospective parameter configuration, the chosen inputs and tools, the presets in
-``presets/`` -- is added by the phases that build those editors, each as a
-schema-version bump with a migration from version 1.
+**What version 1 does not hold.** Version 1 holds only an identity runs can
+name. The specification's "mutable user intent" -- the prospective parameter
+configuration, the chosen inputs and tools, the presets in ``presets/`` -- is
+not kept in ``project.json``.
 
 ``run.json``
 ============

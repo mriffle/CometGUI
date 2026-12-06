@@ -6,14 +6,7 @@ Citations and attribution
 
 .. note::
 
-   No phase document names this page individually; completing it fell to
-   Phase 16's *complete user documentation tree* deliverable
-   (``phases/PHASE-16-release.rst``). The PDV, CasanovoGUI and mzTab entries
-   were added by Phase 11 (PDV Integration) on 2026-10-11, the Limelight
-   entries by Phase 12 (Limelight Conversion and Upload) on 2026-10-12, the
-   UniProt entry by Phase 16 on 2026-11-12, and the Comet, Percolator,
-   AtlantaFX and Java runtime entries by Phase 16's licence audit on
-   2026-12-05. The complete inventory of every component, tool and data file
+   The complete inventory of every component, tool and data file
    with its licence -- including those used only to build and test
    CometGUI -- is :doc:`developer/licence_audit`, which is ``AC-REL-03``'s
    human sign-off and is not yet signed.
@@ -201,10 +194,10 @@ CometGUI is GPL-3.0 because it derives from CasanovoGUI (``D-001``).
   was kept, is in :doc:`developer/architecture`):
 
   - ``AtlantaFxThemes`` (from ``Themes.java``) and ``ConsolePane`` (from
-    ``ConsoleView.java``), since Phase 02;
+    ``ConsoleView.java``);
   - ``PdvController`` (from ``PdvController.java``) and ``DenovoGuiCommand``
-    (from ``PdvLauncher.java``'s ``denovo-gui`` argument array only), since
-    Phase 11: the control of a live PDV window over its loopback port,
+    (from ``PdvLauncher.java``'s ``denovo-gui`` argument array only): the
+    control of a live PDV window over its loopback port,
     reused as ``R-PDV-05`` expects, and modified as
     :doc:`developer/pdv_integration` describes.
 

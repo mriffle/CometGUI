@@ -13,10 +13,10 @@ and shown on its own, never quietly dropped or kept.**
 
 .. note::
 
-   Written for Phase 10 (Results Model and UI) on 2026-10-09, against the
-   application as built. Every time and size quoted below was measured on one
-   Linux x86-64 computer; CometGUI's results have not been opened on Windows
-   or macOS yet. The learned feature weights, shown at the bottom of the same
+   Every time and size quoted below was measured on one Linux x86-64
+   computer; the Results section has not been checked on Windows or macOS
+   (:ref:`platform-support-percolator-limelight` says what has been run
+   where). The learned feature weights, shown at the bottom of the same
    section, have a page of their own: :doc:`learned_feature_weights`. The
    exact formats of the files mentioned here are in
    :doc:`reference/project_format`.

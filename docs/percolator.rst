@@ -16,16 +16,14 @@ not the newest one and why, and records the choice.**
 
 .. note::
 
-   Written for Phase 09 (Percolator Adapter and Version Capabilities) on
-   2026-10-08, against the application as built, and brought up to date for
-   the release in Phase 16. Everything described here as measured was
-   measured on Linux x86-64 unless it says otherwise. On hosted Windows and
+   Everything described here as measured was measured on Linux x86-64
+   unless it says otherwise. On hosted Windows and
    Apple-silicon machines CometGUI has since installed Percolator 3.07.1 and
    seen it write its XML; what has and has not been run on each platform is
    on :ref:`platform-support-percolator-limelight`. The results tables and the learned
-   weights view, built in Phase 10, have their own pages (:doc:`results`,
-   :doc:`learned_feature_weights`), and so, since Phase 12, has Limelight
-   conversion (:doc:`limelight`). This page says only what the Percolator
+   weights view have their own pages (:doc:`results`,
+   :doc:`learned_feature_weights`), and so has Limelight conversion
+   (:doc:`limelight`). This page says only what the Percolator
    section itself does.
 
 .. contents:: Contents
@@ -219,7 +217,7 @@ library than most current Linux systems have, and its ``.rpm`` needs Boost
 libraries it does not ship. This was decided and recorded (``D-003``): an
 absent entry is honest; a fabricated one is not.
 
-A registration lasts until CometGUI exits; it is not yet remembered between
+A registration lasts until CometGUI exits; it is not remembered between
 sessions (:ref:`tool-manager-limits`).
 
 What CometGUI checks before it trusts a build

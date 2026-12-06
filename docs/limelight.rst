@@ -17,12 +17,11 @@ seen exactly where it is going and pressed **Send to Limelight**.
 
 .. note::
 
-   Written for Phase 12 (Limelight Conversion and Upload) on 2026-10-12,
-   against the application as built, with the Limelight converter v2.8.1.
+   This page describes CometGUI with the Limelight converter v2.8.1.
    **Everything on this page has been run on Linux (x86-64) only.** The
    converter, the compatible rerun and the upload have not been run by
    CometGUI on Windows or macOS, and nothing below should be read as a promise
-   for those platforms until they have. (Percolator 3.07.1, which writes the
+   for those platforms. (Percolator 3.07.1, which writes the
    file the converter reads, has since been installed and seen to write it on
    hosted Windows and Apple-silicon machines; see
    :ref:`platform-support-percolator-limelight`.) **No test has ever contacted a real

@@ -156,7 +156,7 @@ Comet's outputs, with a message naming the decoy configuration rather than a
 Percolator error later. For example, from a real run -- Comet 2026.03.0 on the
 K562 test spectra ``k562_3`` against a 500-record cut of the test fixture's
 FASTA, with the decoy rows then removed from its PIN file (the developer test
-``RealStepTest``, Phase 16)::
+``RealStepTest``)::
 
     the PIN file <run>/outputs/comet/k562_3.pin holds 1942 target rows and no
     decoy row (Label -1), so Percolator would have no negative examples; the

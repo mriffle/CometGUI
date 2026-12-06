@@ -447,8 +447,8 @@ One key is pinned by this format:
 
 .. _ref-provenance-format-comet-pepxml-repair:
 
-Comet's pepXML repaired on Windows (Phase 16 unit 10h)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Comet's pepXML repaired on Windows
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Windows only, and only when needed** (the owner's answer of 2026-12-04).
 Comet 2026.03.0 and 2026.02.2 write three paths into each pepXML --
@@ -460,7 +460,7 @@ Comet's file is renamed byte for byte to ``<base>.pep.comet-original.xml``
 (``<base>.decoy.pep.comet-original.xml``) and the copy, with those three
 values alone decoded from the code page and written as UTF-8, takes Comet's
 name, so every reader -- ``validate-comet-outputs``, the results, the PDV
-mzTab and the Limelight converter, unit 4d's copy without repeated rows
+mzTab and the Limelight converter, the PIN merge's copy without repeated rows
 included -- reads the copy. Both are made read-only. The record:
 
 * **Settings** (Windows only, fixed when the run is prepared; absent off
@@ -495,7 +495,7 @@ the runtime cannot name, or a byte the code page does not define, is refused:
 Keys a run with Percolator records
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-A run whose plan includes Percolator (Phase 09) records these keys, all held in
+A run whose plan includes Percolator records these keys, all held in
 one place in the code (``PercolatorProvenance`` in
 ``org.cometgui.workflow.steps``). **Every one is fixed when the run is
 prepared** -- the selection, the settings and the command built from the
@@ -562,8 +562,8 @@ Lists inside a value are separated by single spaces.
        it, or the build lacks ``XML_OUTPUT``.
    * - ``percolator.pout-xml-repair``, ``.code-page``, ``.element``,
        ``.original``
-     - **Windows only, and only when pout XML is requested** (Phase 16 unit
-       10e); absent on every other run, so nothing changes off Windows. The
+     - **Windows only, and only when pout XML is requested**; absent on every
+       other run, so nothing changes off Windows. The
        rule ``run-percolator`` applies to Percolator 3.07.1's ``pout.xml``, in
        a sentence; the code page its ``<command_line>`` element is decoded
        from, as the JVM names it (``sun.jnu.encoding``, for example
@@ -1298,8 +1298,7 @@ Event types
 
    * - ``export.written``
      - A derived export -- a filtered Percolator table or the learned feature
-       weights -- was written into the run's ``exports/`` directory (added in
-       phase 10). Its payload names the export file and its checksums, the
+       weights -- was written into the run's ``exports/`` directory. Its payload names the export file and its checksums, the
        source and its checksums, and for a table the filter, cutoff, category
        and row counts; the keys are listed in
        :ref:`ref-project-format` under *Exports and their sidecars*. An export
@@ -1308,7 +1307,7 @@ Event types
        between types.
 
    * - ``pdv.launched``
-     - PDV was launched from the run (added in phase 11), written **before**
+     - PDV was launched from the run, written **before**
        the process is started, so a launch that then fails still leaves its
        record. The payload holds ``run.id``, ``tool`` (``pdv``),
        ``tool.version`` (the version PDV's JAR manifest reports),
@@ -1322,7 +1321,7 @@ Event types
 
    * - ``mztab.written``
      - The mzTab PDV is given for the run was written, with its MGF files, in
-       the run's ``pdv/mztab/`` directory (added in phase 11; ``R-PDV-02``:
+       the run's ``pdv/mztab/`` directory (``R-PDV-02``:
        a run artefact recorded with its checksum). The payload holds
        ``run.id``, ``mztab.format``, ``mztab.path``, ``mztab.md5``,
        ``mztab.sha256``; ``mgf.count`` and per MGF ``mgf.<n>.path``,
@@ -1347,29 +1346,28 @@ Event types
        ``input.<n>.role`` (``comet-params``, ``percolator-xml``,
        ``percolator-xml-for-converter``, ``pepxml``, ``pepxml-for-converter``
        or ``fasta``), ``.path``, ``.md5`` and ``.sha256``, and
-       ``output.path``. Since Phase 16 unit 4e the converter runs in the
-       run's directory: ``process.working-directory`` is that directory, and
+       ``output.path``. The converter runs in the run's directory: ``process.working-directory`` is that directory, and
        the ``argv`` keys hold the arguments exactly as the converter was given
        them, the run's own files relative to it; every ``input.<n>.path`` and
        ``output.path`` is absolute.
 
    * - ``limelight.converted``
      - The conversion produced a Limelight XML that passed every check and is
-       at its final path, read-only (phase 12; ``R-LL-04``). The
+       at its final path, read-only (``R-LL-04``). The
        ``limelight.converting`` payload plus ``output.size``, ``output.md5``,
        ``output.sha256``, ``output.psms``, ``output.reported-peptides``,
        ``output.q-cutoff`` (read back from the file), ``process.exit-code``,
        ``log.path``, ``log.md5`` and ``log.sha256``.
 
    * - ``limelight.unconverted``
-     - A conversion that was started kept nothing (phase 12). The
+     - A conversion that was started kept nothing. The
        ``limelight.converting`` payload plus ``limelight.failure`` (a
        lower-case hyphenated name), ``message`` and, when there is a log, its
        three keys. No output checksum, because there is no output.
 
    * - ``limelight.uploading``
      - An upload of one of the run's Limelight XML files is about to start
-       (phase 12; ``R-SEC-04``), written after the scientist confirmed the
+       (``R-SEC-04``), written after the scientist confirmed the
        destination and **before** the first byte is sent. The payload holds
        ``run.id``, ``limelight.server``, ``limelight.project-id``,
        ``limelight.project-page``, ``upload.file.path``,
@@ -1377,14 +1375,14 @@ Event types
        It never holds the submit key, in any form.
 
    * - ``limelight.uploaded``
-     - The server took the file and queued its import (phase 12). The
+     - The server took the file and queued its import. The
        ``limelight.uploading`` payload plus ``limelight.upload-key`` (the
        server's import tracking id), ``limelight.importer-sub-dir``,
        ``limelight.server-program-version``, ``upload.bytes-sent``, and the
        upload log's ``log.path``, ``log.md5`` and ``log.sha256``.
 
    * - ``limelight.unuploaded``
-     - An upload that was started queued no import (phase 12). The
+     - An upload that was started queued no import. The
        ``limelight.uploading`` payload plus ``upload.step``,
        ``upload.failure`` (``refused-by-server``, with ``upload.http-status``,
        ``limelight.server-flags`` and, when sent, ``limelight.server-message``;
@@ -1504,12 +1502,12 @@ open namespaces and are written by the stage that owns them.
      - **Not in the manifest.** Conversion and upload are started by the
        scientist from a finished run, after ``provenance.json`` is sealed, so
        each is recorded by ``limelight.*`` events in the run's
-       ``events.log`` (phase 12).
+       ``events.log``.
 
    * - PDV launch and version
      - **Not in the manifest.** PDV is launched by the scientist from a
        finished run, after ``provenance.json`` is sealed, so each launch is a
-       ``pdv.launched`` event in the run's ``events.log`` (phase 11).
+       ``pdv.launched`` event in the run's ``events.log``.
 
 Format history
 ==============
@@ -1523,5 +1521,5 @@ Format history
      - Change
 
    * - 1
-     - Phase 04
+     - CometGUI 1.0.0
      - The first published format: everything on this page.

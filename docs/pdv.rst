@@ -17,11 +17,10 @@ See `The mzTab CometGUI writes for PDV`_.
 
 .. note::
 
-   Written for Phase 11 (PDV Integration) on 2026-10-11, against the
-   application as built, with PDV 2.7.0. **Everything on this page has been
-   run on Linux (x86-64) only.** PDV has not yet been driven by CometGUI on
-   Windows or macOS, and nothing below should be read as a promise for those
-   platforms until it has. How it is built is in
+   This page describes CometGUI with PDV 2.7.0. **Everything on this page
+   has been run on Linux (x86-64) only.** PDV has not been driven by CometGUI
+   on Windows or macOS, and nothing below should be read as a promise for
+   those platforms. How it is built is in
    :doc:`developer/pdv_integration`.
 
 .. contents:: Contents
@@ -165,7 +164,7 @@ Which spectrum files can be shown
        data.
    * - MGF
      - **Supported** by the same code, tested on constructed files. No real
-       Comet search of an MGF file has yet been viewed end to end.
+       Comet search of an MGF file has been viewed end to end.
    * - mzXML
      - **Refused**, with a message, before PDV is started (see below).
    * - MS2, CMS2, BMS2, Thermo RAW

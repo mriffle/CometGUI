@@ -23,9 +23,7 @@ file it lists is still exactly what it recorded.**
 
 .. note::
 
-   Written for Phase 13 (Provenance UI and Reports) on 2026-10-14, against the
-   application as built. **Everything on this page has been run on Linux
-   (x86-64) only.** Two things in particular have never run on macOS or
+   **Everything on this page has been run on Linux (x86-64) only.** Two things in particular have never run on macOS or
    Windows; they are described in `What has not been verified`_. The exact
    layout of the files is in :doc:`reference/provenance_format`, and how the
    section is built is in :doc:`developer/provenance_ui`.

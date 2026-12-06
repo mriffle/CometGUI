@@ -11,8 +11,7 @@ measured to accept.
 
 .. note::
 
-   Written for Phase 09 on 2026-10-08 and hand-checked against the code. This
-   page is **hand-written**; the tables below restate three enums that are the
+   This page is **hand-written**, and checked against the code; the tables below restate three enums that are the
    single source of truth -- ``PercolatorOption`` (spelling and capability),
    ``PercolatorArtefact`` (file names) and ``PercolatorSetting`` (the
    Advanced settings), with the argument order fixed by
@@ -204,14 +203,14 @@ What is never passed
    * - Option
      - Why not
    * - ``-Z`` (decoys in the pout XML)
-     - Phase 00 ran every combination through the Limelight converter
+     - Every combination was run through the Limelight converter
        (:doc:`../feasibility/scientific-path`): ``-X`` alone converts; ``-X
        -Z`` without the converter's ``--import-decoys`` fails; and
        ``--import-decoys`` cannot work with Comet's internal decoys, which is
        the product's configuration. Decoy results are kept in the decoy tables
        instead. The probe still establishes ``XML_DECOY_OUTPUT``, so a later
        configuration that needs decoys in the XML has a capability to be
-       checked against. Phase 12 did not add one: the Limelight section keeps
+       checked against. There is none: the Limelight section keeps
        decoy import disabled, with this reason, for every run whose pout XML
        holds no decoys (:doc:`../limelight`).
    * - ``--xml-in`` and the other XML *input* options (``--stdinput-xml``,
