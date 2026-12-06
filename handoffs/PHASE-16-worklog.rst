@@ -354,6 +354,10 @@ dispatch). Serial, one agent at a time, in this order:
 **Unit 16j accepted** (2026-12-06 ~17:45, by me; *Unit 16j* under
 *Sign-offs*): ``dbdc1c58`` .. ``66cbe3cb``.
 
+**Unit 16k accepted** (2026-12-06 ~21:10, by me; *Unit 16k* under
+*Sign-offs*): ``c241ccca`` .. ``64885bb0``. Its agent wrote its report
+before its last (comment-only) commit; recorded there.
+
 Why 16k, 16l and 16m are separate units: 16k changes the test-side UI
 driver (GUI gates), 16l only Python and shell harnesses and ``.rst``
 (``workflows``, ``traceability``, ``docs`` gates), 16m the Windows
@@ -4300,7 +4304,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; **16i accepted 2026-12-06** at ``686f5563``; **16j accepted 2026-12-06** at ``66cbe3cb`` (twenty-sixth orchestrator; ruling 5 of ``p16b-owner-1206`` with it); 16k, 16l, 16m placed by P16-48; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; **16i accepted 2026-12-06** at ``686f5563``; **16j accepted 2026-12-06** at ``66cbe3cb`` (twenty-sixth orchestrator; ruling 5 of ``p16b-owner-1206`` with it); **16k accepted 2026-12-06** at ``64885bb0`` (ruling 1); 16l, 16m placed by P16-48; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
@@ -8765,6 +8769,77 @@ and its Limelight status line; the Provenance section shows an
 invocation's own id (``comet-01``, its log's name), commands, paths and
 event payloads as recorded; the two Tool Manager domain sentences;
 Ctrl+Tab proved on Linux only.
+
+Unit 16k -- ruling 1: the event-ordered click (accepted 2026-12-06, twenty-sixth orchestrator)
+----------------------------------------------------------------------------------------------
+
+Dispatched ~17:46 from ``scratch/p16/orch/briefs/u16k.txt`` (P16-48);
+one agent, no hang. Commits ``c241ccca`` (driver and tests),
+``a4217dab`` (``e2e_harness.rst``, ``architecture.rst``), ``2b14131e``
+(the no-fixed-sleep class count, 153 to 171, measured), ``64885bb0``
+(comments and one sentence of prose: under Monocle the release is queued
+on the application thread, not delivered while posting).
+
+**What it did.** Test code only. ``RobotFxUiDriver.clickOn`` arms a
+``CountDownLatch`` in 16d's mouse record on the FX thread just before
+posting the click; the scene's filter (consuming nothing) counts it down
+on the first release after posting; the clicking thread waits at most
+``CLICK_RELEASE_BOUND`` = 5 s, then takes its barrier as before. On
+timeout: "the release of the click on #ID was not received by the scene
+within 5 s [read after the failure: <16d's evidence>]". No second click,
+no other wait changed; every platform. 16d's evidence now ends with how
+long the release took. Only ``RobotFxUiDriver`` waits: it is Tier A's
+driver, the driver inside the packaged app behind Tier B's bridge, and
+the GUI tests' robot; ``BridgedUiDriver`` forwards to it;
+``TestFxUiDriver`` runs only under Monocle and TestFX already waits for
+its events. ``ClickReleaseUiTest`` (3 tests, ~6.5 s): a release consumed
+by a window filter fails within 5 s to 7 s with one release posted; a
+stand-in late window server (the window filter holds the release and
+fires a copy 30 pulses later) is waited for; an ordinary click. Its own
+injection (the wait removed): 3 run, 2 failed, "the toggle, read at once
+after the click ==> expected: <true> but was: <false>" -- the macOS
+``#launch`` red's shape. The stand-in's lateness is an ``AnimationTimer``
+(a model of latency, not a wait any thread sleeps on; said in the
+guide).
+
+**Exit lines, checked by me before reading the report**
+(``_build/p16u16k/``): ``-pl cometgui-app -am verify`` at ``a4217dab``
+BUILD SUCCESS (50:41 min; app 633 / 91 opt-in skipped, ui 865, 0
+failures); twelve controls (eight section harnesses, install,
+flakiness, quality, docs) at ``2b14131e`` "12 control(s) passed, 0
+failed, in 2706 seconds"; ``--only hardening`` alone "... 607 seconds";
+``--only e2e`` alone "1 control(s) passed, 0 failed, in 1776 seconds".
+
+**An irregularity, recorded.** The agent wrote ``REPORT.txt`` ("STATE
+DONE", tree clean) at 20:13 and then went on editing: at 20:14 its
+correction of the Javadoc was in the working tree while my own injection
+run compiled (the edit was comment-only, so my result stands); it
+committed ``64885bb0`` at ~20:15 and stopped on my message. No gate
+re-ran for that commit (comments and prose; the two ``.java`` files keep
+their line counts); I re-ran the module verify and ``--only docs`` after
+it.
+
+**My own checks.** Diff read (``clickOn``, the latch armed on the FX
+thread before ``mouseClick``, counted down only on a release after
+posting; ``awaitRelease``'s bound and message). **My injection**
+(``_build/p16-orch/u16k/``): ``expectRelease`` made to count its own
+latch down at once (the wait a no-op by another route than the
+agent's) -- ``ClickReleaseUiTest`` "Tests run: 3, Failures: 2",
+``aLateReleaseIsWaitedFor`` "the toggle, read at once after the click
+==> expected: <true> but was: <false>",
+``aReleaseNeverReceivedFailsWithinTheBound`` "Expected
+java.lang.AssertionError to be thrown"; restored, ``sha256sum -c`` OK.
+``mvn -o -B -pl cometgui-app -am verify`` at ``64885bb0``: BUILD
+SUCCESS, 50:33 min (app 633 / 91 opt-in skipped, 0 failures). ``--only
+docs`` at ``64885bb0``: "1 control(s) passed, 0 failed, in 110 seconds".
+No PIT (test code only). Tree clean; ``/tmp/cometgui-*-probe-*`` 0.
+
+**Named remainder.** Whether the macOS ``#launch`` red was ordering is
+shown only by the final release run's macOS job: read
+``TierBCanonicalScenarioTest#launch`` in the step *Tier B canonical
+end-to-end on that exact artefact*; if red, its message says whether the
+release never arrived in 5 s or arrived and the entry was still not
+selected.
 
 Runner runs relied on
 =====================
