@@ -289,8 +289,76 @@ reactor, PIT where gated, ``--only`` limelight, e2e, workflow, results, pdv,
 provenanceui, shell, paramui, percolator, hardening (alone), docs,
 traceability, flakiness, quality.
 
-Current state -- a checkpoint kept true (last written 2026-12-05, twenty-fifth orchestrator)
+Current state -- a checkpoint kept true (last written 2026-12-06, twenty-sixth orchestrator)
 ============================================================================================
+
+**The twenty-sixth orchestrator** was dispatched by tier 1 on 2026-12-06
+at ``f48593a2`` (the brief, *The owner's answer and tier 1's rulings --
+2026-12-06, for the twenty-sixth orchestrator*, label
+``p16b-owner-1206``). What I found, checked myself (~13:15): ``git
+status`` clean on ``main`` at ``f48593a2`` (= ``origin/main``); no Maven,
+Java, Sphinx, ``build.sh`` or verify process; no
+``INJECTION-IN-PROGRESS.txt`` under ``_build/p16-orch/``;
+``/tmp/cometgui-*-probe-*`` 0.
+
+**P16-48 -- placements of** ``p16b-owner-1206`` (recorded before any
+dispatch). Serial, one agent at a time, in this order:
+
+#. **16j** -- AR-03 and AR-02 from ``scratch/p16/orch/briefs/u16j.txt``
+   as drafted, **plus ruling 5** (the three product sentences) as its
+   Part C, so the GUI gates (nine section harnesses, ``--only e2e``
+   alone) run once for all three: ``SectionId.RUN``'s description says
+   only what the Run section shows (the specification unchanged); with
+   the database missing, Run's parameter half says the run is refused
+   until a database is chosen (Save stays allowed); the Percolator
+   section's build badge and the Provenance section's visible labels use
+   ``ToolWords``' plain words, the provenance record keeping its codes.
+   Ruling 6 (the PSM table's sort words) is not a change: 16j records it
+   in ``triage.rst`` as an observation for the owner's UX sessions, with
+   no change to the product.
+#. **16k -- ruling 1, the event-ordered click.** After the driver's robot
+   posts a click, ``clickOn`` waits until the scene has received that
+   release, bounded at no more than 5 s, red naming the event never
+   received when the bound runs out; never a retry of the click, never a
+   longer wait for the product's response; every platform; 16d's
+   evidence capture kept. Proofs: a test where the event is never
+   delivered goes red within the bound; an injection dropping the wait
+   red on a stand-in for a late window server, or the agent says plainly
+   why that cannot be shown on Linux. The final release run's macOS job
+   is read for ``#launch``.
+#. **16l -- rulings 2 and 3 and the retention line** (script and
+   documentation changes, each with self-test cases): ``planned``
+   refused against a phase the board records PARTIAL or PASSED, and the
+   eleven phase-16 ``planned`` entries each made ``tested`` (with
+   evidence), ``human`` (the owner's sign-off to come) or ``unmet`` (what
+   is missing) -- none left ``planned``; a 503 red in the link check
+   unless the bounded retry recovers it, the 600 s limit unchanged, no
+   link removed or skipped; ``release.yml``'s upload ``retention-days:
+   7``, held by ``check-workflows.py`` (self-test cases for a missing and
+   a different value), and ``releasing.rst`` telling the owner to
+   download within 7 days of a run or re-run the release workflow at the
+   publishing commit first.
+#. **16m -- ruling 4, ``clearReadOnly`` on NTFS.** The release job's
+   Windows platform checks gain a graded check: a step's outputs made
+   read-only on NTFS as the product makes them, the step re-run through
+   the product's code, the re-run required to succeed; shown red with
+   the fix removed, in a test or the check's ``--self-test``. Its first
+   real execution is the exit-gate release run.
+#. **The exit-gate preparation**: one final release run
+   (``phase16/release-17``) and one final pull-request pipeline run at
+   the final commit, purpose stated before each push, each read from its
+   job logs; one repair round and one further release run allowed, then
+   stop and report; the nine items graded; the owner-only list. Then
+   stop.
+
+Why 16k, 16l and 16m are separate units: 16k changes the test-side UI
+driver (GUI gates), 16l only Python and shell harnesses and ``.rst``
+(``workflows``, ``traceability``, ``docs`` gates), 16m the Windows
+release checks (proved only on the runner). Each brief names
+``handoffs/PHASE-16-BRIEF.rst`` and its sections by full title, copies
+the ruling in verbatim, says a report written before its own gates
+finish is not a report, and warns against ``rm`` on a variable, glob or
+``$(...)`` path.
 
 **The twenty-fifth orchestrator** was dispatched by tier 1 on 2026-12-05
 at ``599a576c`` (the brief, *The owner's answer and tier 1's rulings --
