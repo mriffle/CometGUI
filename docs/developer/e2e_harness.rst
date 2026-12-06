@@ -296,8 +296,9 @@ click fails with ``the release of the click on #ID was not received by the
 scene within 5 s``, followed by 16d's evidence. It is **never a retry**: the
 click is not made again, and no other wait is lengthened. It waits on the
 harness's own input event, never on the product's response to it. It applies
-on every platform. Under Monocle (Tier A and the GUI tests) the release
-arrives while the robot is still posting, so the wait returns at once. Where
+on every platform. Under Monocle (Tier A and the GUI tests) the robot queues
+the release on the application thread ahead of the barrier, so the wait ends
+as soon as that thread reaches it. Where
 the robot's input goes through a display or window server (Tier B: Xvfb,
 the Windows desktop, macOS's window server) the release arrives when that
 server delivers it, and the wait is however long that takes. It exists for

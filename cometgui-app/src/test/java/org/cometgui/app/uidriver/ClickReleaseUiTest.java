@@ -48,9 +48,9 @@ import org.testfx.api.FxToolkit;
  * only then takes its barrier; when the bound runs out the click fails, naming the release never
  * received, and is not made again.
  *
- * <p><strong>The window server, stood in for.</strong> Under Monocle the robot delivers its press
- * and release while it is still posting them, so nothing here can be late on its own. What macOS's
- * window server does -- deliver the release to the application after the driver's barrier has
+ * <p><strong>The window server, stood in for.</strong> Under Monocle the robot queues its press and
+ * release on the application thread ahead of the barrier, so nothing here is late on its own. What
+ * macOS's window server does -- deliver the release to the application after the barrier has
  * already run -- is stood in for by an event filter on the <em>window</em>, which sees a mouse
  * event before the scene does: it takes the release out of the dispatch, and either never lets it
  * reach the scene, or hands it on later, by firing a copy at the same target {@link

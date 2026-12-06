@@ -61,8 +61,8 @@ import javafx.scene.robot.Robot;
  * #CLICK_RELEASE_BOUND}, and only then takes the barrier. If the bound runs out the click fails,
  * naming the release never received, with the evidence of {@link #clickEvidence}. This orders the
  * harness's own input; it is never a second click and never a wait for the product's response to
- * the click. It applies on every platform: under Monocle the release is delivered while the robot
- * is still posting, so the wait returns at once.
+ * the click. It applies on every platform: under Monocle the robot queues the release on the
+ * application thread ahead of the barrier, so the wait ends as soon as that thread reaches it.
  */
 public final class RobotFxUiDriver extends AbstractFxUiDriver {
 
