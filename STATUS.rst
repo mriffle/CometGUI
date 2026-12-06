@@ -3,8 +3,11 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-12-05
-:Updated by: Main orchestrator, session 13 (2026-12-05, last: units 14b,
+:Updated: 2026-12-06
+:Updated by: Main orchestrator, session 13 (2026-12-06, last: units 16d
+   to 16i accepted by tier 2; the owner set the release artefacts' keeping
+   to 7 days; tier 1 ruled on six escalations; a twenty-sixth orchestrator
+   dispatched. 2026-12-05: units 14b,
    15, 16a, 16b and 16c accepted by tier 2; the owner chose to fix six of
    the seven agent-review UX defects; tier 1 ruled on the traceability
    map, the licence notices and the link check; a twenty-fifth
@@ -128,9 +131,12 @@ Project Status
    on Windows (2026-12-05, :ref:`p16b-owner-1205`). A twenty-fourth accepted
    units 14b, 15, 16a, 16b and 16c and stopped for context; the owner chose
    to fix six of seven agent-review UX defects (:ref:`p16b-owner-1205b`).
-   **A twenty-fifth phase orchestrator is running**: units 16d and 16e,
-   the traceability ``unmet`` kind, the licence notices, the six UX fixes,
-   then the exit-gate preparation.
+   A twenty-fifth accepted units 16d to 16i (the release job keeps what
+   it builds; licence notices in every package; the traceability ``unmet``
+   kind; four of the six UX fixes) and stopped for context.
+   **A twenty-sixth phase orchestrator is running**: unit 16j (the last
+   two UX fixes), tier 1's rulings of 2026-12-06
+   (:ref:`p16b-owner-1206`), then the exit-gate preparation.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -5245,6 +5251,24 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-06
+     - 16
+     - **Units 16d to 16i accepted by tier 2.** 16d: a Windows defect
+       fixed (re-running a step failed on its own read-only outputs).
+       16e: the release job keeps its packages, checksums and SBOM, and
+       scans dependencies. 16f: every package carries ``LICENSE`` and
+       third-party notices, checked. 16g: the Retry-After bound and the
+       ``unmet`` kind. 16h, 16i: development notes gone from the screens,
+       the placeholder FASTA path no longer shown as a value, plain tool
+       names, whole column headings.
+
+       **The owner's answer:** release artefacts are kept 7 days.
+       **Tier 1's rulings:** the macOS click waits for its own event,
+       bounded and never a retry; ``planned`` refused against a finished
+       phase; a 503 is red; the Windows read-only fix proved on a Windows
+       runner; three more product sentences made true. See
+       :ref:`p16b-owner-1206`. Tier 1 pushed ``main``. A twenty-sixth
+       orchestrator dispatched.
    * - 2026-12-05
      - 16
      - **Units 14b, 15, 16a, 16b and 16c accepted by tier 2.** 14b: the

@@ -1867,3 +1867,89 @@ satisfies no ``AC-UX`` criterion.
 
 Then stop. ``scripts/build.sh`` and the full ``verify-all-gates.sh`` stay
 tier 1's, once, at the exit gate.
+
+.. _p16b-owner-1206:
+
+The owner's answer and tier 1's rulings -- 2026-12-06, for the twenty-sixth orchestrator
+=========================================================================================
+
+The twenty-fifth orchestrator accepted units 16d to 16i. It stopped for
+context at a unit boundary, with unit 16j (AR-03, AR-02) briefed and not
+dispatched, and the exit-gate preparation not started. Tier 1 found the
+tree clean, nothing running and no injection in place, and pushed
+``main``. These answer its six escalations (work log, *Blockers
+escalated*, the twenty-fifth entry).
+
+**The owner's answer (2026-12-06): the release artefacts are kept for 7
+days.** ``release.yml``'s upload sets ``retention-days: 7``, and
+``check-workflows.py`` holds it. ``releasing.rst`` tells the owner to
+download within 7 days of a run, or to re-run the release workflow at the
+publishing commit first.
+
+**Tier 1's rulings:**
+
+#. **The macOS** ``#launch`` **red: adopt the event-ordered click.** After
+   its robot posts a click, ``clickOn`` waits until the scene has received
+   that release. The wait is bounded at no more than 5 s, and when it runs
+   out the step fails red, naming the event never received. This is
+   ordering the harness's own input, not waiting on the product. It is
+   never a retry of the click and never a longer wait for the product's
+   response. It applies on every platform, and 16d's evidence capture
+   stays. Proofs:
+
+   * a test in which the event is never delivered goes red within the
+     bound;
+   * an injection that drops the wait is shown red on a stand-in for a
+     late window server, or the agent says plainly why that cannot be
+     shown on Linux.
+
+   The final release run's macOS job is read for ``#launch``.
+#. **The tightened** ``planned`` **rule is adopted.** ``planned`` is
+   refused against a phase that is PARTIAL or PASSED. Before the final
+   runs, the eleven phase-16 ``planned`` entries are each made honest:
+   ``tested`` with their evidence, ``human`` with the owner's sign-off
+   still to come, or ``unmet`` with what is missing. None is left
+   ``planned``. Gate item 2 is graded on that map.
+#. **A 503 is red in the link check** unless the bounded retry recovers
+   it, as a 429 is. "Ignored" is never a pass. The 600 s limit is
+   unchanged. If this makes the nightly link check red, the run is read
+   and the host named. No link is removed or skipped to get green.
+#. **The Windows branch of** ``PercolatorSteps.clearReadOnly`` **runs on
+   Windows.** The release job's Windows platform checks gain a graded
+   check: a step's outputs are made read-only on NTFS as the product makes
+   them, the step is re-run through the product's code, and the check
+   requires the re-run to succeed. It is shown red with the fix removed,
+   in a test or the check's ``--self-test``.
+#. **Product words made true (unit 16j or a small unit beside it):**
+
+   * the Run section's description (``SectionId.RUN``) says only what the
+     section shows. The specification lists those contents as recommended
+     sections, so the specification is unchanged;
+   * when the database is missing, Run's parameter half no longer says
+     "The parameters do not block a run". It says the run is refused
+     until a database is chosen. Save stays allowed;
+   * the Percolator badge and the Provenance section's visible labels use
+     the plain words AR-05 introduced. The provenance record keeps its
+     codes.
+#. **The PSM table's sort words against the weights table's arrows** go to
+   the owner's UX sessions as a recorded observation, with no change.
+
+**Order of work:**
+
+1. Unit 16j (AR-03, AR-02) together with item 5.
+2. Items 1, 2, 3 and 4, and the retention line, as small units.
+3. The exit-gate preparation:
+
+   * one final release run (the artefacts kept for 7 days, a downloaded
+     ``SHA256SUMS`` verifying the downloaded packages, the notices in
+     each package, the MSI table listing, the new Windows check, the
+     macOS ``#launch`` step read);
+   * one final pull-request pipeline run;
+   * the nine items with proposed grades;
+   * the owner-only list.
+
+   Expect one repair round, because some of these release steps have
+   never run.
+
+Then stop. ``scripts/build.sh`` and the full ``verify-all-gates.sh`` stay
+tier 1's, once, at the exit gate.
