@@ -13,8 +13,7 @@ bottom of the :doc:`results` section, and can export them.
 
 .. note::
 
-   Written for Phase 10 (Results Model and UI) on 2026-10-09, against the
-   application as built and measured on Linux x86-64 only. The weights come
+   Everything on this page was measured on Linux x86-64 only. The weights come
    from Percolator's weights file (``weights.txt`` in the run's
    ``outputs/percolator/``), which CometGUI asks every Percolator for when the
    build was seen to write one (:doc:`percolator`).
@@ -116,7 +115,11 @@ Sorting
 -------
 
 Each heading is a button: press it to sort ascending, again for descending,
-and a third time to return to the file's order. Sorting is by the numbers, not
+and a third time to return to the file's order. The heading you sorted by shows
+an arrow after its name: |sort-up| ascending, |sort-down| descending (a screen
+reader is told the order in words). Two-word headings wrap onto a second line,
+so that every heading can be read whole in CometGUI's window at its initial
+size of 1280 by 800. Sorting is by the numbers, not
 by the text shown; rows with equal values keep the file's order. When sorting
 by rank, ``m0`` goes last either way, and sign consistency sorts in the order
 all positive, all negative, mixed, all zero. Sorting by **Mean absolute**,
@@ -173,3 +176,6 @@ open, or the open run has no weights artefact."* CometGUI does not try to
 recover the weights from Percolator's screen output instead. All three
 Percolator versions CometGUI knows (3.06.5, 3.07.1 and 3.09) write a weights
 file.
+
+.. |sort-up| unicode:: U+25B2
+.. |sort-down| unicode:: U+25BC

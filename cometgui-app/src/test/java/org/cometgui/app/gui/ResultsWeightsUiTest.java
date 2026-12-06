@@ -252,7 +252,7 @@ class ResultsWeightsUiTest {
         Independent expected = showAndCompare(K562, k562);
         driver.clickOn("weights-sort-mean-absolute");
         driver.clickOn("weights-sort-mean-absolute");
-        assertEquals("Mean absolute, descending", driver.textOf("weights-sort-mean-absolute"));
+        assertEquals("Mean absolute \u25BC", driver.textOf("weights-sort-mean-absolute"));
         List<Feature> byMeanAbsolute = new ArrayList<>(expected.features());
         // descending by the exact value; equal values keep the file's order (a stable sort)
         byMeanAbsolute.sort(Comparator.comparing(Feature::meanAbsolute).reversed());
@@ -330,6 +330,176 @@ class ResultsWeightsUiTest {
             assertExported(expected, Files.readAllLines(file, StandardCharsets.UTF_8));
         }
         ResultsSection.assertNoListenerFailed(listenerFailures);
+    }
+
+    @Test
+    @Order(6)
+    @DisplayName(
+            "AR-07: in the 1280 by 800 window every heading of the real K562 weights table shows"
+                    + " its whole text, within the window, and no two read alike -- in the file's"
+                    + " order and sorted each way by each column")
+    void everyHeadingIsWholeAndDistinctAt1280By800() throws IOException {
+        showAndCompare(K562, k562);
+        assertEquals(
+                List.of(1280.0, 800.0),
+                driver.callOnFxThread(
+                        () -> {
+                            var scene = table().getScene();
+                            return List.of(scene.getWidth(), scene.getHeight());
+                        }),
+                "the window the agent review saw: CometGuiApplication's initial size");
+        List<Throwable> failures = new ArrayList<>();
+        record(failures, () -> assertHeadingsWholeAndDistinct("unsorted"));
+        List<String> headings =
+                List.of(
+                        "feature",
+                        "split-1",
+                        "split-2",
+                        "split-3",
+                        "mean-signed",
+                        "mean-absolute",
+                        "standard-deviation",
+                        "sign-consistency",
+                        "rank");
+        List<String> names =
+                List.of(
+                        "Feature",
+                        "Split 1",
+                        "Split 2",
+                        "Split 3",
+                        "Mean signed",
+                        "Mean absolute",
+                        "Standard deviation",
+                        "Sign consistency",
+                        "Rank");
+        for (int index = 0; index < headings.size(); index++) {
+            String id = "weights-sort-" + headings.get(index);
+            String name = names.get(index);
+            driver.clickOn(id);
+            record(failures, () -> assertEquals(name + " \u25B2", driver.textOf(id)));
+            record(failures, () -> assertHeadingsWholeAndDistinct("sorted by " + name + " \u25B2"));
+            driver.clickOn(id);
+            record(failures, () -> assertEquals(name + " \u25BC", driver.textOf(id)));
+            record(failures, () -> assertHeadingsWholeAndDistinct("sorted by " + name + " \u25BC"));
+            driver.clickOn(id);
+            record(failures, () -> assertEquals(name, driver.textOf(id), "the file's order again"));
+        }
+        assertAll(
+                "every heading, in the file's order and sorted each way by each column",
+                failures.stream()
+                        .map(
+                                failure ->
+                                        (org.junit.jupiter.api.function.Executable)
+                                                () -> {
+                                                    throw failure;
+                                                }));
+    }
+
+    /** Runs one check and keeps its failure, so that one red run names every heading cut. */
+    private static void record(
+            List<Throwable> failures, org.junit.jupiter.api.function.Executable check) {
+        try {
+            check.execute();
+        } catch (Throwable failure) {
+            failures.add(failure);
+        }
+    }
+
+    /**
+     * Every heading's RENDERED text -- the text the skin drew after layout, which is where a
+     * truncation shows as "Spli..." while the text property still says "Split 1" -- equals its
+     * whole text, lies inside the window, and differs from every other heading's.
+     */
+    private static void assertHeadingsWholeAndDistinct(String state) {
+        List<String> report =
+                driver.callOnFxThread(
+                        () -> {
+                            TableView<?> table = table();
+                            javafx.scene.Parent root = table.getScene().getRoot();
+                            root.applyCss();
+                            root.layout();
+                            double width = table.getScene().getWidth();
+                            List<String> lines = new ArrayList<>();
+                            for (var column : table.getColumns()) {
+                                if (!(column.getGraphic()
+                                        instanceof javafx.scene.control.Button heading)) {
+                                    lines.add("NO HEADING BUTTON on column " + column);
+                                    continue;
+                                }
+                                Node drawn = heading.lookup(".text");
+                                String rendered =
+                                        drawn instanceof javafx.scene.text.Text text
+                                                ? text.getText()
+                                                : "<no text node>";
+                                /*
+                                 * A word wider than the line it wraps in is broken inside the
+                                 * word, which no ellipsis shows: each word must fit the width
+                                 * the text is wrapped at.
+                                 */
+                                List<String> broken = new ArrayList<>();
+                                if (drawn instanceof javafx.scene.text.Text text
+                                        && text.getWrappingWidth() > 0) {
+                                    for (String word : heading.getText().split(" ")) {
+                                        javafx.scene.text.Text probe =
+                                                new javafx.scene.text.Text(word);
+                                        probe.setFont(text.getFont());
+                                        if (probe.getLayoutBounds().getWidth()
+                                                > text.getWrappingWidth()) {
+                                            broken.add(word);
+                                        }
+                                    }
+                                }
+                                javafx.geometry.Bounds at =
+                                        heading.localToScene(heading.getBoundsInLocal());
+                                lines.add(
+                                        heading.getText()
+                                                + " | "
+                                                + rendered
+                                                + " | "
+                                                + (at.getMinX() >= 0
+                                                        && at.getMaxX() <= width
+                                                        && broken.isEmpty())
+                                                + " | words broken across lines "
+                                                + broken
+                                                + ", heading "
+                                                + Math.round(heading.getWidth())
+                                                + " column "
+                                                + Math.round(column.getWidth())
+                                                + " x "
+                                                + Math.round(at.getMinX())
+                                                + ".."
+                                                + Math.round(at.getMaxX()));
+                            }
+                            return lines;
+                        });
+        List<String> wrong = new ArrayList<>();
+        List<String> rendered = new ArrayList<>();
+        for (String line : report) {
+            String[] parts = line.split(" \\| ", -1);
+            if (parts.length < 4) {
+                wrong.add(line);
+                continue;
+            }
+            rendered.add(parts[1]);
+            if (!parts[0].equals(parts[1]) || !parts[2].equals("true")) {
+                wrong.add(line);
+            }
+        }
+        assertAll(
+                state,
+                () ->
+                        assertEquals(
+                                List.of(),
+                                wrong,
+                                "headings drawn truncated, with a word broken, or outside the"
+                                        + " 1280-wide window (text | rendered | whole and inside |"
+                                        + " sizes): "
+                                        + report),
+                () ->
+                        assertEquals(
+                                rendered.size(),
+                                rendered.stream().distinct().count(),
+                                "two headings read alike: " + rendered));
     }
 
     // ===================================================================== on screen ====
