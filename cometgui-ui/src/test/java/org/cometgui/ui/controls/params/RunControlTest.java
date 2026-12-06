@@ -60,7 +60,7 @@ class RunControlTest {
             new ScriptedEngine(model -> EngineCheck.unavailable("Comet 2026.03.0 is missing."));
 
     /** The one database the scripted file system holds, readable. */
-    private static final String FASTA = "/data/human.fasta";
+    private static final String FASTA = "data/human.fasta";
 
     private Scene scene;
 
@@ -210,7 +210,7 @@ class RunControlTest {
                         + " read.";
         assertEquals(notChosen, text("run-parameters"), "a fresh set: Comet's placeholder");
 
-        FxToolkit.onFxThread(() -> session.edit("database_name", "/data/gone.fasta"));
+        FxToolkit.onFxThread(() -> session.edit("database_name", "data/gone.fasta"));
         settle();
         assertEquals(notReadable, text("run-parameters"), "named, but not found");
 
