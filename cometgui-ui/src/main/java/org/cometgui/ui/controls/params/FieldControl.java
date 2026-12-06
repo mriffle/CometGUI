@@ -321,7 +321,7 @@ public final class FieldControl extends VBox {
 
     /** Hands the typed text to the field's view-model, which hands it to the model. */
     private void commit() {
-        if (!dirty && field.holdsPlaceholder()) {
+        if (!dirty && showsNothingChosen()) {
             // The box shows the placeholder as nothing chosen; Enter on it, untouched, chooses
             // nothing -- it must not write the empty text it shows over the placeholder.
             return;
@@ -409,10 +409,11 @@ public final class FieldControl extends VBox {
             }
             case FILE_PATH -> {
                 TextField path = (TextField) input;
+                boolean nothingChosen = showsNothingChosen();
                 if (!dirty) {
-                    path.setText(field.holdsPlaceholder() ? "" : field.text());
+                    path.setText(nothingChosen ? "" : field.text());
                 }
-                path.setPromptText(field.holdsPlaceholder() ? FileStatus.NONE.words() : "");
+                path.setPromptText(nothingChosen ? FileStatus.NONE.words() : "");
             }
             default -> {
                 if (!dirty) {
@@ -420,6 +421,14 @@ public final class FieldControl extends VBox {
                 }
             }
         }
+    }
+
+    /**
+     * Whether the path box shows the field as nothing chosen: it holds Comet's placeholder and no
+     * refused edit is pending (a refused text is shown as typed, with the model's message).
+     */
+    private boolean showsNothingChosen() {
+        return field.holdsPlaceholder() && field.refusal().isEmpty();
     }
 
     private String originText() {
@@ -452,7 +461,7 @@ public final class FieldControl extends VBox {
         if (field.kind() == ValueKind.FILE_PATH) {
             lines.add(
                     "Path: "
-                            + (field.text().isEmpty() || field.holdsPlaceholder()
+                            + (field.text().isEmpty() || showsNothingChosen()
                                     ? "none"
                                     : field.text())
                             + "; Choose... opens a file chooser.");
