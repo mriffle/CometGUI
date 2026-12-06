@@ -1310,7 +1310,12 @@ the request is unchanged. The script also grades any row still "ignored" as
 not turn a 503 back into a pass. The ``[linkcheck-once]`` line ends with how
 many 503s there were, how many were waited out and how many reported broken.
 The 600 s limit is unchanged and no link was removed, skipped or added to
-``linkcheck_ignore``.
+``linkcheck_ignore``. The live check after the change, on this host
+(2026-12-06, 21:24 UTC, at ``fc53fd2b``): **green in 193 s**, "373 link(s)
+in the report: redirected=30, unchecked=105, working=238", "PASSED -- 268
+external link(s) resolved"; 172 requests, 5 of them answered 429 and waited
+out, and **no 503** ("0 503(s): 0 waited out as a 429 is, 0 reported
+broken"), so no row was "ignored".
 
 What else Sphinx 9.0.4 reports "ignored", read for this unit: a URI matching
 ``linkcheck_ignore``, a document in ``linkcheck_exclude_documents`` and a
