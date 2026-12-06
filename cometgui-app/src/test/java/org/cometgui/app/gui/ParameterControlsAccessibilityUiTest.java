@@ -23,6 +23,7 @@ import static org.cometgui.app.gui.ParameterEditorApp.enter;
 import static org.cometgui.app.gui.ParameterEditorApp.exists;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
@@ -269,7 +270,17 @@ class ParameterControlsAccessibilityUiTest {
         driver.clickOn("param-mode-essentials");
         enter(driver, "ess-peptide_mass_tolerance_upper", "20.0");
         enter(driver, "ess-peptide_mass_tolerance_lower", "-20.0");
-        assertEquals("Validation: No errors or warnings.", driver.textOf("param-summary-headline"));
+        // The precursor findings are gone. What is left is the database this test never chose:
+        // Comet's placeholder, counted as the one error since agent review AR-06 (Phase 16 unit
+        // 16h), where "No errors or warnings." used to stand above a database not chosen.
+        assertEquals(
+                "Validation: 1 error and 0 warnings.", driver.textOf("param-summary-headline"));
+        assertEquals(
+                "Error -- Sequence database (FASTA) (database_name), Database and PEFF: No"
+                        + " database chosen. Choose the FASTA file to search; a search cannot"
+                        + " start without one.",
+                driver.textOf("param-summary-entry-0"));
+        assertFalse(exists(driver, "param-summary-entry-1"), "and nothing else is listed");
     }
 
     @Test

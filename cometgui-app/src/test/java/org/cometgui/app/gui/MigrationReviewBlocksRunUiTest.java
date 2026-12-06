@@ -74,6 +74,12 @@ class MigrationReviewBlocksRunUiTest {
 
     private static final String FIXTURE = "variable-mod01-terminus-4-distance-2-2026.02.2.params";
 
+    /** The summary's entry for the fixture's database, Comet's placeholder (AR-06). */
+    private static final String DATABASE_NOT_CHOSEN =
+            "Error -- Sequence database (FASTA) (database_name), Database and PEFF: No database"
+                    + " chosen. Choose the FASTA file to search; a search cannot start without"
+                    + " one.";
+
     /** The model's reason, typed out: why 2026.03.0 cannot hold the source value. */
     private static final String TERMINUS_REASON =
             "With a terminal distance of 0 or more, Comet 2026.02.2 matches no terminus outside"
@@ -226,10 +232,15 @@ class MigrationReviewBlocksRunUiTest {
                         assertFalse(
                                 ParameterEditorApp.exists(driver, "param-migration-row-0-accept")));
 
-        // The summary lists it at variable_mod01, and Run is blocked with that reason.
+        // The summary lists it at variable_mod01, and Run is blocked with that reason. The
+        // imported file names Comet's placeholder database, which the summary also counts as an
+        // error since agent review AR-06 (Phase 16 unit 16h) -- listed after the report's
+        // findings, and not among the parameters' reasons in the Run section.
         assertEquals(
-                "Validation: 1 error and 0 warnings.", driver.textOf("param-summary-headline"));
+                "Validation: 2 errors and 0 warnings.", driver.textOf("param-summary-headline"));
         assertEquals(SUMMARY_ENTRY, driver.textOf("param-summary-entry-0"));
+        assertEquals(DATABASE_NOT_CHOSEN, driver.textOf("param-summary-entry-1"));
+        assertFalse(ParameterEditorApp.exists(driver, "param-summary-entry-2"));
         driver.clickOn("nav-run");
         assertAll(
                 "the Run section",
@@ -270,8 +281,12 @@ class MigrationReviewBlocksRunUiTest {
                                 driver.textOf("param-migration-headline")),
                 () ->
                         assertEquals(
-                                "Validation: No errors or warnings.",
-                                driver.textOf("param-summary-headline")),
+                                "Validation: 1 error and 0 warnings.",
+                                driver.textOf("param-summary-headline"),
+                                "the migration entry no longer counts; the placeholder database"
+                                        + " still does"),
+                () -> assertEquals(DATABASE_NOT_CHOSEN, driver.textOf("param-summary-entry-0")),
+                () -> assertFalse(ParameterEditorApp.exists(driver, "param-summary-entry-1")),
                 () -> assertTrue(driver.isVisible("param-migration"), "the review stays"));
         driver.clickOn("nav-run");
         assertEquals("The parameters do not block a run.", driver.textOf("run-parameters"));

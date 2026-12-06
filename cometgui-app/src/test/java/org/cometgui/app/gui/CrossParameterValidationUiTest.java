@@ -80,6 +80,16 @@ class CrossParameterValidationUiTest {
 
     private static final String READY = "The parameters do not block a run.";
 
+    /**
+     * The summary's entry for the database this test never chooses: Comet's placeholder, counted as
+     * an error since agent review AR-06 (Phase 16 unit 16h) and listed after the report's findings.
+     * The workflow engine, not the parameters' half of Run, refuses a run for it.
+     */
+    private static final String DATABASE_NOT_CHOSEN =
+            "Error -- Sequence database (FASTA) (database_name), Database and PEFF: No database"
+                    + " chosen. Choose the FASTA file to search; a search cannot start without"
+                    + " one.";
+
     private static ParameterEditorApp app;
 
     @BeforeAll
@@ -140,9 +150,11 @@ class CrossParameterValidationUiTest {
                                 "and in what a screen reader hears for the field"),
                 () ->
                         assertEquals(
-                                "Validation: 1 error and 0 warnings.",
-                                driver.textOf("param-summary-headline")),
-                () -> assertEquals(entry, driver.textOf("param-summary-entry-0")));
+                                "Validation: 2 errors and 0 warnings.",
+                                driver.textOf("param-summary-headline"),
+                                "the reversed window and the placeholder database"),
+                () -> assertEquals(entry, driver.textOf("param-summary-entry-0")),
+                () -> assertEquals(DATABASE_NOT_CHOSEN, driver.textOf("param-summary-entry-1")));
 
         reachTheSummaryEntryByKeyboard(driver, "param-summary-entry-0");
         driver.press(KeyCode.ENTER);
@@ -166,7 +178,11 @@ class CrossParameterValidationUiTest {
         ParameterEditorApp.openEditor(driver);
         enter(driver, "ess-peptide_mass_tolerance_upper", "10");
         enter(driver, "ess-peptide_mass_tolerance_lower", "-10");
-        assertEquals("Validation: No errors or warnings.", driver.textOf("param-summary-headline"));
+        assertEquals(
+                "Validation: 1 error and 0 warnings.",
+                driver.textOf("param-summary-headline"),
+                "the window's error is gone; the placeholder database is left");
+        assertEquals(DATABASE_NOT_CHOSEN, driver.textOf("param-summary-entry-0"));
         assertRunReady(driver);
     }
 
