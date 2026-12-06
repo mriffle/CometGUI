@@ -351,6 +351,9 @@ dispatch). Serial, one agent at a time, in this order:
    stop and report; the nine items graded; the owner-only list. Then
    stop.
 
+**Unit 16j accepted** (2026-12-06 ~17:45, by me; *Unit 16j* under
+*Sign-offs*): ``dbdc1c58`` .. ``66cbe3cb``.
+
 Why 16k, 16l and 16m are separate units: 16k changes the test-side UI
 driver (GUI gates), 16l only Python and shell harnesses and ``.rst``
 (``workflows``, ``traceability``, ``docs`` gates), 16m the Windows
@@ -4297,7 +4300,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; **16i accepted 2026-12-06** at ``686f5563``; 16j not started; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; **16i accepted 2026-12-06** at ``686f5563``; **16j accepted 2026-12-06** at ``66cbe3cb`` (twenty-sixth orchestrator; ruling 5 of ``p16b-owner-1206`` with it); 16k, 16l, 16m placed by P16-48; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
@@ -8690,6 +8693,78 @@ outside the Tool Manager: the Percolator section's build badge
 Tool Manager row only when a build cannot run or an install failed. The
 PSM table's headings still say ", ascending" while the weights table
 shows arrows. ``ToolWords`` can word them all if wanted.
+
+Unit 16j -- UX fixes AR-03 and AR-02; three product sentences made true (accepted 2026-12-06, twenty-sixth orchestrator)
+------------------------------------------------------------------------------------------------------------------------
+
+Dispatched ~13:20 from ``scratch/p16/orch/briefs/u16j.txt`` (P16-47,
+Part C added by P16-48); one agent, no hang. Commits ``dbdc1c58``
+(AR-03), ``09a751c0`` (AR-02), ``d2bd785c`` (the Run description and
+the database sentence), ``0a026309`` (Percolator badge and Provenance
+labels in ``ToolWords``' words), ``ab3710d7`` (user guide, triage,
+agent review, ux06), ``99792a83`` and ``a93a198b`` (SpotBugs in two
+tests, found by its module verify), ``66cbe3cb`` (the e2e scenario's
+step 28 by the guide's names, found by its first ``--only e2e``).
+
+**What it did.** AR-03: the cause is the PSM table's own sideways
+scroll (the section's scroll pane already follows Tab vertically and is
+fit-to-width); ``HeadingInView`` scrolls the table to a focused heading
+not wholly in its visible width, on both Results tables. AR-02: a label
+above the draft (``param-expert-draft-keys``, pinned ids 602 to 603)
+and the draft's accessible help: "In the draft, Tab types a tab
+character. To leave it, press Ctrl+Tab for the next control or
+Ctrl+Shift+Tab for the previous one."; Tab still types a tab (legal
+between enzyme-row columns). Ruling 5: ``SectionId.RUN`` now "The
+workflow's stages and the state of each, the Run and Cancel buttons,
+whether the parameters and the workflow engine let a run start, the
+outcome of the last run, and the rerun preview." (specification
+unchanged; a test walks the shown section); with no database the
+parameters' half says "The run is refused until a database is chosen."
+(named but unreadable: "... until the database chosen is a file that
+exists and can be read."), Save of a fresh set still allowed (tested);
+the Percolator badge, registration and setting lines and the Provenance
+labels in ``ToolWords``' words, the record, exports and manifest keeping
+their codes. Ruling 6: ``triage.rst`` gains *Observations for the
+owner's UX sessions*, OB-01 (the PSM headings' words against the
+weights table's arrows), untriaged; ux06 K12 points to it. The paramui
+gate's control 6b now expects the new sentence (its injection anchor
+unchanged, still red). Reds on old code: ui 87 run / 15 failed, app 35
+run / 17 failed; six injections of its own, each red and restored.
+
+**Exit lines, checked by me before reading the report**
+(``_build/p16u16j/``): ``-pl cometgui-ui,cometgui-app,cometgui-archtests
+-am verify`` #3 at ``a93a198b`` BUILD SUCCESS (50:47 min; ui 865, app
+630 / 91 opt-in skipped, 0 failures; #1 and #2 red on SpotBugs, fixed);
+eight section harnesses at ``99792a83`` "8 control(s) passed, 0
+failed, in 2610 seconds"; ``--only e2e`` #1 red (step 28's old names),
+#2 alone at ``66cbe3cb`` "1 control(s) passed, 0 failed, in 1770
+seconds" (53 controls); ``--only flakiness,quality,traceability`` at
+``66cbe3cb`` "3 control(s) passed ... 144 seconds"; ``docs-build.sh``
+PASSED before the ``.rst`` commit.
+
+**My own checks.** Diff read (``RunControl``, ``RunReadinessViewModel``'s
+database sentence, ``HeadingInView``, the paramui gate's 6b change: its
+expected text only, the injection unchanged). **My injection**
+(``_build/p16-orch/u16j/``): ``RunReadinessViewModel.databaseSentence``,
+``.orElse(DATABASE_NOT_READABLE)`` made ``.orElse("")`` (a path the
+agent's own injections did not take) -- ``RunControlTest`` "Tests run:
+3, Failures: 1", ``theDatabaseIsSaidInTheParametersHalf`` "named, but
+not found ==> expected: <The run is refused until the database chosen is
+a file that exists and can be read.> but was: <The parameters do not
+block a run.>"; restored, ``sha256sum -c`` OK, record removed. ``mvn -o
+-B -pl cometgui-ui -am verify`` at ``66cbe3cb``: BUILD SUCCESS, 23:30
+min (ui 865, 0 failures). ``--only results,provenanceui`` at
+``66cbe3cb``: "2 control(s) passed, 0 failed, in 1301 seconds". No PIT
+(``org.cometgui.ui`` is not a mutation target). Tree clean;
+``/tmp/cometgui-*-probe-*`` 0.
+
+**Named remainders (not in ruling 5's words; left).** Codes still shown
+in the Percolator section's resolver reasons ("lacks XML_OUTPUT, which
+Limelight conversion needs", graded by the percolator gate's control 4)
+and its Limelight status line; the Provenance section shows an
+invocation's own id (``comet-01``, its log's name), commands, paths and
+event payloads as recorded; the two Tool Manager domain sentences;
+Ctrl+Tab proved on Linux only.
 
 Runner runs relied on
 =====================

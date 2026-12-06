@@ -24,7 +24,17 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-06 ~07:10, the twenty-fifth orchestrator,
+   **True now -- 2026-12-06 ~17:50, the twenty-sixth orchestrator,
+   working.** **Accepted this session:** **16j** (``66cbe3cb``; AR-03,
+   AR-02 and ruling 5 of ``p16b-owner-1206``). **Next:** 16k (the
+   event-ordered click), 16l (the ``planned`` rule, 503s, retention 7
+   days), 16m (``clearReadOnly`` on NTFS), placed by the work log's
+   P16-48 (briefs drafted under ``_build/p16-orch/briefs/``), then the
+   exit-gate preparation. If this session has ended, read the work
+   log's *Current state*, twenty-sixth block, and check for a live unit
+   agent and ``INJECTION-IN-PROGRESS.txt`` files before anything else.
+
+   **Earlier -- 2026-12-06 ~07:10, the twenty-fifth orchestrator,
    STOPPED for context** at a unit boundary. **Accepted:** as below,
    plus **16d** (``0543c67e``), **16e** (``1c1cd153``), **16f**
    (``a9c7309a``), **16g** (``7e0fcba3``), **16h** (``6c8fe723``) and
