@@ -24,13 +24,14 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-06 ~22:10, the twenty-sixth orchestrator,
+   **True now -- 2026-12-06 ~23:55, the twenty-sixth orchestrator,
    working.** **Accepted this session:** **16j** (``66cbe3cb``; AR-03,
    AR-02 and ruling 5 of ``p16b-owner-1206``) and **16k**
    (``64885bb0``; the event-ordered click) and **16l** (``ab9fc524``;
-   the ``planned`` rule, 503s, retention 7 days). **Next:** 16m (``clearReadOnly`` on NTFS), placed by the work log's
-   P16-48 (briefs drafted under ``_build/p16-orch/briefs/``), then the
-   exit-gate preparation. If this session has ended, read the work
+   the ``planned`` rule, 503s, retention 7 days) and **16m**
+   (``e13b7509``; check 11, ``clearReadOnly`` on NTFS). **Now:** the
+   exit-gate preparation (work log P16-49): release run 17 and
+   pull-request run 10 pushed at the final commit, being read. If this session has ended, read the work
    log's *Current state*, twenty-sixth block, and check for a live unit
    agent and ``INJECTION-IN-PROGRESS.txt`` files before anything else.
 

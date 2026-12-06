@@ -362,6 +362,25 @@ before its last (comment-only) commit; recorded there.
 *Sign-offs*): ``d380776b`` .. ``ab9fc524``. One judgement put to tier 1
 (``unmet`` accepted against a phase IN PROGRESS, as ruling 2 needs).
 
+**Unit 16m accepted** (2026-12-06 ~23:50, by me; *Unit 16m* under
+*Sign-offs*): ``e13b7509``.
+
+**P16-49 -- the exit-gate runs** (recorded before any push). The final
+commit is ``main``'s head after this record (units 16j to 16m and the
+orchestrator's records; nothing else). Two branches, each that commit
+plus one trigger commit adding a push trigger naming the branch and
+nothing else (``_build/p16-orch/mktrigger.py``, ``push-trigger.sh``):
+``phase16/release-17`` (``release.yml``) and ``phase16/pr-pipeline-10``
+(``pull-request.yml``). **Purpose of release run 17:** the exit gate's
+release evidence on three runners -- the artefacts kept for 7 days and
+listed, a downloaded ``SHA256SUMS`` verifying the downloaded packages,
+the notices step in each package, the OSV scan, the MSI table listing
+(never yet run), check 11 on Windows (never yet run), the macOS Tier B
+``#launch`` step with 16k's ordered click, each read from the job's
+log. **Purpose of pull-request run 10:** the gate job and the nine PIT
+pieces green at the final commit. One repair round and one further
+release run allowed; beyond that, stop and report.
+
 Why 16k, 16l and 16m are separate units: 16k changes the test-side UI
 driver (GUI gates), 16l only Python and shell harnesses and ``.rst``
 (``workflows``, ``traceability``, ``docs`` gates), 16m the Windows
@@ -4308,7 +4327,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; **16i accepted 2026-12-06** at ``686f5563``; **16j accepted 2026-12-06** at ``66cbe3cb`` (twenty-sixth orchestrator; ruling 5 of ``p16b-owner-1206`` with it); **16k accepted 2026-12-06** at ``64885bb0`` (ruling 1); **16l accepted 2026-12-06** at ``ab9fc524`` (rulings 2, 3, retention); 16m placed by P16-48; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; **16i accepted 2026-12-06** at ``686f5563``; **16j accepted 2026-12-06** at ``66cbe3cb`` (twenty-sixth orchestrator; ruling 5 of ``p16b-owner-1206`` with it); **16k accepted 2026-12-06** at ``64885bb0`` (ruling 1); **16l accepted 2026-12-06** at ``ab9fc524`` (rulings 2, 3, retention); **16m accepted 2026-12-06** at ``e13b7509`` (ruling 4); the exit-gate preparation next (P16-49); 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
@@ -8908,6 +8927,65 @@ retried with no cap on the count (Sphinx's ``limit_rate``); only the
 job's timeout ends it -- predates this unit. (3) Sphinx reports a checked
 anchor on a page it cannot decode as "ignored", and that link passes; not
 a 503, recorded in ``testing.rst``, left.
+
+Unit 16m -- ruling 4: ``clearReadOnly`` on NTFS, a graded Windows check (accepted 2026-12-06, twenty-sixth orchestrator)
+------------------------------------------------------------------------------------------------------------------------
+
+Dispatched ~22:07 from ``scratch/p16/orch/briefs/u16m.txt`` (P16-48);
+one agent, no hang. One commit, ``e13b7509`` (no production code).
+
+**What it did.** ``release-platform-checks.sh`` check 11 (Windows only;
+"not run on <os>" elsewhere): ``PepXmlRepairRunProbe`` gains case
+``rerun-home-e-acute`` -- check 10's accented-home search through
+``CometWorkflow``, so the product repairs the pepXML and makes the
+original and the copy read-only itself; the probe reads the DOS
+attribute (and that no POSIX view exists); a control file made read-only
+by the product's ``RunResultFiles.makeReadOnly`` must refuse a bare
+``Files.delete`` with ``AccessDeniedException`` (so the check can see
+the fix missing); then the application's own retry path
+(``checkReuse``, ``withForced(offeredForced)``, ``start``, after one
+byte appended to the PIN) must run ``run-comet`` again ("attempt 2,
+succeeded"), replace both files and leave them read-only. ``grade_11``
+requires every line; ``--self-test`` part 5 grades 18 transcripts (one
+green, 17 red, one the fix-removed shape). A Java test of the same
+sequence under the ``WindowsDelete`` stand-in
+(``CometPepXmlRepairStageTest#theReleaseChecksRetryReplacesTheReadOnlyFiles``)
+is red with ``clearReadOnly`` removed from ``deleteEarlierAttempt``
+(14 run, 3 failed). The e2e harness's control P requires the new
+self-test line. On Linux the probe ran with the pinned Comet (exit 0,
+9 s; the retry path SUCCEEDED, attempt 2); nothing has run on NTFS --
+the exit-gate release run is its first.
+
+**Exit lines, checked by me before reading the report**
+(``_build/p16u16m/``), all at ``e13b7509``: ``-pl cometgui-workflow
+-am verify`` BUILD SUCCESS (19:32 min; workflow 1129, 0 failures);
+``--only workflows,docs,traceability,workflow`` "4 control(s) passed, 0
+failed, in 512 seconds"; ``--only e2e`` alone "1 control(s) passed, 0
+failed, in 1774 seconds"; ``--only hardening`` alone "... 608 seconds";
+``release-platform-checks.sh`` "PASSED on linux" and ``--self-test``
+"18 check-11 transcripts graded as expected"; ``docs-build.sh`` exit 0.
+
+**My own checks.** Diff read (``grade_11``, the probe's case and its
+control). **My injection** (``_build/p16-orch/u16m/``):
+``grade_11``'s bare-delete requirement made a no-op -- ``--self-test``
+exit 1, "BAD bare-delete-allowed want 1 [FAIL] line(s)", "FAILED -- 1
+of 18 check-11 transcript(s) not graded as expected"; restored,
+``sha256sum -c`` OK.
+``mvn -o -B -pl cometgui-workflow -am verify`` at ``e13b7509``: BUILD
+SUCCESS, 19:37 min (workflow 1129, 0 failures). ``--only workflow``:
+"1 control(s) passed, 0 failed, in 510 seconds". No PIT (no production
+Java). Tree clean; ``/tmp/cometgui-*-probe-*`` 0.
+
+**Named remainders.** Nothing has run on NTFS: the exit-gate release
+run's Windows job is read for check 11. Found by the agent, not changed:
+``docs/reference/project_format.rst`` (about line 217) and
+``docs/developer/workflow_engine.rst`` (about line 1256) say
+``makeReadOnly``'s DOS branch has never run; it ran in release run 16's
+check 10 (the repair makes both files read-only), only its effect was
+never observed -- to be corrected once the release run has observed it;
+control P does not require the check-5d and check-10 self-test lines;
+``verify-all-gates.sh``'s e2e description names only the check-6
+self-test.
 
 Runner runs relied on
 =====================
