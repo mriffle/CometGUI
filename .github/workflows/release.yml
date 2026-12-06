@@ -89,6 +89,11 @@
 name: release
 
 on:
+  # TRIAL TRIGGER (Phase 16, decision P16-1): the exit-gate run of this
+  # workflow on a phase16/ branch, by a trigger commit there only.
+  push:
+    branches:
+      - phase16/release-17
   workflow_dispatch:
 
 permissions:
