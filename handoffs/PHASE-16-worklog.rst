@@ -360,8 +360,12 @@ placed in 16f, 16g, 16h (briefs amended before dispatch).
 
 **Unit 16g accepted** (2026-12-05 ~23:40, by me; *Unit 16g* under
 *Sign-offs*): ``8ee1b98d`` .. ``7e0fcba3``. Two of its findings are in
-*Blockers escalated*. **Next: 16h** from
-``scratch/p16/orch/briefs/u16h.txt``.
+*Blockers escalated*.
+
+**Unit 16h accepted** (2026-12-06 ~03:10, by me; *Unit 16h* under
+*Sign-offs*): ``f4b350d3`` .. ``6c8fe723``. The user guide's own
+development notes added to 16i's brief. **Next: 16i** from
+``scratch/p16/orch/briefs/u16i.txt``.
 
 Briefs for 16f onward are drafted under ``_build/p16-orch/briefs/`` while
 another unit's gates read ``scratch/`` and copied into
@@ -4204,7 +4208,7 @@ Work units
        lean control for this phase's gate registered additively;
        ``testing.rst`` brought up to date.
      - ``R-DOC-01``..``03``; ``AC-DOC-02``; gate 2, 7
-     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
+     - split (P16-40) into 16a..16d, and 16e (P16-44): **16a accepted 2026-12-05** at ``9fe12c8d`` (twenty-fourth orchestrator); **16b accepted 2026-12-05** at ``3d5bd811``; **16c accepted 2026-12-05** at ``1eda2c46``; **16d accepted 2026-12-05** at ``0543c67e`` (twenty-fifth orchestrator); **16e accepted 2026-12-05** at ``1c1cd153``; **16f accepted 2026-12-05** at ``a9c7309a``; **16g accepted 2026-12-05** at ``7e0fcba3``; **16h accepted 2026-12-06** at ``6c8fe723``; 16f (licence notices), 16g (Retry-After bound; traceability ``unmet``), 16h..16j (UX fixes AR-02..AR-07) placed by P16-47
 
 Sign-offs
 =========
@@ -8490,6 +8494,61 @@ nothing -- the file's digest was unchanged -- and its green was not
 counted.) ``--only traceability,docs,workflows``: "3 control(s) passed,
 0 failed, in 129 seconds". Tree clean.
 
+Unit 16h -- UX fixes AR-04 and AR-06; AR-01 recorded (accepted 2026-12-06, twenty-fifth orchestrator)
+-----------------------------------------------------------------------------------------------------
+
+Dispatched ~23:31 from ``scratch/p16/orch/briefs/u16h.txt`` (P16-47);
+one agent, no hang. Commits ``f4b350d3`` (AR-04), ``0525e157`` (AR-06),
+``904d7eaf`` (two stale comments), ``ed247ac6`` (triage, agent review,
+ux06), ``620e38e9`` (three GUI tests asserting the old text), ``6c8fe723``
+(a refused edit of the database box shown as typed).
+
+**What it did.** AR-04: ``SectionArrivals`` and its note label removed
+from every section (each pane keeps the specification's one-sentence
+description); the PDV advisory in ``manifests/tools.json`` now says the
+governing licence is not settled and CometGUI treats PDV as GPL-3.0 (no
+phase, no claimed answer); Percolator 3.09's advisory names no phase; the
+pinned identifier count 611 to 602 (the nine note ids). Test
+``NoDevelopmentNoteUiTest`` walks the nine sections, three editor levels
+and all 27 advisories. AR-06 (presentation only; model, writer, written
+``comet.params`` and goldens unchanged): a fresh set shows an empty box
+"No file chosen", "Error: No database chosen ...", the summary "1 error";
+**Run on a fresh set is refused before any tool starts** ("the database
+/some/path/db.fasta (database_name) does not exist or cannot be read";
+already so on the old code) -- ``FreshDatabasePlaceholderUiTest``. AR-01:
+triage "Not triaged: recorded for the owner's AC-UX-06 keyboard session
+(owner, 2026-12-05)", ux06 points the evaluator to it. Reds on old code: 2
+of 2 (AR-04), 2 of 4 (AR-06).
+
+**Exit lines, checked by me before reading the report**
+(``_build/p16u16h/``), all at ``6c8fe723``: ``-pl
+cometgui-ui,cometgui-app,cometgui-archtests -am verify`` BUILD SUCCESS
+(ui 855, app 625 / 91 opt-in skipped, 0 failures); thirteen-control batch
+(shell, paramui, results, pdv, limelight, provenanceui, workflow,
+percolator, install, params, manifest, docs, tests -- ``tests`` because
+``manifests/tools.json`` changed) "13 control(s) passed, 0 failed, in
+6248 seconds"; ``--only hardening`` "... 614 seconds"; ``--only e2e``
+alone "... 1778 seconds".
+
+**My own checks.** Diff read (``SpectrumInputsViewModel``,
+``FieldViewModel``'s file problem, the manifest's advisory words).
+**My injection** (``_build/p16-orch/u16h/``): ``holdsPlaceholder()`` made
+to return false -- ``SpectrumInputsTest`` "Tests run: 12, Failures: 5",
+e.g. "expected: <No file chosen> but was: <Not found:
+/some/path/db.fasta>"; restored, ``sha256sum -c`` OK. ``-pl cometgui-ui
+-am verify`` BUILD SUCCESS, 22:57 min (ui 855, 0 failures). ``--only
+shell`` "1 control(s) passed, 0 failed, in 630 seconds". Tree clean;
+``/tmp/cometgui-*-probe-*`` 0.
+
+**Placed or escalated.** The user guide's own development notes and
+false sentences (``comet_parameters.rst`` "still to come", "Written for
+Phase NN" notes) go to 16i (brief amended before dispatch). For tier 1:
+``SectionId.RUN``'s description is the specification's text and lists
+what the Run section does not show; a missing database counts as an
+error in the editor while Run's parameter half says it does not block
+(the engine half refuses; Save still allowed) -- a product choice left
+as it was.
+
 Runner runs relied on
 =====================
 
@@ -9198,6 +9257,14 @@ none blocks a unit).**
    ``unmet`` now uses) would turn the eleven phase-16 ``planned`` entries
    red the moment ``STATUS.rst`` records phase 16 as PARTIAL or PASSED --
    right, but it changes the exit gate's own steps, so it is tier 1's.
+#. **Two product observations from unit 16h**, not changed:
+   ``SectionId.RUN``'s description (the specification's words, shown
+   under the Run heading) lists inputs, tool versions and a parameter
+   summary the Run section does not show; and a missing database is an
+   error in the editor's summary while Run's parameter half says "The
+   parameters do not block a run." (the engine half refuses the run;
+   Save still allowed) -- listing it under the parameters would make Save
+   refuse a fresh set, a product decision.
 #. **A 503 is never red in the link check** (unit 16g): Sphinx reports it
    "ignored" whatever its Retry-After, and the wrapper grades only broken
    and timed-out rows. A policy question, not changed.
