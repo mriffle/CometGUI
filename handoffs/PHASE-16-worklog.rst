@@ -381,6 +381,15 @@ log. **Purpose of pull-request run 10:** the gate job and the nine PIT
 pieces green at the final commit. One repair round and one further
 release run allowed; beyond that, stop and report.
 
+**The exit-gate preparation done** (2026-12-07 ~02:15, by me):
+release run 17 (``47718563739``) every job at its expected end, first
+time, no repair round needed; pull-request run 10 (``47718564357``) all
+ten jobs success; the nine items graded and the owner-only list under
+*Sign-offs*, *The exit gate -- proposed grades* and *What only the owner
+can do*. **STOPPED as tier 1's dispatch requires**: nothing running, no
+injection in place, no unit agent live; tier 1 runs ``scripts/build.sh``
+and the full ``verify-all-gates.sh`` at the final commit.
+
 Why 16k, 16l and 16m are separate units: 16k changes the test-side UI
 driver (GUI gates), 16l only Python and shell harnesses and ``.rst``
 (``workflows``, ``traceability``, ``docs`` gates), 16m the Windows
@@ -8987,6 +8996,125 @@ control P does not require the check-5d and check-10 self-test lines;
 ``verify-all-gates.sh``'s e2e description names only the check-6
 self-test.
 
+The exit gate -- proposed grades (twenty-sixth orchestrator, 2026-12-07)
+------------------------------------------------------------------------
+
+Proposed by me for tier 1, each from evidence I read or ran myself; tier
+1 re-runs them and runs ``scripts/build.sh`` and the full
+``scripts/verify-all-gates.sh`` once at the final commit. Final commit
+of the units: ``9945d0bc`` (release run 17, pull-request run 10).
+
+#. **Documentation build, link check, Read the Docs -- PARTIAL.**
+   ``docs-build.sh`` passes with 0 warnings (run by me before every
+   commit this session, last at ``the commit recording these grades``); the live link check passed
+   at ``fc53fd2b`` (unit 16l: 268 links, none broken, no 503) and inside
+   ``--only pipeline`` at ``ab9fc524`` (my run); Read the Docs: no project
+   is connected that anyone has seen build, so the hosted half is
+   unverified -- the owner's (connect it, read its first build).
+#. **Traceability -- PARTIAL.** ``traceability.sh`` PASSED: 100 ``R-``
+   rules all implemented by a phase; 80 ``AC-``: 61 automated, 0
+   partial, 0 planned, 8 human sign-off (still to come), **11 unmet**
+   (``AC-TST-01``, ``-03``, ``-05``, ``-10``, ``AC-RES-10``,
+   ``AC-INS-02``, ``-07``, ``-09``; and phase 16's ``AC-TST-07``,
+   ``AC-DOC-01``, ``AC-DOC-02``). Not met while any criterion is unmet or
+   a human sign-off is outstanding.
+#. **A clean machine per tier-1 platform -- NOT MET (owner's), automated
+   half PARTIAL.** Release run 17: Linux Tier B canonical, Limelight and
+   no-XML passed on the packaged artefact (45 passed, 0 red); Windows and
+   macOS Tier B pass ``freshHome`` and ``launch`` (macOS's ``#launch``
+   with 16k's ordered click) and stop at the "two installs" wait (unit
+   10c's named remainder: on those platforms the manifest's managed
+   Percolator 3.09 is the default before Limelight is enabled). A hosted
+   runner is not a user's clean machine; the real installs are the
+   owner's.
+#. **Checksums, SBOM, licence audit -- PARTIAL.** Release run 17 built
+   all three packages with ``SHA256SUMS`` and an SBOM (CycloneDX JSON and
+   XML), verified on each runner, kept as run artefacts for 7 days
+   (``expires_at`` 2026-12-13 ~23:53-23:57 UTC), downloaded by me and
+   every file verified with ``sha256sum -c``; the OSV scan passed on all
+   three (canary OK); every package carries ``LICENSE`` and
+   ``THIRD-PARTY-NOTICES.txt`` (checked on the runner; the Linux tarball
+   also by me). Not yet *published* (the owner's act, within 7 days of a
+   run, or after re-running the workflow at the publishing commit); the
+   licence audit (``licence_audit.rst``) is compiled and its sign-off
+   line empty -- the owner's, with its decisions (the WiX/MS-RL question:
+   the MSI's Binary table, listed for the first time in run 17, holds
+   ``WixCA``, ``WixUIWixca``, ``JpCaDll`` and six WixUI bitmaps and
+   icons).
+#. **``D-001`` resolved and recorded -- MET as a decision; the owner's
+   confirmation before redistribution outstanding.** ``D-001`` is
+   DECIDED 2026-08-29 (GPL-3.0); ``AC-REL-02`` is mapped human, the
+   owner confirming it before any public redistribution (releasing.rst,
+   checklist step 2).
+#. **Six UX activities -- NOT MET (owner's).** All six prepared (unit
+   15), none run; AR-02 to AR-07 fixed (16h-16j); AR-01 and observation
+   OB-01 recorded untriaged for the owner's sessions. The agent review
+   satisfies no ``AC-UX`` criterion.
+#. **No release-critical test quarantined; every release gate passes --
+   PARTIAL.** ``scripts/ci/quarantine.toml`` holds no entry (``schema = 1``
+   only). Pull-request run 10 at ``9945d0bc``: the gate job ``146300549353`` success in 54 min (12 modules, 10,923 tests, 0 failures; SBOM, OSV scan, workflows and the flakiness check "no release-critical test quarantined" passed), PIT pieces domain, provenance, process, params-comet, params-percolator, install, results and workflow success; tools success (2 h 15 min, within its 247-minute timeout); **all ten jobs success**, 47 packages graded, 0 below 80%. Release run 17: every
+   job at its expected end -- Linux at sign/notarise (exit 70 by design:
+   no signing infrastructure), Windows and macOS at Tier B's "two
+   installs" wait (10c's remainder), so the release pipeline is not
+   wholly green. ``scripts/build.sh`` and the full
+   ``verify-all-gates.sh`` are tier 1's, at this commit.
+#. **The CI fixture -- MET** (units 2, 5a-5e, 7a-7d; tier 1 confirmed the
+   floors in ``scripts/fixtures/fixture-acceptance.json``): the trimmed
+   FASTA (3,698 records, 2,539,164 bytes) committed with UniProt's
+   attribution; the nightly jobs that named ``D-006`` search the K562
+   pair against it on a runner and pass against reviewed goldens
+   (nightly run 46249984063); the acceptance check passes and its
+   self-test is red on the identified proteins alone (an over-filtered
+   FASTA); no job fetches the whole proteome (5e's proof).
+#. **The Windows RAW smoke test -- MET** (unit 11, ``AC-TST-11``
+   tested): ``ph050213_18.raw`` searched through the product on a
+   Windows runner, green against reviewed goldens (nightly run
+   47292791191) and red on a planted defect (47292794543, 32
+   mismatches).
+
+What only the owner can do -- the list, with exactly what to do
+---------------------------------------------------------------
+
+#. **The six UX sessions** (gate item 6; ``AC-UX-01`` .. ``06``): run
+   each from its page under ``docs/developer/ux_validation/``
+   (``ux01_task_analysis`` .. ``ux06_keyboard_accessibility``) with the
+   people each names, record it with ``recording.rst``, and triage the
+   findings in ``triage.rst``. Bring to the keyboard session (ux06) the
+   recorded AR-01 (719 Tab stops) and to the session that reads the PSM
+   table observation OB-01 (the PSM headings say ", ascending" in words
+   while the weights table shows arrows); both are untriaged.
+#. **Real installs on clean Mac and Windows computers** (gate item 3):
+   install only CometGUI from the release run's ``.dmg`` / ``.msi`` and
+   complete the Definition of Done workflow (``releasing.rst``, *What
+   only a person can do*). The hosted runners cover only the automated
+   half, and on Windows and macOS stop at the "two installs" wait.
+#. **The licence audit's sign-off and its decisions** (gate item 4;
+   ``AC-REL-03``): answer the questions in ``licence_audit.rst``, *What
+   the owner must do* (among them the WiX/MS-RL question, now with the
+   MSI's Binary table from release run 17), and sign it.
+#. **Confirm** ``D-001`` before any public redistribution (gate item 5;
+   ``AC-REL-02``).
+#. **Connect Read the Docs** to the repository, build, and read its
+   first build's log (gate item 1; ``AC-DOC-01``); create no account on
+   the project's behalf.
+#. ``D-011`` **option D**: ask UWPR/Comet for an x86-64 macOS Comet
+   asset (the owner said "I'll handle D").
+#. **Mark the CI checks required** on ``main`` (the pull-request
+   pipeline's ``gate`` job and every ``mutation`` piece) in the
+   repository's settings.
+#. **Publish the release artefacts** (``releasing.rst``, *How the owner
+   publishes a release, by hand*): download the three
+   ``cometgui-release-*`` artefacts **within 7 days of the run** (release
+   run 17's expire 2026-12-13 ~23:53 UTC) -- or re-run the release
+   workflow at the publishing commit first -- check each against its
+   ``SHA256SUMS``, then create the tag and the GitHub release with the
+   source offer, after ``D-001``.
+#. **Signing and notarisation, if wanted**: obtain the Apple Developer ID
+   certificate and notarisation credentials and a Windows code-signing
+   certificate, and add the signing step deliberately; otherwise release
+   unsigned, as the user pages already say (``releasing.rst``,
+   *Signing, notarisation and publishing: not done*).
+
 Runner runs relied on
 =====================
 
@@ -9642,14 +9770,22 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        tarball lists ``lib/app/LICENSE`` and
        ``lib/app/THIRD-PARTY-NOTICES.txt``. Logs
        ``_build/p16-orch/rel17/``; downloads
-       ``scratch/p16/orch/rel17-art/`` (never committed)
+       verified in ``scratch/p16/orch/rel17-art/`` and then deleted
+       (never committed)
    * - ``phase16/pr-pipeline-10``
      - ``9945d0bc`` plus trigger commit (``pull-request.yml``), tip
        ``059b71fa``, pushed by the twenty-sixth orchestrator 2026-12-06
        23:50 UTC; the exit-gate pull-request run (P16-49). Purpose stated
        before the push
      - https://github.com/mriffle/CometGUI/actions/runs/47718564357 --
-       running (being read)
+       **all ten jobs success** (read from each job's log, 2026-12-07
+       ~02:10 UTC): gate ``146300549353`` 54 min (12 modules, 10,923
+       tests, 0 failures, 91 opt-in skipped in the app; ``sbom-verify``,
+       ``dependency-scan`` and ``check-workflows`` PASSED;
+       ``flakiness-check`` "0 entries ... no release-critical test
+       quarantined"); the nine PIT pieces success, 47 packages graded, 0
+       below 80%, every target package mutated; tools the longest, 2 h
+       15 min (timeout 247). Logs ``_build/p16-orch/prp10/``
    * - ``phase16/windows-raw-1``, ``-2``, ``-red-1`` (nightly)
      - ``586843e`` (unit 11 round 1) and ``434e514`` (round 2, the
        goldens) plus a three-line ``push`` trigger in ``nightly.yml``;
@@ -9716,6 +9852,36 @@ Blockers escalated
 ==================
 
 What was escalated to the main orchestrator, when, and the outcome.
+
+**Escalated by the twenty-sixth orchestrator, 2026-12-07 (none blocked a
+unit or the exit-gate runs; each is tier 1's to rule on or place).**
+
+#. **``unmet`` accepted against a phase IN PROGRESS** (unit 16l): needed
+   to write ruling 2's "unmet with what is missing" for phase 16's
+   entries; still refused against NOT STARTED; unmet never counts as
+   met. I accepted it; revert is one line in ``checks.py`` if tier 1
+   reads it as a loosening.
+#. **A 429 or 503 answered for ever with a Retry-After within 600 s is
+   retried with no cap on the count** (Sphinx's ``limit_rate``); only the
+   job's timeout ends it. Predates 16l.
+#. **A checked anchor on a page Sphinx cannot decode is "ignored" and
+   passes** the link check (unit 16l; recorded in ``testing.rst``).
+#. **Two pages say** ``makeReadOnly``'s **DOS branch has never run**
+   (``docs/reference/project_format.rst`` about line 217;
+   ``docs/developer/workflow_engine.rst`` about line 1256). Release run
+   17's check 11 has now observed it on NTFS; the sentences are false and
+   want one small documentation unit.
+#. **The e2e harness's control P** does not require the check-5d and
+   check-10 self-test lines, and ``verify-all-gates.sh``'s e2e
+   description names only check 6's (unit 16m).
+#. **Codes and ids still shown** after ruling 5 (unit 16j): the
+   Percolator resolver's reasons ("lacks XML_OUTPUT ...", graded by the
+   percolator gate's control 4) and its Limelight status line;
+   Provenance's invocation ids (``comet-01``), commands and payloads as
+   recorded; the two Tool Manager domain sentences.
+#. **Unit 16k's agent wrote its report before its last commit**
+   (comment-only); recorded under *Unit 16k*; later briefs said
+   "REPORT.txt LAST" and 16l and 16m kept to it.
 
 **Escalated by the twenty-fifth orchestrator, 2026-12-05 (kept current;
 none blocks a unit).**

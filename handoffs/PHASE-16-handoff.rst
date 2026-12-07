@@ -24,16 +24,22 @@ PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 
 .. note::
 
-   **True now -- 2026-12-06 ~23:55, the twenty-sixth orchestrator,
-   working.** **Accepted this session:** **16j** (``66cbe3cb``; AR-03,
-   AR-02 and ruling 5 of ``p16b-owner-1206``) and **16k**
-   (``64885bb0``; the event-ordered click) and **16l** (``ab9fc524``;
-   the ``planned`` rule, 503s, retention 7 days) and **16m**
-   (``e13b7509``; check 11, ``clearReadOnly`` on NTFS). **Now:** the
-   exit-gate preparation (work log P16-49): release run 17 and
-   pull-request run 10 pushed at the final commit, being read. If this session has ended, read the work
-   log's *Current state*, twenty-sixth block, and check for a live unit
-   agent and ``INJECTION-IN-PROGRESS.txt`` files before anything else.
+   **True now -- 2026-12-07 ~02:15, the twenty-sixth orchestrator,
+   STOPPED at the exit gate, as tier 1's dispatch requires.**
+   **Accepted this session:** **16j** (``66cbe3cb``; AR-03, AR-02,
+   ruling 5), **16k** (``64885bb0``; the event-ordered click), **16l**
+   (``ab9fc524``; the ``planned`` rule, 503s, retention 7 days), **16m**
+   (``e13b7509``; check 11). **Exit-gate runs at** ``9945d0bc``:
+   release run 17 (47718563739) every job at its expected end, check 11
+   and the MSI listing green on Windows, macOS ``#launch`` passed, the
+   artefacts kept 7 days and verified against ``SHA256SUMS`` after
+   download; pull-request run 10 (47718564357) all ten jobs success.
+   The nine items' proposed grades and the owner-only list are in the
+   work log (*The exit gate -- proposed grades*; *What only the owner can
+   do*). **Next:** tier 1 runs ``scripts/build.sh`` and the full
+   ``verify-all-gates.sh`` and signs the phase off; this page becomes
+   the phase-end handoff then. Nothing running, no injection, no agent
+   live, tree clean.
 
    **Earlier -- 2026-12-06 ~07:10, the twenty-fifth orchestrator,
    STOPPED for context** at a unit boundary. **Accepted:** as below,
