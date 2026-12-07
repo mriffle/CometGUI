@@ -547,8 +547,10 @@ before use. What has executed:
   capabilities, and rejects ``-X``. These fixtures are gitignored scratch; the
   tests that need them name how to rebuild them.
 * **No Windows or macOS Percolator was executed by this phase.** The DOS
-  read-only branch of ``PercolatorSteps.makeReadOnly`` has never run (it is
-  the one ``NO_COVERAGE`` mutant in unit 5's PIT run); the Windows Visual C++
+  read-only branch of ``PercolatorSteps.makeReadOnly`` did not run then (it
+  was the one ``NO_COVERAGE`` mutant in unit 5's PIT run; since Phase 16 unit
+  16m the release workflow's Windows check 11 runs it, passed in release
+  run 17); the Windows Visual C++
   runtime and the ``LANG=C.UTF-8``-only environment on those platforms were
   unverified by this phase. Every non-Linux capability is the manifest's
   claim, carried with its evidence until an install there probes it. *Since

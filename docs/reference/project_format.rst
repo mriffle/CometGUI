@@ -214,8 +214,9 @@ directory. After it exits 0, every requested file must exist and hold bytes,
 and **no other file may be in the directory** -- so a run that requested no
 pout XML fails rather than keeping an ``.xml`` it did not ask for. Then every
 file is made read-only (``R-PERC-07``): on a POSIX file system every write
-permission bit is removed; elsewhere the DOS read-only attribute is set, which
-has not run on Windows. Nothing derived is ever written here, with one
+permission bit is removed; elsewhere the DOS read-only attribute is set. On
+Windows the release workflow's check 11 has seen it set on NTFS and a re-run
+clear it and replace the files (release run 17, Phase 16 unit 16m). Nothing derived is ever written here, with one
 exception on Windows, below.
 
 ``outputs/comet/<base>.pep.comet-original.xml`` (and

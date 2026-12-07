@@ -1255,7 +1255,9 @@ and so unverified there:
   binaries and 3.09 as a registered local binary (the ``.rpm``'s executable
   with Boost 1.66 libraries) have run; the DOS read-only attribute that
   ``PercolatorSteps.makeReadOnly`` sets where there are no POSIX permissions
-  has never been set (:doc:`version_capabilities`).
+  had never been set (:doc:`version_capabilities`). *Since Phase 16 unit
+  16m* the release workflow's Windows check 11 sets it on NTFS and re-runs the
+  step over it; release run 17 passed it.
 
 *Since then (Phase 16):* the engine has run on a hosted Windows runner. The
 nightly Windows RAW job (``scripts/ci/nightly-windows-raw.sh``, Phase 16 unit
