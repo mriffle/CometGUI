@@ -9603,7 +9603,46 @@ Every pushed branch and every run, with its URL, commits and conclusion.
        twenty-sixth orchestrator 2026-12-06 23:50 UTC; the exit-gate
        release run (P16-49). Purpose stated before the push
      - https://github.com/mriffle/CometGUI/actions/runs/47718563739 --
-       running (being read)
+       **every job at its expected end, first time** (read from each
+       job's log, 2026-12-07 ~00:10 UTC). **Linux** ``146300547860``:
+       steps 1-19 success; platform checks "PASSED on linux" (check 11
+       "not run on linux" with its reason); checksums verified (4
+       files); ``retention-days: 7``, "Artifact
+       cometgui-release-ubuntu-latest has been successfully uploaded"
+       (ID 16016523466); ``dependency-scan: canary control OK`` and
+       "PASSED -- 20 coordinate(s) scanned against OSV"; smoke S1-S15,
+       no-test-bridge, ``release-notices: PASSED`` (LICENSE and
+       THIRD-PARTY-NOTICES.txt, 5 of 5 entries); MSI listing "not run on
+       linux"; Tier B canonical, Limelight and no-XML PASSED (45
+       "passed", 0 RED); step 20 sign/notarise exit 70 (by design).
+       **Windows** ``146300547628``: steps 1-16 success; **check 11
+       PASSED on NTFS for the first time** -- "before original|DOS
+       read-only yes; POSIX view absent", "bare-delete|REFUSED:
+       java.nio.file.AccessDeniedException", "reuse|REFUSED; run again:
+       run-comet ...", "rerun|SUCCEEDED; 7 succeeded, 1 reused, 0
+       otherwise of 8", "rerun-step|attempt 2, succeeded", "after
+       original|DOS read-only yes ...; replaced yes", "[PASS] 11
+       rerun-home-e-acute", "check 11 took 10 s"; "PASSED on windows";
+       checks 5a-5d, 10 as before; notices PASSED on the ``.msi`` (260
+       files, 1711 JAR entries); **the MSI listing ran for the first
+       time**: "LISTED -- 9 Binary row(s) and 260 File row(s)" (Binary:
+       JpCaDll, WixCA, WixUIWixca and six WixUI bitmaps/icons -- WiX's
+       own parts, the evidence for the owner's WiX/MS-RL question);
+       artefact uploaded (ID 16016517719); OSV PASSED; Tier B
+       ``freshHome`` and ``launch`` passed, red at ``install``'s "two
+       installs" wait (unit 10c's named remainder). **macOS**
+       ``146300547833``: steps 1-16 success; platform checks PASSED;
+       notices PASSED on the ``.dmg`` (223 files); artefact uploaded (ID
+       16016571859); OSV PASSED; **Tier B ``launch`` passed** with 16k's
+       ordered click, red at the same "two installs" wait. **Artefacts,
+       checked by me:** listed (3), each ``expires_at`` 7 days after
+       creation (2026-12-13 ~23:53-23:57 UTC); downloaded, unpacked, and
+       every file of each ``SHA256SUMS`` verified with ``sha256sum -c``
+       (``.tar.gz``, ``.msi``, ``.dmg``, both SBOMs: all OK); the Linux
+       tarball lists ``lib/app/LICENSE`` and
+       ``lib/app/THIRD-PARTY-NOTICES.txt``. Logs
+       ``_build/p16-orch/rel17/``; downloads
+       ``scratch/p16/orch/rel17-art/`` (never committed)
    * - ``phase16/pr-pipeline-10``
      - ``9945d0bc`` plus trigger commit (``pull-request.yml``), tip
        ``059b71fa``, pushed by the twenty-sixth orchestrator 2026-12-06
