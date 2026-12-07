@@ -2,6 +2,16 @@
 PHASE-16 handoff -- Documentation and Release Qualification (SECOND PAUSE)
 ==========================================================================
 
+.. note::
+
+   **2026-12-07, tier 1: Phase 16 is signed off PARTIAL** at ``58af1caf``
+   (``STATUS.rst``, *Phase 16: documentation and release qualification
+   (signed off 2026-12-07)*). Build 11/11, gates 27/27, release run 17 and
+   pull-request run 10 re-read, release artefacts downloaded and verified.
+   No agent work is pending. What remains is the owner's list in that
+   section and in the work log, *What only the owner can do*. The pause
+   records below are kept as history.
+
 :Phase: 16
 :Written: 2026-11-14 by the second Phase-16 orchestrator (tier 2). It
    replaces the first orchestrator's pause record of 2026-11-12, whose

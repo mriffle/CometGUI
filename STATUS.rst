@@ -3,8 +3,11 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-12-06
-:Updated by: Main orchestrator, session 13 (2026-12-06, last: units 16d
+:Updated: 2026-12-07
+:Updated by: Main orchestrator, session 13 (2026-12-07, last: **Phase 16
+   signed off PARTIAL** after units 16j to 16m, release run 17 and
+   pull-request run 10, and tier 1's build 11/11 and gates 27/27.
+   2026-12-06: units 16d
    to 16i accepted by tier 2; the owner set the release artefacts' keeping
    to 7 days; tier 1 ruled on six escalations; a twenty-sixth orchestrator
    dispatched. 2026-12-05: units 14b,
@@ -81,8 +84,14 @@ Project Status
    second pause ordered, to take effect after unit 5a, and a server restart
    expected; 2026-11-14: **Phase 16 PAUSED after unit 5a, which is
    PARTIAL** -- a fresh session starts at :ref:`status-p16-pickup`))
-:Current phase: **Phase 16 (documentation and release qualification), IN
-   PROGRESS. RESUMED by the owner 2026-11-26** (*"Rule on the cut, then
+:Current phase: **Phase 16 (documentation and release qualification),
+   SIGNED OFF PARTIAL by tier 1 on 2026-12-07** at ``58af1caf``
+   (:ref:`status-p16-signed`): build 11/11, gates 27/27, release run 17 and
+   pull-request run 10 re-read. The remaining items are the owner's own:
+   UX sessions, real installs, the licence audit sign-off, ``D-001``'s
+   confirmation, Read the Docs, ``D-011`` D, required checks, publishing
+   and signing. No orchestrator is running. History follows. **RESUMED by
+   the owner 2026-11-26** (*"Rule on the cut, then
    resume Phase 16"*) after a pause from 2026-11-14, after unit 5a. The
    third orchestrator accepted units 4d (the repeated-row drop), the second
    half of 5a, 4e (the converter runs in the run's directory) and 5b (the
@@ -134,9 +143,10 @@ Project Status
    A twenty-fifth accepted units 16d to 16i (the release job keeps what
    it builds; licence notices in every package; the traceability ``unmet``
    kind; four of the six UX fixes) and stopped for context.
-   **A twenty-sixth phase orchestrator is running**: unit 16j (the last
-   two UX fixes), tier 1's rulings of 2026-12-06
-   (:ref:`p16b-owner-1206`), then the exit-gate preparation.
+   A twenty-sixth accepted 16j to 16m (the last two UX fixes and tier
+   1's rulings of 2026-12-06, :ref:`p16b-owner-1206`) and prepared the
+   exit gate (release run 17, pull-request run 10). Tier 1 signed the
+   phase off PARTIAL on 2026-12-07.
    The owner answered every open question on 2026-11-27 (the FASTA path
    stays and is documented; Percolator 4.00 not adopted for this release;
    ``D-009`` decided). A fresh session that finds no agent running starts at
@@ -200,6 +210,10 @@ anything else, fix it here first.
 
 Picking up Phase 16 in a fresh session (written 2026-11-14)
 ===========================================================
+
+**2026-12-07: Phase 16 is signed off PARTIAL** (:ref:`status-p16-signed`).
+No agent work is pending and no orchestrator is running. What remains is
+the owner's list in that section. A fresh session waits for the owner.
 
 **Read this before anything below it.** It is written for a main
 orchestrator who starts with nothing but the repository. The general
@@ -701,8 +715,13 @@ Phase board
        owner**.
    * - 16
      - Documentation and release qualification
-     - IN PROGRESS
-     - Dispatched 2026-11-12 (``handoffs/PHASE-16-BRIEF.rst``). Nine gate
+     - PARTIAL
+     - **Signed off 2026-12-07** at ``58af1caf``: build 11/11, gates 27/27
+       (new ``notices``), two tier-1 injections, release run 17's
+       artefacts downloaded and verified (:ref:`status-p16-signed`).
+       Items 8 and 9 met, 5 met as a decision; 1, 2, 4 and 7 PARTIAL; 3
+       and 6 NOT MET (the owner's). The remaining work is the owner's.
+       Earlier: dispatched 2026-11-12 (``handoffs/PHASE-16-BRIEF.rst``). Nine gate
        items: the phase document's seven, plus the CI fixture (8) and the
        Thermo RAW fixture (9), both added by the owner that day. Expected
        grade PARTIAL: six UX activities, the licence audit's sign-off,
@@ -3713,6 +3732,116 @@ Housekeeping done in the same session: the phase board's 05 and 06 rows, stale
 since their sign-offs, now carry their grades; the specification's missing
 revision-11 history row was added.
 
+.. _status-p16-signed:
+
+Phase 16: documentation and release qualification (signed off 2026-12-07)
+=========================================================================
+
+**PARTIAL.** Brief ``handoffs/PHASE-16-BRIEF.rst``; handoff
+``handoffs/PHASE-16-handoff.rst``; work log ``handoffs/PHASE-16-worklog.rst``.
+Twenty-six phase orchestrators, units 1 to 16m, from ``c54ba43``'s successor
+to ``9945d0bc`` (product), and tier 1's page corrections at ``58af1caf``. The
+engineering work is finished. What remains is the owner's (below). Version
+1.0.0.
+
+**Exit gate** (tier 1's grades; the evidence is in the work log, *The exit
+gate -- proposed grades*, re-checked by tier 1 as stated):
+
+#. Documentation build, link check, Read the Docs -- **PARTIAL.** The
+   strict build passes with 0 warnings and the link check passes honestly
+   (no link skipped; 429 and 503 never a pass). No Read the Docs project
+   is connected, so the hosted build is unseen (the owner's).
+#. Traceability -- **PARTIAL.** 100 ``R-`` rules all implemented by a
+   phase. 80 ``AC-``: 61 automated, 8 human sign-offs to come
+   (``AC-REL-02``, ``-03``, ``AC-UX-01..06``), **11 unmet**
+   (``AC-TST-01``, ``-03``, ``-05``, ``-07``, ``-10``, ``AC-RES-10``,
+   ``AC-INS-02``, ``-07``, ``-09``, ``AC-DOC-01``, ``-02``), each with its
+   note on what is missing. ``AC-TST-10``'s nightly half is among the
+   unmet.
+#. A clean machine per tier-1 platform -- **NOT MET** (the owner's real
+   installs). The automated half is PARTIAL. Release run 17: Linux Tier B
+   45 passed, 0 red. Windows and macOS pass ``freshHome`` and ``launch``
+   and stop at the "two installs" wait (unit 10c's named remainder).
+#. Checksums, SBOM, licence audit -- **PARTIAL.** Release run 17 kept all
+   three packages with ``SHA256SUMS`` and the SBOM (7 days, expiring
+   2026-12-13 ~23:53 UTC). **Tier 1 downloaded all three and every file
+   verified with** ``sha256sum -c``. The Linux tarball carries
+   ``LICENSE`` and ``THIRD-PARTY-NOTICES.txt`` (checked by tier 1), the
+   others on the runner. The OSV scan passed on all three. Not yet
+   published, and the audit is unsigned (the owner's).
+#. ``D-001`` -- **MET as a decision** (GPL-3.0, 2026-08-29). The owner
+   confirms it before any public redistribution (``AC-REL-02``).
+#. Six UX activities -- **NOT MET** (the owner's). All six are prepared,
+   none run. An agent review, labelled as such, found AR-01..AR-07.
+   AR-02..AR-07 are fixed. AR-01 and OB-01 are recorded for the owner's
+   sessions.
+#. No quarantine; every release gate passes -- **PARTIAL.** The quarantine
+   register is empty. Pull-request run 10 succeeded in all ten jobs
+   (10,923 tests, 0 failures; 47 PIT packages, 0 below 80%). Release run
+   17 is at its expected ends: Linux at sign/notarise (exit 70 by design;
+   no signing infrastructure), Windows and macOS at the "two installs"
+   wait.
+#. The CI fixture -- **MET.**
+#. The Windows RAW smoke test -- **MET** (``AC-TST-11``: nightly
+   47292791191 green against reviewed goldens, 47292794543 red on a
+   planted defect).
+
+**Tier 1's run at** ``58af1caf`` (the product at ``9945d0bc``, which
+release run 17 and pull-request run 10 tested, plus records and three
+corrected sentences):
+
+* ``scripts/build.sh``: **11/11 stages OK in 9352 s**. The reactor took
+  52 min. PIT graded 47 packages, 47 at or above 80%, 0 below.
+* ``verify-all-gates.sh``: **27 of 27 controls passed, 0 failed, in 104
+  min**. ``notices`` (17) is new. Floors: ``workflows`` 75 (floor 73),
+  ``traceability`` 15, ``hardening`` 39, ``pipeline`` 41,
+  ``provenanceui`` 100, ``e2e`` 53, ``manifest`` 43, ``tests`` 87.
+* The whole run took 02:10 to 06:31 UTC on 2026-12-07.
+
+**Tier 1's own checks:**
+
+* Release run 17 (``47718563739``) and pull-request run 10
+  (``47718564357``) were re-read from each job's log. The branches differ
+  from ``9945d0bc`` only by their trigger lines.
+* ``release_notices.py``: the LICENSE comparison was disabled. Red: the
+  self-test case "(ii) LICENSE altered by one byte" was MISSED (1 of 20
+  not graded as expected). Restored, ``sha256sum -c`` OK.
+* ``CometPepXmlRepair``: the strict decoder was set to REPLACE instead of
+  REPORT. Red: ``CometPepXmlRepairTest`` failed 19 of 26. Restored,
+  ``sha256sum -c`` OK.
+* The three release artefacts were downloaded and verified, as above.
+
+**Rulings on the twenty-sixth orchestrator's escalations:**
+
+* ``unmet`` is allowed against a phase in progress. It never counts as
+  met.
+* The stale "never run" sentences about the DOS read-only branch were
+  corrected by tier 1 (``58af1caf``).
+* Carried as follow-ups, not changed:
+
+  * the link check's retry count for 429/503 is uncapped while each wait
+    is under 600 s (the 600 s limit bounds the whole run);
+  * an anchor on a page Sphinx cannot decode passes;
+  * ``e2e`` control P does not require check 5d's and check 10's
+    self-test lines;
+  * some codes and ids are still shown beyond those ruling 5 named.
+
+
+**What only the owner can do** (the work log's list, with exactly what to
+do):
+
+#. The six UX sessions, with AR-01 and OB-01.
+#. Real installs on clean Mac and Windows computers.
+#. The licence audit's decisions and sign-off (``licence_audit.rst``; the
+   WiX/MS-RL question with the MSI's Binary table).
+#. Confirm ``D-001`` before any public redistribution.
+#. Connect Read the Docs and read its first build.
+#. ``D-011`` option D.
+#. Mark the CI checks required on ``main``.
+#. Publish the release artefacts within 7 days of a release run
+   (``releasing.rst``).
+#. Signing and notarisation, if wanted.
+
 .. _status-p15-signed:
 
 Phase 15: version matrix, performance and hardening (signed off 2026-11-07)
@@ -5251,6 +5380,31 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-07
+     - 16
+     - **Phase 16 signed off PARTIAL by tier 1.** The twenty-sixth
+       orchestrator accepted 16j to 16m:
+
+       * the last two UX fixes;
+       * the macOS click ordered on its own event;
+       * release artefacts kept 7 days;
+       * ``planned`` refused for finished phases;
+       * a 503 counted red;
+       * a Windows check that re-runs a step over its read-only files.
+
+       Release run 17 and pull-request run 10 reached their expected ends
+       on the first try. Tier 1:
+
+       * re-read both runs;
+       * downloaded and verified all three installers;
+       * corrected three stale sentences;
+       * ran ``scripts/build.sh`` (11/11) and ``verify-all-gates.sh``
+         (27/27);
+       * planted two faults of its own, each caught and restored.
+
+       Grades: items 8 and 9 met, 5 met as a decision; 1, 2, 4 and 7
+       PARTIAL; 3 and 6 NOT MET (the owner's). See
+       :ref:`status-p16-signed`.
    * - 2026-12-06
      - 16
      - **Units 16d to 16i accepted by tier 2.** 16d: a Windows defect
