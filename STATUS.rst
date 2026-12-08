@@ -3,8 +3,10 @@ Project Status
 ==============
 
 :Project: CometGUI -- Comet + Percolator desktop workflow
-:Updated: 2026-12-07
-:Updated by: Main orchestrator, session 13 (2026-12-07, last: **Phase 16
+:Updated: 2026-12-08
+:Updated by: Main orchestrator, session 13 (2026-12-08: the owner set aside
+   ``D-011`` option D -- an Intel Mac Comet from upstream is unlikely; option
+   A stands. 2026-12-07: **Phase 16
    signed off PARTIAL** after units 16j to 16m, release run 17 and
    pull-request run 10, and tier 1's build 11/11 and gates 27/27.
    2026-12-06: units 16d
@@ -89,7 +91,7 @@ Project Status
    (:ref:`status-p16-signed`): build 11/11, gates 27/27, release run 17 and
    pull-request run 10 re-read. The remaining items are the owner's own:
    UX sessions, real installs, the licence audit sign-off, ``D-001``'s
-   confirmation, Read the Docs, ``D-011`` D, required checks, publishing
+   confirmation, Read the Docs, required checks, publishing
    and signing. No orchestrator is running. History follows. **RESUMED by
    the owner 2026-11-26** (*"Rule on the cut, then
    resume Phase 16"*) after a pause from 2026-11-14, after unit 5a. The
@@ -197,8 +199,8 @@ Project Status
    option A), and had the search report kept
    (``docs/feasibility/small-thermo-raw-files.rst``). No ``D-`` item is
    open. ``D-009`` was decided on 2026-11-27 (Michael Riffle and the
-   University of Washington). **Still for the owner:** ``D-011`` option D is
-   the owner's own action.
+   University of Washington). ``D-011`` option D was set aside by the owner
+   on 2026-12-08; option A stands.
    The nightly stays red until the fixture is wired into its jobs
    (:ref:`status-p15-signed`).
 
@@ -440,7 +442,8 @@ What only the owner can do, and has been told
   steps in ``docs/developer/``.
 * ``D-009``: **answered 2026-11-27** -- Michael Riffle and the University of
   Washington. The headers change in Phase 16's licence-audit unit.
-* ``D-011`` option D is the owner's own action.
+* ``D-011`` option D: set aside by the owner on 2026-12-08 (*"Intel Mac
+  version probably isn't going to happen"*); option A stands.
 
 **The owner has given no instruction about what follows Phase 16's
 sign-off.** Ask; do not assume a release.
@@ -3836,7 +3839,6 @@ do):
    WiX/MS-RL question with the MSI's Binary table).
 #. Confirm ``D-001`` before any public redistribution.
 #. Connect Read the Docs and read its first build.
-#. ``D-011`` option D.
 #. Mark the CI checks required on ``main``.
 #. Publish the release artefacts within 7 days of a release run
    (``releasing.rst``).
@@ -5380,6 +5382,13 @@ Change log
    * - Date
      - Phase
      - Entry
+   * - 2026-12-08
+     - --
+     - The owner set aside ``D-011`` option D (*"Intel Mac version probably
+       isn't going to happen"*). Option A stands: an Intel Mac gets no
+       managed Comet, the Tool Manager says why and offers to register a
+       Comet the user built. Removed from the owner's list; no product or
+       specification change.
    * - 2026-12-07
      - 16
      - **Phase 16 signed off PARTIAL by tier 1.** The twenty-sixth

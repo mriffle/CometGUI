@@ -1034,7 +1034,8 @@ established by running the real binary, as they were for 2026.02.2.
 D-011 -- What an Intel Mac gets, given no Intel macOS Comet exists
 ==================================================================
 
-:Status: **DECIDED 2026-10-08** -- options A and D
+:Status: **DECIDED 2026-10-08** -- options A and D; D set aside by the
+   owner on 2026-12-08, A stands
 :Raised: 2026-10-05, by the Comet 2026.03.0 intake work package, confirmed by
    tier 1 from the upstream files' headers
 :Blocks: the *macOS x86-64* release-target row (tier 2, best effort, not
@@ -1075,6 +1076,13 @@ local-binary registration (a tier-1 repair after Phase 10). **D -- asking
 UWPR/Comet for an x86-64 macOS asset -- is the owner's own action**, not the
 project's; an upstream asset, if published, enters the registry like any
 other release.
+
+**UPDATE (2026-12-08).** The owner: *"Intel Mac version probably isn't going
+to happen."* Option D is no longer on the owner's list. Option A stands
+unchanged and needs nothing from upstream: an Intel Mac gets no managed Comet,
+the Tool Manager says why, and the user may register a Comet they built. The
+manifest rule stays as written -- should upstream ever publish an x86-64 macOS
+asset, it enters like any other release -- but nothing waits for one.
 
 ----
 
